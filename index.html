@@ -83,7 +83,9 @@ ul.points li::marker{color:var(--accent)}
 .night{background:#0c0f15;color:#ffb02e;font-weight:800;border:2px dashed #ffb02e}
 .safari{background:#f6c453}
 .random{background:#33265c}
-.launch{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.launch{list-style:none;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.launch{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.launch{grid-template-columns:minmax(0,1fr)}}
 .launch a{display:block;height:100%;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none}
 .launch a:hover{border-color:var(--accent);color:var(--accent)}
 .launch strong{display:block}
@@ -93,6 +95,7 @@ ul.points li::marker{color:var(--accent)}
 .go+.links{margin-top:0;padding-top:0;font-size:15px}
 .pip{background:#7fd3ff}
 .hills{background:#dce8cf}
+.bar{background:#2a1810}
 .pair.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:900px){.pair.trio{grid-template-columns:minmax(0,1fr)}}
 .shelf{border-top:1px solid var(--line)}
@@ -126,7 +129,8 @@ footer p{max-width:36em;font-size:15px}
     <p class="mono">Kigali, Rwanda</p>
     <h1>I build tools for oversight and everyday life.</h1>
     <p class="lede">I’m Elies. By day I work with development cooperation and financial oversight. I have also been writing code since my teens, and these are the results. Pick one to open it.</p>
-    <ul class="launch" aria-label="Open an app"><li><a href="https://ebazine.github.io/varde/"><strong>Varde <span aria-hidden="true">→</span></strong><span>Screening</span></a></li><li><a href="https://ebazine.github.io/akagera-live/"><strong>Reba <span aria-hidden="true">→</span></strong><span>Akagera guide</span></a></li><li><a href="https://ebazine.github.io/igikoni/"><strong>Igikoni <span aria-hidden="true">→</span></strong><span>Recipes</span></a></li><li><a href="https://ebazine.github.io/3Dkigali/"><strong>Kigali in 3D <span aria-hidden="true">→</span></strong><span>Map</span></a></li><li><a href="https://ebazine.github.io/night-lot/"><strong>Night Lot <span aria-hidden="true">→</span></strong><span>Parking</span></a></li><li><a href="https://ebazine.github.io/picture-safari/"><strong>Picture Safari <span aria-hidden="true">→</span></strong><span>Speech</span></a></li><li><a href="https://ebazine.github.io/mr-random/"><strong>Mr. Random <span aria-hidden="true">→</span></strong><span>Chance</span></a></li><li><a href="https://ebazine.github.io/count-with-pip/"><strong>Count with Pip! <span aria-hidden="true">→</span></strong><span>Maths</span></a></li></ul>
+    <ul class="launch" aria-label="Open an app"><li><a href="https://ebazine.github.io/varde/"><strong>Varde <span aria-hidden="true">→</span></strong><span>Screening</span></a></li><li><a href="https://ebazine.github.io/akagera-live/"><strong>Reba <span aria-hidden="true">→</span></strong><span>Akagera guide</span></a></li><li><a href="https://ebazine.github.io/igikoni/"><strong>Igikoni <span aria-hidden="true">→</span></strong><span>Recipes</span></a></li><li><a href="https://ebazine.github.io/3Dkigali/"><strong>Kigali in 3D <span aria-hidden="true">→</span></strong><span>Map</span></a></li><li><a href="https://ebazine.github.io/night-lot/"><strong>Night Lot <span aria-hidden="true">→</span></strong><span>Parking</span></a></li><li><a href="https://ebazine.github.io/picture-safari/"><strong>Picture Safari <span aria-hidden="true">→</span></strong><span>Speech</span></a></li><li><a href="https://ebazine.github.io/mr-random/"><strong>Mr. Random <span aria-hidden="true">→</span></strong><span>Chance</span></a></li><li><a href="https://ebazine.github.io/count-with-pip/"><strong>Count with Pip! <span aria-hidden="true">→</span></strong><span>Maths</span></a></li>
+      <li><a href="https://ebazine.github.io/last-call/"><strong>The Last Call <span aria-hidden="true">→</span></strong><span>Cocktails</span></a></li></ul>
   </div>
 </div>
 
@@ -201,7 +205,7 @@ footer p{max-width:36em;font-size:15px}
 <section class="wrap" aria-labelledby="play">
   <div class="head">
     <h2 id="play">Games and learning</h2>
-    <p>Practice that feels like play: parking, talking and testing your sense of chance.</p>
+    <p>Practice that feels like play: parking, talking, mixing drinks and testing your sense of chance.</p>
   </div>
 
   <article class="flag">
@@ -223,7 +227,7 @@ footer p{max-width:36em;font-size:15px}
     </figure>
   </article>
 
-  <div class="pair trio">
+  <div class="pair">
     <article>
       <div class="title"><span class="icon badge safari" aria-hidden="true">🦁</span><h3>Picture Safari</h3></div>
       <p><strong>A speech and language adventure for children.</strong> Tap picture cards to build sentences and use your voice to blow up the speech balloon.</p>
@@ -238,11 +242,11 @@ footer p{max-width:36em;font-size:15px}
     </article>
     <article>
       <div class="title"><span class="icon badge random" aria-hidden="true">🎲</span><h3>Mr. Random</h3></div>
-      <p><strong>Can you fake randomness?</strong> Type a sequence of coin flips or dice rolls and see whether the statistics give you away.</p>
+      <p><strong>Can you fake randomness?</strong> Enter a sequence of coin flips or dice rolls and see whether the statistics give you away.</p>
       <ul class="points">
-        <li>Compares your sequence with up to 10,000 simulated ones</li>
-        <li>Looks at shifts, streaks, entropy and Lempel-Ziv complexity</li>
-        <li>Charts and a plain-language verdict</li>
+        <li>A randomness score out of 100, with findings in plain language</li>
+        <li>Compares your sequence with up to 10,000 Monte Carlo runs</li>
+        <li>Forensic charts, from streaks and entropy to Markov and Fourier views</li>
       </ul>
       <p class="mono">React, TypeScript, Vite</p>
       <div class="go"><a class="btn primary" href="https://ebazine.github.io/mr-random/">Open Mr. Random</a><a class="url" href="https://ebazine.github.io/mr-random/">ebazine.github.io/mr-random/</a></div>
@@ -258,6 +262,18 @@ footer p{max-width:36em;font-size:15px}
       <p class="mono">Web game · one HTML file</p>
       <div class="go"><a class="btn primary" href="https://ebazine.github.io/count-with-pip/">Play Count with Pip!</a><a class="url" href="https://ebazine.github.io/count-with-pip/">ebazine.github.io/count-with-pip/</a></div>
       <div class="links"><a href="https://github.com/ebazine/Nightlot/blob/main/math-game-v12.html">Source code</a></div>
+    </article>
+    <article>
+      <div class="title"><span class="icon badge bar" aria-hidden="true">🍸</span><h3>The Last Call</h3></div>
+      <p><strong>A speakeasy bartending game.</strong> Take orders at a candle-lit bar and learn to mix the classics.</p>
+      <ul class="points">
+        <li>260 classic and modern cocktail recipes</li>
+        <li>Practise with the recipe on the order ticket, or mix from memory</li>
+        <li>A taste explorer, a recipe book and your own bar cabinet</li>
+      </ul>
+      <p class="mono">React, TypeScript, Vite</p>
+      <div class="go"><a class="btn primary" href="https://ebazine.github.io/last-call/">Play The Last Call</a><a class="url" href="https://ebazine.github.io/last-call/">ebazine.github.io/last-call/</a></div>
+      <div class="links"><a href="https://github.com/ebazine/LastCall">Source code</a></div>
     </article>
   </div>
 </section>
