@@ -95,6 +95,10 @@ ul.points li::marker{color:var(--accent)}
 .go+.links{margin-top:0;padding-top:0;font-size:15px}
 .pip{background:#7fd3ff}
 .hills{background:#dce8cf}
+.atlas{background:#d9ead9}
+.sat{background:#e7dcf3}
+.span2{grid-column:span 2}
+@media (max-width:900px){.span2{grid-column:auto}}
 .bar{background:#2a1810}
 .pair.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:900px){.pair.trio{grid-template-columns:minmax(0,1fr)}}
@@ -129,7 +133,9 @@ footer p{max-width:36em;font-size:15px}
     <p class="mono">Kigali, Rwanda</p>
     <h1>I build tools for oversight and everyday life.</h1>
     <p class="lede">I’m Elies. By day I work with development cooperation and financial oversight. I have also been writing code since my teens, and these are the results. Pick one to open it.</p>
-    <ul class="launch" aria-label="Open an app"><li><a href="https://ebazine.github.io/varde/"><strong>Varde <span aria-hidden="true">→</span></strong><span>Screening</span></a></li><li><a href="https://ebazine.github.io/akagera-live/"><strong>Reba <span aria-hidden="true">→</span></strong><span>Akagera guide</span></a></li><li><a href="https://ebazine.github.io/igikoni/"><strong>Igikoni <span aria-hidden="true">→</span></strong><span>Recipes</span></a></li><li><a href="https://ebazine.github.io/3Dkigali/"><strong>Kigali in 3D <span aria-hidden="true">→</span></strong><span>Map</span></a></li><li><a href="https://ebazine.github.io/night-lot/"><strong>Night Lot <span aria-hidden="true">→</span></strong><span>Parking</span></a></li><li><a href="https://ebazine.github.io/picture-safari/"><strong>Picture Safari <span aria-hidden="true">→</span></strong><span>Speech</span></a></li><li><a href="https://ebazine.github.io/mr-random/"><strong>Mr. Random <span aria-hidden="true">→</span></strong><span>Chance</span></a></li><li><a href="https://ebazine.github.io/count-with-pip/"><strong>Count with Pip! <span aria-hidden="true">→</span></strong><span>Maths</span></a></li>
+    <ul class="launch" aria-label="Open an app"><li><a href="https://ebazine.github.io/varde/"><strong>Varde <span aria-hidden="true">→</span></strong><span>Screening</span></a></li><li><a href="https://ebazine.github.io/akagera-live/"><strong>Reba <span aria-hidden="true">→</span></strong><span>Akagera guide</span></a></li><li><a href="https://ebazine.github.io/igikoni/"><strong>Igikoni <span aria-hidden="true">→</span></strong><span>Recipes</span></a></li><li><a href="https://ebazine.github.io/3Dkigali/"><strong>Kigali in 3D <span aria-hidden="true">→</span></strong><span>Map</span></a></li>
+      <li><a href="https://ebazine.github.io/field-atlas/"><strong>Field Atlas <span aria-hidden="true">→</span></strong><span>Trip planner</span></a></li>
+      <li><a href="https://ebazine.github.io/sat-workshop/"><strong>SAT Workshop Studio <span aria-hidden="true">→</span></strong><span>Workshops</span></a></li><li><a href="https://ebazine.github.io/night-lot/"><strong>Night Lot <span aria-hidden="true">→</span></strong><span>Parking</span></a></li><li><a href="https://ebazine.github.io/picture-safari/"><strong>Picture Safari <span aria-hidden="true">→</span></strong><span>Speech</span></a></li><li><a href="https://ebazine.github.io/mr-random/"><strong>Mr. Random <span aria-hidden="true">→</span></strong><span>Chance</span></a></li><li><a href="https://ebazine.github.io/count-with-pip/"><strong>Count with Pip! <span aria-hidden="true">→</span></strong><span>Maths</span></a></li>
       <li><a href="https://ebazine.github.io/last-call/"><strong>The Last Call <span aria-hidden="true">→</span></strong><span>Cocktails</span></a></li></ul>
   </div>
 </div>
@@ -137,7 +143,7 @@ footer p{max-width:36em;font-size:15px}
 <section class="wrap" id="projects">
   <div class="head">
     <h2>Projects</h2>
-    <p>Screening for civil society, a guide for the safari road, a helper in the kitchen and a map of the hills.</p>
+    <p>Screening for civil society, a guide for the safari road, a helper in the kitchen, a map of the hills, a convoy planner and a workshop studio.</p>
   </div>
 
   <article class="flag">
@@ -198,6 +204,31 @@ footer p{max-width:36em;font-size:15px}
       <p class="mono">Web map · MapLibre, OpenStreetMap, SRTM terrain</p>
       <div class="go"><a class="btn primary" href="https://ebazine.github.io/3Dkigali/">Open Kigali in 3D</a><a class="url" href="https://ebazine.github.io/3Dkigali/">ebazine.github.io/3Dkigali/</a></div>
       <div class="links"><a href="https://github.com/ebazine/3Dkigali">Source code</a></div>
+    </article>
+    <article>
+      <div class="title"><span class="icon badge atlas" aria-hidden="true">🧭</span><h3>Field Atlas</h3></div>
+      <p><strong>A trip planner for convoys.</strong> Plan the drive, find fuel, food and care along the way, and keep every car in sight.</p>
+      <ul class="points">
+        <li>Itinerary with stop-order optimising and a driving view</li>
+        <li>Convoy with live GPS spacing alerts, chat and road reports</li>
+        <li>Places along the route, an offline map and emergency help</li>
+      </ul>
+      <p class="mono">Web app · Google Maps (your own key), Firebase</p>
+      <div class="go"><a class="btn primary" href="https://ebazine.github.io/field-atlas/">Open Field Atlas</a><a class="url" href="https://ebazine.github.io/field-atlas/">ebazine.github.io/field-atlas/</a></div>
+      <div class="links"><a href="https://github.com/ebazine/field-atlas">Source code</a></div>
+    </article>
+    <article class="span2">
+      <div class="title"><span class="icon badge sat" aria-hidden="true">🧩</span><h3>SAT Workshop Studio</h3></div>
+      <p><strong>A command centre for facilitators.</strong> Design, run and document workshops that combine structured analytic techniques with participatory methods such as Liberating Structures and Gamestorming.</p>
+      <ul class="points">
+        <li>A library of 35 techniques and a guided wizard that builds a tailored agenda</li>
+        <li>A timed session runner, seven live boards and a Groan Zone for difficult moments</li>
+        <li>Printable PDF facilitator packets and participant workbooks</li>
+        <li>Optional AI assist with your own Gemini key, kept only in your browser</li>
+      </ul>
+      <p class="mono">Web app · one HTML file</p>
+      <div class="go"><a class="btn primary" href="https://ebazine.github.io/sat-workshop/">Open SAT Workshop Studio</a><a class="url" href="https://ebazine.github.io/sat-workshop/">ebazine.github.io/sat-workshop/</a></div>
+      <div class="links"><a href="https://github.com/ebazine/SAT-WorkShop-Guide">Source code</a></div>
     </article>
   </div>
 </section>
