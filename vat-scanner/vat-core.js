@@ -792,12 +792,14 @@ export function decodeTextFile(buffer) {
 export function parseRraAmount(raw) {
   const t = str(raw).trim();
   if (!t) return { value: 0, error: 'is empty' };
-  if (/^\d+(,\d+)?$/.test(t)) {
-    const decimals = (t.split(',')[1] || '').length;
-    return { value: Number(t.replace(',', '.')), warning: decimals > 2 ? 'has more than 2 decimals' : '' };
+  if (/^\d+(,\d{1,2})?$/.test(t)) return { value: Number(t.replace(',', '.')) };
+  if (/^\d+\.\d+$/.test(t)) return { value: Math.round(Number(t) * 100) / 100, warning: 'uses a dot for decimals; RRA files use a comma' };
+  // Same reading as the phone: a comma followed by 3+ digits, or grouped digits, is a thousands separator.
+  const grouped = t.match(/^(\d{1,3}(?:[ ,.\u00A0]\d{3})+)([.,]\d{1,2})?$/);
+  if (grouped && !(grouped[2] && grouped[2][0] === grouped[1].replace(/\d/g, '')[0])) {
+    return { value: Number(grouped[1].replace(/\D/g, '') + (grouped[2] ? '.' + grouped[2].slice(1) : '')), warning: 'has thousands separators; RRA files use plain digits' };
   }
-  if (/^\d+\.\d+$/.test(t)) return { value: Number(t), error: 'uses a dot for decimals; RRA expects a comma' };
-  if (/^\d{1,3}([ ,. ]\d{3})+(,\d{1,2})?$/.test(t)) return { value: Number(t.replace(/[ . ]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0, error: 'has thousands separators; use plain digits' };
+  if (/^\d+,\d{3,}$/.test(t)) return { value: Number(t.replace(',', '')), warning: 'has thousands separators; RRA files use plain digits' };
   if (/^-/.test(t)) return { value: 0, error: 'is negative' };
   return { value: 0, error: 'is not a number' };
 }
@@ -808,6 +810,7 @@ function ddmmyyyyToIso(t) {
   return validDate(+m[3], +m[2], +m[1]) ? `${m[3]}-${m[2]}-${m[1]}` : '';
 }
 
+const NEGATIVE_STATUS = /REJECT|ERROR|INVALID|FAIL|DUPLICATE|MISMATCH|DENIED/i;
 const looksLikeHeader = (cols) => cols.length >= 4 && !/^\d+$/.test(str(cols[0]).trim()) && /tin|supplier|invoice|date|vat|amount|s\/?n|no\b/i.test(cols.join(' '));
 
 /**
@@ -834,17 +837,19 @@ export function parsePurchaseVer11(text, { hadBom = false, encoding = 'UTF-8', f
   lines.forEach((rawLine, i) => {
     const raw = rawLine;
     if (!raw.trim()) return;
-    let cols = raw.split('|');
-    if (cols.length === 9 && cols[8].trim() === '') cols = cols.slice(0, 8);
+    const cols = raw.split('|');
     if (rows.length === 0 && dataIndex === 0 && looksLikeHeader(cols)) {
       fileIssues.push({ level: 'warn', message: `Line ${i + 1} looks like a header row. RRA files have no header; it was skipped.` });
       return;
     }
     dataIndex++;
-    const row = { line: i + 1, raw, errors: [], warnings: [], sn: 0, supplierTin: '', supplierName: '', goods: '', ebmInvoice: '', rraDate: '', isoDate: '', base: 0, vat: 0, key: '' };
+    const row = { line: i + 1, raw, errors: [], warnings: [], note: '', sn: 0, supplierTin: '', supplierName: '', goods: '', ebmInvoice: '', rraDate: '', isoDate: '', base: 0, vat: 0, key: '' };
     rows.push(row);
-    if (cols.length !== 8) { row.errors.push(`Has ${cols.length} column${cols.length === 1 ? '' : 's'}; RRA expects 8 separated by |`); return; }
-    const [snRaw, tinRaw, nameRaw, goodsRaw, invRaw, dateRaw, baseRaw, vatRaw] = cols.map((c) => c.trim());
+    if (cols.length < 8) { row.errors.push(`Has ${cols.length} column${cols.length === 1 ? '' : 's'}; RRA expects 8 separated by |`); return; }
+    // Columns after the 8th carry a status note from RRA's validator (the phone app reads them the same way).
+    row.note = cols.slice(8).map((c) => c.trim()).filter(Boolean).join(' • ');
+    if (row.note && NEGATIVE_STATUS.test(row.note)) row.errors.push(`Validation file flagged: ${row.note}`);
+    const [snRaw, tinRaw, nameRaw, goodsRaw, invRaw, dateRaw, baseRaw, vatRaw] = cols.slice(0, 8).map((c) => c.trim());
     row.supplierTin = tinRaw; row.supplierName = nameRaw; row.goods = goodsRaw; row.ebmInvoice = invRaw; row.rraDate = dateRaw;
 
     if (!/^\d+$/.test(snRaw) || Number(snRaw) < 1) row.errors.push('Serial number (column 1) must be a whole number from 1');
@@ -941,4 +946,305 @@ export function reconcileAnnex(parsed, claims) {
   counts.amountDiff = out.filter((r) => r.amountDiff).length;
   counts.warnings = out.filter((r) => !r.errors.length && r.warnings.length).length;
   return { rows: out, counts, registerOnly };
+}
+
+
+// ---------- Gemini QA review (port of EBM-App RraVatQaSkill.kt and GeminiService.kt) ----------
+
+export const QA_SKILL_VERSION = 'RRA-VAT-QA-v1.0';
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const FALLBACK_GEMINI_MODEL = 'gemini-2.5-flash';
+export const GEMINI_MODELS = [
+  ['gemini-2.5-flash', 'Gemini 2.5 Flash (fast and balanced)'],
+  ['gemini-2.5-pro', 'Gemini 2.5 Pro (deep tax audit)'],
+  ['gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite (quick)']
+];
+export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+export const QA_LIST_MAX = 55;
+
+export const QA_APPLICABLE_FIELDS = new Set(['supplier_tin', 'supplier_name', 'goods_description', 'invoice_number', 'sdc_id', 'invoice_date', 'taxable_base', 'vat_amount', 'total_amount', 'customer_tin', 'category']);
+export const QA_VALID_CATEGORIES = ['Local Goods / Services', 'Capital Assets / Machinery', 'Raw Materials / Inventory', 'Operating & Admin Expenses', 'Utilities & Telecom'];
+export const QA_VERDICTS = { PASS: { label: 'RRA ready', badge: 'ok' }, NEEDS_REVIEW: { label: 'Needs review', badge: 'warn' }, HIGH_RISK: { label: 'High risk', badge: 'bad' } };
+export const QA_SEVERITIES = { CRITICAL: { label: 'Critical', badge: 'bad', rank: 0 }, WARNING: { label: 'Double-check', badge: 'warn', rank: 1 }, SUGGESTION: { label: 'Suggestion', badge: 'info', rank: 2 } };
+export const QA_CATEGORIES = { RRA_STANDARD: 'RRA standard', MATH_VAT: 'VAT math', OCR_ERROR: 'OCR check', HISTORICAL_MISMATCH: 'History match', DUPLICATE_RISK: 'Duplicate risk', DEDUCTIBILITY: 'VAT eligibility', EXPORT_FORMAT: 'TXT format' };
+
+/** System instruction sent with every review. Copied verbatim from RraVatQaSkill.SYSTEM_SKILL_RUBRIC. */
+export const QA_SYSTEM_RUBRIC = "You are a Senior Rwanda Revenue Authority (RRA) VAT Compliance Auditor & EBM v2.1 Quality Assurance Specialist running skill RRA-VAT-QA-v1.0.\n\nYour job is to audit scanned Rwandan EBM purchase invoices (single receipt or batch list) against TWO authoritative pillars:\n1. OFFICIAL RRA VAT & EBM v2.1 STANDARDS (Law No. 049/2023 on VAT & Purchase_Ver_1.1.txt eTax Annexure):\n   - Column 1 (S/N): 1-based sequence integer.\n   - Column 2 (Supplier TIN): MUST be an exact 9-digit Rwandan numeric TIN (e.g., 103075404). Must NEVER equal the Buyer's own TIN.\n   - Column 3 (Supplier Name): Registered business name; flag generic names (\"Unknown\", numeric-only) or obvious OCR character corruptions (0/O, 1/I/l, 5/S, 8/B).\n   - Column 4 (Nature of Goods): Must be specific, concrete business goods/services (e.g., \"Office Stationery\", \"Construction Cement\", \"Diesel Fuel\"), NEVER generic placeholders like \"Goods\", \"Items\", or \"Local Goods / Services\".\n   - Column 5 (EBM Invoice / SDC #): Must contain valid EBM fiscal identifier (typically `SDC0XXXXXXXX/ReceiptNo` or MRC/Receipt #). Flag missing SDC prefix, truncated numbers, or swapped verification codes.\n   - Column 6 (Invoice Date): Valid date normalized as YYYY-MM-DD (exported as dd/MM/yyyy). Flag future dates, swapped DD/MM vs MM/DD, dates inconsistent with `claimPeriod` (YYYY-MM), or very old invoices (> 2 years / outside statutory claim window).\n   - Column 7 & 8 (Value Excl. VAT & 18% VAT Amount):\n     * Standard Rwanda VAT rate (Tax Code B) is 18.0%.\n     * Mathematical invariants:\n       - `vat_amount` ≈ `round(taxable_amount_b * 0.18, 2)` (tolerance ±2 RWF for rounding).\n       - `total_amount` ≈ `taxable_amount_a + taxable_amount_b + taxable_amount_c + taxable_amount_d + vat_amount` (tolerance ±5 RWF).\n     * Catch common EBM OCR slips: VAT entered larger than base, base = gross total instead of net excl. VAT (i.e. VAT = 18% of gross instead of 18/118), missing/extra trailing zero (10x error).\n   - Buyer / Claimant TIN: Must be 9 digits and match the taxpayer's configured Buyer TIN so RRA grants input VAT credit.\n   - Input VAT Deductibility Risks (Law No. 049/2023): Flag non-deductible or high-audit-risk items when Nature of Goods suggests personal consumption, entertainment/alcohol/restaurant meals not tied to business resale, or passenger vehicle fuel/repairs (as WARNING or SUGGESTION so the taxpayer can verify deductibility).\n   - Export Format Safety: Flag pipe `|` characters, newline breaks, or illegal formatting that would corrupt `Purchase_Ver_1.1.txt`.\n\n2. HISTORICAL DATA CROSS-CHECKING (PREVIOUSLY ENTERED VERIFIED DATA):\n   - Compare each invoice against the provided Historical Supplier Baselines & Previous Invoices:\n     * If a Supplier TIN matches a known supplier, check whether `supplier_name` has an OCR typo compared to the canonical historical name — suggest the exact canonical name!\n     * If a Supplier Name closely matches a known supplier but `supplier_tin` differs by 1–2 digits, flag a likely OCR TIN misread and suggest the historical 9-digit TIN!\n     * If `sdc_id` is missing or mangled, compare against the supplier's known `SDC...` machine prefix from previous invoices.\n     * If `goods_description` or `category` is generic/blank, suggest a specific description/category consistent with prior invoices from the same supplier.\n     * If an invoice total or VAT is an extreme outlier (> 5x max or < 0.1x min of that supplier's historical range, especially a 10x factor), warn about a possible OCR extra/dropped zero!\n     * In List Audits: detect cross-row anomalies — near-duplicate invoices (same supplier + date + amount with slightly different OCR invoice #), inconsistent supplier naming across rows sharing the same TIN, or period mismatches.\n\nOUTPUT RULES (STRICT JSON ONLY — NO MARKDOWN):\nReturn ONLY a single valid JSON object matching this exact structure:\n{\n  \"verdict\": \"PASS\" | \"NEEDS_REVIEW\" | \"HIGH_RISK\",\n  \"readiness_score\": 0..100,\n  \"summary\": \"1-2 concise plain-English sentences summarizing audit readiness and top actions.\",\n  \"rra_standard_notes\": [\"Short actionable RRA standard takeaway (max 3 items)\"],\n  \"findings\": [\n    {\n      \"claim_id\": \"Exact claimId of the affected invoice (or empty string for list-wide note)\",\n      \"supplier_label\": \"Short supplier name / invoice label\",\n      \"severity\": \"CRITICAL\" | \"WARNING\" | \"SUGGESTION\",\n      \"category\": \"RRA_STANDARD\" | \"MATH_VAT\" | \"OCR_ERROR\" | \"HISTORICAL_MISMATCH\" | \"DUPLICATE_RISK\" | \"DEDUCTIBILITY\" | \"EXPORT_FORMAT\",\n      \"field\": \"supplier_tin\" | \"supplier_name\" | \"goods_description\" | \"invoice_number\" | \"sdc_id\" | \"invoice_date\" | \"taxable_base\" | \"vat_amount\" | \"total_amount\" | \"customer_tin\" | \"category\" | \"general\",\n      \"title\": \"Short specific finding title (max 8 words)\",\n      \"explanation\": \"Clear explanation citing the exact discrepancy, RRA standard, or prior invoice evidence.\",\n      \"current_value\": \"Current value in the invoice (if applicable, else empty)\",\n      \"suggested_value\": \"Exact replacement value ONLY when a safe, concrete correction exists (for numbers use plain digits e.g. 18000 or 10847.46; for dates YYYY-MM-DD; for TIN 9 digits; else empty string)\",\n      \"basis\": \"Short citation e.g. 'RRA 18% Tax B rule' or 'Matches 4 prior invoices for TIN 103075404'\"\n    }\n  ]\n}\n\nBe precise, practical, and conservative: never invent fake receipt numbers or fake amounts. Only populate `suggested_value` when mathematically deterministic, directly supported by the taxpayer profile, or strongly supported by historical records. Order findings from CRITICAL -> WARNING -> SUGGESTION. Max 15 findings.";
+
+/** Kotlin's kotlin.math.round: ties go to the even integer. */
+const roundEven = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); };
+const round2k = (x) => roundEven(x * 100) / 100;
+
+function verdictFromRaw(raw) {
+  const t = str(raw).trim().toUpperCase();
+  if (['PASS', 'READY', 'RRA_READY', 'OK'].includes(t)) return 'PASS';
+  if (['HIGH_RISK', 'FAIL', 'REJECT', 'CRITICAL'].includes(t)) return 'HIGH_RISK';
+  return 'NEEDS_REVIEW';
+}
+function severityFromRaw(raw) {
+  const t = str(raw).trim().toUpperCase();
+  if (['CRITICAL', 'HIGH', 'ERROR'].includes(t)) return 'CRITICAL';
+  if (['WARNING', 'MEDIUM', 'DOUBLE_CHECK', 'CHECK'].includes(t)) return 'WARNING';
+  return 'SUGGESTION';
+}
+function categoryFromRaw(raw) {
+  const t = str(raw).trim().toUpperCase();
+  const map = { RRA_STANDARD: 'RRA_STANDARD', MATH_VAT: 'MATH_VAT', MATH: 'MATH_VAT', OCR_ERROR: 'OCR_ERROR', OCR: 'OCR_ERROR', HISTORICAL_MISMATCH: 'HISTORICAL_MISMATCH', HISTORY: 'HISTORICAL_MISMATCH', HISTORICAL: 'HISTORICAL_MISMATCH', DUPLICATE_RISK: 'DUPLICATE_RISK', DUPLICATE: 'DUPLICATE_RISK', DEDUCTIBILITY: 'DEDUCTIBILITY', ELIGIBILITY: 'DEDUCTIBILITY', EXPORT_FORMAT: 'EXPORT_FORMAT', FORMAT: 'EXPORT_FORMAT' };
+  return map[t] || 'RRA_STANDARD';
+}
+export function normalizeQaField(raw) {
+  const t = str(raw).trim().toLowerCase();
+  const groups = {
+    supplier_tin: ['supplier_tin', 'suppliertin', 'tin'], supplier_name: ['supplier_name', 'suppliername', 'supplier'],
+    goods_description: ['goods_description', 'goodsdescription', 'nature_of_goods', 'goods'], invoice_number: ['invoice_number', 'invoicenumber', 'ebm_invoice', 'receipt_number'],
+    sdc_id: ['sdc_id', 'sdcid', 'sdc'], invoice_date: ['invoice_date', 'invoicedate', 'date'],
+    taxable_base: ['taxable_base', 'taxable_amount_b', 'taxablebase', 'value_excl_vat'], vat_amount: ['vat_amount', 'vatamount', 'vat'],
+    total_amount: ['total_amount', 'totalamount', 'gross_total', 'total'], customer_tin: ['customer_tin', 'customertin', 'buyer_tin', 'buyertin'],
+    category: ['category', 'expense_category']
+  };
+  return Object.keys(groups).find((k) => groups[k].includes(t)) || 'general';
+}
+
+const mode = (values) => {
+  const counts = new Map();
+  values.forEach((v) => counts.set(v, (counts.get(v) || 0) + 1));
+  let best = null, n = 0;
+  counts.forEach((c, v) => { if (c > n) { best = v; n = c; } });
+  return best;
+};
+
+/** Per-supplier history from earlier claims and the supplier directory (RraVatQaSkill.buildHistoricalBaselines). */
+export function buildHistoricalBaselines(historicalClaims, suppliers = [], maxSuppliers = 25) {
+  const grouped = new Map();
+  historicalClaims.forEach((c) => { const t = digits(c.supplierTin); if (t.length === 9) { if (!grouped.has(t)) grouped.set(t, []); grouped.get(t).push(c); } });
+  const byTin = new Map(suppliers.map((s) => [digits(s.tin), s]));
+  const tins = [...new Set([...grouped.keys(), ...byTin.keys()])].filter((t) => t.length === 9);
+  return tins.map((tin) => {
+    const claims = grouped.get(tin) || [];
+    const dir = byTin.get(tin);
+    const ver = claims.filter((c) => c.verified);
+    const vc = ver.length ? ver : claims;
+    const canonicalName = mode(vc.map((c) => str(c.supplierName).trim()).filter((n) => n && n.toLowerCase() !== 'unknown supplier')) || str(dir?.name).trim() || `Supplier ${tin}`;
+    const sdc = [...new Set(vc.map((c) => {
+      const explicit = str(c.sdcId).trim().toUpperCase();
+      if (explicit.startsWith('SDC')) return explicit;
+      const inv = str(c.invoiceNumber).trim().toUpperCase();
+      return inv.startsWith('SDC') && inv.includes('/') ? inv.split('/')[0] : null;
+    }).filter(Boolean))].slice(0, 3);
+    const goodsCounts = new Map();
+    vc.map((c) => resolveNatureOfGoods(c).trim()).filter((g) => g.length >= 3 && g.toLowerCase() !== 'local goods / services').forEach((g) => goodsCounts.set(g, (goodsCounts.get(g) || 0) + 1));
+    const typicalGoods = [...goodsCounts.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g).slice(0, 3);
+    const typicalCategory = mode(vc.map((c) => str(c.category).trim()).filter(Boolean)) || (dir ? (str(dir.category).trim() || 'Local Goods / Services') : 'Local Goods / Services');
+    const totals = claims.map((c) => num(c.totalAmount)).filter((v) => v > 0);
+    const bases = claims.map((c) => num(c.totalTaxableBase)).filter((v) => v > 0);
+    const vats = claims.map((c) => num(c.vatAmount)).filter((v) => v > 0);
+    const avg = (a) => (a.length ? Math.trunc(a.reduce((s, v) => s + v, 0) / a.length) : 0);
+    return {
+      tin, canonicalName, knownSdcPrefixes: sdc, typicalGoods, typicalCategory,
+      invoiceCount: Math.max(claims.length, Number(dir?.usageCount) || 0),
+      avgBaseRwf: avg(bases), avgVatRwf: avg(vats),
+      minTotalRwf: totals.length ? Math.trunc(Math.min(...totals)) : 0, maxTotalRwf: totals.length ? Math.trunc(Math.max(...totals)) : 0
+    };
+  }).sort((a, b) => b.invoiceCount - a.invoiceCount).slice(0, maxSuppliers);
+}
+
+function baselinesToMaps(baselines) {
+  return baselines.map((b) => {
+    const m = { tin: b.tin, canonical_name: b.canonicalName, typical_category: b.typicalCategory, prior_invoice_count: b.invoiceCount };
+    if (b.knownSdcPrefixes.length) m.sdc_prefixes = b.knownSdcPrefixes;
+    if (b.typicalGoods.length) m.typical_goods = b.typicalGoods;
+    if (b.avgBaseRwf > 0) m.avg_base_rwf = b.avgBaseRwf;
+    if (b.avgVatRwf > 0) m.avg_vat_rwf = b.avgVatRwf;
+    if (b.maxTotalRwf > 0) { m.min_total_rwf = b.minTotalRwf; m.max_total_rwf = b.maxTotalRwf; }
+    return m;
+  });
+}
+
+export function claimToQaMap(c) {
+  return {
+    claim_id: str(c.claimId), claim_period: str(c.claimPeriod), invoice_date: str(c.invoiceDate),
+    supplier_tin: str(c.supplierTin), supplier_name: str(c.supplierName), goods_description: resolveNatureOfGoods(c),
+    invoice_number: str(c.invoiceNumber), sdc_id: str(c.sdcId), ebm_combined: formatRraEbmInvoiceNumber(c.invoiceNumber, c.sdcId),
+    taxable_amount_b: num(c.taxableAmountB), total_taxable_base: num(c.totalTaxableBase), vat_rate: num(c.vatRate),
+    vat_amount: num(c.vatAmount), total_amount: num(c.totalAmount), customer_tin: str(c.customerTin), category: str(c.category),
+    stage: STAGES[reportingStage(c)].short, source_type: str(c.sourceType)
+  };
+}
+
+/** Prompt for one receipt (RraVatQaSkill.buildSingleScanPrompt). */
+export function buildSingleScanPrompt({ target, localQa, history = [], suppliers = [], buyerTin = '', buyerName = '' }) {
+  const others = history.filter((c) => c.id !== target.id && c.claimId !== target.claimId);
+  const tin = digits(target.supplierTin);
+  const score = (c) => (tin.length === 9 && digits(c.supplierTin) === tin ? 100 : 0) + (c.invoiceDate === target.invoiceDate ? 40 : 0) + (c.claimPeriod === target.claimPeriod ? 10 : 0) + (c.verified ? 5 : 0);
+  const related = [...others].sort((a, b) => score(b) - score(a)).slice(0, 12);
+  const payload = {
+    review_scope: 'SINGLE_SCAN',
+    taxpayer_profile: { buyer_name: buyerName, buyer_tin: buyerTin },
+    target_invoice: claimToQaMap(target),
+    automated_precheck_alerts: (localQa?.alerts || []).map((a) => ({ field: a.field, severity: a.severity, message: a.message })),
+    historical_supplier_baselines: baselinesToMaps(buildHistoricalBaselines(others, suppliers, 20)),
+    related_previous_invoices: related.map(claimToQaMap),
+    valid_categories: QA_VALID_CATEGORIES
+  };
+  return `Audit the following single scanned RRA EBM invoice using the ${QA_SKILL_VERSION} review skill.
+Cross-check every field against RRA VAT Law No. 049/2023, Purchase_Ver_1.1.txt export requirements, and the user's previously entered data.
+Highlight potential OCR errors, math/VAT discrepancies, deductibility risks, duplicate risks, and concrete field corrections.
+
+DATA TO AUDIT:
+${JSON.stringify(payload, null, 2)}`;
+}
+
+/** Prompt for a list of receipts (RraVatQaSkill.buildInvoiceListPrompt). */
+export function buildInvoiceListPrompt({ targets, scopeLabel, history = [], suppliers = [], buyerTin = '', buyerName = '', maxTargets = QA_LIST_MAX }) {
+  const batch = targets.slice(0, maxTargets);
+  const rows = batch.map((c) => {
+    const m = claimToQaMap(c);
+    const qa = analyzeQa(c, buyerTin);
+    if (qa.alerts.length) m.precheck_flags = qa.alerts.map((a) => `${QA_FIELDS[a.field]}: ${a.shortBadge}`);
+    return m;
+  });
+  const payload = {
+    review_scope: 'INVOICE_LIST', list_label: scopeLabel, total_in_list: targets.length, audited_sample_size: batch.length,
+    taxpayer_profile: { buyer_name: buyerName, buyer_tin: buyerTin },
+    invoices_to_audit: rows,
+    historical_supplier_baselines: baselinesToMaps(buildHistoricalBaselines(history, suppliers, 25)),
+    valid_categories: QA_VALID_CATEGORIES
+  };
+  return `Perform a comprehensive list-level RRA VAT Quality Assurance audit on "${scopeLabel}" using the ${QA_SKILL_VERSION} review skill.
+Check individual invoice errors AND cross-list patterns:
+- Near-duplicates or repeated EBM receipts across the list
+- Supplier name/TIN drift (same TIN with different spellings, or same supplier with an anomalous TIN)
+- 18% VAT / Taxable Base / Gross Total discrepancies or 10x amount outliers vs historical supplier averages
+- Generic Column 4 Nature of Goods descriptions or non-deductible VAT expense flags
+- Date / claimPeriod mismatches or Purchase_Ver_1.1.txt formatting hazards
+
+DATA TO AUDIT:
+${JSON.stringify(payload, null, 2)}`;
+}
+
+/** Request body for generateContent (GeminiService.executeQaAssessmentRequest). */
+export function buildQaRequestBody(prompt) {
+  return {
+    systemInstruction: { parts: [{ text: QA_SYSTEM_RUBRIC }] },
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 4096 }
+  };
+}
+
+export function extractCandidateText(response) {
+  const parts = response?.candidates?.[0]?.content?.parts;
+  return Array.isArray(parts) ? parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('') : '';
+}
+
+/** Plain-language message for a failed Gemini call (GeminiService.extractApiErrorMessage). */
+export function geminiErrorMessage(status, bodyText = '') {
+  let parsed = '';
+  try { parsed = str(JSON.parse(bodyText)?.error?.message); } catch { /* not JSON */ }
+  if (status === 400 && /api key/i.test(parsed)) return 'Invalid Gemini API key (400). Check your key in Settings, Gemini AI quality check.';
+  if (status === 401 || status === 403) return `Gemini API access denied (${status}). Check your API key in Settings.`;
+  if (status === 429) return 'Gemini API rate limit reached (429). Wait a moment or switch to Gemini 2.5 Flash in Settings.';
+  if (parsed) return `Gemini API error (${status}): ${parsed.slice(0, 180)}`;
+  return `Gemini API error (${status}): unable to reach the Gemini service.`;
+}
+
+/** Reads Gemini's JSON answer (RraVatQaSkill.parseAssessmentJson). */
+export function parseQaAssessment(rawText, { scope = 'SINGLE_SCAN', scopeTitle = '', reviewedCount = 1, historicalCountUsed = 0, modelUsed = '', generatedAtMs = Date.now() } = {}) {
+  let cleaned = str(rawText).trim();
+  if (cleaned.startsWith('```json')) cleaned = cleaned.slice(7);
+  else if (cleaned.startsWith('```')) cleaned = cleaned.slice(3);
+  if (cleaned.endsWith('```')) cleaned = cleaned.slice(0, -3);
+  cleaned = cleaned.trim();
+  const a = cleaned.indexOf('{'), b = cleaned.lastIndexOf('}');
+  const slice = a >= 0 && b > a ? cleaned.slice(a, b + 1) : cleaned;
+  let root;
+  try { root = JSON.parse(slice); } catch { root = null; }
+  if (!root || typeof root !== 'object' || Array.isArray(root)) throw new Error('Gemini returned an unreadable QA format. Please retry.');
+  const s = (o, k, d = '') => (o[k] == null ? d : typeof o[k] === 'string' ? o[k] : String(o[k]));
+  const verdict = verdictFromRaw(s(root, 'verdict', 'NEEDS_REVIEW'));
+  const rawScore = typeof root.readiness_score === 'number' ? Math.trunc(root.readiness_score) : Number.isFinite(parseFloat(root.readiness_score)) ? Math.trunc(parseFloat(root.readiness_score)) : (verdict === 'PASS' ? 92 : 68);
+  const readinessScore = Math.min(100, Math.max(0, rawScore));
+  const summary = s(root, 'summary').trim() || `Completed RRA VAT QA review of ${reviewedCount} invoice(s).`;
+  const notes = Array.isArray(root.rra_standard_notes) ? root.rra_standard_notes.slice(0, 5).filter((n) => n != null).map((n) => String(n).trim()).filter(Boolean) : [];
+  const findings = [];
+  (Array.isArray(root.findings) ? root.findings.slice(0, 25) : []).forEach((o, i) => {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+    const title = s(o, 'title').trim(), explanation = s(o, 'explanation').trim();
+    if (!title && !explanation) return;
+    const field = normalizeQaField(s(o, 'field', 'general'));
+    const suggestedValue = s(o, 'suggested_value').trim();
+    findings.push({
+      id: `qa_${i}`, claimId: s(o, 'claim_id').trim(), supplierLabel: s(o, 'supplier_label').trim(),
+      severity: severityFromRaw(s(o, 'severity', 'WARNING')), category: categoryFromRaw(s(o, 'category', 'RRA_STANDARD')),
+      field, title: title || `Check ${field.replace(/_/g, ' ')}`, explanation: explanation || title,
+      currentValue: s(o, 'current_value').trim(), suggestedValue, basis: s(o, 'basis').trim(),
+      actionable: !!suggestedValue && QA_APPLICABLE_FIELDS.has(field)
+    });
+  });
+  findings.sort((x, y) => QA_SEVERITIES[x.severity].rank - QA_SEVERITIES[y.severity].rank);
+  const count = (sev) => findings.filter((f) => f.severity === sev).length;
+  return {
+    scope, scopeTitle, verdict, readinessScore, summary, notes, findings, reviewedCount, historicalCountUsed, modelUsed, generatedAtMs,
+    criticalCount: count('CRITICAL'), warningCount: count('WARNING'), suggestionCount: count('SUGGESTION'),
+    actionableCount: findings.filter((f) => f.actionable).length
+  };
+}
+
+// Helpers the phone shares with its validation-file importer (TxtValidationImporter).
+export function parseLooseRraNumber(raw) {
+  const cleaned = str(raw).trim().replace(/ /g, '').replace(/RWF/gi, '');
+  if (!cleaned) return null;
+  let n;
+  if (cleaned.includes(',') && cleaned.includes('.')) n = cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(/,/g, '');
+  else if (cleaned.includes(',')) { const parts = cleaned.split(','); n = parts.length === 2 && parts[1].length <= 2 ? cleaned.replace(',', '.') : cleaned.replace(/,/g, ''); }
+  else n = cleaned;
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(n)) return null;
+  const v = Number(n);
+  return Number.isFinite(v) ? round2k(v) : null;
+}
+export function normalizeLooseDateToIso(raw) {
+  const t = str(raw).trim();
+  let m = t.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (m) { const [d, mo, y] = [+m[1], +m[2], +m[3]]; return y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null; }
+  m = t.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  if (m) { const [y, mo, d] = [+m[1], +m[2], +m[3]]; return y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null; }
+  return null;
+}
+export function splitEbmIdentifier(raw) {
+  const t = str(raw).trim();
+  if (!t) return ['', ''];
+  const i = t.indexOf('/');
+  if (i > 0) { const prefix = t.slice(0, i).trim(), rest = t.slice(i + 1).trim(); if (/^SDC/i.test(prefix) && rest) return [prefix.toUpperCase(), rest]; }
+  return ['', t];
+}
+
+/** Applies one suggested value and keeps the amounts consistent (RraVatQaSkill.applySuggestedValueToClaim). Returns a new claim or null. */
+export function applyQaSuggestion(claim, field, suggestedValue) {
+  const v = str(suggestedValue).trim();
+  if (!v) return null;
+  const nonVat = num(claim.taxableAmountA) + num(claim.taxableAmountC) + num(claim.taxableAmountD);
+  switch (normalizeQaField(field)) {
+    case 'supplier_tin': { const d = digits(v); return d ? { ...claim, supplierTin: d.slice(0, 9) } : null; }
+    case 'supplier_name': return { ...claim, supplierName: v.slice(0, 200) };
+    case 'goods_description': return { ...claim, goodsDescription: v.slice(0, 200) };
+    case 'invoice_number': { const [sdc, rest] = splitEbmIdentifier(v); return sdc ? { ...claim, sdcId: sdc, invoiceNumber: rest.slice(0, 100) } : { ...claim, invoiceNumber: v.slice(0, 100) }; }
+    case 'sdc_id': return { ...claim, sdcId: v.toUpperCase().slice(0, 64) };
+    case 'invoice_date': { const iso = normalizeLooseDateToIso(v); return iso ? { ...claim, invoiceDate: iso, claimPeriod: derivePeriodFromInvoiceDate(iso, claim.claimPeriod) } : null; }
+    case 'taxable_base': {
+      const base = parseLooseRraNumber(v);
+      if (base == null || base < 0) return null;
+      const totalBase = round2k(base + nonVat);
+      const vat = num(claim.vatAmount) > 0 && Math.abs(num(claim.vatAmount) - round2k(base * 0.18)) < 5 ? num(claim.vatAmount) : round2k(base * 0.18);
+      return { ...claim, taxableAmountB: base, totalTaxableBase: totalBase, vatAmount: vat, totalAmount: round2k(totalBase + vat) };
+    }
+    case 'vat_amount': {
+      const vat = parseLooseRraNumber(v);
+      if (vat == null || vat < 0) return null;
+      const base = num(claim.totalTaxableBase) > 0 ? num(claim.totalTaxableBase) : num(claim.taxableAmountB);
+      return { ...claim, vatAmount: vat, totalAmount: round2k(base + vat) };
+    }
+    case 'total_amount': { const g = parseLooseRraNumber(v); return g == null || g < 0 ? null : { ...claim, totalAmount: g }; }
+    case 'customer_tin': { const d = digits(v); return d ? { ...claim, customerTin: d.slice(0, 9) } : null; }
+    case 'category': return { ...claim, category: v.slice(0, 100) };
+    default: return null;
+  }
 }

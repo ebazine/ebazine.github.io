@@ -8,7 +8,7 @@ import {
   FIREBASE_SDK_VERSION, QR_MODULE_URL, JSZIP_URL
 } from './config.js';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const SOURCE_TYPES = ['PHOTO', 'PDF', 'MANUAL', 'SAMPLE', 'CAMERAX'];
 const CODE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -81,7 +81,9 @@ const state = {
   editor: null,         // { id, draft, dirty, baseUpdatedAt, where }
   staleNotice: false,
   codeForm: { tin: '', name: '' },
-  imp: null            // { name, source, parsed, filter } for a loaded validation file
+  imp: null,           // { name, source, parsed, filter } for a loaded validation file
+  qa: { scan: null, scans: null, file: null },  // Gemini QA results per place
+  geminiTest: null      // { status, message } from the Settings test button
 };
 let store = null;
 
@@ -622,6 +624,199 @@ async function importAddMissing() {
   render();
 }
 
+// ---------------------------------------------------------------- Gemini QA (same review as the phone: RraVatQaSkill)
+
+// The key stays in this browser, like the phone keeps its own on the device. It is never written to Firestore.
+const GEMINI_KEY = 'vatscan.geminiKey';
+function geminiKey() { try { return localStorage.getItem(GEMINI_KEY) || sessionStorage.getItem(GEMINI_KEY) || ''; } catch { return ''; } }
+function geminiKeyRemembered() { try { return !!localStorage.getItem(GEMINI_KEY); } catch { return false; } }
+function setGeminiKey(key, remember) {
+  try {
+    localStorage.removeItem(GEMINI_KEY); sessionStorage.removeItem(GEMINI_KEY);
+    if (key) (remember ? localStorage : sessionStorage).setItem(GEMINI_KEY, key);
+  } catch { /* storage unavailable */ }
+}
+const gemini = {
+  model: () => LS.get('geminiModel', core.DEFAULT_GEMINI_MODEL),
+  enabled: () => LS.get('geminiQa', true),
+  history: () => LS.get('geminiHistory', true)
+};
+const maskKey = (k) => (k.length > 12 ? `${k.slice(0, 6)}…${k.slice(-4)}` : '••••');
+
+async function geminiFetch(model, key, body, timeoutMs) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    return await fetch(`${core.GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ctl.signal
+    });
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'Gemini took too long to answer. Try again, or pick a faster model in Settings.' : 'Could not reach Gemini. Check your connection.');
+  } finally { clearTimeout(timer); }
+}
+
+/** One review call, falling back to Gemini 2.5 Flash on 404, 429, 503 or 504, as GeminiService does. */
+async function callGeminiQa(prompt, meta) {
+  const key = geminiKey();
+  if (!key) throw Object.assign(new Error('Add your Gemini API key in Settings, Gemini AI quality check, to run AI checks.'), { missingKey: true });
+  const preferred = gemini.model();
+  const models = preferred !== core.FALLBACK_GEMINI_MODEL ? [preferred, core.FALLBACK_GEMINI_MODEL] : [preferred];
+  let last = null;
+  for (const model of models) {
+    const isLast = model === models[models.length - 1];
+    let res;
+    try { res = await geminiFetch(model, key, core.buildQaRequestBody(prompt), 90000); }
+    catch (e) { last = e; if (isLast) throw e; continue; }
+    const text = await res.text();
+    if (!res.ok) {
+      const msg = core.geminiErrorMessage(res.status, text);
+      if ([404, 429, 503, 504].includes(res.status) && !isLast) { last = new Error(msg); continue; }
+      throw Object.assign(new Error(msg), { missingKey: /api key/i.test(msg) });
+    }
+    let json;
+    try { json = JSON.parse(text); } catch { throw new Error('Gemini sent an answer that could not be read. Please retry.'); }
+    const out = core.extractCandidateText(json);
+    if (!out.trim()) throw new Error('Gemini returned an empty QA assessment. Please retry.');
+    return core.parseQaAssessment(out, { ...meta, modelUsed: model });
+  }
+  throw last || new Error('Unable to complete the Gemini QA assessment.');
+}
+
+async function testGemini(keyDraft) {
+  const key = keyDraft || geminiKey();
+  if (!key) { state.geminiTest = { status: 'error', message: 'No Gemini API key yet. Paste one above to test it.' }; return render(); }
+  const model = gemini.model();
+  state.geminiTest = { status: 'testing', message: `Testing ${model}…` };
+  render();
+  try {
+    const res = await geminiFetch(model, key, { contents: [{ parts: [{ text: 'Reply with OK only.' }] }], generationConfig: { temperature: 0, maxOutputTokens: 16 } }, 30000);
+    state.geminiTest = res.ok ? { status: 'ok', message: `Connected to ${model}.` } : { status: 'error', message: core.geminiErrorMessage(res.status, await res.text()) };
+  } catch (e) { state.geminiTest = { status: 'error', message: e.message }; }
+  if (state.tab === 'settings') render();
+}
+
+const QA_FIELD_KEYS = { SUPPLIER_TIN: 'supplier_tin', SUPPLIER_NAME: 'supplier_name', GOODS_DESCRIPTION: 'goods_description', INVOICE_NUMBER: 'invoice_number', INVOICE_DATE: 'invoice_date', TAXABLE_BASE: 'taxable_base', VAT_AMOUNT: 'vat_amount', TOTAL_AMOUNT: 'total_amount', BUYER_TIN: 'customer_tin' };
+const QA_FIELD_CATEGORY = { SUPPLIER_TIN: 'OCR_ERROR', SUPPLIER_NAME: 'OCR_ERROR', TAXABLE_BASE: 'MATH_VAT', VAT_AMOUNT: 'MATH_VAT', TOTAL_AMOUNT: 'MATH_VAT' };
+const QA_CURRENT = { SUPPLIER_TIN: 'supplierTin', SUPPLIER_NAME: 'supplierName', GOODS_DESCRIPTION: 'goodsDescription', INVOICE_NUMBER: 'invoiceNumber', INVOICE_DATE: 'invoiceDate', TAXABLE_BASE: 'taxableAmountB', VAT_AMOUNT: 'vatAmount', TOTAL_AMOUNT: 'totalAmount', BUYER_TIN: 'customerTin' };
+
+/** Demo without a key: a sample answer in Gemini's format, built from the on-device checks and history. Gemini is not called. */
+function demoQaAssessment(targets, meta, history) {
+  const ids = new Set(targets.map((c) => c.id));
+  const byTin = new Map(core.buildHistoricalBaselines(history.filter((c) => !ids.has(c.id)), state.suppliers).map((b) => [b.tin, b]));
+  const findings = [];
+  targets.slice(0, core.QA_LIST_MAX).forEach((c) => {
+    core.analyzeQa(c, state.profile.buyerTin).alerts.forEach((a) => {
+      let suggested = '';
+      if (a.field === 'VAT_AMOUNT' && Number(c.taxableAmountB) > 0) suggested = String(Math.round(Number(c.taxableAmountB) * 18) / 100);
+      if (a.field === 'BUYER_TIN' && state.profile.buyerTin) suggested = state.profile.buyerTin;
+      findings.push({ claim_id: c.claimId, supplier_label: c.supplierName, severity: a.severity === 'CRITICAL' ? 'CRITICAL' : 'WARNING', category: QA_FIELD_CATEGORY[a.field] || 'RRA_STANDARD',
+        field: QA_FIELD_KEYS[a.field] || 'general', title: `${core.QA_FIELDS[a.field]}: ${a.shortBadge}`, explanation: a.message,
+        current_value: String(c[QA_CURRENT[a.field]] ?? ''), suggested_value: suggested, basis: 'On-device check (demo sample)' });
+    });
+    const b = byTin.get(core.digits(c.supplierTin));
+    if (b && b.canonicalName !== String(c.supplierName || '').trim() && !b.canonicalName.startsWith('Supplier ')) {
+      findings.push({ claim_id: c.claimId, supplier_label: c.supplierName, severity: 'SUGGESTION', category: 'HISTORICAL_MISMATCH', field: 'supplier_name',
+        title: 'Use the name from earlier receipts', explanation: `Earlier receipts for TIN ${b.tin} use "${b.canonicalName}".`, current_value: c.supplierName, suggested_value: b.canonicalName,
+        basis: `Matches ${b.invoiceCount} earlier receipt(s) for TIN ${b.tin}` });
+    }
+  });
+  const crit = findings.filter((f) => f.severity === 'CRITICAL').length;
+  const warn = findings.filter((f) => f.severity === 'WARNING').length;
+  return core.parseQaAssessment(JSON.stringify({
+    verdict: crit ? 'HIGH_RISK' : warn ? 'NEEDS_REVIEW' : 'PASS', readiness_score: Math.max(0, 100 - 15 * crit - 5 * warn),
+    summary: 'Sample result for the demo. Gemini was not called: add your Gemini API key in Settings for a real review.',
+    rra_standard_notes: ['VAT must be 18% of the Tax B value.', 'Supplier TINs have 9 digits and must differ from your own TIN.'],
+    findings: findings.slice(0, 15)
+  }), { ...meta, modelUsed: 'demo sample (Gemini not called)' });
+}
+
+const QA_PLACES = {
+  scan: { title: 'Gemini scan QA', button: 'Assess scan', subtitle: () => 'Checks this receipt against RRA VAT rules and your earlier supplier history.' },
+  scans: { title: 'Gemini list QA', button: 'Assess list', subtitle: (n) => `Checks the ${n} receipt(s) shown below${n > core.QA_LIST_MAX ? ` (the first ${core.QA_LIST_MAX})` : ''} for errors and patterns across the list.` },
+  file: { title: 'Pre-filing Gemini QA', button: 'Audit export batch', subtitle: (n) => `Checks the ${n} invoice(s) in your RRA export batch before you make the .txt.` }
+};
+
+function scansQaLabel(n) {
+  const { stage, period, q } = state.scans;
+  const name = { ALL: 'All scans', PENDING_REVIEW: 'Scanned', RECORDED: 'Recorded', REPORTED: 'Reported' }[stage] || 'Scans';
+  return `${name}${period !== 'ALL' ? ` · ${periodLabel(period)}` : ''}${q.trim() ? ` · "${q.trim()}"` : ''} (${n})`;
+}
+
+function qaTargets(where) {
+  if (where === 'scan') return state.editor ? [state.editor.draft] : [];
+  return where === 'scans' ? filteredScans() : reportClaims();
+}
+
+async function runQa(where) {
+  if (!gemini.enabled()) { state.qa[where] = { status: 'error', error: 'Gemini QA is turned off in Settings.', missingKey: true, claimId: state.editor?.id }; return updateQaCard(where); }
+  const targets = qaTargets(where);
+  const claimId = where === 'scan' ? state.editor?.id : '';
+  const label = where === 'scan' ? (targets[0]?.supplierName || targets[0]?.claimId || 'Current scan')
+    : where === 'scans' ? scansQaLabel(targets.length) : `Pre-filing RRA batch (${targets.length})`;
+  if (!targets.length) { state.qa[where] = { status: 'error', error: `No invoices in "${label}" to review.`, claimId }; return updateQaCard(where); }
+  const key = geminiKey();
+  if (!key && state.mode !== 'demo') { state.qa[where] = { status: 'error', error: 'Add your Gemini API key in Settings, Gemini AI quality check, to run AI checks.', missingKey: true, claimId }; return updateQaCard(where); }
+  const useHistory = gemini.history();
+  const history = useHistory ? state.claims : [];
+  const suppliers = useHistory ? state.suppliers : [];
+  const token = {};
+  state.qa[where] = { status: 'loading', label, claimId, token, filter: 'ALL', applied: [] };
+  updateQaCard(where);
+  const meta = where === 'scan'
+    ? { scope: 'SINGLE_SCAN', scopeTitle: label, reviewedCount: 1, historicalCountUsed: history.length }
+    : { scope: 'INVOICE_LIST', scopeTitle: label, reviewedCount: Math.min(targets.length, core.QA_LIST_MAX), historicalCountUsed: history.length };
+  const profile = { buyerTin: state.profile.buyerTin, buyerName: state.profile.buyerName };
+  try {
+    let assessment;
+    if (!key) {
+      await new Promise((r) => setTimeout(r, 500));
+      assessment = demoQaAssessment(targets, meta, history);
+    } else {
+      const prompt = where === 'scan'
+        ? core.buildSingleScanPrompt({ target: targets[0], localQa: core.analyzeQa(targets[0], profile.buyerTin), history, suppliers, ...profile })
+        : core.buildInvoiceListPrompt({ targets, scopeLabel: label, history, suppliers, ...profile });
+      assessment = await callGeminiQa(prompt, meta);
+    }
+    if (state.qa[where]?.token !== token) return;
+    state.qa[where] = { ...state.qa[where], status: 'ok', assessment };
+  } catch (e) {
+    if (state.qa[where]?.token !== token) return;
+    state.qa[where] = { ...state.qa[where], status: 'error', error: e.message || 'Gemini QA assessment failed.', missingKey: !!e.missingKey };
+  }
+  updateQaCard(where);
+}
+
+async function applyQa(where, fid) {
+  const st = state.qa[where];
+  const f = st?.assessment?.findings.find((x) => x.id === fid);
+  if (!f) return;
+  const what = f.field.replace(/_/g, ' ');
+  if (where === 'scan') {
+    if (!state.editor || state.editor.id !== st.claimId) return toast('Open that receipt again to apply this suggestion.', 'warn');
+    const patched = core.applyQaSuggestion(state.editor.draft, f.field, f.suggestedValue);
+    if (!patched) return toast('Check this suggestion by hand in the form.', 'warn');
+    state.editor.draft = patched;
+    state.editor.dirty = true;
+    st.applied.push(fid);
+    rerenderEditorInPlace();
+    return toast(`Applied the Gemini suggestion to ${what}. Save or approve to keep it.`);
+  }
+  const c = state.claims.find((x) => x.claimId === f.claimId);
+  if (!c) return toast(`Could not find invoice ${f.claimId || ''} to apply this suggestion.`, 'warn');
+  const patched = core.applyQaSuggestion(c, f.field, f.suggestedValue);
+  if (!patched) return toast(`Could not apply the suggested value for ${what}.`, 'warn');
+  if (await run(store.updateClaim(c.id, patched), `Applied the Gemini suggestion to ${c.supplierName || f.claimId}.`)) {
+    st.applied.push(fid);
+    updateQaCard(where);
+  }
+}
+
+function updateQaCard(where) {
+  const root = where === 'scan' ? editorRoot() : document;
+  const el = $(`[data-qa-card="${where}"]`, root);
+  if (el) el.outerHTML = qaCardHtml(where);
+}
+
 // ---------------------------------------------------------------- Google Sheets
 
 async function syncToSheets(claims) {
@@ -1017,12 +1212,14 @@ function editorHtml(ed) {
         ${state.profile.sheetsUrl ? `<button class="btn ghost" data-action="sync-one" data-id="${esc(ed.id)}">Send to Sheets</button>` : ''}
         <button class="btn ghost danger-text" data-action="delete-claim" data-id="${esc(ed.id)}">Delete</button>
       </div>
+      ${qaCardHtml('scan')}
     </div></div>`;
 }
 
 function openEditor(id, where) {
   const c = claimById(id);
   if (!c) return;
+  if (state.qa.scan && state.qa.scan.claimId !== id) state.qa.scan = null;
   state.editor = { id, draft: { ...c, items: [...(c.items || [])] }, dirty: false, baseUpdatedAt: c.updatedAtMs || 0, where };
 }
 
@@ -1123,6 +1320,7 @@ function renderScans() {
       <label>Period<select data-action-change="scan-period">${['ALL', ...periods()].map((p) => `<option value="${p}" ${p === state.scans.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>
       <label>Search<input id="scan-q" type="search" value="${esc(state.scans.q)}" placeholder="Supplier, TIN, invoice, goods…"></label>
     </div>
+    ${qaCardHtml('scans')}
     ${state.scans.selecting ? bulkBar() : ''}
     <div id="scan-list">${scanList()}</div>
   </section>`;
@@ -1212,6 +1410,8 @@ function renderFile() {
       : `<div class="empty small"><p class="muted">No receipts are ready to file for ${esc(periodLabel(f.period))}. Approve receipts in Verify first.</p></div>`}
   </section>
 
+  <section class="card span2">${qaCardHtml('file')}</section>
+
   ${renderImport()}
 
   <section class="card span2">
@@ -1253,6 +1453,7 @@ function importRow(r) {
       <div><span class="muted small mono">Line ${r.line}</span> <span class="badge ${st.badge}">${esc(st.label)}</span>${r.amountDiff ? '<span class="badge warn">Amounts differ</span>' : ''}</div>
       <span class="strong">${esc(title)}</span>
       <div class="muted small">${[r.supplierTin && `TIN ${esc(r.supplierTin)}`, r.ebmInvoice && `<span class="mono">${esc(r.ebmInvoice)}</span>`, r.rraDate && esc(r.rraDate), !r.errors.length && `${rwf(r.base)} + VAT ${rwf(r.vat)} RWF`].filter(Boolean).join(' · ')}</div>
+      ${r.note && !r.errors.length ? `<div class="muted small">RRA note: ${esc(r.note)}</div>` : ''}
       ${issues.length ? `<ul class="issues">${issues.join('')}</ul>` : ''}
       ${r.status === 'INVALID' && r.raw ? `<div class="raw mono small">${esc(r.raw)}</div>` : ''}
     </div>
@@ -1305,6 +1506,87 @@ function renderImport() {
   </section>`;
 }
 
+// ---- Gemini QA card (Verify editor, Scans list, File tab)
+
+const QA_FILTERS = [['ALL', 'All', () => true], ['CRITICAL', 'Critical', (f) => f.severity === 'CRITICAL'], ['WARNING', 'Check', (f) => f.severity === 'WARNING'], ['SUGGESTION', 'Tips', (f) => f.severity === 'SUGGESTION']];
+
+function qaFindingHtml(where, f, applied) {
+  const sev = core.QA_SEVERITIES[f.severity];
+  const claim = where === 'scan' ? null : state.claims.find((c) => c.claimId && c.claimId === f.claimId);
+  const canApply = f.actionable && (where === 'scan' || !!claim);
+  return `<li class="item ai-finding"><div class="item-main">
+    <div><span class="badge ${sev.badge}">${esc(sev.label)}</span><span class="muted small">${esc(core.QA_CATEGORIES[f.category])}</span>${f.supplierLabel && where !== 'scan' ? ` <span class="small">· ${esc(f.supplierLabel)}</span>` : ''}</div>
+    <span class="strong">${esc(f.title)}</span>
+    <div class="small">${esc(f.explanation)}</div>
+    ${f.suggestedValue ? `<div class="ai-suggest mono small">${f.currentValue ? `${esc(f.currentValue)} → ${esc(f.suggestedValue)}` : `Suggested: ${esc(f.suggestedValue)}`}</div>` : ''}
+    ${f.basis ? `<div class="muted small">Basis: ${esc(f.basis)}</div>` : ''}
+    ${canApply || claim ? `<div class="row tight">
+      ${canApply ? `<button class="btn small ${applied ? '' : 'primary'}" data-action="qa-apply" data-where="${where}" data-fid="${esc(f.id)}" ${applied ? 'disabled' : ''}>${applied ? 'Applied' : 'Apply suggestion'}</button>` : ''}
+      ${claim ? `<button class="btn small ghost" data-action="open-claim" data-id="${esc(claim.id)}">Inspect</button>` : ''}</div>` : ''}
+  </div></li>`;
+}
+
+function qaCardHtml(where) {
+  const place = QA_PLACES[where];
+  const raw = state.qa[where];
+  const st = where === 'scan' && raw && raw.claimId !== state.editor?.id ? null : raw;
+  const enabled = gemini.enabled();
+  const n = where === 'scan' ? 1 : qaTargets(where).length;
+  const loading = st?.status === 'loading';
+  let body = '';
+  if (loading) {
+    body = `<div class="ai-loading"><span class="spinner"></span><div><b>Running ${core.QA_SKILL_VERSION} on ${esc(st.label)}…</b><div class="muted small">Checking RRA VAT standards, math and earlier invoice history.</div></div></div>`;
+  } else if (st?.status === 'error') {
+    body = `<div class="notice warn">${esc(st.error)}${st.missingKey ? ' <button class="link" data-action="qa-settings">Open Gemini settings</button>' : ''}</div>`;
+  } else if (st?.status === 'ok') {
+    const a = st.assessment;
+    const v = core.QA_VERDICTS[a.verdict];
+    const filter = QA_FILTERS.find((x) => x[0] === st.filter) || QA_FILTERS[0];
+    const shown = a.findings.filter(filter[2]);
+    const counts = Object.fromEntries(QA_FILTERS.map(([k, , fn]) => [k, a.findings.filter(fn).length]));
+    body = `<div class="ai-verdict"><span class="badge ${v.badge}">${esc(v.label)}</span><b>Score ${a.readinessScore}/100</b>${where !== 'scan' ? ` <span class="muted small">${esc(a.scopeTitle)}</span>` : ''}</div>
+      <p class="ai-summary">${esc(a.summary)}</p>
+      <p class="muted small">Reviewed ${a.reviewedCount} invoice(s) · ${a.historicalCountUsed} earlier record(s) referenced · ${esc(a.modelUsed)}</p>
+      ${a.notes.length ? `<div class="ai-notes"><b class="small">RRA standard notes</b><ul>${a.notes.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+      ${a.findings.length ? `<div class="seg" role="tablist">${QA_FILTERS.filter(([k]) => k === 'ALL' || counts[k]).map(([k, label]) => `<button role="tab" aria-selected="${filter[0] === k}" data-action="qa-filter" data-where="${where}" data-filter="${k}">${label} <i>${counts[k]}</i></button>`).join('')}</div>
+      <details class="more" open><summary>Findings and suggestions (${shown.length})</summary><ul class="list">${shown.map((f) => qaFindingHtml(where, f, st.applied.includes(f.id))).join('')}</ul></details>`
+      : '<p class="ai-clean"><b>No likely errors or history mismatches found.</b></p>'}`;
+  }
+  return `<div class="ai" data-qa-card="${where}">
+    <div class="row between wrap ai-head"><div><h3><span aria-hidden="true">✦</span> ${place.title}</h3><p class="muted small">${esc(place.subtitle(n))}</p></div>
+      ${st && !loading ? `<button class="btn ghost small" data-action="qa-clear" data-where="${where}">Clear</button>` : ''}</div>
+    <div class="row wrap tight ai-actions"><span class="ai-chip">RRA VAT 18%</span>${gemini.history() ? '<span class="ai-chip">History aware</span>' : ''}${!geminiKey() && state.mode === 'demo' ? '<span class="ai-chip">Demo sample</span>' : ''}
+      ${enabled ? `<button class="btn small ${st?.status === 'ok' ? '' : 'primary'}" data-action="qa-run" data-where="${where}" ${loading || !n ? 'disabled' : ''}>${st?.status === 'ok' ? 'Re-run QA' : place.button}</button>`
+        : '<button class="btn small" data-action="qa-settings">Turn on in Settings</button>'}</div>
+    ${body}
+  </div>`;
+}
+
+function geminiSettingsCard() {
+  const key = geminiKey();
+  const remembered = geminiKeyRemembered();
+  const t = state.geminiTest;
+  const model = gemini.model();
+  const models = core.GEMINI_MODELS.some(([id]) => id === model) ? core.GEMINI_MODELS : [...core.GEMINI_MODELS, [model, model]];
+  return `<section class="card" id="gemini-card">
+    <h2>Gemini AI quality check</h2>
+    <p class="muted small">The phone's ${core.QA_SKILL_VERSION} review: Gemini checks receipts against RRA VAT rules and your earlier suppliers, then suggests fixes you can apply.</p>
+    <label class="inline"><input type="checkbox" data-action-change="gemini-enabled" ${gemini.enabled() ? 'checked' : ''}> Show Gemini checks on the Verify, Scans and File tabs</label>
+    <label class="inline"><input type="checkbox" data-action-change="gemini-history" ${gemini.history() ? 'checked' : ''}> Cross-check earlier receipts (supplier names, TINs, SDC codes, typical totals)</label>
+    <label>Gemini model<select data-action-change="gemini-model">${models.map(([id, label]) => `<option value="${esc(id)}" ${id === model ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
+    <label>Gemini API key<input id="gm-key" type="password" class="mono" autocomplete="off" spellcheck="false" placeholder="${key ? `Saved: ${esc(maskKey(key))}` : 'AIzaSy…'}"></label>
+    <label class="inline"><input type="checkbox" id="gm-remember" ${remembered ? 'checked' : ''}> Remember on this browser</label>
+    <div class="row wrap"><button class="btn primary" data-action="gemini-save">Save key</button>
+      <button class="btn ghost" data-action="gemini-test" ${t?.status === 'testing' ? 'disabled' : ''}>Test</button>
+      ${key ? '<button class="btn ghost danger-text" data-action="gemini-clear">Remove key</button>' : ''}</div>
+    <p class="small">${key ? (remembered ? 'A key is saved in this browser.' : 'A key is saved for this browser tab only.') : 'No key yet.'}
+      ${t ? ` <b class="${t.status === 'error' ? 'danger-text' : t.status === 'ok' ? 'ok-text' : ''}">${esc(t.message)}</b>` : ''}</p>
+    <p class="muted small">Get a key in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. It stays in this browser and is not saved to your account, so the phone keeps its own key.
+      ${remembered ? 'Other pages on ebazine.github.io can read a remembered key.' : 'Without "Remember", it is forgotten when you close this tab.'}
+      Running a check sends the receipt details, your buyer name and TIN and, with cross-checking on, a summary of earlier suppliers to Google's Gemini API.</p>
+  </section>`;
+}
+
 // ---- Settings tab
 
 function renderSettings() {
@@ -1342,6 +1624,8 @@ function renderSettings() {
     <div class="row wrap"><button class="btn primary" data-action="save-profile">Save</button><button class="btn ghost" data-action="test-sheets">Test connection</button>
       <button class="btn ghost" data-action="sync-pending" ${pendingSync && p.sheetsUrl ? '' : 'disabled'}>Send ${pendingSync} unsent</button></div>
   </section>
+
+  ${geminiSettingsCard()}
 
   <section class="card">
     <h2>Receipt photos</h2>
@@ -1594,6 +1878,28 @@ const actions = {
       <pre class="txt">${esc(core.formatPurchaseVer11Content(b.claims))}</pre>
       <div class="row end"><button class="btn ghost" data-action="close-modal">Close</button><button class="btn primary" data-action="export-batch" data-i="${esc(el.dataset.i)}">Download</button></div>`, { wide: true });
   },
+  'qa-run': (el) => runQa(el.dataset.where),
+  'qa-clear': (el) => { state.qa[el.dataset.where] = null; updateQaCard(el.dataset.where); },
+  'qa-filter': (el) => { const st = state.qa[el.dataset.where]; if (st) { st.filter = el.dataset.filter; updateQaCard(el.dataset.where); } },
+  'qa-apply': (el) => applyQa(el.dataset.where, el.dataset.fid),
+  'qa-settings': () => {
+    if (state.editor?.dirty && state.editor.where === 'verify' && !window.confirm('Leave without saving this receipt?')) return;
+    if (state.editor?.where === 'sheet') closeModal();
+    if (state.editor?.where === 'verify') state.editor = null;
+    state.tab = 'settings'; LS.set('tab', 'settings'); render();
+    $('#gemini-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  },
+  'gemini-save': () => {
+    const v = ($('#gm-key')?.value || '').trim();
+    const remember = !!$('#gm-remember')?.checked;
+    if (!v && !geminiKey()) return toast('Paste your Gemini API key first.', 'warn');
+    setGeminiKey(v || geminiKey(), remember);
+    state.geminiTest = null;
+    toast(v ? (/^AIza[\w-]{30,}$/.test(v) ? 'Saved your Gemini API key in this browser.' : 'Saved. That does not look like a usual Gemini key (they start with AIza); use Test to check it.') : 'Updated where the key is kept.', v && !/^AIza[\w-]{30,}$/.test(v) ? 'warn' : 'ok');
+    render();
+  },
+  'gemini-test': () => testGemini(($('#gm-key')?.value || '').trim()),
+  'gemini-clear': () => { setGeminiKey('', false); state.geminiTest = null; toast('Removed the Gemini API key from this browser.'); render(); },
   'imp-file': () => { const input = $('#imp-input'); if (input) { input.value = ''; input.click(); } },
   'imp-drive': () => pickDriveTxt(),
   'imp-sample': () => loadValidationBuffer(new TextEncoder().encode(sampleValidationText()).buffer, 'Purchase_Ver_1.1_sample.txt', 'the demo'),
@@ -1647,8 +1953,8 @@ const actions = {
     const ids = state.claims.filter((c) => c.sourceType === 'SAMPLE').map((c) => c.id);
     if (await confirmBox(`Delete ${ids.length} demo claim(s) created by the phone app at first sign-in?`, 'Delete', true)) run(store.deleteClaims(ids), 'Demo claims deleted.');
   },
-  'sign-out': async () => { await store.signOut(false); location.reload(); },
-  'sign-out-clear': async () => { await store.signOut(true); try { Object.keys(localStorage).filter((k) => k.startsWith('vatscan.')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } location.reload(); }
+  'sign-out': async () => { await store.signOut(false); try { sessionStorage.removeItem(GEMINI_KEY); } catch { /* ignore */ } location.reload(); },
+  'sign-out-clear': async () => { await store.signOut(true); try { sessionStorage.removeItem(GEMINI_KEY); Object.keys(localStorage).filter((k) => k.startsWith('vatscan.')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } location.reload(); }
 };
 
 const changeActions = {
@@ -1659,6 +1965,9 @@ const changeActions = {
   'file-verified': (el) => { state.file.verifiedOnly = el.checked; render(); },
   'file-mark': (el) => { state.file.markReported = el.checked; },
   'imp-input': (el) => readLocalTxt(el.files?.[0]),
+  'gemini-model': (el) => { LS.set('geminiModel', el.value); state.geminiTest = null; },
+  'gemini-enabled': (el) => { LS.set('geminiQa', el.checked); },
+  'gemini-history': (el) => { LS.set('geminiHistory', el.checked); },
   theme: (el) => { LS.set('theme', el.value); applyTheme(); }
 };
 
@@ -1717,7 +2026,7 @@ document.addEventListener('drop', (e) => {
 
 document.addEventListener('input', (e) => {
   const el = e.target;
-  if (el.id === 'scan-q') { state.scans.q = el.value; $('#scan-list').innerHTML = scanList(); return; }
+  if (el.id === 'scan-q') { state.scans.q = el.value; $('#scan-list').innerHTML = scanList(); updateQaCard('scans'); return; }
   if (el.id === 'cf-tin') state.codeForm.tin = el.value;
   if (el.id === 'cf-name') state.codeForm.name = el.value;
   if (el.dataset.f && state.editor) { readEditorInput(el); refreshQa(); }

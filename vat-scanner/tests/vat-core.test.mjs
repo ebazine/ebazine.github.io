@@ -266,13 +266,13 @@ test('line checks catch what RRA would reject', () => {
     '2|10307540|SAWA|Food|SDC1/2|11/09/2026|1000|180',           // short TIN
     '3|103075404|SAWA|Food|SDC1/3|2026-09-11|1000|180',          // ISO date
     '4|103075404|SAWA|Food|SDC1/4|31/02/2026|1000|180',          // impossible date
-    '5|103075404|SAWA|Food|SDC1/5|11/09/2026|1000.50|180,09',    // dot decimal
+    '5|103075404|SAWA|Food|SDC1/5|11/09/2026|1000.50|180,09',    // dot decimal (warning, as on the phone)
     '6|103075404|SAWA|Food|SDC1/6|11/09/2026|1000',              // 7 columns
     '7|103075404||Food||11/09/2026|1000|180',                    // empty name and invoice
     '8|103075404|SAWA|Food|SDC1/1|11/09/2026|1000|180',          // duplicate of line 1
     '9|103075404|SAWA|Food|SDC1/9|11/09/2026|1000|100',          // VAT not 18% (warning)
     'x|103075404|SAWA||SDC1/10|11/09/2026|0|0',                  // serial, zero amount, empty goods
-    '12|103075404|SAWA|Food|SDC1/11|11/09/2026|1 000|180|'       // thousands separator, trailing pipe ok
+    '12|103075404|SAWA|Food|SDC1/11|11/09/2026|1 000|180|'       // thousands separator (warning), trailing pipe ok
   ].join('\r\n') + '\r\n';
   const rows = core.parsePurchaseVer11(txt, { today: new Date(2026, 9, 1) }).rows;
   const err = (i) => rows[i].errors.join(' / ');
@@ -281,7 +281,9 @@ test('line checks catch what RRA would reject', () => {
   assert.match(err(1), /9 digits/);
   assert.match(err(2), /dd\/mm\/yyyy/);
   assert.match(err(3), /real date/);
-  assert.match(err(4), /dot for decimals/);
+  assert.equal(err(4), '');
+  assert.match(rows[4].warnings.join(), /dot for decimals/);
+  assert.equal(rows[4].base, 1000.5);
   assert.match(err(5), /7 columns/);
   assert.match(err(6), /name is empty.*invoice number is empty/);
   assert.match(err(7), /as line 1/);
@@ -289,8 +291,9 @@ test('line checks catch what RRA would reject', () => {
   assert.match(rows[8].warnings.join(), /not 18%/);
   assert.match(err(9), /Serial number.*must be above 0/);
   assert.match(rows[9].warnings.join(), /Nature of goods/);
-  assert.match(err(10), /thousands separators/);
-  assert.match(rows[10].warnings.join(), /out of order/);
+  assert.equal(err(10), '');
+  assert.match(rows[10].warnings.join(), /thousands separators.*|out of order/);
+  assert.equal(rows[10].base, 1000);
 });
 
 test('file checks: BOM, LF endings, header row, empty file and Windows-1252 text', () => {
@@ -309,4 +312,138 @@ test('file checks: BOM, LF endings, header row, empty file and Windows-1252 text
   const cp = core.decodeTextFile(new Uint8Array([0x31, 0x7C, 0x43, 0x41, 0x46, 0xC9]));  // "1|CAFÉ" in Windows-1252
   assert.equal(cp.encoding, 'Windows-1252');
   assert.equal(cp.text, '1|CAFÉ');
+});
+
+test('phone parity: the EBM-App TxtValidationImporter test file gives the same counts', () => {
+  const ready = claim({ id: '101', claimId: 'RRA-202609-0101', claimPeriod: '2026-09', invoiceDate: '2026-09-11', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', customerName: 'Apex Enterprises Ltd', customerTin: '109876543', invoiceNumber: '289436', sdcId: 'SDC014000322', taxableAmountB: 100000, totalTaxableBase: 100000, vatAmount: 18000, totalAmount: 118000, verified: true });
+  const reported = { ...ready, id: '102', claimId: 'RRA-202609-0102', invoiceNumber: '289437', reportedToRra: true };
+  const txt = '﻿' + [
+    'SN|Supplier TIN|Supplier Name|Nature of Goods|EBM Invoice|Date|Value Excl VAT|VAT Amount',
+    '1|103075404|SAWA CITI LTD|Office Supplies|SDC014000322/289436|11/09/2026|100000|18000',
+    '2|103075404|SAWA CITI LTD|Groceries|SDC014000322/289437|11/09/2026|100000|18000',
+    '3|100154892|SIMBA SUPERMARKET|Catering|SDC00084512/0045|15/09/2026|10847,46|1952,54',
+    '4|100154892|SIMBA SUPERMARKET|Catering|SDC00084512/0045|15/09/2026|10847,46|1952,54',
+    '5|12345|BAD TIN SHOP|Tools|SDC000999/0001|99/99/2026|50000|9000',
+    '6|100154892|SIMBA SUPERMARKET|Supplies|SDC00084512/0099|16/09/2026|50000|9000|REJECTED - Invalid EBM'
+  ].join('\n');
+  const p = core.parsePurchaseVer11(txt, { today: new Date(2026, 9, 1) });
+  assert.equal(p.rows.length, 6);
+  assert.match(p.fileIssues.map((i) => i.message).join(), /header row/);
+  const r = core.reconcileAnnex(p, [ready, reported]);
+  assert.equal(r.counts.RECORDED, 1);
+  assert.equal(r.rows.find((x) => x.status === 'RECORDED').match.id, '101');
+  assert.equal(r.counts.REPORTED, 1);
+  assert.equal(r.counts.MISSING, 1);
+  assert.equal(r.counts.INVALID, 3);
+  assert.match(p.rows[5].errors.join(), /Validation file flagged: REJECTED - Invalid EBM/);
+  const row = r.rows.find((x) => x.status === 'MISSING');
+  const c = core.claimFromAnnexRow(row, { buyerName: 'Apex Enterprises Ltd', buyerTin: '109876543' });
+  assert.equal(c.supplierTin, '100154892');
+  assert.equal(c.sdcId, 'SDC00084512');
+  assert.equal(c.invoiceDate, '2026-09-15');
+  assert.equal(c.claimPeriod, '2026-09');
+  assert.equal(c.totalAmount, 12800);
+});
+
+test('a positive status column is kept as a note, not an error', () => {
+  const p = core.parsePurchaseVer11('1|103075404|SAWA|Food|SDC1/1|11/09/2026|1000|180|ACCEPTED\r\n', { today: new Date(2026, 9, 1) });
+  assert.deepEqual(p.rows[0].errors, []);
+  assert.equal(p.rows[0].note, 'ACCEPTED');
+});
+
+// ---------- Gemini QA (ports of the EBM-App RraVatQaSkill tests) ----------
+
+const h1 = claim({ id: '201', claimId: 'RRA-202608-0001', claimPeriod: '2026-08', invoiceDate: '2026-08-10', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', customerName: 'Apex Enterprises Ltd', customerTin: '109876543', goodsDescription: 'Office Supplies', invoiceNumber: '289100', sdcId: 'SDC014000322', taxableAmountB: 100000, totalTaxableBase: 100000, vatAmount: 18000, totalAmount: 118000, verified: true });
+const h2 = { ...h1, id: '202', claimId: 'RRA-202608-0002', invoiceDate: '2026-08-22', invoiceNumber: '289250', taxableAmountB: 200000, totalTaxableBase: 200000, vatAmount: 36000, totalAmount: 236000 };
+const cand = { ...h1, id: '203', claimId: 'RRA-202609-0003', claimPeriod: '2026-09', invoiceDate: '2026-09-05', supplierName: 'SAWA ClTI LTD', invoiceNumber: '289400', taxableAmountB: 150000, totalTaxableBase: 150000, vatAmount: 25000, totalAmount: 175000, verified: false };
+
+test('QA skill builds supplier baselines and both prompts (phone test)', () => {
+  const b = core.buildHistoricalBaselines([h1, h2]);
+  assert.equal(b.length, 1);
+  assert.equal(b[0].tin, '103075404');
+  assert.equal(b[0].canonicalName, 'SAWA CITI LTD');
+  assert.equal(b[0].invoiceCount, 2);
+  assert.equal(b[0].avgBaseRwf, 150000);
+  assert.ok(b[0].knownSdcPrefixes.includes('SDC014000322'));
+
+  const single = core.buildSingleScanPrompt({ target: cand, localQa: core.analyzeQa(cand, '109876543'), history: [h1, h2, cand], buyerTin: '109876543', buyerName: 'Apex Enterprises Ltd' });
+  for (const s of ['RRA-VAT-QA-v1.0', 'SAWA CITI LTD', '103075404', 'SDC014000322']) assert.ok(single.includes(s), s);
+  const data = JSON.parse(single.split('DATA TO AUDIT:\n')[1]);
+  assert.equal(data.review_scope, 'SINGLE_SCAN');
+  assert.equal(data.target_invoice.claim_id, 'RRA-202609-0003');
+  assert.equal(data.target_invoice.ebm_combined, 'SDC014000322/289400');
+  assert.equal(data.related_previous_invoices.length, 2, 'the target itself is left out of history');
+  assert.ok(data.automated_precheck_alerts.some((a) => a.field === 'VAT_AMOUNT'));
+
+  const list = core.buildInvoiceListPrompt({ targets: [cand, h2], scopeLabel: 'Needs Review (2)', history: [h1, h2, cand], buyerTin: '109876543', buyerName: 'Apex Enterprises Ltd' });
+  for (const s of ['Needs Review (2)', 'RRA-202609-0003', 'historical_supplier_baselines']) assert.ok(list.includes(s), s);
+  const ld = JSON.parse(list.split('DATA TO AUDIT:\n')[1]);
+  assert.equal(ld.total_in_list, 2);
+  assert.match(ld.invoices_to_audit[0].precheck_flags.join(), /18% VAT Amount/);
+});
+
+test('QA skill reads the JSON answer and applies suggestions safely (phone test)', () => {
+  const raw = '```json\n' + JSON.stringify({
+    verdict: 'NEEDS_REVIEW', readiness_score: 74, summary: '18% VAT math differs by 2,000 RWF and supplier name has an OCR typo vs prior verified records.',
+    rra_standard_notes: ['RRA Purchase_Ver_1.1.txt requires VAT = 18% of Tax B value.', 'Supplier TIN 103075404 previously verified as SAWA CITI LTD.'],
+    findings: [
+      { severity: 'SUGGESTION', category: 'HISTORICAL_MISMATCH', claim_id: 'RRA-202609-0003', supplier_label: 'SAWA ClTI LTD', field: 'supplier_name', title: 'Normalize supplier name to prior verified spelling', explanation: 'Prior verified invoices for TIN 103075404 use SAWA CITI LTD.', current_value: 'SAWA ClTI LTD', suggested_value: 'SAWA CITI LTD', basis: 'Historical supplier baseline (2 verified invoices)' },
+      { severity: 'CRITICAL', category: 'MATH_VAT', claim_id: 'RRA-202609-0003', supplier_label: 'SAWA ClTI LTD', field: 'vat_amount', title: 'VAT does not equal 18% of taxable base', explanation: '18% of 150,000 RWF is 27,000 RWF, not 25,000 RWF.', current_value: '25000', suggested_value: '27000', basis: 'RRA VAT Law No. 049/2023 (18% standard rate)' }
+    ]
+  }, null, 2) + '\n```';
+  const a = core.parseQaAssessment(raw, { scope: 'SINGLE_SCAN', scopeTitle: 'SAWA ClTI LTD', reviewedCount: 1, historicalCountUsed: 2, modelUsed: 'gemini-2.5-flash' });
+  assert.equal(a.verdict, 'NEEDS_REVIEW');
+  assert.equal(a.readinessScore, 74);
+  assert.equal(a.findings.length, 2);
+  assert.equal(a.findings[0].severity, 'CRITICAL');
+  assert.equal(a.findings[0].field, 'vat_amount');
+  assert.ok(a.findings[0].actionable);
+  assert.equal(a.findings[1].severity, 'SUGGESTION');
+  assert.ok(a.findings[1].actionable);
+  assert.equal(a.notes.length, 2);
+
+  const base = { ...cand, id: '300' };
+  const named = core.applyQaSuggestion(base, 'supplier_name', 'SAWA CITI LTD');
+  assert.equal(named.supplierName, 'SAWA CITI LTD');
+  const vat = core.applyQaSuggestion(named, 'vat_amount', '27000');
+  assert.equal(vat.vatAmount, 27000);
+  assert.equal(vat.totalAmount, 177000);
+  const ebm = core.applyQaSuggestion(vat, 'invoice_number', 'SDC099000111/554321');
+  assert.equal(ebm.sdcId, 'SDC099000111');
+  assert.equal(ebm.invoiceNumber, '554321');
+  const dated = core.applyQaSuggestion(ebm, 'invoice_date', '14/10/2026');
+  assert.equal(dated.invoiceDate, '2026-10-14');
+  assert.equal(dated.claimPeriod, '2026-10');
+  assert.equal(base.supplierName, 'SAWA ClTI LTD', 'the original claim is not changed');
+});
+
+test('QA answers: bad JSON, odd values, field names and taxable-base suggestions', () => {
+  assert.throws(() => core.parseQaAssessment('not json at all'), /unreadable QA format/);
+  const a = core.parseQaAssessment('Here you go: {"verdict":"ready","readiness_score":"140","findings":[{"severity":"medium","category":"ocr","field":"TIN","title":"","explanation":"TIN looks short","suggested_value":"1030754040"},{"title":"","explanation":""},{"severity":"x","field":"notes","title":"General tip","suggested_value":"x"}]} thanks');
+  assert.equal(a.verdict, 'PASS');
+  assert.equal(a.readinessScore, 100);
+  assert.equal(a.findings.length, 2);
+  assert.equal(a.findings[0].severity, 'WARNING');
+  assert.equal(a.findings[0].category, 'OCR_ERROR');
+  assert.equal(a.findings[0].field, 'supplier_tin');
+  assert.equal(a.findings[0].title, 'Check supplier tin');
+  assert.equal(a.findings[1].actionable, false, 'general findings never apply');
+  assert.match(a.summary, /Completed RRA VAT QA review/);
+  assert.equal(core.applyQaSuggestion(h1, 'supplier_tin', '1030754040').supplierTin, '103075404');
+  const tb = core.applyQaSuggestion({ ...h1, taxableAmountA: 500 }, 'taxable_base', '150000');
+  assert.deepEqual([tb.taxableAmountB, tb.totalTaxableBase, tb.vatAmount, tb.totalAmount], [150000, 150500, 27000, 177500]);
+  assert.equal(core.applyQaSuggestion(h1, 'invoice_date', '31/13/2026'), null);
+  assert.equal(core.applyQaSuggestion(h1, 'vat_amount', 'abc'), null);
+  assert.equal(core.applyQaSuggestion(h1, 'general', 'x'), null);
+  assert.equal(core.parseLooseRraNumber('10,847.46'), 10847.46);
+  assert.equal(core.parseLooseRraNumber('10847,46'), 10847.46);
+  assert.equal(core.parseLooseRraNumber('99,078'), 99078);
+  assert.equal(core.parseLooseRraNumber('RWF 1 200'), 1200);
+  assert.match(core.geminiErrorMessage(400, '{"error":{"message":"API key not valid. Please pass a valid API key."}}'), /Invalid Gemini API key/);
+  assert.match(core.geminiErrorMessage(429, ''), /rate limit/);
+  assert.match(core.geminiErrorMessage(500, '{"error":{"message":"Internal"}}'), /\(500\): Internal/);
+  const body = core.buildQaRequestBody('hi');
+  assert.equal(body.systemInstruction.parts[0].text, core.QA_SYSTEM_RUBRIC);
+  assert.equal(body.generationConfig.responseMimeType, 'application/json');
+  assert.equal(core.extractCandidateText({ candidates: [{ content: { parts: [{ text: '{"a"' }, { text: ':1}' }] } }] }), '{"a":1}');
 });
