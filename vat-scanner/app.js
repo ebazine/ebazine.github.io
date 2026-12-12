@@ -1,0 +1,1606 @@
+// app.js — RRA VAT Scanner web companion.
+// Reads and writes the same Firestore data as the EBM-App Android app. Scanning stays on the phone.
+// Author: Elies Bazine
+
+import * as core from './vat-core.js';
+import {
+  FIREBASE_CONFIG, FIRESTORE_DATABASE_ID, GOOGLE_OAUTH_CLIENT_ID,
+  FIREBASE_SDK_VERSION, QR_MODULE_URL, JSZIP_URL
+} from './config.js';
+
+const APP_VERSION = '1.0.0';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const SOURCE_TYPES = ['PHOTO', 'PDF', 'MANUAL', 'SAMPLE', 'CAMERAX'];
+const CODE_TTL_MS = 24 * 60 * 60 * 1000;
+
+// ---------------------------------------------------------------- helpers
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const T = (s, n) => String(s ?? '').trim().slice(0, n);
+const N = (v) => { const n = Number(v); return isFinite(n) && n > 0 ? n : 0; };
+const rwf = (n) => core.formatRwf(n);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('vatscan.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('vatscan.' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+  del(k) { try { localStorage.removeItem('vatscan.' + k); } catch { /* ignore */ } }
+};
+
+function niceDate(iso) {
+  const d = core.normalizeComparableDate(iso);
+  if (!d) return esc(iso || '—');
+  const [y, m, dd] = d.split('-');
+  return `${Number(dd)} ${MONTHS[Number(m) - 1]} ${y}`;
+}
+function niceTime(ms) {
+  if (!ms) return '—';
+  const d = new Date(ms);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function periodLabel(p) {
+  if (!p || p === 'ALL') return 'All periods';
+  const [y, m] = p.split('-');
+  return MONTHS[Number(m) - 1] ? `${MONTHS[Number(m) - 1]} ${y}` : p;
+}
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    if ($$('script').some((s) => s.src === src)) return resolve();
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.onload = () => resolve(); s.onerror = () => reject(new Error(`Could not load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+function download(name, content, mime) {
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve('__timeout__'), ms))]);
+}
+
+// ---------------------------------------------------------------- state
+
+const DEFAULT_PROFILE = { buyerName: '', buyerTin: '', buyerPhone: '', sheetsUrl: '', rraPortalUrl: core.DEFAULT_RRA_PORTAL_URL, autoSync: false, selectedPeriod: '' };
+
+const state = {
+  mode: null,           // 'firebase' | 'demo'
+  user: null,
+  loaded: { claims: false, codes: false, suppliers: false, profile: false },
+  fromCache: false,
+  claims: [], codes: [], suppliers: [], profile: { ...DEFAULT_PROFILE }, profileExists: false,
+  tab: LS.get('tab', 'scans'),
+  scans: { stage: 'ALL', period: 'ALL', q: '', selecting: false, selected: new Set() },
+  verifyId: null,
+  file: { period: 'ALL', onlyUnreported: true, verifiedOnly: true, markReported: false, cfg: { ...core.DEFAULT_TXT_CONFIG, ...LS.get('txtCfg', {}) } },
+  editor: null,         // { id, draft, dirty, baseUpdatedAt, where }
+  staleNotice: false,
+  codeForm: { tin: '', name: '' }
+};
+let store = null;
+
+// ---------------------------------------------------------------- Firestore payloads (must match firestore.rules)
+
+function itemsForFirestore(items) {
+  return (Array.isArray(items) ? items : []).slice(0, 100).filter((i) => i && typeof i === 'object').map((i) => ({
+    name: T(i.name, 200), quantity: i.quantity == null ? 1 : N(i.quantity), unitPrice: N(i.unitPrice),
+    taxCode: T(i.taxCode || 'B', 8) || 'B', totalPrice: N(i.totalPrice)
+  }));
+}
+
+/** Action A of the rules: edit / verify receipt fields. */
+function claimEditFields(c) {
+  return {
+    claimId: T(c.claimId, 64) || `RRA-${Date.now()}`,
+    claimPeriod: T(c.claimPeriod, 16) || core.currentPeriod(),
+    invoiceDate: T(c.invoiceDate, 32), invoiceTime: T(c.invoiceTime, 32),
+    supplierName: T(c.supplierName, 200), supplierTin: T(c.supplierTin, 32),
+    customerName: T(c.customerName, 200), customerTin: T(c.customerTin, 32),
+    invoiceNumber: T(c.invoiceNumber, 100), sdcId: T(c.sdcId, 64), mrcCode: T(c.mrcCode, 64),
+    taxableAmountA: N(c.taxableAmountA), taxableAmountB: N(c.taxableAmountB), taxableAmountC: N(c.taxableAmountC), taxableAmountD: N(c.taxableAmountD),
+    totalTaxableBase: N(c.totalTaxableBase),
+    vatRate: c.vatRate == null || c.vatRate === '' ? 18 : Math.min(100, Math.max(0, Number(c.vatRate) || 0)),
+    vatAmount: N(c.vatAmount), totalAmount: N(c.totalAmount),
+    items: itemsForFirestore(c.items), category: T(c.category, 100), goodsDescription: T(c.goodsDescription, 200),
+    rraVerificationCode: T(c.rraVerificationCode, 120),
+    sourceType: SOURCE_TYPES.includes(c.sourceType) ? c.sourceType : 'PHOTO',
+    verified: !!c.verified
+  };
+}
+
+function normalizeClaim(x) {
+  const n = (v) => (typeof v === 'number' && isFinite(v) ? v : Number(v) || 0);
+  return {
+    ...x,
+    claimId: x.claimId || '', claimPeriod: x.claimPeriod || '', invoiceDate: x.invoiceDate || '', invoiceTime: x.invoiceTime || '',
+    supplierName: x.supplierName || '', supplierTin: x.supplierTin || '', customerName: x.customerName || '', customerTin: x.customerTin || '',
+    invoiceNumber: x.invoiceNumber || '', sdcId: x.sdcId || '', mrcCode: x.mrcCode || '',
+    taxableAmountA: n(x.taxableAmountA), taxableAmountB: n(x.taxableAmountB), taxableAmountC: n(x.taxableAmountC), taxableAmountD: n(x.taxableAmountD),
+    totalTaxableBase: n(x.totalTaxableBase), vatRate: x.vatRate == null ? 18 : n(x.vatRate), vatAmount: n(x.vatAmount), totalAmount: n(x.totalAmount),
+    items: Array.isArray(x.items) ? x.items : [], category: x.category || '', goodsDescription: x.goodsDescription || '',
+    rraVerificationCode: x.rraVerificationCode || '', sourceType: x.sourceType || 'PHOTO',
+    verified: !!x.verified, reportedToRra: !!x.reportedToRra, syncStatus: x.syncStatus || 'PENDING',
+    localCreatedAtMs: n(x.localCreatedAtMs) || n(x.createdAtMs)
+  };
+}
+
+// ---------------------------------------------------------------- Firebase store
+
+async function createFirebaseStore() {
+  const V = FIREBASE_SDK_VERSION;
+  const [appMod, authMod, fs] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)
+  ]);
+  const app = appMod.initializeApp(FIREBASE_CONFIG);
+  const auth = authMod.getAuth(app);
+  let db;
+  try {
+    db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }, FIRESTORE_DATABASE_ID);
+  } catch {
+    db = fs.getFirestore(app, FIRESTORE_DATABASE_ID);
+  }
+  const ts = () => fs.serverTimestamp();
+  let uid = null;
+  const unsubs = [];
+  const userDoc = () => fs.doc(db, 'users', uid);
+  const col = (name) => fs.collection(db, 'users', uid, name);
+  const toMs = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : 0);
+  const fromDoc = (d) => {
+    const x = d.data({ serverTimestamps: 'estimate' });
+    const out = { ...x, id: d.id, createdAtMs: toMs(x.createdAt), updatedAtMs: toMs(x.updatedAt) };
+    delete out.createdAt; delete out.updatedAt;
+    return out;
+  };
+  async function commitBatches(ids, apply) {
+    for (let i = 0; i < ids.length; i += 450) {
+      const batch = fs.writeBatch(db);
+      ids.slice(i, i + 450).forEach((id) => apply(batch, id));
+      await batch.commit();
+    }
+  }
+
+  return {
+    kind: 'firebase',
+    onAuth(cb) { return authMod.onAuthStateChanged(auth, cb); },
+    async signIn() {
+      const provider = new authMod.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      return authMod.signInWithPopup(auth, provider);
+    },
+    async signOut(clearCache) {
+      unsubs.splice(0).forEach((u) => u());
+      await authMod.signOut(auth);
+      if (clearCache) {
+        try { await fs.terminate(db); await fs.clearIndexedDbPersistence(db); } catch { /* best effort */ }
+      }
+    },
+    subscribe(user, onData, onError) {
+      uid = user.uid;
+      unsubs.splice(0).forEach((u) => u());
+      unsubs.push(fs.onSnapshot(fs.query(col('vat_claims'), fs.orderBy('localCreatedAtMs', 'desc')), { includeMetadataChanges: true },
+        (s) => onData('claims', s.docs.map((d) => normalizeClaim(fromDoc(d))), s.metadata.fromCache), (e) => onError(e, 'claims')));
+      unsubs.push(fs.onSnapshot(fs.query(col('purchase_codes'), fs.orderBy('generatedAtMs', 'desc')),
+        (s) => onData('codes', s.docs.map(fromDoc)), (e) => onError(e, 'codes')));
+      unsubs.push(fs.onSnapshot(fs.query(col('suppliers'), fs.orderBy('usageCount', 'desc')),
+        (s) => onData('suppliers', s.docs.map(fromDoc)), (e) => onError(e, 'suppliers')));
+      unsubs.push(fs.onSnapshot(userDoc(),
+        (d) => onData('profile', d.exists() ? fromDoc(d) : null), (e) => onError(e, 'profile')));
+    },
+    async fetchClaimsOnce() {
+      const q = fs.query(col('vat_claims'), fs.orderBy('localCreatedAtMs', 'desc'));
+      let snap;
+      try { snap = await fs.getDocsFromServer(q); } catch { snap = await fs.getDocs(q); }
+      return snap.docs.map((d) => normalizeClaim(fromDoc(d)));
+    },
+    async createClaim(c) {
+      const ref = fs.doc(col('vat_claims'));
+      const payload = {
+        userId: uid, ...claimEditFields(c), syncStatus: 'PENDING', reportedToRra: false,
+        localCreatedAtMs: Math.round(c.localCreatedAtMs || Date.now()), createdAt: ts(), updatedAt: ts()
+      };
+      const p = fs.setDoc(ref, payload);
+      return { id: ref.id, done: p };
+    },
+    updateClaim(id, c) { return fs.updateDoc(fs.doc(col('vat_claims'), id), { ...claimEditFields(c), updatedAt: ts() }); },
+    setVerified(ids, verified = true) {
+      return commitBatches(ids, (b, id) => b.update(fs.doc(col('vat_claims'), id), { verified, updatedAt: ts() }));
+    },
+    setReported(ids, reported, atMs) {
+      return commitBatches(ids, (b, id) => b.update(fs.doc(col('vat_claims'), id), {
+        reportedToRra: reported, reportedToRraDateMs: reported ? Math.round(atMs) : fs.deleteField(), updatedAt: ts()
+      }));
+    },
+    setSync(ids, status, syncedAtMs, error) {
+      return commitBatches(ids, (b, id) => b.update(fs.doc(col('vat_claims'), id), {
+        syncStatus: status, syncedAtMs: syncedAtMs ? Math.round(syncedAtMs) : fs.deleteField(),
+        syncError: error ? T(error, 500) : fs.deleteField(), updatedAt: ts()
+      }));
+    },
+    deleteClaims(ids) { return commitBatches(ids, (b, id) => b.delete(fs.doc(col('vat_claims'), id))); },
+    createCode(c) {
+      const ref = fs.doc(col('purchase_codes'));
+      return fs.setDoc(ref, {
+        userId: uid, code: T(c.code, 32) || '000000', buyerName: T(c.buyerName, 200), buyerTin: T(c.buyerTin, 32), buyerPhone: T(c.buyerPhone, 40),
+        supplierName: T(c.supplierName, 200), supplierTin: T(c.supplierTin, 32),
+        generatedAtMs: Math.round(c.generatedAtMs), expiresAtMs: Math.round(c.expiresAtMs), status: c.status || 'ACTIVE',
+        smsSender: T(c.smsSender, 64), smsRawBody: T(c.smsRawBody, 1000), notes: T(c.notes, 300), createdAt: ts(), updatedAt: ts()
+      });
+    },
+    updateCodeStatus(id, status) { return fs.updateDoc(fs.doc(col('purchase_codes'), id), { status, updatedAt: ts() }); },
+    deleteCodes(ids) { return commitBatches(ids, (b, id) => b.delete(fs.doc(col('purchase_codes'), id))); },
+    async touchSupplier(tin, name) {
+      const clean = core.digits(tin);
+      if (clean.length !== 9) return;
+      const ref = fs.doc(col('suppliers'), clean);
+      const now = Date.now();
+      await fs.runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (snap.exists()) {
+          const count = Math.trunc(Number(snap.get('usageCount')) || 0) + 1;
+          tx.update(ref, {
+            name: T(String(name || '').trim() || snap.get('name') || 'Registered Supplier', 200),
+            lastUsedAtMs: now, usageCount: count, frequent: count >= 2, updatedAt: ts()
+          });
+        } else {
+          tx.set(ref, {
+            userId: uid, tin: clean, name: T(name, 200) || 'Registered Supplier', category: 'General Goods & Services', location: 'Kigali, Rwanda',
+            lastUsedAtMs: now, usageCount: 1, frequent: false, createdAt: ts(), updatedAt: ts()
+          });
+        }
+      });
+    },
+    deleteSupplier(tin) { return fs.deleteDoc(fs.doc(col('suppliers'), core.digits(tin))); },
+    async saveProfile(p) {
+      const ref = userDoc();
+      const fields = {
+        buyerName: T(p.buyerName, 120), buyerTin: core.digits(p.buyerTin).slice(0, 20), buyerPhone: T(p.buyerPhone, 40),
+        sheetsUrl: T(p.sheetsUrl, 500), rraPortalUrl: T(p.rraPortalUrl, 500), autoSync: !!p.autoSync
+      };
+      await fs.runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        if (snap.exists()) tx.update(ref, { ...fields, updatedAt: ts() });
+        else tx.set(ref, { userId: uid, ...fields, selectedPeriod: T(p.selectedPeriod, 16), createdAt: ts(), updatedAt: ts() });
+      });
+    }
+  };
+}
+
+// ---------------------------------------------------------------- demo store (preview without an account)
+
+function createDemoStore() {
+  const now = Date.now();
+  const day = 86400000;
+  const d = (offset) => core.todayIso(new Date(now - offset * day));
+  const buyer = { buyerName: 'Demo Buyer Ltd', buyerTin: '109876543' };
+  const mk = (o) => normalizeClaim({ ...core.blankClaim(buyer), sourceType: 'PHOTO', photoProvider: 'demo', photoFileId: 'demo', ...o });
+  const db = {
+    profile: { ...DEFAULT_PROFILE, ...buyer, buyerPhone: '+250788000000' },
+    claims: [
+      mk({ id: 'demo1', claimId: 'RRA-DEMO-0001', invoiceDate: d(2), invoiceTime: '18:42:10', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '289436', sdcId: 'SDC014000322', goodsDescription: 'Food', taxableAmountB: 99078, totalTaxableBase: 99078, vatAmount: 17834.04, totalAmount: 116912.04, localCreatedAtMs: now - 2 * day }),
+      mk({ id: 'demo2', claimId: 'RRA-DEMO-0002', invoiceDate: d(4), supplierName: 'MEZE FRESH LTD', supplierTin: '102599676', invoiceNumber: 'SDC007012143/44299/44299', sdcId: 'SDC007012143', goodsDescription: 'Food', taxableAmountB: 10847.46, totalTaxableBase: 10847.46, vatAmount: 1952.54, totalAmount: 12800, localCreatedAtMs: now - 4 * day }),
+      mk({ id: 'demo3', claimId: 'RRA-DEMO-0003', invoiceDate: d(5), supplierName: 'Unknown Supplier', supplierTin: '10307', invoiceNumber: '', goodsDescription: '', taxableAmountB: 50000, totalTaxableBase: 50000, vatAmount: 7000, totalAmount: 59000, localCreatedAtMs: now - 5 * day }),
+      mk({ id: 'demo4', claimId: 'RRA-DEMO-0004', invoiceDate: d(9), supplierName: 'SIMBA SUPERMARKET', supplierTin: '100154892', invoiceNumber: '0045', sdcId: 'SDC00084512', goodsDescription: 'Office supplies', taxableAmountB: 50000, totalTaxableBase: 50000, vatAmount: 9000, totalAmount: 59000, verified: true, localCreatedAtMs: now - 9 * day }),
+      mk({ id: 'demo5', claimId: 'RRA-DEMO-0005', invoiceDate: d(11), supplierName: 'TOTALENERGIES RWANDA', supplierTin: '100789012', invoiceNumber: '771204', sdcId: 'SDC00220011', goodsDescription: 'Fuel', taxableAmountB: 42372.88, totalTaxableBase: 42372.88, vatAmount: 7627.12, totalAmount: 50000, verified: true, localCreatedAtMs: now - 11 * day }),
+      mk({ id: 'demo6', claimId: 'RRA-DEMO-0006', invoiceDate: d(40), supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '148124', sdcId: 'SDC014000125', goodsDescription: 'Food', taxableAmountB: 105594, totalTaxableBase: 105594, vatAmount: 19006.92, totalAmount: 124600.92, verified: true, reportedToRra: true, reportedToRraDateMs: now - 20 * day, syncStatus: 'SYNCED', localCreatedAtMs: now - 40 * day }),
+      mk({ id: 'demo7', claimId: 'RRA-DEMO-0007', invoiceDate: d(1), supplierName: 'MTN RWANDACELL PLC', supplierTin: '100456789', invoiceNumber: '55021', sdcId: 'SDC00990011', goodsDescription: 'Airtime', taxableAmountB: 8474.58, totalTaxableBase: 8474.58, vatAmount: 1525.42, totalAmount: 10000, sourceType: 'PDF', photoProvider: undefined, photoFileId: undefined, localCreatedAtMs: now - 1 * day })
+    ].map((c) => ({ ...c, updatedAtMs: now })),
+    codes: [
+      { id: 'code1', code: '849201', supplierName: 'SIMBA SUPERMARKET', supplierTin: '100154892', ...buyer, buyerPhone: '+250788000000', generatedAtMs: now - 3600000, expiresAtMs: now - 3600000 + CODE_TTL_MS, status: 'ACTIVE', smsSender: 'RRA-SMS', notes: 'Imported from official RRA SMS' },
+      { id: 'code2', code: '519302', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', ...buyer, buyerPhone: '+250788000000', generatedAtMs: now - 3 * day, expiresAtMs: now - 2 * day, status: 'USED', smsSender: 'RRA-SMS', notes: 'Entered manually' }
+    ],
+    suppliers: [
+      { id: '103075404', tin: '103075404', name: 'SAWA CITI LTD', usageCount: 6, lastUsedAtMs: now - day, frequent: true },
+      { id: '100154892', tin: '100154892', name: 'SIMBA SUPERMARKET', usageCount: 4, lastUsedAtMs: now - 2 * day, frequent: true },
+      { id: '100789012', tin: '100789012', name: 'TOTALENERGIES RWANDA', usageCount: 1, lastUsedAtMs: now - 11 * day, frequent: false }
+    ]
+  };
+  let cb = null;
+  const emit = () => setTimeout(() => {
+    if (!cb) return;
+    cb('claims', [...db.claims].sort((a, b) => b.localCreatedAtMs - a.localCreatedAtMs).map((c) => ({ ...c })));
+    cb('codes', [...db.codes].sort((a, b) => b.generatedAtMs - a.generatedAtMs).map((c) => ({ ...c })));
+    cb('suppliers', [...db.suppliers].sort((a, b) => b.usageCount - a.usageCount).map((c) => ({ ...c })));
+    cb('profile', { ...db.profile });
+  }, 0);
+  const patch = (ids, fn) => { db.claims.forEach((c) => { if (ids.includes(c.id)) { fn(c); c.updatedAtMs = Date.now(); } }); emit(); return Promise.resolve(); };
+  let seq = 100;
+  return {
+    kind: 'demo',
+    onAuth(fn) { fn({ uid: 'demo', email: 'demo@example.com', displayName: 'Demo' }); return () => {}; },
+    async signIn() {},
+    async signOut() {},
+    subscribe(user, onData) { cb = onData; emit(); },
+    async fetchClaimsOnce() { return db.claims.map((c) => ({ ...c })); },
+    async createClaim(c) {
+      const id = `demo${seq++}`;
+      db.claims.push(normalizeClaim({ ...claimEditFields(c), id, syncStatus: 'PENDING', reportedToRra: false, localCreatedAtMs: Date.now(), updatedAtMs: Date.now() }));
+      emit();
+      return { id, done: Promise.resolve() };
+    },
+    updateClaim(id, c) { return patch([id], (x) => Object.assign(x, claimEditFields(c))); },
+    setVerified(ids, v = true) { return patch(ids, (x) => { x.verified = v; }); },
+    setReported(ids, r, at) { return patch(ids, (x) => { x.reportedToRra = r; x.reportedToRraDateMs = r ? at : undefined; }); },
+    setSync(ids, s, at, err) { return patch(ids, (x) => { x.syncStatus = s; x.syncedAtMs = at || undefined; x.syncError = err || undefined; }); },
+    deleteClaims(ids) { db.claims = db.claims.filter((c) => !ids.includes(c.id)); emit(); return Promise.resolve(); },
+    createCode(c) { db.codes.push({ ...c, id: `code${seq++}` }); emit(); return Promise.resolve(); },
+    updateCodeStatus(id, status) { const c = db.codes.find((x) => x.id === id); if (c) c.status = status; emit(); return Promise.resolve(); },
+    deleteCodes(ids) { db.codes = db.codes.filter((c) => !ids.includes(c.id)); emit(); return Promise.resolve(); },
+    touchSupplier(tin, name) {
+      const clean = core.digits(tin);
+      if (clean.length !== 9) return Promise.resolve();
+      const s = db.suppliers.find((x) => x.tin === clean);
+      if (s) { s.usageCount++; s.lastUsedAtMs = Date.now(); s.frequent = s.usageCount >= 2; if (name) s.name = name; }
+      else db.suppliers.push({ id: clean, tin: clean, name: name || 'Registered Supplier', usageCount: 1, lastUsedAtMs: Date.now(), frequent: false });
+      emit(); return Promise.resolve();
+    },
+    deleteSupplier(tin) { db.suppliers = db.suppliers.filter((s) => s.tin !== core.digits(tin)); emit(); return Promise.resolve(); },
+    saveProfile(p) { Object.assign(db.profile, p); emit(); return Promise.resolve(); }
+  };
+}
+
+// ---------------------------------------------------------------- photos: Google Drive and Dropbox
+
+const photoCache = new Map();
+const drive = { token: null, exp: 0 };
+const dbx = { access: null, exp: 0 };
+
+function googleClientId() { return LS.get('googleClientId', '') || GOOGLE_OAUTH_CLIENT_ID; }
+function needs(provider) { const e = new Error(`${provider} not connected`); e.needs = provider; return e; }
+
+function preloadGis() { loadScript('https://accounts.google.com/gsi/client').catch(() => {}); }
+
+function connectDrive() {
+  return new Promise((resolve, reject) => {
+    const start = () => {
+      try {
+        const client = window.google.accounts.oauth2.initTokenClient({
+          client_id: googleClientId(),
+          scope: DRIVE_SCOPE,
+          hint: state.user?.email || undefined,
+          callback: (resp) => {
+            if (resp.error) return reject(new Error(resp.error_description || resp.error));
+            drive.token = resp.access_token;
+            drive.exp = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
+            LS.set('driveGranted', true);
+            resolve(drive.token);
+          },
+          error_callback: (e) => reject(new Error(e?.message || 'The Google window was closed'))
+        });
+        client.requestAccessToken({ prompt: LS.get('driveGranted', false) ? '' : 'consent' });
+      } catch (e) { reject(e); }
+    };
+    if (window.google?.accounts?.oauth2) start();
+    else loadScript('https://accounts.google.com/gsi/client').then(start, reject);
+  });
+}
+
+async function driveToken() {
+  if (drive.token && Date.now() < drive.exp - 60000) return drive.token;
+  throw needs('gdrive');
+}
+
+// Dropbox: PKCE in the browser, refresh token kept in this browser only.
+const dropboxKey = () => LS.get('dropboxAppKey', '');
+const dropboxRedirect = () => location.origin + location.pathname;
+function b64url(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+
+async function connectDropbox() {
+  const key = dropboxKey();
+  if (!key) { toast('Add your Dropbox app key first.', 'warn'); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  const st = b64url(crypto.getRandomValues(new Uint8Array(12)));
+  sessionStorage.setItem('vatscan.dbxVerifier', verifier);
+  sessionStorage.setItem('vatscan.dbxState', st);
+  const u = new URL('https://www.dropbox.com/oauth2/authorize');
+  Object.entries({ client_id: key, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', token_access_type: 'offline', redirect_uri: dropboxRedirect(), state: st })
+    .forEach(([k, v]) => u.searchParams.set(k, v));
+  location.href = u.toString();
+}
+
+async function handleDropboxRedirect() {
+  const p = new URLSearchParams(location.search);
+  const code = p.get('code');
+  if (!code || p.get('state') !== sessionStorage.getItem('vatscan.dbxState')) return;
+  history.replaceState(null, '', dropboxRedirect());
+  try {
+    const body = new URLSearchParams({ code, grant_type: 'authorization_code', client_id: dropboxKey(), code_verifier: sessionStorage.getItem('vatscan.dbxVerifier') || '', redirect_uri: dropboxRedirect() });
+    const res = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error_description || j.error || `HTTP ${res.status}`);
+    if (j.refresh_token) LS.set('dropboxRefresh', j.refresh_token);
+    dbx.access = j.access_token; dbx.exp = Date.now() + (j.expires_in || 14400) * 1000;
+    setTimeout(() => toast('Dropbox connected.'), 500);
+  } catch (e) {
+    setTimeout(() => toast(`Dropbox sign-in failed: ${e.message}`, 'error'), 500);
+  } finally {
+    sessionStorage.removeItem('vatscan.dbxVerifier'); sessionStorage.removeItem('vatscan.dbxState');
+  }
+}
+
+async function dropboxAccess() {
+  if (dbx.access && Date.now() < dbx.exp - 60000) return dbx.access;
+  const rt = LS.get('dropboxRefresh', '');
+  if (!rt || !dropboxKey()) throw needs('dropbox');
+  const res = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rt, client_id: dropboxKey() }) });
+  const j = await res.json();
+  if (!res.ok) { LS.del('dropboxRefresh'); throw needs('dropbox'); }
+  dbx.access = j.access_token; dbx.exp = Date.now() + (j.expires_in || 14400) * 1000;
+  return dbx.access;
+}
+
+function demoReceiptSvg(c) {
+  const lines = [
+    c.supplierName || 'SUPPLIER', `TIN: ${c.supplierTin || '—'}`, `Date: ${core.formatRraDate(c.invoiceDate)} ${c.invoiceTime || ''}`, '--------------------------------',
+    `${c.goodsDescription || 'Item'}`, `TOTAL B-18%   ${rwf(c.taxableAmountB + c.vatAmount)}`, `TOTAL TAX B   ${rwf(c.vatAmount)}`, '--------------------------------',
+    `TOTAL         ${rwf(c.totalAmount)}`, '', `SDC ID: ${c.sdcId || '—'}`, `RECEIPT: ${c.invoiceNumber || '—'}`, `CLIENT TIN: ${c.customerTin || '—'}`, '', 'Demo receipt image'
+  ];
+  const text = lines.map((l, i) => `<text x="24" y="${48 + i * 26}">${esc(l)}</text>`).join('');
+  return new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="${80 + lines.length * 26}"><rect width="100%" height="100%" fill="#FFFEF6"/><g font-family="monospace" font-size="15" fill="#1B1B16">${text}</g></svg>`], { type: 'image/svg+xml' });
+}
+
+async function loadPhoto(c) {
+  const key = `${c.photoProvider}:${c.photoFileId}:${c.id}`;
+  if (photoCache.has(key)) return photoCache.get(key);
+  let out;
+  if (c.photoProvider === 'demo') {
+    out = { url: URL.createObjectURL(demoReceiptSvg(c)), mime: 'image/svg+xml' };
+  } else if (c.photoProvider === 'gdrive') {
+    const token = await driveToken();
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(c.photoFileId)}?alt=media`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401) { drive.token = null; throw needs('gdrive'); }
+    if (res.status === 404 || res.status === 403) throw new Error('Google Drive did not return this file. The web app can only open photos the phone app uploaded with the same Google project.');
+    if (!res.ok) throw new Error(`Google Drive returned HTTP ${res.status}`);
+    const blob = await res.blob();
+    out = { url: URL.createObjectURL(blob), mime: blob.type || c.photoMime || 'image/jpeg' };
+  } else if (c.photoProvider === 'dropbox') {
+    const token = await dropboxAccess();
+    const res = await fetch('https://api.dropboxapi.com/2/files/get_temporary_link', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ path: c.photoFileId }) });
+    if (res.status === 401) { dbx.access = null; throw needs('dropbox'); }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.link) throw new Error('Dropbox did not return this file.');
+    out = { url: j.link, mime: c.photoMime || (String(c.photoName || '').toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg') };
+  } else {
+    throw new Error('Unknown photo service');
+  }
+  photoCache.set(key, out);
+  return out;
+}
+
+async function trashPhoto(c) {
+  if (!c.photoFileId || !c.photoProvider) return false;
+  try {
+    if (c.photoProvider === 'gdrive' && drive.token) {
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(c.photoFileId)}`, { method: 'PATCH', headers: { Authorization: `Bearer ${drive.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+      return res.ok;
+    }
+    if (c.photoProvider === 'dropbox' && LS.get('dropboxRefresh', '')) {
+      const token = await dropboxAccess();
+      const res = await fetch('https://api.dropboxapi.com/2/files/delete_v2', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ path: c.photoFileId }) });
+      return res.ok;
+    }
+  } catch { /* leave the file in place */ }
+  return false;
+}
+
+// ---------------------------------------------------------------- Google Sheets
+
+async function syncToSheets(claims) {
+  const v = core.validateWebhookUrl(state.profile.sheetsUrl);
+  if (!v.ok) { toast(v.error, 'warn'); return false; }
+  if (!claims.length) { toast('Nothing to sync.'); return false; }
+  const ids = claims.map((c) => c.id);
+  try {
+    const res = await fetch(v.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(core.buildSheetsPayload(claims)) });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && body.status !== 'error') {
+      await store.setSync(ids, 'SYNCED', Date.now(), null);
+      toast(`Sent ${claims.length} claim(s) to Google Sheets.`);
+      return true;
+    }
+    const msg = body.message || `HTTP ${res.status}`;
+    await store.setSync(ids, 'FAILED', null, msg);
+    toast(`Google Sheets refused the data: ${msg}`, 'error');
+    return false;
+  } catch (e) {
+    if (!navigator.onLine) {
+      await store.setSync(ids, 'FAILED', null, 'Offline');
+      toast('You are offline. Try again when connected.', 'error');
+      return false;
+    }
+    // The request went out but the browser could not read Apps Script's reply.
+    await store.setSync(ids, 'SYNCED', Date.now(), 'Sent from the web; reply unreadable, check the sheet');
+    toast('Sent to Google Sheets. The browser could not read the reply, so check the sheet.', 'warn');
+    return true;
+  }
+}
+
+async function testSheets(url) {
+  const v = core.validateWebhookUrl(url);
+  if (!v.ok) return toast(v.error, 'warn');
+  try {
+    const res = await fetch(v.url);
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) toast(j.sheetName ? `Connected to "${j.sheetName}".` : 'The Sheets web app answered.');
+    else toast(`The Sheets web app answered HTTP ${res.status}.`, 'error');
+  } catch {
+    toast('Could not read a reply from the Sheets web app. Check the URL and that it is deployed for "Anyone".', 'error');
+  }
+}
+
+// ---------------------------------------------------------------- UI shell
+
+const TABS = [
+  { id: 'code', label: 'Code', icon: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" fill="currentColor"/>' },
+  { id: 'verify', label: 'Verify', icon: '<path d="M9 11l3 3 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  { id: 'scans', label: 'Scans', icon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  { id: 'file', label: 'File', icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5M9 14l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
+  { id: 'settings', label: 'Settings', icon: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/>' }
+];
+
+function toast(msg, kind = 'ok') {
+  const box = $('#toasts');
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  el.textContent = msg;
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstElementChild.remove();
+  setTimeout(() => el.classList.add('out'), kind === 'error' ? 7000 : 4200);
+  setTimeout(() => el.remove(), kind === 'error' ? 7600 : 4800);
+}
+
+function firestoreMessage(e) {
+  const code = e?.code || '';
+  if (code.includes('permission-denied')) return 'Firestore refused this change (permission denied). Check you are signed in with the same Google account as the phone, and that firestore.rules allow it.';
+  if (code.includes('unavailable')) return 'Firestore is unreachable right now. Your change stays on this device and syncs when you are back online.';
+  if (code.includes('failed-precondition')) return 'Firestore needs an index or the offline cache is busy in another tab. Reload the page.';
+  return e?.message || 'Something went wrong.';
+}
+
+async function run(promise, okMsg) {
+  try {
+    const r = await withTimeout(Promise.resolve(promise), 8000);
+    if (r === '__timeout__') toast('Saved on this device. It will sync when the connection is back.', 'warn');
+    else if (okMsg) toast(okMsg);
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast(firestoreMessage(e), 'error');
+    return false;
+  }
+}
+
+function openModal(html, { wide = false } = {}) {
+  closeModal();
+  const dlg = document.createElement('dialog');
+  dlg.className = `modal${wide ? ' wide' : ''}`;
+  dlg.innerHTML = `<div class="modal-body">${html}</div>`;
+  dlg.addEventListener('close', () => { dlg.remove(); if (state.editor?.where === 'sheet') { state.editor = null; render(); } });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  document.body.appendChild(dlg);
+  dlg.showModal();
+  hydratePhotos(dlg);
+  return dlg;
+}
+function closeModal() { $$('dialog.modal').forEach((d) => d.close()); }
+
+function confirmBox(message, okLabel = 'Confirm', danger = false) {
+  return new Promise((resolve) => {
+    const dlg = openModal(`<h2>${esc(okLabel)}?</h2><p class="muted">${esc(message)}</p>
+      <div class="row end"><button class="btn ghost" data-x="no">Cancel</button><button class="btn ${danger ? 'danger' : 'primary'}" data-x="yes">${esc(okLabel)}</button></div>`);
+    let answered = false;
+    dlg.addEventListener('click', (e) => {
+      const x = e.target.closest('[data-x]')?.dataset.x;
+      if (!x) return;
+      answered = true; resolve(x === 'yes'); dlg.close();
+    });
+    dlg.addEventListener('close', () => { if (!answered) resolve(false); });
+  });
+}
+
+// ---------------------------------------------------------------- derived data
+
+const stageOf = (c) => core.reportingStage(c);
+function counts(list = state.claims) {
+  const r = { all: list.length, pending: 0, recorded: 0, reported: 0 };
+  list.forEach((c) => { const s = stageOf(c); if (s === 'PENDING_REVIEW') r.pending++; else if (s === 'RECORDED_READY') r.recorded++; else r.reported++; });
+  return r;
+}
+function periods() {
+  return [...new Set(state.claims.map((c) => c.claimPeriod).filter(Boolean))].sort().reverse();
+}
+function pendingClaims() { return state.claims.filter((c) => stageOf(c) === 'PENDING_REVIEW'); }
+function claimById(id) { return state.claims.find((c) => c.id === id) || null; }
+function matchesStage(c, key) {
+  const s = stageOf(c);
+  if (key === 'ALL') return true;
+  if (key === 'PENDING_REVIEW') return s === 'PENDING_REVIEW';
+  if (key === 'RECORDED') return s === 'RECORDED_READY';
+  if (key === 'REPORTED') return s === 'REPORTED_TO_RRA';
+  if (key === 'UNREPORTED') return !c.reportedToRra;
+  return c.syncStatus === key;
+}
+function filteredScans() {
+  const { stage, period, q } = state.scans;
+  const qq = q.trim().toLowerCase();
+  return state.claims.filter((c) => (period === 'ALL' || c.claimPeriod === period) && matchesStage(c, stage) &&
+    (!qq || [c.supplierName, c.supplierTin, c.invoiceNumber, c.sdcId, c.goodsDescription, c.category].some((v) => String(v || '').toLowerCase().includes(qq))));
+}
+function reportClaims() {
+  const { period, onlyUnreported, verifiedOnly } = state.file;
+  const inPeriod = state.claims.filter((c) => period === 'ALL' || c.claimPeriod === period);
+  if (onlyUnreported) return core.deduplicateForRraExport(inPeriod, state.claims, verifiedOnly).eligibleClaims;
+  return inPeriod.filter((c) => !verifiedOnly || c.verified);
+}
+function activeCode() {
+  const now = Date.now();
+  return state.codes.find((c) => c.status === 'ACTIVE' && (!c.expiresAtMs || c.expiresAtMs > now)) || null;
+}
+
+// ---------------------------------------------------------------- render
+
+let rendering = false, renderAgain = false;
+function render() {
+  if (rendering) { renderAgain = true; return; }
+  rendering = true;
+  try { renderNow(); } finally {
+    rendering = false;
+    if (renderAgain) { renderAgain = false; setTimeout(render, 0); }
+  }
+}
+
+function renderNow() {
+  const app = $('#app');
+  if (!state.mode) return;
+  const c = counts();
+  const loading = !state.loaded.claims;
+  $('#who').innerHTML = state.mode === 'demo'
+    ? '<b>Demo data</b> · nothing is saved'
+    : `<b>${esc(state.user?.email || '')}</b>${state.fromCache ? ' · offline copy' : ''}`;
+  $('#tabrow').innerHTML = TABS.map((t) => `<button type="button" data-tab="${t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg><span>${t.label}${t.id === 'verify' && c.pending ? ` <i class="count">${c.pending}</i>` : ''}</span></button>`).join('');
+  $('#banner').innerHTML = state.mode === 'demo'
+    ? '<div class="notice">You are looking at demo data. <button class="link" data-action="exit-demo">Sign in with Google</button> to see your own receipts.</div>'
+    : (state.staleNotice ? '<div class="notice">New data arrived from your phone. <button class="link" data-action="refresh-view">Refresh this view</button></div>' : '');
+  const view = $('#view');
+  if (loading) { view.innerHTML = '<div class="empty"><div class="spinner"></div><p>Loading your receipts…</p></div>'; return; }
+  const fn = { code: renderCode, verify: renderVerify, scans: renderScans, file: renderFile, settings: renderSettings }[state.tab] || renderScans;
+  view.innerHTML = fn();
+  app.dataset.view = state.tab;
+  afterRender();
+}
+
+function afterRender() {
+  hydratePhotos(document);
+  if (state.tab === 'code') drawQr();
+}
+
+function stageBadge(c) {
+  const s = stageOf(c);
+  const cls = s === 'PENDING_REVIEW' ? 'warn' : s === 'RECORDED_READY' ? 'ok' : 'info';
+  return `<span class="badge ${cls}">${core.STAGES[s].short}</span>`;
+}
+
+// ---- photo pane
+
+function photoPane(c) {
+  if (c.photoFileId && c.photoProvider) {
+    return `<div class="photo" data-photo="${esc(c.id)}"><div class="photo-msg"><div class="spinner"></div><p>Loading receipt photo…</p></div></div>`;
+  }
+  const manual = c.sourceType === 'MANUAL';
+  return `<div class="photo"><div class="photo-msg">
+    <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    <p><b>${manual ? 'Manual entry' : 'Photo is on the phone only'}</b></p>
+    <p class="muted small">${manual ? 'This claim was typed in, so there is no receipt photo.' : 'It appears here once the phone app uploads it to your Google Drive or Dropbox.'}</p>
+  </div></div>`;
+}
+
+function hydratePhotos(root) {
+  $$('[data-photo]', root).forEach(async (el) => {
+    if (el.dataset.loaded) return;
+    el.dataset.loaded = '1';
+    const c = claimById(el.dataset.photo) || (state.editor && state.editor.id === el.dataset.photo ? state.editor.draft : null);
+    if (!c) return;
+    try {
+      const p = await loadPhoto(c);
+      if (String(p.mime).includes('pdf')) {
+        el.innerHTML = `<iframe title="Receipt PDF" src="${esc(p.url)}"></iframe><a class="btn ghost small" href="${esc(p.url)}" target="_blank" rel="noopener">Open PDF</a>`;
+      } else {
+        el.innerHTML = `<a href="${esc(p.url)}" target="_blank" rel="noopener" title="Open full size"><img alt="Receipt photo for ${esc(c.supplierName)}" src="${esc(p.url)}"></a>`;
+      }
+    } catch (e) {
+      if (e.needs) {
+        const name = e.needs === 'gdrive' ? 'Google Drive' : 'Dropbox';
+        el.innerHTML = `<div class="photo-msg"><p><b>Photo saved in ${name}</b></p><p class="muted small">Connect ${name} in this browser to see it.</p>
+          <button class="btn primary small" data-action="connect-${e.needs}">Connect ${name}</button></div>`;
+      } else {
+        el.innerHTML = `<div class="photo-msg"><p><b>Photo unavailable</b></p><p class="muted small">${esc(e.message)}</p></div>`;
+      }
+      delete el.dataset.loaded;
+    }
+  });
+}
+
+// ---- Code tab
+
+function renderCode() {
+  const ac = activeCode();
+  const p = state.profile;
+  const freq = state.suppliers.slice(0, 6);
+  const hours = ac?.expiresAtMs ? Math.max(0, Math.round((ac.expiresAtMs - Date.now()) / 3600000)) : null;
+  return `<div class="grid two">
+  <section class="card">
+    <h2>Active purchase code</h2>
+    ${ac ? `<div class="slip">
+        <div class="slip-head"><span>RRA EBM PURCHASE CODE</span><span>${esc(niceTime(ac.generatedAtMs))}</span></div>
+        <div class="code-big mono" aria-label="Purchase code">${esc(ac.code)}</div>
+        <div id="qr" class="qr" data-code="${esc(ac.code)}" aria-label="QR code for the cashier"></div>
+        <dl class="kv"><dt>Supplier</dt><dd>${esc(ac.supplierName || '—')}</dd><dt>Supplier TIN</dt><dd class="mono">${esc(ac.supplierTin || '—')}</dd>
+        <dt>Buyer TIN</dt><dd class="mono">${esc(ac.buyerTin || '—')}</dd><dt>Valid</dt><dd>${hours == null ? '—' : `about ${hours} h left`}</dd></dl>
+      </div>
+      <div class="row wrap">
+        <button class="btn primary" data-action="code-status" data-id="${esc(ac.id)}" data-status="USED">Mark used</button>
+        <button class="btn ghost" data-action="copy" data-text="${esc(ac.code)}">Copy code</button>
+        <button class="btn ghost" data-action="code-status" data-id="${esc(ac.id)}" data-status="EXPIRED">Mark expired</button>
+      </div>`
+      : `<div class="empty small"><p><b>No active code.</b></p><p class="muted">Get one from MyRRA below, then paste the SMS here.</p></div>`}
+  </section>
+
+  <section class="card">
+    <h2>Get a new code</h2>
+    <p class="muted small">MyRRA issues the code by SMS. The browser cannot request it for you, so open the portal, then paste the SMS or type the code.</p>
+    <div class="fields two">
+      <label>Supplier TIN<input id="cf-tin" inputmode="numeric" maxlength="12" value="${esc(state.codeForm.tin)}" list="supplier-tins" autocomplete="off"></label>
+      <label>Supplier name<input id="cf-name" value="${esc(state.codeForm.name)}" autocomplete="off"></label>
+    </div>
+    <datalist id="supplier-tins">${state.suppliers.map((s) => `<option value="${esc(s.tin)}">${esc(s.name)}</option>`).join('')}</datalist>
+    ${freq.length ? `<div class="chips">${freq.map((s) => `<button class="chip" data-action="pick-supplier" data-tin="${esc(s.tin)}" data-name="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>` : ''}
+    <div class="row wrap"><a class="btn primary" href="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" target="_blank" rel="noopener">Open MyRRA portal</a></div>
+    <label>Paste the RRA SMS<textarea id="cf-sms" rows="3" placeholder="RRA-EBM: Your purchase code is 849201 for …"></textarea></label>
+    <div class="row wrap"><button class="btn" data-action="import-sms">Import code from SMS</button></div>
+    <div class="fields two">
+      <label>Or type the code<input id="cf-code" class="mono" maxlength="32" autocomplete="off"></label>
+      <div class="align-end"><button class="btn" data-action="save-code">Save code</button></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row between"><h2>Code history</h2>${state.codes.length ? '<button class="btn ghost small" data-action="clear-codes">Clear all</button>' : ''}</div>
+    ${state.codes.length ? `<ul class="list">${state.codes.map((c) => {
+      const expired = c.status === 'ACTIVE' && c.expiresAtMs && c.expiresAtMs < Date.now();
+      const st = expired ? 'EXPIRED' : c.status;
+      return `<li class="item">
+        <div class="item-main"><span class="mono strong">${esc(c.code)}</span> <span class="badge ${st === 'ACTIVE' ? 'ok' : st === 'USED' ? 'info' : 'muted'}">${esc(st)}</span>
+          <div class="muted small">${esc(c.supplierName || '—')} · ${esc(niceTime(c.generatedAtMs))}</div></div>
+        <div class="item-actions">
+          ${c.status !== 'USED' ? `<button class="btn ghost small" data-action="code-status" data-id="${esc(c.id)}" data-status="USED">Used</button>` : ''}
+          ${c.status !== 'ACTIVE' ? `<button class="btn ghost small" data-action="code-status" data-id="${esc(c.id)}" data-status="ACTIVE">Active</button>` : ''}
+          <button class="btn ghost small danger-text" data-action="delete-code" data-id="${esc(c.id)}" aria-label="Delete code ${esc(c.code)}">Delete</button>
+        </div></li>`;
+    }).join('')}</ul>` : '<p class="muted">No codes yet.</p>'}
+  </section>
+
+  <section class="card">
+    <h2>Frequent suppliers</h2>
+    ${state.suppliers.length ? `<ul class="list">${state.suppliers.map((s) => `<li class="item">
+      <div class="item-main"><span class="strong">${esc(s.name)}</span><div class="muted small mono">${esc(s.tin)} · used ${Number(s.usageCount) || 0}×</div></div>
+      <div class="item-actions"><button class="btn ghost small" data-action="pick-supplier" data-tin="${esc(s.tin)}" data-name="${esc(s.name)}">Use</button>
+      <button class="btn ghost small danger-text" data-action="delete-supplier" data-tin="${esc(s.tin)}" aria-label="Delete supplier ${esc(s.name)}">Delete</button></div></li>`).join('')}</ul>`
+      : '<p class="muted">Suppliers appear here as you record receipts and request codes.</p>'}
+  </section>
+</div>`;
+}
+
+async function drawQr() {
+  const el = $('#qr');
+  if (!el) return;
+  try {
+    const mod = await import(QR_MODULE_URL);
+    const qrcode = mod.default || mod.qrcode;
+    const qr = qrcode(0, 'M');
+    qr.addData(el.dataset.code);
+    qr.make();
+    const n = qr.getModuleCount();
+    let path = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) path += `M${c + 2} ${r + 2}h1v1h-1z`;
+    el.innerHTML = `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+  } catch {
+    el.innerHTML = '<p class="muted small">QR code unavailable offline.</p>';
+  }
+}
+
+// ---- claim editor (Verify tab and the Scans sheet)
+
+const FIELD_ROWS = [
+  [['supplierName', 'Supplier name', 'SUPPLIER_NAME'], ['supplierTin', 'Supplier TIN', 'SUPPLIER_TIN', 'numeric']],
+  [['invoiceDate', 'Invoice date', 'INVOICE_DATE', 'date'], ['invoiceTime', 'Time', null]],
+  [['sdcId', 'SDC ID', 'INVOICE_NUMBER'], ['invoiceNumber', 'Receipt / invoice number', 'INVOICE_NUMBER']],
+  [['goodsDescription', 'Nature of goods (TXT column 4)', 'GOODS_DESCRIPTION'], ['category', 'Category', null, 'category']],
+  [['taxableAmountB', 'Taxable base B, 18% (RWF)', 'TAXABLE_BASE', 'money'], ['vatAmount', 'VAT 18% (RWF)', 'VAT_AMOUNT', 'money']],
+  [['totalTaxableBase', 'Total excl. VAT (RWF)', null, 'money'], ['totalAmount', 'Receipt total (RWF)', 'TOTAL_AMOUNT', 'money']],
+  [['customerName', 'Buyer name', null], ['customerTin', 'Buyer TIN', 'BUYER_TIN', 'numeric']]
+];
+const MORE_ROWS = [
+  [['taxableAmountA', 'Tax A, exempt (RWF)', null, 'money'], ['taxableAmountC', 'Tax C, zero-rated (RWF)', null, 'money']],
+  [['taxableAmountD', 'Tax D, special (RWF)', null, 'money'], ['mrcCode', 'MRC code', null]],
+  [['rraVerificationCode', 'EBM internal data / signature', null], ['claimPeriod', 'Claim period (YYYY-MM)', null]]
+];
+
+function fieldInput(c, [key, label, qaKey, kind], qa) {
+  const alert = qaKey ? qa.alertFor(qaKey) : null;
+  const cls = alert ? (alert.severity === 'CRITICAL' ? 'bad' : 'check') : '';
+  const val = c[key] ?? '';
+  let input;
+  if (kind === 'category') {
+    const opts = [...new Set([...core.CATEGORIES, val].filter(Boolean))];
+    input = `<select data-f="${key}">${opts.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  } else if (kind === 'money') {
+    input = `<input data-f="${key}" inputmode="decimal" value="${esc(val === 0 ? '' : val)}" placeholder="0" class="mono">`;
+  } else if (kind === 'date') {
+    input = `<input data-f="${key}" type="date" value="${esc(core.normalizeComparableDate(val) || val)}">`;
+  } else {
+    input = `<input data-f="${key}" ${kind === 'numeric' ? 'inputmode="numeric" class="mono"' : ''} value="${esc(val)}" autocomplete="off">`;
+  }
+  return `<label class="${cls}" data-qa="${qaKey || ''}">${esc(label)}${alert ? ` <span class="qa-tag ${cls}">${esc(alert.shortBadge)}</span>` : ''}${input}</label>`;
+}
+
+function qaPanel(c) {
+  const qa = core.analyzeQa(c, state.profile.buyerTin);
+  if (!qa.alerts.length) return `<div class="qa ok"><b>All ${qa.totalChecks} checks pass.</b> Ready to record.</div>`;
+  return `<div class="qa ${qa.criticalCount ? 'bad' : 'check'}"><b>${qa.passedChecks} of ${qa.totalChecks} checks pass</b> · ${qa.criticalCount} to fix, ${qa.doubleCheckCount} to double-check
+    <ul>${qa.alerts.map((a) => `<li class="${a.severity === 'CRITICAL' ? 'bad' : 'check'}"><b>${esc(core.QA_FIELDS[a.field])}:</b> ${esc(a.message)}</li>`).join('')}</ul></div>`;
+}
+
+function editorHtml(ed) {
+  const c = ed.draft;
+  const qa = core.analyzeQa(c, state.profile.buyerTin);
+  const original = claimById(ed.id);
+  const changedElsewhere = original && ed.baseUpdatedAt && original.updatedAtMs && original.updatedAtMs !== ed.baseUpdatedAt && !ed.savingSelf;
+  return `<div class="editor" data-editor="${esc(ed.id)}">
+    <div class="editor-photo">${photoPane(c)}</div>
+    <div class="editor-form">
+      <div class="row between wrap"><div>${stageBadge(c)} <span class="muted small mono">${esc(c.claimId)}</span>
+        ${c.syncStatus === 'SYNCED' ? '<span class="badge muted">In Sheets</span>' : ''}</div>
+        <span class="muted small">${esc(c.sourceType)} · captured ${esc(niceTime(c.localCreatedAtMs))}</span></div>
+      ${changedElsewhere ? `<div class="notice warn">This claim changed on another device since you opened it. <button class="link" data-action="reload-editor">Load the latest</button> or save to overwrite.</div>` : ''}
+      <div id="qa-box">${qaPanel(c)}</div>
+      ${FIELD_ROWS.map((row) => `<div class="fields two">${row.map((f) => fieldInput(c, f, qa)).join('')}</div>`).join('')}
+      <div class="row wrap tight"><button class="btn ghost small" data-action="auto18">Auto 18%</button>
+        <button class="btn ghost small" data-action="clean-tin">Clean TINs</button>
+        <button class="btn ghost small" data-action="use-profile-buyer">Use my buyer TIN</button></div>
+      <details class="more"><summary>More fields</summary>${MORE_ROWS.map((row) => `<div class="fields two">${row.map((f) => fieldInput(c, f, qa)).join('')}</div>`).join('')}
+        ${c.items?.length ? `<p class="muted small">${c.items.length} line item(s) from the scan: ${esc(c.items.map((i) => i.name).filter(Boolean).slice(0, 6).join(', '))}</p>` : ''}</details>
+      <div class="row wrap actions">
+        ${c.reportedToRra ? '' : `<button class="btn primary" data-action="approve">${c.verified ? 'Save changes' : 'Approve and record'}</button>`}
+        ${!c.verified && !c.reportedToRra ? '<button class="btn" data-action="save-draft">Save draft</button>' : ''}
+        ${c.verified ? `<button class="btn" data-action="toggle-reported" data-id="${esc(ed.id)}">${c.reportedToRra ? 'Move back to Recorded' : 'Mark reported to RRA'}</button>` : ''}
+        ${state.profile.sheetsUrl ? `<button class="btn ghost" data-action="sync-one" data-id="${esc(ed.id)}">Send to Sheets</button>` : ''}
+        <button class="btn ghost danger-text" data-action="delete-claim" data-id="${esc(ed.id)}">Delete</button>
+      </div>
+    </div></div>`;
+}
+
+function openEditor(id, where) {
+  const c = claimById(id);
+  if (!c) return;
+  state.editor = { id, draft: { ...c, items: [...(c.items || [])] }, dirty: false, baseUpdatedAt: c.updatedAtMs || 0, where };
+}
+
+function parseMoney(raw) {
+  let t = String(raw ?? '').trim().replace(/\s/g, '');
+  if (/^\d+,\d{1,2}$/.test(t)) t = t.replace(',', '.');
+  else t = t.replace(/,/g, '');
+  const n = Number(t);
+  return isFinite(n) && n > 0 ? n : 0;
+}
+
+function readEditorInput(el) {
+  const key = el.dataset.f;
+  const d = state.editor.draft;
+  let v = el.value;
+  if (['taxableAmountA', 'taxableAmountB', 'taxableAmountC', 'taxableAmountD', 'totalTaxableBase', 'vatAmount', 'totalAmount'].includes(key)) {
+    v = parseMoney(v);
+  }
+  if (key === 'invoiceDate' && v) d.claimPeriod = core.derivePeriodFromInvoiceDate(v, d.claimPeriod);
+  d[key] = v;
+  state.editor.dirty = true;
+}
+
+function editorRoot() {
+  return $('dialog.modal[open]') || document;
+}
+
+function refreshQa() {
+  const root = editorRoot();
+  const box = $('#qa-box', root);
+  if (!box || !state.editor) return;
+  box.innerHTML = qaPanel(state.editor.draft);
+  const qa = core.analyzeQa(state.editor.draft, state.profile.buyerTin);
+  $$('[data-qa]', root).forEach((label) => {
+    const key = label.dataset.qa;
+    if (!key) return;
+    const a = qa.alertFor(key);
+    label.classList.toggle('bad', a?.severity === 'CRITICAL');
+    label.classList.toggle('check', a?.severity === 'DOUBLE_CHECK');
+    const tag = label.querySelector('.qa-tag');
+    if (a && tag) tag.textContent = a.shortBadge;
+    else if (a && !tag) label.firstChild.after(Object.assign(document.createElement('span'), { className: `qa-tag ${a.severity === 'CRITICAL' ? 'bad' : 'check'}`, textContent: a.shortBadge }));
+    else if (!a && tag) tag.remove();
+  });
+}
+
+function rerenderEditorInPlace() {
+  const host = $('[data-editor]', editorRoot());
+  if (!host || !state.editor) return render();
+  const parent = host.parentElement;
+  host.outerHTML = editorHtml(state.editor);
+  hydratePhotos(parent || document);
+}
+
+// ---- Verify tab
+
+function renderVerify() {
+  const pend = pendingClaims();
+  if (!state.verifyId || !pend.some((c) => c.id === state.verifyId)) {
+    if (state.editor?.where === 'verify' && state.editor.dirty && claimById(state.editor.id)) state.verifyId = state.editor.id;
+    else state.verifyId = pend[0]?.id || null;
+  }
+  if (state.verifyId && (!state.editor || state.editor.id !== state.verifyId || state.editor.where !== 'verify')) openEditor(state.verifyId, 'verify');
+  const clean = pend.filter((c) => !core.analyzeQa(c, state.profile.buyerTin).needsAttention);
+  return `<div class="verify">
+    <aside class="card queue">
+      <div class="row between"><h2>To review <span class="muted">(${pend.length})</span></h2></div>
+      <div class="row wrap tight"><button class="btn small" data-action="new-claim">New manual claim</button>
+        ${clean.length ? `<button class="btn small primary" data-action="verify-clean">Approve ${clean.length} clean</button>` : ''}</div>
+      ${pend.length ? `<ul class="list">${pend.map((c) => {
+        const qa = core.analyzeQa(c, state.profile.buyerTin);
+        return `<li><button class="queue-item ${c.id === state.verifyId ? 'on' : ''}" data-action="select-verify" data-id="${esc(c.id)}">
+          <span class="strong">${esc(c.supplierName || 'Unnamed supplier')}</span>
+          <span class="muted small">${niceDate(c.invoiceDate)} · ${rwf(c.totalAmount)} RWF</span>
+          <span class="qa-mini ${qa.criticalCount ? 'bad' : qa.doubleCheckCount ? 'check' : 'ok'}">${qa.criticalCount ? `${qa.criticalCount} to fix` : qa.doubleCheckCount ? `${qa.doubleCheckCount} to check` : 'Clean'}</span>
+        </button></li>`;
+      }).join('')}</ul>` : ''}
+    </aside>
+    <section class="card">
+      ${state.verifyId && state.editor ? editorHtml(state.editor)
+        : `<div class="empty"><p><b>Nothing to review.</b></p><p class="muted">Receipts you scan on the phone land here for checking. You can also add one by hand.</p>
+          <button class="btn primary" data-action="new-claim">New manual claim</button></div>`}
+    </section></div>`;
+}
+
+// ---- Scans tab
+
+function renderScans() {
+  const base = state.claims.filter((c) => state.scans.period === 'ALL' || c.claimPeriod === state.scans.period);
+  const k = counts(base);
+  const chips = [['ALL', 'All', k.all], ['PENDING_REVIEW', 'Scanned', k.pending], ['RECORDED', 'Recorded', k.recorded], ['REPORTED', 'Reported', k.reported]];
+  return `<section class="card">
+    <div class="row between wrap"><h2>My scans</h2>
+      <div class="row tight"><button class="btn small" data-action="new-claim">New claim</button>
+      <button class="btn small ${state.scans.selecting ? 'primary' : 'ghost'}" data-action="toggle-select">${state.scans.selecting ? 'Done' : 'Select'}</button></div></div>
+    <div class="seg" role="tablist">${chips.map(([key, label, n]) => `<button role="tab" aria-selected="${state.scans.stage === key}" data-action="stage" data-stage="${key}">${label} <i>${n}</i></button>`).join('')}</div>
+    <div class="fields two filters">
+      <label>Period<select data-action-change="scan-period">${['ALL', ...periods()].map((p) => `<option value="${p}" ${p === state.scans.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>
+      <label>Search<input id="scan-q" type="search" value="${esc(state.scans.q)}" placeholder="Supplier, TIN, invoice, goods…"></label>
+    </div>
+    ${state.scans.selecting ? bulkBar() : ''}
+    <div id="scan-list">${scanList()}</div>
+  </section>`;
+}
+
+function bulkBar() {
+  const n = state.scans.selected.size;
+  return `<div class="bulk" role="region" aria-label="Bulk actions"><span><b>${n}</b> selected</span>
+    <button class="btn small ghost" data-action="select-all">Select all shown</button>
+    <button class="btn small" data-action="bulk-verify" ${n ? '' : 'disabled'}>Approve</button>
+    <button class="btn small" data-action="bulk-report" ${n ? '' : 'disabled'}>Mark reported</button>
+    <button class="btn small" data-action="bulk-unreport" ${n ? '' : 'disabled'}>Unreport</button>
+    ${state.profile.sheetsUrl ? `<button class="btn small" data-action="bulk-sync" ${n ? '' : 'disabled'}>Send to Sheets</button>` : ''}
+    <button class="btn small danger" data-action="bulk-delete" ${n ? '' : 'disabled'}>Delete</button></div>`;
+}
+
+function scanList() {
+  const list = filteredScans();
+  if (!list.length) return `<div class="empty small"><p class="muted">${state.claims.length ? 'No receipts match these filters.' : 'No receipts yet. Scan one with the phone app and it appears here.'}</p></div>`;
+  return `<ul class="rows">${list.map((c) => `<li>
+    ${state.scans.selecting ? `<label class="check-cell"><input type="checkbox" data-action-change="select-claim" data-id="${esc(c.id)}" ${state.scans.selected.has(c.id) ? 'checked' : ''} aria-label="Select ${esc(c.supplierName)}"></label>` : ''}
+    <button class="row-btn" data-action="open-claim" data-id="${esc(c.id)}">
+      <span class="r-main"><span class="strong">${esc(c.supplierName || 'Unnamed supplier')}</span>
+        <span class="muted small">${niceDate(c.invoiceDate)} · ${esc(core.formatRraEbmInvoiceNumber(c.invoiceNumber, c.sdcId) || 'no EBM number')}</span></span>
+      <span class="r-num"><span class="mono strong">${rwf(c.totalAmount)}</span><span class="muted small mono">VAT ${rwf(c.vatAmount)}</span></span>
+      <span class="r-tags">${stageBadge(c)}${c.photoFileId ? '<span class="badge muted" title="Photo in Drive or Dropbox">Photo</span>' : ''}${c.syncStatus === 'FAILED' ? '<span class="badge bad">Sheets failed</span>' : ''}</span>
+    </button></li>`).join('')}</ul>`;
+}
+
+// ---- File tab
+
+function renderFile() {
+  const f = state.file;
+  const dl = core.computeRraFilingDeadline();
+  const claims = reportClaims();
+  const batches = core.organizeBatches(claims, f.cfg);
+  const sum = (k) => claims.reduce((s, c) => s + (Number(c[k]) || 0), 0);
+  const base = claims.reduce((s, c) => s + (c.totalTaxableBase > 0 ? c.totalTaxableBase : c.taxableAmountB), 0);
+  const split = f.cfg.splitRule;
+  return `<div class="grid two">
+  <section class="card span2 deadline ${dl.isUrgent ? 'urgent' : ''}">
+    <div><span class="muted small">VAT return for ${esc(dl.filingMonthLabel)}</span><div class="big">Due ${esc(dl.dueDateLabel)}</div></div>
+    <div class="days"><b>${dl.daysRemaining}</b><span>day${dl.daysRemaining === 1 ? '' : 's'} left</span></div>
+  </section>
+
+  <section class="card">
+    <h2>What goes in the file</h2>
+    <div class="fields two">
+      <label>Period<select data-action-change="file-period">${['ALL', ...periods()].map((p) => `<option value="${p}" ${p === f.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>
+      <div class="checks">
+        <label class="inline"><input type="checkbox" data-action-change="file-unreported" ${f.onlyUnreported ? 'checked' : ''}> Only unreported, no duplicates</label>
+        <label class="inline"><input type="checkbox" data-action-change="file-verified" ${f.verifiedOnly ? 'checked' : ''}> Only approved receipts</label>
+      </div>
+    </div>
+    <div class="tiles">
+      <div><span>Invoices</span><b>${claims.length}</b></div>
+      <div><span>Excl. VAT</span><b class="mono">${rwf(base)}</b></div>
+      <div><span>Input VAT</span><b class="mono">${rwf(sum('vatAmount'))}</b></div>
+      <div><span>Gross</span><b class="mono">${rwf(sum('totalAmount'))}</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Arrange and split</h2>
+    <div class="fields two">
+      <label>Order<select data-cfg="sortOrder">${Object.entries(core.TXT_SORT_ORDERS).map(([k, v]) => `<option value="${k}" ${k === f.cfg.sortOrder ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+      <label>Split<select data-cfg="splitRule">${Object.entries(core.TXT_SPLIT_RULES).map(([k, v]) => `<option value="${k}" ${k === split ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+      ${split === 'BY_RECORD_COUNT' ? `<label>Records per file<input data-cfg="maxRecordsPerBatch" type="number" min="1" value="${esc(f.cfg.maxRecordsPerBatch)}"></label>` : ''}
+      ${split === 'BY_MAX_TOTAL_AMOUNT' ? `<label>Maximum per file (RWF)<input data-cfg="maxTotalAmountPerBatch" type="number" min="1" value="${esc(f.cfg.maxTotalAmountPerBatch)}"></label>
+        <label>Amount to add up<select data-cfg="amountMetric">${Object.entries(core.AMOUNT_METRICS).map(([k, v]) => `<option value="${k}" ${k === f.cfg.amountMetric ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>` : ''}
+      <label>Invoice date from<input data-cfg="fromDate" type="date" value="${esc(f.cfg.fromDate)}"></label>
+      <label>Invoice date to<input data-cfg="toDate" type="date" value="${esc(f.cfg.toDate)}"></label>
+    </div>
+  </section>
+
+  <section class="card span2">
+    <div class="row between wrap"><h2>Purchase_Ver_1.1.txt ${batches.length > 1 ? `<span class="muted">· ${batches.length} files</span>` : ''}</h2>
+      <div class="row wrap tight">
+        <label class="inline"><input type="checkbox" data-action-change="file-mark" ${f.markReported ? 'checked' : ''}> Mark exported invoices as reported</label>
+        <button class="btn primary" data-action="export-all" ${claims.length ? '' : 'disabled'}>${batches.length > 1 ? 'Download all (ZIP)' : 'Download TXT'}</button>
+        <button class="btn ghost" data-action="export-csv" ${claims.length ? '' : 'disabled'}>Download CSV ledger</button>
+      </div></div>
+    ${claims.length ? `<ul class="list">${batches.map((b, i) => `<li class="item">
+        <div class="item-main"><span class="strong">${esc(b.title)}</span><div class="muted small">${esc(b.subtitle)} · VAT ${rwf(b.totalVatAmount)} RWF · <span class="mono">${esc(b.suggestedFileName)}</span></div></div>
+        <div class="item-actions"><button class="btn ghost small" data-action="preview-batch" data-i="${i}">Preview</button>
+        <button class="btn small" data-action="export-batch" data-i="${i}">Download</button></div></li>`).join('')}</ul>`
+      : `<div class="empty small"><p class="muted">No receipts are ready to file for ${esc(periodLabel(f.period))}. Approve receipts in Verify first.</p></div>`}
+  </section>
+
+  <section class="card span2">
+    <h2>Mark as reported to RRA</h2>
+    <p class="muted small">Use this after you upload the file on RRA eTax. Unapproved receipts and duplicates of reported invoices are skipped.</p>
+    <div class="fields three">
+      <div class="group"><label>Period<select id="tag-period">${['ALL', ...periods()].map((p) => `<option value="${p}">${esc(periodLabel(p))}</option>`).join('')}</select></label>
+        <div class="row tight"><button class="btn small" data-action="tag" data-by="period" data-r="1">Mark reported</button><button class="btn small ghost" data-action="tag" data-by="period" data-r="0">Unreport</button></div></div>
+      <div class="group"><label>Invoice dates<span class="row tight"><input id="tag-inv-from" type="date"><input id="tag-inv-to" type="date"></span></label>
+        <div class="row tight"><button class="btn small" data-action="tag" data-by="invoice" data-r="1">Mark reported</button><button class="btn small ghost" data-action="tag" data-by="invoice" data-r="0">Unreport</button></div></div>
+      <div class="group"><label>Scan dates<span class="row tight"><input id="tag-scan-from" type="date"><input id="tag-scan-to" type="date"></span></label>
+        <div class="row tight"><button class="btn small" data-action="tag" data-by="scan" data-r="1">Mark reported</button><button class="btn small ghost" data-action="tag" data-by="scan" data-r="0">Unreport</button></div></div>
+    </div>
+  </section>
+</div>`;
+}
+
+// ---- Settings tab
+
+function renderSettings() {
+  const p = state.profile;
+  const samples = state.claims.filter((c) => c.sourceType === 'SAMPLE').length;
+  const pendingSync = state.claims.filter((c) => c.verified && c.syncStatus !== 'SYNCED').length;
+  const driveOn = !!drive.token && Date.now() < drive.exp;
+  const dbxOn = !!LS.get('dropboxRefresh', '');
+  const theme = LS.get('theme', 'system');
+  return `<div class="grid two">
+  <section class="card">
+    <h2>Account</h2>
+    <p>${state.mode === 'demo' ? 'Demo mode. Nothing is saved.' : `Signed in as <b>${esc(state.user?.email)}</b>. Use the same Google account as the phone app.`}</p>
+    <div class="row wrap">${state.mode === 'demo' ? '<button class="btn primary" data-action="exit-demo">Sign in with Google</button>'
+      : '<button class="btn" data-action="sign-out">Sign out</button><button class="btn ghost" data-action="sign-out-clear">Sign out and clear this browser</button>'}</div>
+  </section>
+
+  <section class="card">
+    <h2>Taxpayer profile</h2>
+    <p class="muted small">Shared with the phone app.</p>
+    <div class="fields two">
+      <label>Buyer name<input id="pf-name" value="${esc(p.buyerName)}" maxlength="120"></label>
+      <label>Buyer TIN<input id="pf-tin" class="mono" inputmode="numeric" value="${esc(p.buyerTin)}" maxlength="12"></label>
+      <label>Phone for RRA SMS<input id="pf-phone" value="${esc(p.buyerPhone)}" maxlength="40"></label>
+      <label>MyRRA portal URL<input id="pf-portal" value="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" maxlength="500"></label>
+    </div>
+    <button class="btn primary" data-action="save-profile">Save profile</button>
+  </section>
+
+  <section class="card">
+    <h2>Google Sheets</h2>
+    <p class="muted small">The Apps Script web app URL the phone uses. Approved receipts can be appended to your sheet.</p>
+    <label>Web app URL<input id="pf-sheets" value="${esc(p.sheetsUrl)}" placeholder="https://script.google.com/macros/s/…/exec" maxlength="500"></label>
+    <label class="inline"><input id="pf-auto" type="checkbox" ${p.autoSync ? 'checked' : ''}> Send each receipt to Sheets when I approve it</label>
+    <div class="row wrap"><button class="btn primary" data-action="save-profile">Save</button><button class="btn ghost" data-action="test-sheets">Test connection</button>
+      <button class="btn ghost" data-action="sync-pending" ${pendingSync && p.sheetsUrl ? '' : 'disabled'}>Send ${pendingSync} unsent</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Receipt photos</h2>
+    <p class="muted small">Photos stay in your own Google Drive or Dropbox. The phone uploads them and records where each one is; this page only reads them.</p>
+    <div class="item"><div class="item-main"><span class="strong">Google Drive</span><div class="muted small">${driveOn ? 'Connected in this browser for this session' : 'Not connected in this browser'}</div></div>
+      <div class="item-actions">${driveOn ? '<button class="btn ghost small" data-action="disconnect-gdrive">Disconnect</button>' : '<button class="btn small" data-action="connect-gdrive">Connect</button>'}</div></div>
+    <div class="item"><div class="item-main"><span class="strong">Dropbox</span><div class="muted small">${dbxOn ? 'Connected in this browser' : 'Not connected'}</div></div>
+      <div class="item-actions">${dbxOn ? '<button class="btn ghost small" data-action="disconnect-dropbox">Disconnect</button>' : '<button class="btn small" data-action="connect-dropbox">Connect</button>'}</div></div>
+    <details class="more"><summary>Advanced</summary>
+      <label>Dropbox app key<input id="pf-dbx" value="${esc(dropboxKey())}" class="mono" autocomplete="off"></label>
+      <label>Google OAuth client ID<input id="pf-gcid" value="${esc(LS.get('googleClientId', ''))}" placeholder="${esc(GOOGLE_OAUTH_CLIENT_ID)}" class="mono" autocomplete="off"></label>
+      <button class="btn small" data-action="save-photo-settings">Save</button>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Appearance and data</h2>
+    <label>Theme<select data-action-change="theme">${[['system', 'Match device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${v === theme ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div class="row wrap"><button class="btn ghost" data-action="export-everything" ${state.claims.length ? '' : 'disabled'}>Download all claims (CSV)</button>
+      ${samples ? `<button class="btn ghost danger-text" data-action="clear-samples">Delete ${samples} demo claim(s)</button>` : ''}</div>
+    <p class="muted small">RRA VAT Scanner web ${APP_VERSION} · works with the EBM-App Android app.</p>
+  </section>
+</div>`;
+}
+
+// ---------------------------------------------------------------- actions
+
+async function saveClaimFromEditor({ verify }) {
+  const ed = state.editor;
+  if (!ed) return;
+  const draft = { ...ed.draft, claimPeriod: core.derivePeriodFromInvoiceDate(ed.draft.invoiceDate, ed.draft.claimPeriod) };
+  if (verify) draft.verified = true;
+  // Duplicate guard against the authoritative list, as the phone does.
+  let all = state.claims;
+  try { all = await withTimeout(store.fetchClaimsOnce(), 6000); if (all === '__timeout__') all = state.claims; } catch { all = state.claims; }
+  const dup = core.findDuplicate(draft, all, ed.id);
+  if (dup) { showDuplicate(dup, verify ? 'Cannot record the same invoice twice.' : 'These changes would duplicate an existing invoice.'); return; }
+  ed.savingSelf = true;
+  const ok = await run(store.updateClaim(ed.id, draft), verify && !ed.draft.verified ? `Recorded ${draft.supplierName || 'receipt'}.` : 'Saved.');
+  if (!ok) { ed.savingSelf = false; return; }
+  if (draft.verified) store.touchSupplier(draft.supplierTin, draft.supplierName).catch(() => {});
+  if (verify && state.profile.autoSync && state.profile.sheetsUrl) {
+    const fresh = { ...draft, id: ed.id };
+    syncToSheets([fresh]);
+  }
+  const wasVerify = ed.where === 'verify';
+  state.editor = null;
+  if (wasVerify) {
+    const next = pendingClaims().find((c) => c.id !== ed.id);
+    state.verifyId = next?.id || null;
+    render();
+  } else {
+    closeModal();
+    render();
+  }
+}
+
+function showDuplicate(dup, context) {
+  const e = dup.existingClaim;
+  openModal(`<h2>Duplicate invoice blocked</h2><p>${esc(context)}</p><p class="muted">${esc(dup.reason)}</p>
+    <div class="card inset"><b>${esc(e.supplierName)}</b> ${stageBadge(e)}<div class="muted small">${niceDate(e.invoiceDate)} · ${esc(core.formatRraEbmInvoiceNumber(e.invoiceNumber, e.sdcId))} · ${rwf(e.totalAmount)} RWF</div></div>
+    <div class="row end"><button class="btn ghost" data-action="close-modal">Close</button><button class="btn primary" data-action="open-claim" data-id="${esc(e.id)}">Open the existing claim</button></div>`);
+}
+
+async function toggleReported(id) {
+  const c = claimById(id);
+  if (!c) return;
+  const next = !c.reportedToRra;
+  if (next) {
+    if (!c.verified) { toast('Approve this receipt before marking it reported.', 'warn'); return; }
+    const dup = core.findDuplicate(c, state.claims.filter((x) => x.reportedToRra), c.id);
+    if (dup) { showDuplicate(dup, 'An identical invoice is already reported to RRA.'); return; }
+  }
+  await run(store.setReported([id], next, Date.now()), next ? 'Marked as reported to RRA.' : 'Moved back to Recorded.');
+  if (state.editor?.id === id) { state.editor.draft.reportedToRra = next; state.editor.baseUpdatedAt = 0; rerenderEditorInPlace(); }
+}
+
+async function guardedTag(candidates, reported, label) {
+  if (!candidates.length) return toast(`No invoices found for ${label}.`, 'warn');
+  let ids, notes = [];
+  if (reported) {
+    const g = core.deduplicateForRraExport(candidates, state.claims, true);
+    ids = g.eligibleClaims.map((c) => c.id);
+    if (g.skippedUnverified.length) notes.push(`${g.skippedUnverified.length} unapproved`);
+    if (g.skippedAlreadyReported.length) notes.push(`${g.skippedAlreadyReported.length} already reported`);
+    if (g.skippedDuplicates.length) notes.push(`${g.skippedDuplicates.length} duplicate`);
+  } else {
+    ids = candidates.filter((c) => c.reportedToRra).map((c) => c.id);
+  }
+  if (!ids.length) return toast(`Nothing to change for ${label}${notes.length ? ` (${notes.join(', ')} skipped)` : ''}.`, 'warn');
+  const ok = await confirmBox(`${reported ? 'Mark' : 'Unmark'} ${ids.length} invoice(s) (${label}) as reported to RRA?${notes.length ? ` Skipped: ${notes.join(', ')}.` : ''}`, reported ? 'Mark reported' : 'Unreport');
+  if (!ok) return;
+  await run(store.setReported(ids, reported, Date.now()), `${ids.length} invoice(s) ${reported ? 'marked reported' : 'moved back to Recorded'}.`);
+  state.scans.selected.clear();
+}
+
+async function exportBatches(batches, zip) {
+  const claims = batches.flatMap((b) => b.claims);
+  const g = core.deduplicateForRraExport(claims, state.claims, true);
+  const safe = new Set(g.eligibleClaims.map((c) => c.id));
+  const cleaned = batches.map((b) => ({ ...b, claims: b.claims.filter((c) => safe.has(c.id)) })).filter((b) => b.claims.length);
+  const skipped = claims.length - safe.size;
+  if (skipped > 0) toast(`${skipped} invoice(s) left out: already reported, not approved, or duplicates.`, 'warn');
+  if (!cleaned.length) return toast('Export blocked to prevent double-reporting: nothing eligible.', 'warn');
+  if (zip && cleaned.length > 1) {
+    try {
+      await loadScript(JSZIP_URL);
+      const z = new window.JSZip();
+      const used = new Set();
+      cleaned.forEach((b) => { let n = b.suggestedFileName; if (used.has(n)) n = `Batch_${b.batchIndex}_${n}`; used.add(n); z.file(n, core.formatPurchaseVer11Content(b.claims)); });
+      download('Purchase_Ver_1.1_Split_Batches.zip', await z.generateAsync({ type: 'blob' }), 'application/zip');
+    } catch {
+      toast('ZIP is unavailable offline. Downloading the files one by one.', 'warn');
+      cleaned.forEach((b, i) => setTimeout(() => download(b.suggestedFileName, core.formatPurchaseVer11Content(b.claims), 'text/plain'), i * 400));
+    }
+  } else {
+    cleaned.forEach((b, i) => setTimeout(() => download(b.suggestedFileName, core.formatPurchaseVer11Content(b.claims), 'text/plain'), i * 400));
+  }
+  const n = cleaned.reduce((s, b) => s + b.claims.length, 0);
+  if (state.file.markReported) {
+    const ids = cleaned.flatMap((b) => b.claims).filter((c) => c.verified && !c.reportedToRra).map((c) => c.id);
+    if (ids.length) await run(store.setReported(ids, true, Date.now()), `Exported ${n} invoice(s) and marked them reported.`);
+  } else {
+    toast(`Exported ${n} invoice(s).`);
+  }
+}
+
+async function deleteClaims(ids) {
+  const list = ids.map(claimById).filter(Boolean);
+  if (!list.length) return;
+  const ok = await confirmBox(`Delete ${list.length} claim(s) from your account on every device? Their photos go to the Drive or Dropbox trash if this browser is connected.`, 'Delete', true);
+  if (!ok) return;
+  const okDel = await run(store.deleteClaims(list.map((c) => c.id)), `Deleted ${list.length} claim(s).`);
+  if (!okDel) return;
+  let trashed = 0, kept = 0;
+  for (const c of list) { if (c.photoFileId && c.photoProvider !== 'demo') { (await trashPhoto(c)) ? trashed++ : kept++; } }
+  if (kept) toast(`${kept} photo(s) stay in Drive or Dropbox because this browser is not connected.`, 'warn');
+  else if (trashed) toast(`${trashed} photo(s) moved to the trash.`);
+  state.scans.selected.clear();
+  if (state.editor && ids.includes(state.editor.id)) { state.editor = null; closeModal(); }
+  render();
+}
+
+function waitForClaim(id, ms = 4000) {
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const tick = () => (claimById(id) || Date.now() - t0 > ms ? resolve(!!claimById(id)) : setTimeout(tick, 60));
+    tick();
+  });
+}
+
+async function newManualClaim() {
+  const c = core.blankClaim(state.profile);
+  const res = await store.createClaim(c);
+  const ok = await run(res.done);
+  if (!ok) return;
+  await waitForClaim(res.id);
+  state.tab = 'verify'; state.verifyId = res.id; state.editor = null; LS.set('tab', state.tab);
+  toast('Manual claim created. Fill in the details and approve it.');
+  render();
+}
+
+async function saveCode(code, tin, name, raw = '', sender = 'RRA-SMS') {
+  const clean = String(code || '').trim().toUpperCase();
+  if (clean.length < 4) return toast('Enter a valid RRA purchase code.', 'warn');
+  const now = Date.now();
+  const cleanTin = core.digits(tin);
+  const p = state.profile;
+  const ok = await run(store.createCode({
+    code: clean, buyerName: p.buyerName, buyerTin: p.buyerTin, buyerPhone: p.buyerPhone,
+    supplierName: String(name || '').trim() || 'RRA Registered Supplier', supplierTin: cleanTin,
+    generatedAtMs: now, expiresAtMs: now + CODE_TTL_MS, status: 'ACTIVE', smsSender: sender, smsRawBody: raw,
+    notes: raw ? 'Imported from official RRA SMS (web)' : 'Entered manually (web)'
+  }), `Purchase code ${clean} saved.`);
+  if (ok && cleanTin.length === 9) store.touchSupplier(cleanTin, name).catch(() => {});
+  if (ok) { state.codeForm = { tin: '', name: '' }; render(); }
+}
+
+const actions = {
+  'exit-demo': () => { location.href = location.pathname; },
+  'refresh-view': () => { state.staleNotice = false; render(); },
+  'close-modal': () => closeModal(),
+  copy: (el) => { navigator.clipboard?.writeText(el.dataset.text).then(() => toast('Copied.'), () => toast('Copy failed.', 'error')); },
+  'pick-supplier': (el) => { state.codeForm = { tin: el.dataset.tin, name: el.dataset.name }; if (state.tab !== 'code') { state.tab = 'code'; LS.set('tab', 'code'); } render(); $('#cf-tin')?.scrollIntoView({ block: 'center' }); },
+  'import-sms': () => {
+    const raw = $('#cf-sms').value;
+    const parsed = core.parseRraSms(raw);
+    if (!parsed) return toast('No RRA purchase code found in that text.', 'warn');
+    const tin = parsed.supplierTin || core.digits($('#cf-tin').value);
+    const name = parsed.supplierName !== 'Registered RRA Supplier' ? parsed.supplierName : ($('#cf-name').value || parsed.supplierName);
+    saveCode(parsed.purchaseCode, tin, name, parsed.rawBody, parsed.sender);
+  },
+  'save-code': () => saveCode($('#cf-code').value, $('#cf-tin').value, $('#cf-name').value, '', 'Manual'),
+  'code-status': (el) => run(store.updateCodeStatus(el.dataset.id, el.dataset.status), `Code marked ${el.dataset.status.toLowerCase()}.`),
+  'delete-code': async (el) => { if (await confirmBox('Delete this purchase code?', 'Delete', true)) run(store.deleteCodes([el.dataset.id]), 'Code deleted.'); },
+  'clear-codes': async () => { if (await confirmBox(`Delete all ${state.codes.length} purchase codes?`, 'Delete all', true)) run(store.deleteCodes(state.codes.map((c) => c.id)), 'All codes deleted.'); },
+  'delete-supplier': async (el) => { if (await confirmBox('Remove this supplier from your list?', 'Remove', true)) run(store.deleteSupplier(el.dataset.tin), 'Supplier removed.'); },
+  'new-claim': () => newManualClaim(),
+  'select-verify': (el) => {
+    if (state.editor?.dirty && state.editor.id !== el.dataset.id && !window.confirm('Discard unsaved changes to this receipt?')) return;
+    state.verifyId = el.dataset.id; state.editor = null; render();
+  },
+  'verify-clean': async () => {
+    const clean = pendingClaims().filter((c) => !core.analyzeQa(c, state.profile.buyerTin).needsAttention);
+    const ok = clean.filter((c) => !core.findDuplicate(c, state.claims.filter((x) => x.id !== c.id && x.verified), c.id));
+    if (!ok.length) return toast('No clean receipts without duplicates.', 'warn');
+    if (!(await confirmBox(`Approve ${ok.length} receipt(s) that pass every check?`, 'Approve'))) return;
+    await run(store.setVerified(ok.map((c) => c.id)), `Approved ${ok.length} receipt(s).`);
+    ok.forEach((c) => store.touchSupplier(c.supplierTin, c.supplierName).catch(() => {}));
+    state.editor = null; state.verifyId = null; render();
+  },
+  approve: () => saveClaimFromEditor({ verify: true }),
+  'save-draft': () => saveClaimFromEditor({ verify: false }),
+  auto18: () => { state.editor.draft = core.applyAuto18(state.editor.draft); state.editor.dirty = true; rerenderEditorInPlace(); },
+  'clean-tin': () => { const d = state.editor.draft; d.supplierTin = core.digits(d.supplierTin); d.customerTin = core.digits(d.customerTin); state.editor.dirty = true; rerenderEditorInPlace(); },
+  'use-profile-buyer': () => { const d = state.editor.draft; d.customerTin = state.profile.buyerTin; if (!d.customerName) d.customerName = state.profile.buyerName; state.editor.dirty = true; rerenderEditorInPlace(); },
+  'reload-editor': () => { const ed = state.editor; openEditor(ed.id, ed.where); rerenderEditorInPlace(); },
+  'toggle-reported': (el) => toggleReported(el.dataset.id),
+  'sync-one': (el) => { const c = claimById(el.dataset.id); if (c) syncToSheets([c]); },
+  'delete-claim': (el) => deleteClaims([el.dataset.id]),
+  'open-claim': (el) => {
+    const c = claimById(el.dataset.id);
+    if (!c) return;
+    closeModal();
+    openEditor(c.id, 'sheet');
+    openModal(editorHtml(state.editor), { wide: true });
+  },
+  stage: (el) => { state.scans.stage = el.dataset.stage; render(); },
+  'toggle-select': () => { state.scans.selecting = !state.scans.selecting; state.scans.selected.clear(); render(); },
+  'select-all': () => { filteredScans().forEach((c) => state.scans.selected.add(c.id)); render(); },
+  'bulk-verify': async () => {
+    const list = [...state.scans.selected].map(claimById).filter((c) => c && !c.verified);
+    if (!list.length) return toast('The selected receipts are already approved.', 'warn');
+    const blocked = list.filter((c) => core.findDuplicate(c, state.claims.filter((x) => x.id !== c.id), c.id));
+    const ok = list.filter((c) => !blocked.includes(c));
+    if (!(await confirmBox(`Approve ${ok.length} receipt(s)?${blocked.length ? ` ${blocked.length} skipped as possible duplicates.` : ''}`, 'Approve'))) return;
+    if (ok.length) await run(store.setVerified(ok.map((c) => c.id)), `Approved ${ok.length} receipt(s).`);
+    state.scans.selected.clear(); render();
+  },
+  'bulk-report': () => guardedTag([...state.scans.selected].map(claimById).filter(Boolean), true, 'selected'),
+  'bulk-unreport': () => guardedTag([...state.scans.selected].map(claimById).filter(Boolean), false, 'selected'),
+  'bulk-sync': () => syncToSheets([...state.scans.selected].map(claimById).filter(Boolean)),
+  'bulk-delete': () => deleteClaims([...state.scans.selected]),
+  'export-all': () => exportBatches(core.organizeBatches(reportClaims(), state.file.cfg), true),
+  'export-batch': (el) => exportBatches([core.organizeBatches(reportClaims(), state.file.cfg)[Number(el.dataset.i)]], false),
+  'preview-batch': (el) => {
+    const b = core.organizeBatches(reportClaims(), state.file.cfg)[Number(el.dataset.i)];
+    if (!b) return;
+    openModal(`<h2>${esc(b.suggestedFileName)}</h2><p class="muted small">${esc(b.subtitle)}. Pipe-separated, no header, CRLF line endings, comma decimals.</p>
+      <pre class="txt">${esc(core.formatPurchaseVer11Content(b.claims))}</pre>
+      <div class="row end"><button class="btn ghost" data-action="close-modal">Close</button><button class="btn primary" data-action="export-batch" data-i="${esc(el.dataset.i)}">Download</button></div>`, { wide: true });
+  },
+  'export-csv': () => download(`RRA_VAT_Audit_Ledger_${state.file.period}_${Date.now()}.csv`, core.buildAnnexureCsv(reportClaims()), 'text/csv'),
+  'export-everything': () => download(`RRA_VAT_All_Claims_${core.todayIso()}.csv`, core.buildAnnexureCsv(state.claims), 'text/csv'),
+  tag: (el) => {
+    const reported = el.dataset.r === '1';
+    if (el.dataset.by === 'period') {
+      const p = $('#tag-period').value;
+      return guardedTag(state.claims.filter((c) => p === 'ALL' || c.claimPeriod === p), reported, periodLabel(p));
+    }
+    if (el.dataset.by === 'invoice') {
+      const a = $('#tag-inv-from').value, b = $('#tag-inv-to').value;
+      if (!a || !b) return toast('Pick both invoice dates.', 'warn');
+      return guardedTag(state.claims.filter((c) => { const d = core.normalizeComparableDate(c.invoiceDate); return d && d >= a && d <= b; }), reported, `invoices ${a} to ${b}`);
+    }
+    const a = $('#tag-scan-from').value, b = $('#tag-scan-to').value;
+    if (!a || !b) return toast('Pick both scan dates.', 'warn');
+    const from = new Date(`${a}T00:00:00`).getTime(), to = new Date(`${b}T23:59:59`).getTime();
+    return guardedTag(state.claims.filter((c) => c.localCreatedAtMs >= from && c.localCreatedAtMs <= to), reported, `scans ${a} to ${b}`);
+  },
+  'save-profile': async () => {
+    const p = {
+      ...state.profile,
+      buyerName: $('#pf-name')?.value ?? state.profile.buyerName, buyerTin: $('#pf-tin')?.value ?? state.profile.buyerTin,
+      buyerPhone: $('#pf-phone')?.value ?? state.profile.buyerPhone, rraPortalUrl: $('#pf-portal')?.value ?? state.profile.rraPortalUrl,
+      sheetsUrl: $('#pf-sheets')?.value ?? state.profile.sheetsUrl, autoSync: $('#pf-auto') ? $('#pf-auto').checked : state.profile.autoSync
+    };
+    if (p.sheetsUrl.trim() && !core.validateWebhookUrl(p.sheetsUrl).ok) return toast(core.validateWebhookUrl(p.sheetsUrl).error, 'warn');
+    if (p.buyerTin && core.digits(p.buyerTin).length !== 9) toast('Buyer TIN should have 9 digits.', 'warn');
+    await run(store.saveProfile(p), 'Profile saved. The phone picks it up too.');
+  },
+  'test-sheets': () => testSheets($('#pf-sheets').value),
+  'sync-pending': () => syncToSheets(state.claims.filter((c) => c.verified && c.syncStatus !== 'SYNCED')),
+  'connect-gdrive': async () => {
+    try { await connectDrive(); toast('Google Drive connected for this session.'); photoCache.clear(); render(); $$('dialog.modal').forEach((d) => hydratePhotos(d)); }
+    catch (e) { toast(`Google Drive: ${e.message}`, 'error'); }
+  },
+  'disconnect-gdrive': () => {
+    if (drive.token && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(drive.token, () => {});
+    drive.token = null; drive.exp = 0; LS.del('driveGranted'); photoCache.clear(); render(); toast('Google Drive disconnected.');
+  },
+  'connect-dropbox': () => connectDropbox(),
+  'disconnect-dropbox': () => { LS.del('dropboxRefresh'); dbx.access = null; photoCache.clear(); render(); toast('Dropbox disconnected in this browser.'); },
+  'save-photo-settings': () => { LS.set('dropboxAppKey', $('#pf-dbx').value.trim()); LS.set('googleClientId', $('#pf-gcid').value.trim()); toast('Saved in this browser.'); render(); },
+  'clear-samples': async () => {
+    const ids = state.claims.filter((c) => c.sourceType === 'SAMPLE').map((c) => c.id);
+    if (await confirmBox(`Delete ${ids.length} demo claim(s) created by the phone app at first sign-in?`, 'Delete', true)) run(store.deleteClaims(ids), 'Demo claims deleted.');
+  },
+  'sign-out': async () => { await store.signOut(false); location.reload(); },
+  'sign-out-clear': async () => { await store.signOut(true); try { Object.keys(localStorage).filter((k) => k.startsWith('vatscan.')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ } location.reload(); }
+};
+
+const changeActions = {
+  'scan-period': (el) => { state.scans.period = el.value; render(); },
+  'select-claim': (el) => { el.checked ? state.scans.selected.add(el.dataset.id) : state.scans.selected.delete(el.dataset.id); const bar = $('.bulk'); if (bar) bar.outerHTML = bulkBar(); },
+  'file-period': (el) => { state.file.period = el.value; render(); },
+  'file-unreported': (el) => { state.file.onlyUnreported = el.checked; render(); },
+  'file-verified': (el) => { state.file.verifiedOnly = el.checked; render(); },
+  'file-mark': (el) => { state.file.markReported = el.checked; },
+  theme: (el) => { LS.set('theme', el.value); applyTheme(); }
+};
+
+function applyTheme() {
+  const t = LS.get('theme', 'system');
+  if (t === 'system') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+}
+
+// ---------------------------------------------------------------- events
+
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('#tabrow [data-tab]');
+  if (tab) {
+    if (state.editor?.dirty && state.editor.where === 'verify' && tab.dataset.tab !== 'verify' && !window.confirm('Leave without saving this receipt?')) return;
+    if (state.editor?.where === 'verify') state.editor = null;
+    state.tab = tab.dataset.tab; LS.set('tab', state.tab); state.staleNotice = false; render(); window.scrollTo(0, 0); return;
+  }
+  const el = e.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  const fn = actions[el.dataset.action];
+  if (fn) { e.preventDefault(); fn(el, e); }
+});
+
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.dataset.actionChange && changeActions[el.dataset.actionChange]) return changeActions[el.dataset.actionChange](el);
+  if (el.dataset.cfg) {
+    const k = el.dataset.cfg;
+    state.file.cfg[k] = el.type === 'number' ? Number(el.value) : el.value;
+    LS.set('txtCfg', state.file.cfg);
+    render();
+    return;
+  }
+  if (el.dataset.f && state.editor) { readEditorInput(el); refreshQa(); }
+});
+
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'scan-q') { state.scans.q = el.value; $('#scan-list').innerHTML = scanList(); return; }
+  if (el.id === 'cf-tin') state.codeForm.tin = el.value;
+  if (el.id === 'cf-name') state.codeForm.name = el.value;
+  if (el.dataset.f && state.editor) { readEditorInput(el); refreshQa(); }
+});
+
+// ---------------------------------------------------------------- data flow
+
+function onData(kind, data, fromCache) {
+  if (kind === 'claims') { state.claims = data; state.fromCache = !!fromCache; }
+  else if (kind === 'codes') state.codes = data;
+  else if (kind === 'suppliers') state.suppliers = data;
+  else if (kind === 'profile') { state.profileExists = !!data; state.profile = { ...DEFAULT_PROFILE, ...(data || {}) }; }
+  state.loaded[kind] = true;
+  if (state.editor?.dirty) {
+    // Keep the form the user is typing in; refresh only the counts and lists around it.
+    $('#tabrow') && render.light();
+    if (state.editor.where === 'verify' && state.tab === 'verify') {
+      const host = $('[data-editor]');
+      const original = claimById(state.editor.id);
+      if (host && original && original.updatedAtMs !== state.editor.baseUpdatedAt && !state.editor.savingSelf && !host.querySelector('.notice.warn')) {
+        host.querySelector('.editor-form').insertAdjacentHTML('afterbegin', '<div class="notice warn">This claim changed on another device since you opened it. <button class="link" data-action="reload-editor">Load the latest</button> or save to overwrite.</div>');
+      }
+    }
+    return;
+  }
+  if (state.editor?.where === 'sheet') {
+    // Modal editor open but untouched: refresh it with the latest data.
+    const c = claimById(state.editor.id);
+    if (!c) { closeModal(); state.editor = null; }
+    else if (c.updatedAtMs !== state.editor.baseUpdatedAt) {
+      openEditor(c.id, 'sheet');
+      const body = $('dialog.modal .modal-body');
+      if (body) { body.innerHTML = editorHtml(state.editor); hydratePhotos(body); }
+    }
+  }
+  if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && $('#view').contains(document.activeElement)) {
+    render.light();
+    state.staleNotice = kind === 'claims';
+    $('#banner') && renderBannerOnly();
+    return;
+  }
+  render();
+}
+
+render.light = function () {
+  const c = counts();
+  $$('#tabrow [data-tab="verify"] span').forEach((s) => { s.innerHTML = `Verify${c.pending ? ` <i class="count">${c.pending}</i>` : ''}`; });
+};
+function renderBannerOnly() {
+  if (state.mode === 'demo') return;
+  $('#banner').innerHTML = state.staleNotice ? '<div class="notice">New data arrived from your phone. <button class="link" data-action="refresh-view">Refresh this view</button></div>' : '';
+}
+
+function onError(e, what) {
+  console.error(what, e);
+  toast(`Could not read your ${what}: ${firestoreMessage(e)}`, 'error');
+  state.loaded[what] = true;
+  render();
+}
+
+// ---------------------------------------------------------------- boot
+
+function showAuth(message = '') {
+  $('#auth').hidden = false;
+  $('#app').hidden = true;
+  $('#auth-msg').innerHTML = message;
+}
+
+function showApp() {
+  $('#auth').hidden = true;
+  $('#app').hidden = false;
+  render();
+}
+
+async function startDemo() {
+  state.mode = 'demo';
+  store = createDemoStore();
+  state.user = { uid: 'demo', email: 'demo@example.com' };
+  store.subscribe(state.user, onData, onError);
+  showApp();
+}
+
+async function boot() {
+  applyTheme();
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+  const params = new URLSearchParams(location.search);
+  if (params.has('demo')) return startDemo();
+  await handleDropboxRedirect();
+  $('#btn-demo').addEventListener('click', () => { history.replaceState(null, '', '?demo'); startDemo(); });
+  $('#btn-signin').disabled = true;
+  try {
+    store = await createFirebaseStore();
+  } catch (e) {
+    console.error(e);
+    showAuth('<p class="error">Could not load Firebase. Check your connection and reload.</p>');
+    return;
+  }
+  state.mode = 'firebase';
+  $('#btn-signin').disabled = false;
+  $('#btn-signin').textContent = 'Sign in with Google';
+  $('#btn-signin').addEventListener('click', async () => {
+    $('#auth-msg').textContent = '';
+    try { await store.signIn(); }
+    catch (e) {
+      const code = e?.code || '';
+      let msg = e?.message || 'Sign-in failed.';
+      if (code.includes('unauthorized-domain')) msg = `This site (${location.hostname}) is not yet allowed to sign in. In the Firebase console for project ${FIREBASE_CONFIG.projectId}, open Authentication, Settings, Authorized domains, and add ${location.hostname}.`;
+      else if (code.includes('popup-blocked')) msg = 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.';
+      else if (code.includes('popup-closed')) msg = 'The sign-in window was closed before finishing.';
+      $('#auth-msg').innerHTML = `<p class="error">${esc(msg)}</p>`;
+    }
+  });
+  store.onAuth((user) => {
+    if (!user) { state.user = null; showAuth(); return; }
+    state.user = user;
+    state.loaded = { claims: false, codes: false, suppliers: false, profile: false };
+    store.subscribe(user, onData, onError);
+    preloadGis();
+    showApp();
+  });
+}
+
+boot();
