@@ -8,7 +8,7 @@ import {
   FIREBASE_SDK_VERSION, QR_MODULE_URL, JSZIP_URL
 } from './config.js';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const SOURCE_TYPES = ['PHOTO', 'PDF', 'MANUAL', 'SAMPLE', 'CAMERAX'];
 const CODE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -81,6 +81,9 @@ const state = {
   editor: null,         // { id, draft, dirty, baseUpdatedAt, where }
   staleNotice: false,
   codeForm: { tin: '', name: '' },
+  code: { q: '' },      // merchant / purchase code search, shared by the Code sub-menus (as on the phone)
+  sub: { code: LS.get('sub.code', 'new'), scans: LS.get('sub.scans', 'invoices'), file: LS.get('sub.file', 'export'), settings: LS.get('sub.settings', 'profile') },
+  goodsBusy: false,     // AI goods summary running
   imp: null,           // { name, source, parsed, filter } for a loaded validation file
   qa: { scan: null, scans: null, file: null },  // Gemini QA results per place
   geminiTest: null      // { status, message } from the Settings test button
@@ -286,7 +289,8 @@ function createDemoStore() {
   const db = {
     profile: { ...DEFAULT_PROFILE, ...buyer, buyerPhone: '+250788000000' },
     claims: [
-      mk({ id: 'demo1', claimId: 'RRA-DEMO-0001', invoiceDate: d(2), invoiceTime: '18:42:10', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '289436', sdcId: 'SDC014000322', goodsDescription: 'Food', taxableAmountB: 99078, totalTaxableBase: 99078, vatAmount: 17834.04, totalAmount: 116912.04, localCreatedAtMs: now - 2 * day }),
+      mk({ id: 'demo1', claimId: 'RRA-DEMO-0001', invoiceDate: d(2), invoiceTime: '18:42:10', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '289436', sdcId: 'SDC014000322', goodsDescription: 'Food', taxableAmountB: 99078, totalTaxableBase: 99078, vatAmount: 17834.04, totalAmount: 116912.04, localCreatedAtMs: now - 2 * day,
+        items: [{ name: 'INYANGE MILK 1L', quantity: 12, unitPrice: 1200, totalPrice: 14400, taxCode: 'B' }, { name: 'OMO DETERGENT 500G', quantity: 6, unitPrice: 4500, totalPrice: 27000, taxCode: 'B' }, { name: 'BREAD 600G', quantity: 10, unitPrice: 1500, totalPrice: 15000, taxCode: 'B' }, { name: 'BIC PEN BLUE', quantity: 20, unitPrice: 300, totalPrice: 6000, taxCode: 'B' }] }),
       mk({ id: 'demo2', claimId: 'RRA-DEMO-0002', invoiceDate: d(4), supplierName: 'MEZE FRESH LTD', supplierTin: '102599676', invoiceNumber: 'SDC007012143/44299/44299', sdcId: 'SDC007012143', goodsDescription: 'Food', taxableAmountB: 10847.46, totalTaxableBase: 10847.46, vatAmount: 1952.54, totalAmount: 12800, localCreatedAtMs: now - 4 * day }),
       mk({ id: 'demo3', claimId: 'RRA-DEMO-0003', invoiceDate: d(5), supplierName: 'Unknown Supplier', supplierTin: '10307', invoiceNumber: '', goodsDescription: '', taxableAmountB: 50000, totalTaxableBase: 50000, vatAmount: 7000, totalAmount: 59000, localCreatedAtMs: now - 5 * day }),
       mk({ id: 'demo4', claimId: 'RRA-DEMO-0004', invoiceDate: d(9), supplierName: 'SIMBA SUPERMARKET', supplierTin: '100154892', invoiceNumber: '0045', sdcId: 'SDC00084512', goodsDescription: 'Office supplies', taxableAmountB: 50000, totalTaxableBase: 50000, vatAmount: 9000, totalAmount: 59000, verified: true, localCreatedAtMs: now - 9 * day }),
@@ -655,17 +659,17 @@ async function geminiFetch(model, key, body, timeoutMs) {
   } finally { clearTimeout(timer); }
 }
 
-/** One review call, falling back to Gemini 2.5 Flash on 404, 429, 503 or 504, as GeminiService does. */
-async function callGeminiQa(prompt, meta) {
+/** One generateContent call, falling back to Gemini 2.5 Flash on 404, 429, 503 or 504, as GeminiService does. */
+async function geminiGenerate(bodyFor, timeoutMs, missingKeyMessage) {
   const key = geminiKey();
-  if (!key) throw Object.assign(new Error('Add your Gemini API key in Settings, Gemini AI quality check, to run AI checks.'), { missingKey: true });
+  if (!key) throw Object.assign(new Error(missingKeyMessage), { missingKey: true });
   const preferred = gemini.model();
   const models = preferred !== core.FALLBACK_GEMINI_MODEL ? [preferred, core.FALLBACK_GEMINI_MODEL] : [preferred];
   let last = null;
   for (const model of models) {
     const isLast = model === models[models.length - 1];
     let res;
-    try { res = await geminiFetch(model, key, core.buildQaRequestBody(prompt), 90000); }
+    try { res = await geminiFetch(model, key, bodyFor(model), timeoutMs); }
     catch (e) { last = e; if (isLast) throw e; continue; }
     const text = await res.text();
     if (!res.ok) {
@@ -673,13 +677,16 @@ async function callGeminiQa(prompt, meta) {
       if ([404, 429, 503, 504].includes(res.status) && !isLast) { last = new Error(msg); continue; }
       throw Object.assign(new Error(msg), { missingKey: /api key/i.test(msg) });
     }
-    let json;
-    try { json = JSON.parse(text); } catch { throw new Error('Gemini sent an answer that could not be read. Please retry.'); }
-    const out = core.extractCandidateText(json);
-    if (!out.trim()) throw new Error('Gemini returned an empty QA assessment. Please retry.');
-    return core.parseQaAssessment(out, { ...meta, modelUsed: model });
+    try { return { json: JSON.parse(text), model }; } catch { throw new Error('Gemini sent an answer that could not be read. Please retry.'); }
   }
-  throw last || new Error('Unable to complete the Gemini QA assessment.');
+  throw last || new Error('Gemini did not answer.');
+}
+
+async function callGeminiQa(prompt, meta) {
+  const { json, model } = await geminiGenerate(() => core.buildQaRequestBody(prompt), 90000, 'Add your Gemini API key in Settings, AI & Cloud, to run AI checks.');
+  const out = core.extractCandidateText(json);
+  if (!out.trim()) throw new Error('Gemini returned an empty QA assessment. Please retry.');
+  return core.parseQaAssessment(out, { ...meta, modelUsed: model });
 }
 
 async function testGemini(keyDraft) {
@@ -689,7 +696,7 @@ async function testGemini(keyDraft) {
   state.geminiTest = { status: 'testing', message: `Testing ${model}…` };
   render();
   try {
-    const res = await geminiFetch(model, key, { contents: [{ parts: [{ text: 'Reply with OK only.' }] }], generationConfig: { temperature: 0, maxOutputTokens: 16 } }, 30000);
+    const res = await geminiFetch(model, key, { contents: [{ parts: [{ text: 'Reply with OK only.' }] }], generationConfig: { temperature: 0, maxOutputTokens: 256, ...core.thinkingOffFor(model) } }, 30000);
     state.geminiTest = res.ok ? { status: 'ok', message: `Connected to ${model}.` } : { status: 'error', message: core.geminiErrorMessage(res.status, await res.text()) };
   } catch (e) { state.geminiTest = { status: 'error', message: e.message }; }
   if (state.tab === 'settings') render();
@@ -732,7 +739,7 @@ function demoQaAssessment(targets, meta, history) {
 
 const QA_PLACES = {
   scan: { title: 'Gemini scan QA', button: 'Assess scan', subtitle: () => 'Checks this receipt against RRA VAT rules and your earlier supplier history.' },
-  scans: { title: 'Gemini list QA', button: 'Assess list', subtitle: (n) => `Checks the ${n} receipt(s) shown below${n > core.QA_LIST_MAX ? ` (the first ${core.QA_LIST_MAX})` : ''} for errors and patterns across the list.` },
+  scans: { title: 'Gemini list QA', button: 'Assess list', subtitle: (n) => `Checks the ${n} receipt(s) in this selection${n > core.QA_LIST_MAX ? ` (the first ${core.QA_LIST_MAX})` : ''} for errors and patterns across the list.` },
   file: { title: 'Pre-filing Gemini QA', button: 'Audit export batch', subtitle: (n) => `Checks the ${n} invoice(s) in your RRA export batch before you make the .txt.` }
 };
 
@@ -755,7 +762,7 @@ async function runQa(where) {
     : where === 'scans' ? scansQaLabel(targets.length) : `Pre-filing RRA batch (${targets.length})`;
   if (!targets.length) { state.qa[where] = { status: 'error', error: `No invoices in "${label}" to review.`, claimId }; return updateQaCard(where); }
   const key = geminiKey();
-  if (!key && state.mode !== 'demo') { state.qa[where] = { status: 'error', error: 'Add your Gemini API key in Settings, Gemini AI quality check, to run AI checks.', missingKey: true, claimId }; return updateQaCard(where); }
+  if (!key && state.mode !== 'demo') { state.qa[where] = { status: 'error', error: 'Add your Gemini API key in Settings, AI & Cloud, to run AI checks.', missingKey: true, claimId }; return updateQaCard(where); }
   const useHistory = gemini.history();
   const history = useHistory ? state.claims : [];
   const suppliers = useHistory ? state.suppliers : [];
@@ -815,6 +822,70 @@ function updateQaCard(where) {
   const root = where === 'scan' ? editorRoot() : document;
   const el = $(`[data-qa-card="${where}"]`, root);
   if (el) el.outerHTML = qaCardHtml(where);
+}
+
+// ---------------------------------------------------------------- AI goods summary (GeminiService.summarizeInvoiceGoods)
+
+const DEMO_GOODS = [
+  [/milk|bread|rice|sugar|flour|meat|fish|egg|fruit|veg|juice|water|soda|coffee|tea|food|groc|supermarket|fresh|citi/i, 'Groceries'],
+  [/soap|detergent|omo|bleach|clean/i, 'Cleaning'], [/pen|paper|ream|stapler|toner|ink|envelope|stationer|office/i, 'Office Supplies'],
+  [/diesel|petrol|fuel|gasoil|total/i, 'Fuel'], [/cement|nail|paint|pipe|hardware|bolt|wire|cable|bulb|socket/i, 'Hardware'],
+  [/airtime|data|internet|bundle|mtn|airtel/i, 'Telecom'], [/meal|lunch|dinner|buffet|catering|restaurant/i, 'Catering']
+];
+/** Demo without a key: a keyword guess in the same style. Gemini is not called. */
+function demoGoodsSummary(claim, names) {
+  const text = [...names, claim.supplierName, claim.goodsDescription].join(' ');
+  const cats = [...new Set(DEMO_GOODS.filter(([re]) => re.test(text)).map(([, c]) => c))].slice(0, 3);
+  if (!cats.length) return claim.category || 'Local Goods';
+  return cats.length === 1 ? cats[0] : `${cats.slice(0, -1).join(', ')} & ${cats[cats.length - 1]}`;
+}
+
+const AI_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
+/** The receipt photo from Drive or Dropbox as base64, for invoices without line items. Never fails the summary. */
+async function photoForAi(c) {
+  if (!c.photoFileId || !c.photoProvider || c.photoProvider === 'demo') return null;
+  try {
+    const ph = await loadPhoto(c);
+    const blob = await (await fetch(ph.url)).blob();
+    const mimeType = blob.type || ph.mime || 'image/jpeg';
+    if (!AI_IMAGE_TYPES.includes(mimeType) || blob.size > 15 * 1024 * 1024) return null;
+    const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = reject; r.readAsDataURL(blob); });
+    return data ? { data, mimeType } : null;
+  } catch { return null; }
+}
+
+async function summarizeGoods() {
+  const ed = state.editor;
+  if (!ed || state.goodsBusy) return;
+  const d = ed.draft;
+  const names = (d.items || []).map((i) => String(i?.name || '').trim()).filter(Boolean);
+  const key = geminiKey();
+  if (!key && state.mode !== 'demo') return toast('Add your Gemini API key in Settings, AI & Cloud, to summarize goods.', 'warn');
+  state.goodsBusy = true;
+  rerenderEditorInPlace();
+  try {
+    let summary;
+    if (!key) {
+      await new Promise((r) => setTimeout(r, 300));
+      summary = demoGoodsSummary(d, names);
+    } else {
+      const image = names.length ? null : await photoForAi(d);
+      if (!names.length && !d.goodsDescription && !d.supplierName && !image) throw new Error('No receipt items or photo available to summarize.');
+      const prompt = core.buildGoodsSummaryPrompt({ supplierName: d.supplierName, itemNames: names, currentDescription: d.goodsDescription });
+      const { json } = await geminiGenerate((model) => core.buildGoodsSummaryRequest(prompt, model, image), 45000, 'Add your Gemini API key in Settings, AI & Cloud, to summarize goods.');
+      summary = core.sanitizeGoodsSummary(core.extractCandidateText(json));
+      if (!summary) throw new Error('Gemini returned an empty category summary.');
+    }
+    if (state.editor?.id !== ed.id) return;
+    state.editor.draft = { ...state.editor.draft, goodsDescription: summary };
+    state.editor.dirty = true;
+    toast(`AI summarized goods as "${summary}"${key ? '' : ' (demo sample, Gemini not called)'}. Save or approve to keep it.`);
+  } catch (e) {
+    toast(e.message || 'Could not summarize invoice items.', 'error');
+  } finally {
+    state.goodsBusy = false;
+    if (state.editor) rerenderEditorInPlace();
+  }
 }
 
 // ---------------------------------------------------------------- Google Sheets
@@ -1058,12 +1129,85 @@ function hydratePhotos(root) {
 
 // ---- Code tab
 
+// ---- sub-menus (the phone's KoraSubMenuBar): Code, Scans, File and Settings each split into sections
+
+function subMenu(menu, options) {
+  const current = state.sub[menu];
+  return `<div class="seg submenu" role="tablist" aria-label="Sections">${options.map(([id, label, n]) =>
+    `<button role="tab" aria-selected="${current === id}" data-action="sub" data-menu="${menu}" data-sub="${id}">${esc(label)}${n ? ` <i>${n}</i>` : ''}</button>`).join('')}</div>`;
+}
+
+function merchantDir() { return core.buildMerchantDirectory(state.suppliers, state.claims, state.codes); }
+
+function codeSearchBox(kind, label, placeholder) {
+  return `<label>${esc(label)}<input id="code-q" type="search" data-kind="${kind}" value="${esc(state.code.q)}" placeholder="${esc(placeholder)}" autocomplete="off"></label>`;
+}
+
+function codeResults(kind) {
+  const q = state.code.q.trim();
+  if (kind === 'quick') {
+    const dir = merchantDir();
+    if (!q) return dir.length ? `<div class="chips">${dir.slice(0, 6).map((s) => `<button class="chip" data-action="pick-supplier" data-tin="${esc(s.tin)}" data-name="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>` : '';
+    const hits = core.filterMerchants(dir, q);
+    if (!hits.length) return `<div class="quick"><p class="muted small">No saved merchant matching "${esc(q)}".</p>
+      <button class="btn small" data-action="use-query">Use "${esc(q)}" in the form</button></div>`;
+    return `<div class="quick"><p class="muted small">Matching merchants (${hits.length})</p><ul class="list">${hits.slice(0, 6).map((s) => `<li class="item">
+      <div class="item-main"><span class="strong">${esc(s.name)}</span><div class="muted small mono">${esc(s.tin)}</div></div>
+      <div class="item-actions"><button class="btn small" data-action="pick-supplier" data-tin="${esc(s.tin)}" data-name="${esc(s.name)}">Use</button></div></li>`).join('')}</ul>
+      ${hits.length > 6 ? `<p class="muted small">Showing the top 6 of ${hits.length}. <button class="link" data-action="sub" data-menu="code" data-sub="merchants">See all in Merchants</button></p>` : ''}</div>`;
+  }
+  if (kind === 'merchants') {
+    const dir = merchantDir();
+    if (!dir.length) return '<div class="empty small"><p><b>No saved merchants yet</b></p><p class="muted">Merchants are saved automatically when you request a code or record receipts.</p></div>';
+    const hits = core.filterMerchants(dir, q);
+    if (!hits.length) return `<div class="empty small"><p class="muted">No merchants match "${esc(q)}".</p><button class="btn small" data-action="code-q-clear">Show all</button></div>`;
+    const saved = new Set(state.suppliers.map((s) => core.digits(s.tin)));
+    return `<p class="muted small">${q ? `Matching merchants (${hits.length} of ${dir.length})` : `Merchants (${dir.length})`}</p><ul class="list">${hits.map((s) => `<li class="item">
+      <div class="item-main"><span class="strong">${esc(s.name)}</span><div class="muted small mono">${esc(s.tin)}${s.usageCount ? ` · used ${s.usageCount}×` : ''}${s.category ? ` · ${esc(s.category)}` : ''}</div></div>
+      <div class="item-actions"><button class="btn ghost small" data-action="pick-supplier" data-tin="${esc(s.tin)}" data-name="${esc(s.name)}">Use</button>
+      ${saved.has(s.tin) ? `<button class="btn ghost small danger-text" data-action="delete-supplier" data-tin="${esc(s.tin)}" aria-label="Delete supplier ${esc(s.name)}">Delete</button>` : ''}</div></li>`).join('')}</ul>`;
+  }
+  // history
+  if (!state.codes.length) return '<div class="empty small"><p><b>No purchase codes yet</b></p><p class="muted">Codes you get from MyRRA or *800# appear here.</p></div>';
+  const list = core.filterPurchaseCodes(state.codes, q);
+  return `<div class="row between"><p class="muted small">${q ? `Matching codes (${list.length} of ${state.codes.length})` : `Saved codes (${state.codes.length})`}</p>
+      <button class="btn ghost small" data-action="clear-codes">Clear all</button></div>
+    ${list.length ? `<ul class="list">${list.map((c) => {
+      const expired = c.status === 'ACTIVE' && c.expiresAtMs && c.expiresAtMs < Date.now();
+      const st = expired ? 'EXPIRED' : c.status;
+      return `<li class="item">
+        <div class="item-main"><span class="mono strong">${esc(c.code)}</span> <span class="badge ${st === 'ACTIVE' ? 'ok' : st === 'USED' ? 'info' : 'muted'}">${esc(st)}</span>
+          <div class="muted small">${esc(c.supplierName || '—')} · ${esc(niceTime(c.generatedAtMs))}</div>
+          <div class="muted small mono">Supplier TIN ${esc(c.supplierTin || '—')} · Buyer TIN ${esc(c.buyerTin || '—')}</div></div>
+        <div class="item-actions">
+          ${c.status !== 'USED' ? `<button class="btn ghost small" data-action="code-status" data-id="${esc(c.id)}" data-status="USED">Used</button>` : ''}
+          ${c.status !== 'ACTIVE' ? `<button class="btn ghost small" data-action="code-status" data-id="${esc(c.id)}" data-status="ACTIVE">Active</button>` : ''}
+          <button class="btn ghost small danger-text" data-action="delete-code" data-id="${esc(c.id)}" aria-label="Delete code ${esc(c.code)}">Delete</button>
+        </div></li>`;
+    }).join('')}</ul>` : `<div class="empty small"><p class="muted">No codes match "${esc(q)}".</p><button class="btn small" data-action="code-q-clear">Show all</button></div>`}`;
+}
+
+function codeHistoryCard() {
+  return `<section class="card span2"><h2>Code history</h2>${codeSearchBox('history', 'Search purchase codes or merchant', 'e.g. Mocha, TIN or code…')}
+    <div id="code-results" data-kind="history">${codeResults('history')}</div></section>`;
+}
+
 function renderCode() {
   const ac = activeCode();
   const p = state.profile;
-  const freq = state.suppliers.slice(0, 6);
+  const sub = state.sub.code;
   const hours = ac?.expiresAtMs ? Math.max(0, Math.round((ac.expiresAtMs - Date.now()) / 3600000)) : null;
-  return `<div class="grid two">
+  const menu = subMenu('code', [['new', 'Get code'], ['merchants', 'Merchants', merchantDir().length], ['history', 'History', state.codes.length]]);
+  if (sub === 'merchants') {
+    return `${menu}<div class="grid two"><section class="card span2"><h2>Merchants</h2>
+      ${codeSearchBox('merchants', 'Search merchants or TIN', 'e.g. Mocha, Simba, 103075…')}
+      <div id="code-results" data-kind="merchants">${codeResults('merchants')}</div></section></div>`;
+  }
+  if (sub === 'history') return `${menu}<div class="grid two">${codeHistoryCard()}</div>`;
+  return `${menu}
+  <div class="buyer-strip"><span><b>${esc(p.buyerName || 'Set your business name')}</b> · TIN <span class="mono">${esc(p.buyerTin || 'not set')}</span>${p.buyerPhone ? ` · ${esc(p.buyerPhone)}` : ''}</span>
+    <button class="link" data-action="go-settings" data-sub="profile">Edit</button></div>
+  <div class="grid two">
   <section class="card">
     <h2>Active purchase code</h2>
     ${ac ? `<div class="slip">
@@ -1078,18 +1222,19 @@ function renderCode() {
         <button class="btn ghost" data-action="copy" data-text="${esc(ac.code)}">Copy code</button>
         <button class="btn ghost" data-action="code-status" data-id="${esc(ac.id)}" data-status="EXPIRED">Mark expired</button>
       </div>`
-      : `<div class="empty small"><p><b>No active code.</b></p><p class="muted">Get one from MyRRA below, then paste the SMS here.</p></div>`}
+      : `<div class="empty small"><p><b>No active code.</b></p><p class="muted">Get one from MyRRA, then paste the SMS here.</p></div>`}
   </section>
 
   <section class="card">
     <h2>Get a new code</h2>
-    <p class="muted small">MyRRA issues the code by SMS. The browser cannot request it for you, so open the portal, then paste the SMS or type the code.</p>
+    <p class="muted small">Pick a merchant, request the code on MyRRA, then paste the SMS or type the code. The browser cannot request it for you.</p>
+    ${codeSearchBox('quick', 'Search merchant or TIN', 'e.g. Mocha, Simba, 103075…')}
+    <div id="code-results" data-kind="quick">${codeResults('quick')}</div>
     <div class="fields two">
-      <label>Supplier TIN<input id="cf-tin" inputmode="numeric" maxlength="12" value="${esc(state.codeForm.tin)}" list="supplier-tins" autocomplete="off"></label>
-      <label>Supplier name<input id="cf-name" value="${esc(state.codeForm.name)}" autocomplete="off"></label>
+      <label>Supplier TIN <span class="muted small" id="cf-tin-count">${core.digits(state.codeForm.tin).length}/9 digits</span><input id="cf-tin" inputmode="numeric" maxlength="12" value="${esc(state.codeForm.tin)}" list="supplier-tins" autocomplete="off"></label>
+      <label>Merchant name (optional)<input id="cf-name" value="${esc(state.codeForm.name)}" autocomplete="off"></label>
     </div>
-    <datalist id="supplier-tins">${state.suppliers.map((s) => `<option value="${esc(s.tin)}">${esc(s.name)}</option>`).join('')}</datalist>
-    ${freq.length ? `<div class="chips">${freq.map((s) => `<button class="chip" data-action="pick-supplier" data-tin="${esc(s.tin)}" data-name="${esc(s.name)}">${esc(s.name)}</button>`).join('')}</div>` : ''}
+    <datalist id="supplier-tins">${merchantDir().map((s) => `<option value="${esc(s.tin)}">${esc(s.name)}</option>`).join('')}</datalist>
     <div class="row wrap"><a class="btn primary" href="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" target="_blank" rel="noopener">Open MyRRA portal</a></div>
     <label>Paste the RRA SMS<textarea id="cf-sms" rows="3" placeholder="RRA-EBM: Your purchase code is 849201 for …"></textarea></label>
     <div class="row wrap"><button class="btn" data-action="import-sms">Import code from SMS</button></div>
@@ -1097,31 +1242,6 @@ function renderCode() {
       <label>Or type the code<input id="cf-code" class="mono" maxlength="32" autocomplete="off"></label>
       <div class="align-end"><button class="btn" data-action="save-code">Save code</button></div>
     </div>
-  </section>
-
-  <section class="card">
-    <div class="row between"><h2>Code history</h2>${state.codes.length ? '<button class="btn ghost small" data-action="clear-codes">Clear all</button>' : ''}</div>
-    ${state.codes.length ? `<ul class="list">${state.codes.map((c) => {
-      const expired = c.status === 'ACTIVE' && c.expiresAtMs && c.expiresAtMs < Date.now();
-      const st = expired ? 'EXPIRED' : c.status;
-      return `<li class="item">
-        <div class="item-main"><span class="mono strong">${esc(c.code)}</span> <span class="badge ${st === 'ACTIVE' ? 'ok' : st === 'USED' ? 'info' : 'muted'}">${esc(st)}</span>
-          <div class="muted small">${esc(c.supplierName || '—')} · ${esc(niceTime(c.generatedAtMs))}</div></div>
-        <div class="item-actions">
-          ${c.status !== 'USED' ? `<button class="btn ghost small" data-action="code-status" data-id="${esc(c.id)}" data-status="USED">Used</button>` : ''}
-          ${c.status !== 'ACTIVE' ? `<button class="btn ghost small" data-action="code-status" data-id="${esc(c.id)}" data-status="ACTIVE">Active</button>` : ''}
-          <button class="btn ghost small danger-text" data-action="delete-code" data-id="${esc(c.id)}" aria-label="Delete code ${esc(c.code)}">Delete</button>
-        </div></li>`;
-    }).join('')}</ul>` : '<p class="muted">No codes yet.</p>'}
-  </section>
-
-  <section class="card">
-    <h2>Frequent suppliers</h2>
-    ${state.suppliers.length ? `<ul class="list">${state.suppliers.map((s) => `<li class="item">
-      <div class="item-main"><span class="strong">${esc(s.name)}</span><div class="muted small mono">${esc(s.tin)} · used ${Number(s.usageCount) || 0}×</div></div>
-      <div class="item-actions"><button class="btn ghost small" data-action="pick-supplier" data-tin="${esc(s.tin)}" data-name="${esc(s.name)}">Use</button>
-      <button class="btn ghost small danger-text" data-action="delete-supplier" data-tin="${esc(s.tin)}" aria-label="Delete supplier ${esc(s.name)}">Delete</button></div></li>`).join('')}</ul>`
-      : '<p class="muted">Suppliers appear here as you record receipts and request codes.</p>'}
   </section>
 </div>`;
 }
@@ -1173,6 +1293,13 @@ function fieldInput(c, [key, label, qaKey, kind], qa) {
     input = `<input data-f="${key}" inputmode="decimal" value="${esc(val === 0 ? '' : val)}" placeholder="0" class="mono">`;
   } else if (kind === 'date') {
     input = `<input data-f="${key}" type="date" value="${esc(core.normalizeComparableDate(val) || val)}">`;
+  } else if (key === 'goodsDescription') {
+    const busy = state.goodsBusy;
+    const tip = 'Summarize all items into short generic category keywords with AI';
+    input = `<span class="with-ai"><input data-f="goodsDescription" value="${esc(val)}" autocomplete="off" placeholder="e.g. Groceries, Office Supplies, Hardware & Paint">
+      <button type="button" class="btn small ai-btn" data-action="ai-goods" title="${tip}" aria-label="${tip}" ${busy ? 'disabled' : ''}>${busy ? '<span class="spinner"></span>' : '✦'}</button></span>`;
+    const n = (c.items || []).filter((i) => i?.name).length;
+    if (!alert && n) input += `<span class="muted small hint">Short generic category for ${n === 1 ? "the 1 item" : `all ${n} items`} · ✦ summarizes again with AI</span>`;
   } else {
     input = `<input data-f="${key}" ${kind === 'numeric' ? 'inputmode="numeric" class="mono"' : ''} value="${esc(val)}" autocomplete="off">`;
   }
@@ -1310,17 +1437,41 @@ function renderVerify() {
 function renderScans() {
   const base = state.claims.filter((c) => state.scans.period === 'ALL' || c.claimPeriod === state.scans.period);
   const k = counts(base);
+  const menu = subMenu('scans', [['invoices', 'Invoices'], ['summary', 'Summary & QA']]);
+  const periodSelect = `<label>Period<select data-action-change="scan-period">${['ALL', ...periods()].map((p) => `<option value="${p}" ${p === state.scans.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>`;
+  if (state.sub.scans === 'summary') {
+    const shown = filteredScans();
+    const sum = (f) => shown.reduce((t, c) => t + f(c), 0);
+    const stages = [['ALL', 'All', k.all, 'Every receipt in this period'], ['PENDING_REVIEW', 'Scanned', k.pending, 'Waiting for your review'],
+      ['RECORDED', 'Recorded', k.recorded, 'Approved, not yet reported'], ['REPORTED', 'Reported', k.reported, 'Filed with RRA']];
+    const unsent = state.profile.sheetsUrl ? shown.filter((c) => c.verified && c.syncStatus !== 'SYNCED').length : null;
+    return `${menu}<section class="card">
+      <div class="row between wrap"><h2>Invoice stages</h2><div class="fields filters one">${periodSelect}</div></div>
+      <div class="stage-cards">${stages.map(([key, label, n, hint]) => `<button class="stage-card ${state.scans.stage === key ? 'on' : ''}" aria-pressed="${state.scans.stage === key}" data-action="stage" data-stage="${key}">
+        <b>${n}</b><span class="strong">${label}</span><span class="muted small">${hint}</span></button>`).join('')}</div>
+      <h3 class="sub-h">${esc(scansQaLabel(shown.length))}</h3>
+      <div class="tiles">
+        <div><span>Receipts</span><b>${shown.length}</b></div>
+        <div><span>Excl. VAT</span><b class="mono">${rwf(sum((c) => (c.totalTaxableBase > 0 ? c.totalTaxableBase : c.taxableAmountB) || 0))}</b></div>
+        <div><span>Input VAT</span><b class="mono">${rwf(sum((c) => Number(c.vatAmount) || 0))}</b></div>
+        ${unsent == null ? `<div><span>Gross</span><b class="mono">${rwf(sum((c) => Number(c.totalAmount) || 0))}</b></div>` : `<div><span>Not in Sheets</span><b>${unsent}</b></div>`}
+      </div>
+      <div class="row wrap"><button class="btn small" data-action="sub" data-menu="scans" data-sub="invoices" ${shown.length ? '' : 'disabled'}>View ${shown.length} invoice(s)</button></div>
+      ${qaCardHtml('scans')}
+    </section>`;
+  }
   const chips = [['ALL', 'All', k.all], ['PENDING_REVIEW', 'Scanned', k.pending], ['RECORDED', 'Recorded', k.recorded], ['REPORTED', 'Reported', k.reported]];
-  return `<section class="card">
+  const hidden = state.claims.length - base.length;
+  return `${menu}<section class="card">
     <div class="row between wrap"><h2>My scans</h2>
       <div class="row tight"><button class="btn small" data-action="new-claim">New claim</button>
       <button class="btn small ${state.scans.selecting ? 'primary' : 'ghost'}" data-action="toggle-select">${state.scans.selecting ? 'Done' : 'Select'}</button></div></div>
     <div class="seg" role="tablist">${chips.map(([key, label, n]) => `<button role="tab" aria-selected="${state.scans.stage === key}" data-action="stage" data-stage="${key}">${label} <i>${n}</i></button>`).join('')}</div>
     <div class="fields two filters">
-      <label>Period<select data-action-change="scan-period">${['ALL', ...periods()].map((p) => `<option value="${p}" ${p === state.scans.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>
+      ${periodSelect}
       <label>Search<input id="scan-q" type="search" value="${esc(state.scans.q)}" placeholder="Supplier, TIN, invoice, goods…"></label>
     </div>
-    ${qaCardHtml('scans')}
+    ${hidden > 0 && state.scans.period !== 'ALL' ? `<p class="notice">${hidden} receipt(s) from other months are hidden by the period filter. <button class="link" data-action="scan-period-all">Show all months</button></p>` : ''}
     ${state.scans.selecting ? bulkBar() : ''}
     <div id="scan-list">${scanList()}</div>
   </section>`;
@@ -1354,22 +1505,79 @@ function scanList() {
 
 function renderFile() {
   const f = state.file;
+  const sub = state.sub.file;
+  const menu = subMenu('file', [['export', 'Export'], ['organize', 'Split & QA'], ['validate', 'Validate .txt']]);
+  if (sub === 'validate') return `${menu}<div class="grid two">${renderImport()}</div>`;
   const dl = core.computeRraFilingDeadline();
   const claims = reportClaims();
   const batches = core.organizeBatches(claims, f.cfg);
   const sum = (k) => claims.reduce((s, c) => s + (Number(c[k]) || 0), 0);
   const base = claims.reduce((s, c) => s + (c.totalTaxableBase > 0 ? c.totalTaxableBase : c.taxableAmountB), 0);
   const split = f.cfg.splitRule;
-  return `<div class="grid two">
+  const periodSelect = `<label>Period<select data-action-change="file-period">${['ALL', ...periods()].map((p) => `<option value="${p}" ${p === f.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>`;
+
+  if (sub === 'organize') {
+    const inPeriod = state.claims.filter((c) => f.period === 'ALL' || c.claimPeriod === f.period);
+    const k = counts(inPeriod);
+    const vat = sum('vatAmount');
+    const byCat = new Map();
+    claims.forEach((c) => byCat.set(c.category || 'Uncategorised', (byCat.get(c.category || 'Uncategorised') || 0) + (Number(c.vatAmount) || 0)));
+    const p = state.profile;
+    return `${menu}<div class="grid two">
+  <section class="card span2">
+    <div class="row between wrap"><h2>Sort and split the TXT export</h2><span class="muted small">${batches.length} file${batches.length === 1 ? '' : 's'} · ${esc(core.TXT_SORT_ORDERS[f.cfg.sortOrder] || '')}</span></div>
+    <div class="fields two">
+      ${periodSelect}
+      <label>Order<select data-cfg="sortOrder">${Object.entries(core.TXT_SORT_ORDERS).map(([k2, v]) => `<option value="${k2}" ${k2 === f.cfg.sortOrder ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+      <label>Split<select data-cfg="splitRule">${Object.entries(core.TXT_SPLIT_RULES).map(([k2, v]) => `<option value="${k2}" ${k2 === split ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+      ${split === 'BY_RECORD_COUNT' ? `<label>Records per file<input data-cfg="maxRecordsPerBatch" type="number" min="1" value="${esc(f.cfg.maxRecordsPerBatch)}"></label>` : ''}
+      ${split === 'BY_MAX_TOTAL_AMOUNT' ? `<label>Maximum per file (RWF)<input data-cfg="maxTotalAmountPerBatch" type="number" min="1" value="${esc(f.cfg.maxTotalAmountPerBatch)}"></label>
+        <label>Amount to add up<select data-cfg="amountMetric">${Object.entries(core.AMOUNT_METRICS).map(([k2, v]) => `<option value="${k2}" ${k2 === f.cfg.amountMetric ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>` : ''}
+      <label>Invoice date from<input data-cfg="fromDate" type="date" value="${esc(f.cfg.fromDate)}"></label>
+      <label>Invoice date to<input data-cfg="toDate" type="date" value="${esc(f.cfg.toDate)}"></label>
+    </div>
+    ${claims.length ? `<ul class="list">${batches.map((b, i) => `<li class="item">
+        <div class="item-main"><span class="strong">${esc(b.title)}</span><div class="muted small">${esc(b.subtitle)} · VAT ${rwf(b.totalVatAmount)} RWF · <span class="mono">${esc(b.suggestedFileName)}</span></div></div>
+        <div class="item-actions"><button class="btn ghost small" data-action="preview-batch" data-i="${i}">Preview</button>
+        <button class="btn small" data-action="export-batch" data-i="${i}">Download</button></div></li>`).join('')}</ul>`
+      : `<div class="empty small"><p class="muted">No receipts are ready to file for ${esc(periodLabel(f.period))}. Approve receipts in Verify first.</p></div>`}
+  </section>
+
+  <section class="card span2">${qaCardHtml('file')}</section>
+
+  <section class="card">
+    <h2>Declaration status</h2>
+    <p class="strong">${k.recorded === 0 && k.reported > 0 ? 'All recorded invoices are reported' : `${k.reported} reported · ${k.recorded} ready`}</p>
+    <p class="muted small">${esc(periodLabel(f.period))}: ${k.pending} waiting for review · ${k.recorded} recorded · ${k.reported} reported to RRA</p>
+    <div class="row wrap"><button class="btn small" data-action="open-scans" data-stage="RECORDED">Recorded (${k.recorded})</button>
+      <button class="btn small ghost" data-action="open-scans" data-stage="REPORTED">Reported (${k.reported})</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Input VAT by expense category</h2>
+    ${byCat.size ? `<ul class="list">${[...byCat.entries()].map(([cat, v]) => `<li class="item"><div class="item-main"><span class="strong">${esc(cat)}</span>
+      <div class="muted small">${vat > 0 ? Math.trunc((v / vat) * 100) : 0}% of VAT credit</div></div><span class="mono strong">${rwf(v)} RWF</span></li>`).join('')}</ul>`
+      : '<p class="muted small">No receipts in this export yet.</p>'}
+  </section>
+
+  <section class="card span2">
+    <div class="row between wrap"><div><h2>Claimant</h2><p class="strong">${esc(p.buyerName || 'Set your business name')}</p>
+      <p class="muted small">TIN <span class="mono">${esc(p.buyerTin || 'not set')}</span> · ${esc(p.buyerPhone || 'no phone')}</p></div>
+      <button class="btn small ghost" data-action="go-settings" data-sub="profile">Edit profile</button></div>
+  </section>
+</div>`;
+  }
+
+  return `${menu}<div class="grid two">
   <section class="card span2 deadline ${dl.isUrgent ? 'urgent' : ''}">
     <div><span class="muted small">VAT return for ${esc(dl.filingMonthLabel)}</span><div class="big">Due ${esc(dl.dueDateLabel)}</div></div>
     <div class="days"><b>${dl.daysRemaining}</b><span>day${dl.daysRemaining === 1 ? '' : 's'} left</span></div>
   </section>
 
-  <section class="card">
-    <h2>What goes in the file</h2>
+  <section class="card span2">
+    <h2>Export scope</h2>
     <div class="fields two">
-      <label>Period<select data-action-change="file-period">${['ALL', ...periods()].map((p) => `<option value="${p}" ${p === f.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>
+      ${periodSelect}
       <div class="checks">
         <label class="inline"><input type="checkbox" data-action-change="file-unreported" ${f.onlyUnreported ? 'checked' : ''}> Only unreported, no duplicates</label>
         <label class="inline"><input type="checkbox" data-action-change="file-verified" ${f.verifiedOnly ? 'checked' : ''}> Only approved receipts</label>
@@ -1381,38 +1589,25 @@ function renderFile() {
       <div><span>Input VAT</span><b class="mono">${rwf(sum('vatAmount'))}</b></div>
       <div><span>Gross</span><b class="mono">${rwf(sum('totalAmount'))}</b></div>
     </div>
-  </section>
-
-  <section class="card">
-    <h2>Arrange and split</h2>
-    <div class="fields two">
-      <label>Order<select data-cfg="sortOrder">${Object.entries(core.TXT_SORT_ORDERS).map(([k, v]) => `<option value="${k}" ${k === f.cfg.sortOrder ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
-      <label>Split<select data-cfg="splitRule">${Object.entries(core.TXT_SPLIT_RULES).map(([k, v]) => `<option value="${k}" ${k === split ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
-      ${split === 'BY_RECORD_COUNT' ? `<label>Records per file<input data-cfg="maxRecordsPerBatch" type="number" min="1" value="${esc(f.cfg.maxRecordsPerBatch)}"></label>` : ''}
-      ${split === 'BY_MAX_TOTAL_AMOUNT' ? `<label>Maximum per file (RWF)<input data-cfg="maxTotalAmountPerBatch" type="number" min="1" value="${esc(f.cfg.maxTotalAmountPerBatch)}"></label>
-        <label>Amount to add up<select data-cfg="amountMetric">${Object.entries(core.AMOUNT_METRICS).map(([k, v]) => `<option value="${k}" ${k === f.cfg.amountMetric ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>` : ''}
-      <label>Invoice date from<input data-cfg="fromDate" type="date" value="${esc(f.cfg.fromDate)}"></label>
-      <label>Invoice date to<input data-cfg="toDate" type="date" value="${esc(f.cfg.toDate)}"></label>
-    </div>
+    ${f.onlyUnreported ? `<p class="notice">Double-reporting guard is on: duplicates and invoices already reported are left out of ${esc(core.OFFICIAL_RRA_TXT_FILENAME)}.</p>` : ''}
   </section>
 
   <section class="card span2">
-    <div class="row between wrap"><h2>Purchase_Ver_1.1.txt ${batches.length > 1 ? `<span class="muted">· ${batches.length} files</span>` : ''}</h2>
+    <div class="row between wrap"><h2>Export ${esc(core.OFFICIAL_RRA_TXT_FILENAME)}</h2>
       <div class="row wrap tight">
         <label class="inline"><input type="checkbox" data-action-change="file-mark" ${f.markReported ? 'checked' : ''}> Mark exported invoices as reported</label>
-        <button class="btn primary" data-action="export-all" ${claims.length ? '' : 'disabled'}>${batches.length > 1 ? 'Download all (ZIP)' : 'Download TXT'}</button>
+        <button class="btn primary" data-action="export-all" ${claims.length ? '' : 'disabled'}>${batches.length > 1 ? `Download all ${batches.length} (ZIP)` : 'Download TXT'}</button>
+        ${claims.length ? `<button class="btn ghost" data-action="preview-batch" data-i="0">Preview${batches.length > 1 ? ' first file' : ''}</button>` : ''}
         <button class="btn ghost" data-action="export-csv" ${claims.length ? '' : 'disabled'}>Download CSV ledger</button>
       </div></div>
-    ${claims.length ? `<ul class="list">${batches.map((b, i) => `<li class="item">
-        <div class="item-main"><span class="strong">${esc(b.title)}</span><div class="muted small">${esc(b.subtitle)} · VAT ${rwf(b.totalVatAmount)} RWF · <span class="mono">${esc(b.suggestedFileName)}</span></div></div>
-        <div class="item-actions"><button class="btn ghost small" data-action="preview-batch" data-i="${i}">Preview</button>
-        <button class="btn small" data-action="export-batch" data-i="${i}">Download</button></div></li>`).join('')}</ul>`
-      : `<div class="empty small"><p class="muted">No receipts are ready to file for ${esc(periodLabel(f.period))}. Approve receipts in Verify first.</p></div>`}
+    <p class="muted small">${claims.length ? `${claims.length} invoice(s) in ${batches.length} file${batches.length === 1 ? '' : 's'}. ` : 'No receipts are ready to file yet. Approve receipts in Verify first. '}
+      <button class="link" data-action="sub" data-menu="file" data-sub="organize">Change the order or split in Split &amp; QA</button></p>
+    <ol class="steps">
+      <li><b>Export ${esc(core.OFFICIAL_RRA_TXT_FILENAME)}.</b> <span class="muted">8 columns separated by |, dd/MM/yyyy dates and comma decimals, ready for eTax.</span></li>
+      <li><b>Upload it on eTax.</b> <span class="muted">Log in to RRA eTax, VAT declaration, Local purchases annexure, and upload the file.</span></li>
+      <li><b>Mark the invoices reported.</b> <span class="muted">Use the box below once submitted, so these receipts are not claimed twice.</span></li>
+    </ol>
   </section>
-
-  <section class="card span2">${qaCardHtml('file')}</section>
-
-  ${renderImport()}
 
   <section class="card span2">
     <h2>Mark as reported to RRA</h2>
@@ -1596,25 +1791,12 @@ function renderSettings() {
   const driveOn = !!drive.token && Date.now() < drive.exp;
   const dbxOn = !!LS.get('dropboxRefresh', '');
   const theme = LS.get('theme', 'system');
-  return `<div class="grid two">
-  <section class="card">
-    <h2>Account</h2>
-    <p>${state.mode === 'demo' ? 'Demo mode. Nothing is saved.' : `Signed in as <b>${esc(state.user?.email)}</b>. Use the same Google account as the phone app.`}</p>
-    <div class="row wrap">${state.mode === 'demo' ? '<button class="btn primary" data-action="exit-demo">Sign in with Google</button>'
-      : '<button class="btn" data-action="sign-out">Sign out</button><button class="btn ghost" data-action="sign-out-clear">Sign out and clear this browser</button>'}</div>
-  </section>
-
-  <section class="card">
-    <h2>Taxpayer profile</h2>
-    <p class="muted small">Shared with the phone app.</p>
-    <div class="fields two">
-      <label>Buyer name<input id="pf-name" value="${esc(p.buyerName)}" maxlength="120"></label>
-      <label>Buyer TIN<input id="pf-tin" class="mono" inputmode="numeric" value="${esc(p.buyerTin)}" maxlength="12"></label>
-      <label>Phone for RRA SMS<input id="pf-phone" value="${esc(p.buyerPhone)}" maxlength="40"></label>
-      <label>MyRRA portal URL<input id="pf-portal" value="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" maxlength="500"></label>
-    </div>
-    <button class="btn primary" data-action="save-profile">Save profile</button>
-  </section>
+  const sub = state.sub.settings;
+  const menu = subMenu('settings', [['profile', 'Profile'], ['cloud', 'AI & Cloud'], ['history', 'History', state.codes.length]]);
+  if (sub === 'history') return `${menu}<div class="grid two">${codeHistoryCard()}</div>`;
+  if (sub === 'cloud') {
+    return `${menu}<div class="grid two">
+  ${geminiSettingsCard()}
 
   <section class="card">
     <h2>Google Sheets</h2>
@@ -1624,8 +1806,6 @@ function renderSettings() {
     <div class="row wrap"><button class="btn primary" data-action="save-profile">Save</button><button class="btn ghost" data-action="test-sheets">Test connection</button>
       <button class="btn ghost" data-action="sync-pending" ${pendingSync && p.sheetsUrl ? '' : 'disabled'}>Send ${pendingSync} unsent</button></div>
   </section>
-
-  ${geminiSettingsCard()}
 
   <section class="card">
     <h2>Receipt photos</h2>
@@ -1641,6 +1821,21 @@ function renderSettings() {
     </details>
   </section>
 
+</div>`;
+  }
+  return `${menu}<div class="grid two">
+  <section class="card">
+    <h2>Taxpayer profile</h2>
+    <p class="muted small">Shared with the phone app.</p>
+    <div class="fields two">
+      <label>Buyer name<input id="pf-name" value="${esc(p.buyerName)}" maxlength="120"></label>
+      <label>Buyer TIN<input id="pf-tin" class="mono" inputmode="numeric" value="${esc(p.buyerTin)}" maxlength="12"></label>
+      <label>Phone for RRA SMS<input id="pf-phone" value="${esc(p.buyerPhone)}" maxlength="40"></label>
+      <label>MyRRA portal URL<input id="pf-portal" value="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" maxlength="500"></label>
+    </div>
+    <button class="btn primary" data-action="save-profile">Save profile</button>
+  </section>
+
   <section class="card">
     <h2>Appearance and data</h2>
     <label>Theme<select data-action-change="theme">${[['system', 'Match device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${v === theme ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -1648,6 +1843,13 @@ function renderSettings() {
       ${samples ? `<button class="btn ghost danger-text" data-action="clear-samples">Delete ${samples} demo claim(s)</button>` : ''}</div>
     <p class="muted small">RRA VAT Scanner web ${APP_VERSION} · works with the EBM-App Android app.</p>
   </section>
+  <section class="card">
+    <h2>Account</h2>
+    <p>${state.mode === 'demo' ? 'Demo mode. Nothing is saved.' : `Signed in as <b>${esc(state.user?.email)}</b>. Use the same Google account as the phone app.`}</p>
+    <div class="row wrap">${state.mode === 'demo' ? '<button class="btn primary" data-action="exit-demo">Sign in with Google</button>'
+      : '<button class="btn" data-action="sign-out">Sign out</button><button class="btn ghost" data-action="sign-out-clear">Sign out and clear this browser</button>'}</div>
+  </section>
+
 </div>`;
 }
 
@@ -1809,7 +2011,14 @@ const actions = {
   'refresh-view': () => { state.staleNotice = false; render(); },
   'close-modal': () => closeModal(),
   copy: (el) => { navigator.clipboard?.writeText(el.dataset.text).then(() => toast('Copied.'), () => toast('Copy failed.', 'error')); },
-  'pick-supplier': (el) => { state.codeForm = { tin: el.dataset.tin, name: el.dataset.name }; if (state.tab !== 'code') { state.tab = 'code'; LS.set('tab', 'code'); } render(); $('#cf-tin')?.scrollIntoView({ block: 'center' }); },
+  'pick-supplier': (el) => {
+    state.codeForm = { tin: el.dataset.tin, name: el.dataset.name };
+    state.code.q = '';
+    state.sub.code = 'new'; LS.set('sub.code', 'new');
+    if (state.tab !== 'code') { state.tab = 'code'; LS.set('tab', 'code'); }
+    render();
+    $('#cf-tin')?.scrollIntoView({ block: 'center' });
+  },
   'import-sms': () => {
     const raw = $('#cf-sms').value;
     const parsed = core.parseRraSms(raw);
@@ -1854,6 +2063,13 @@ const actions = {
     openModal(editorHtml(state.editor), { wide: true });
   },
   stage: (el) => { state.scans.stage = el.dataset.stage; render(); },
+  sub: (el) => { state.sub[el.dataset.menu] = el.dataset.sub; LS.set(`sub.${el.dataset.menu}`, el.dataset.sub); render(); window.scrollTo({ top: 0 }); },
+  'go-settings': (el) => { state.sub.settings = el.dataset.sub || 'profile'; LS.set('sub.settings', state.sub.settings); state.tab = 'settings'; LS.set('tab', 'settings'); render(); window.scrollTo({ top: 0 }); },
+  'open-scans': (el) => { state.scans.stage = el.dataset.stage; state.scans.period = state.file.period; state.sub.scans = 'invoices'; LS.set('sub.scans', 'invoices'); state.tab = 'scans'; LS.set('tab', 'scans'); render(); window.scrollTo({ top: 0 }); },
+  'scan-period-all': () => { state.scans.period = 'ALL'; render(); },
+  'use-query': () => { state.codeForm = { ...state.codeForm, ...core.merchantQueryToForm(state.code.q) }; state.code.q = ''; render(); $('#cf-tin')?.focus(); },
+  'code-q-clear': () => { state.code.q = ''; render(); },
+  'ai-goods': () => summarizeGoods(),
   'toggle-select': () => { state.scans.selecting = !state.scans.selecting; state.scans.selected.clear(); render(); },
   'select-all': () => { filteredScans().forEach((c) => state.scans.selected.add(c.id)); render(); },
   'bulk-verify': async () => {
@@ -1886,6 +2102,7 @@ const actions = {
     if (state.editor?.dirty && state.editor.where === 'verify' && !window.confirm('Leave without saving this receipt?')) return;
     if (state.editor?.where === 'sheet') closeModal();
     if (state.editor?.where === 'verify') state.editor = null;
+    state.sub.settings = 'cloud'; LS.set('sub.settings', 'cloud');
     state.tab = 'settings'; LS.set('tab', 'settings'); render();
     $('#gemini-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   },
@@ -2026,8 +2243,9 @@ document.addEventListener('drop', (e) => {
 
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.id === 'code-q') { state.code.q = el.value; const box = $('#code-results'); if (box) box.innerHTML = codeResults(el.dataset.kind); return; }
   if (el.id === 'scan-q') { state.scans.q = el.value; $('#scan-list').innerHTML = scanList(); updateQaCard('scans'); return; }
-  if (el.id === 'cf-tin') state.codeForm.tin = el.value;
+  if (el.id === 'cf-tin') { state.codeForm.tin = el.value; const n = $('#cf-tin-count'); if (n) n.textContent = `${core.digits(el.value).length}/9 digits`; }
   if (el.id === 'cf-name') state.codeForm.name = el.value;
   if (el.dataset.f && state.editor) { readEditorInput(el); refreshQa(); }
 });

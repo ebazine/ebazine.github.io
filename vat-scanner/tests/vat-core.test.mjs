@@ -447,3 +447,57 @@ test('QA answers: bad JSON, odd values, field names and taxable-base suggestions
   assert.equal(body.generationConfig.responseMimeType, 'application/json');
   assert.equal(core.extractCandidateText({ candidates: [{ content: { parts: [{ text: '{"a"' }, { text: ':1}' }] } }] }), '{"a":1}');
 });
+
+// ---------- goods summary and merchant search (EBM-App commit 5fde371) ----------
+
+test('goods summary sanitizer and nature of goods use generic categories, not item names (phone test)', () => {
+  assert.equal(core.sanitizeGoodsSummary('"Summary: Groceries & Cleaning Supplies."'), 'Groceries & Cleaning Supplies');
+  assert.equal(core.sanitizeGoodsSummary('```Nature of goods: Hardware, Paint | Electrical\n```'), 'Hardware, Paint / Electrical');
+  const long = core.sanitizeGoodsSummary('Groceries, Beverages, Household Cleaning Supplies, Office Stationery & Personal Toiletries');
+  assert.ok(long.length <= 65);
+  assert.ok(!long.endsWith(','));
+  assert.ok(!long.includes('|'));
+  assert.equal(core.sanitizeGoodsSummary('  \n '), '');
+  assert.equal(core.sanitizeGoodsSummary('```json\n"categories: Fuel"\n```'), 'Fuel');
+
+  const c = claim({ supplierName: 'SIMBA SUPERMARKET', goodsDescription: 'Groceries, Cleaning & Stationery', category: 'Local Goods / Services',
+    items: [{ name: 'INYANGE MILK 1L', quantity: 2, totalPrice: 3000 }, { name: 'OMO DETERGENT 500G', quantity: 1, totalPrice: 4500 }] });
+  assert.equal(core.resolveNatureOfGoods(c), 'Groceries, Cleaning & Stationery');
+  const blank = { ...c, goodsDescription: '', category: 'Operating & Admin Expenses' };
+  assert.equal(core.resolveNatureOfGoods(blank), 'Operating & Admin Expenses', 'no longer falls back to the first item');
+  assert.equal(core.resolveNatureOfGoods({ ...blank, category: '' }), 'Local Goods');
+});
+
+test('goods summary prompt and request match the phone', () => {
+  const p = core.buildGoodsSummaryPrompt({ supplierName: 'SIMBA', itemNames: [' MILK ', '', 'SOAP'], currentDescription: 'Food' });
+  assert.match(p, /^Summarize ALL purchased items/);
+  assert.match(p, /Supplier: SIMBA\nLine items \(2\):\n- MILK\n- SOAP$/);
+  assert.ok(!p.includes('Current description'), 'only used when there are no items');
+  assert.match(core.buildGoodsSummaryPrompt({ currentDescription: 'Food' }), /Current description: Food$/);
+  const flash = core.buildGoodsSummaryRequest('x', 'gemini-2.5-flash', { data: 'AAAA', mimeType: 'image/png' });
+  assert.deepEqual(flash.generationConfig, { temperature: 0.1, maxOutputTokens: 1024, thinkingConfig: { thinkingBudget: 0 } });
+  assert.deepEqual(flash.contents[0].parts[1], { inlineData: { mimeType: 'image/png', data: 'AAAA' } });
+  const pro = core.buildGoodsSummaryRequest('x', 'gemini-2.5-pro');
+  assert.equal(pro.generationConfig.thinkingConfig, undefined);
+  assert.equal(pro.contents[0].parts.length, 1);
+  assert.equal(core.buildQaRequestBody('x').generationConfig.maxOutputTokens, 8192);
+  assert.equal(core.extractCandidateText({ candidates: [{ content: { parts: [{ text: 'thinking…', thought: true }, { text: 'Groceries' }] } }] }), 'Groceries');
+  assert.match(core.QA_SYSTEM_RUBRIC, /very short generic categorical summary \(2-6 words max\)/);
+});
+
+test('merchant directory joins saved suppliers, receipts and codes, and search ranks like the phone', () => {
+  const dir = core.buildMerchantDirectory(
+    [{ tin: '103075404', name: 'SAWA CITI LTD', category: 'Groceries', usageCount: 5, lastUsedAt: 10 }, { tin: '100154892', name: 'SIMBA SUPERMARKET', usageCount: 5, lastUsedAt: 20 }],
+    [claim({ supplierTin: '103075404', supplierName: 'Sawa typo' }), claim({ supplierTin: '102599676', supplierName: 'MEZE FRESH LTD', createdAtMs: 5 }), claim({ supplierTin: '12345', supplierName: 'Short TIN' })],
+    [{ supplierTin: '108000111', supplierName: 'MOCHA CAFE', code: '849201', generatedAtMs: 7 }]
+  );
+  assert.deepEqual(dir.map((s) => s.name), ['SIMBA SUPERMARKET', 'SAWA CITI LTD', 'MOCHA CAFE', 'MEZE FRESH LTD']);
+  assert.deepEqual(core.filterMerchants(dir, 'mocha').map((s) => s.tin), ['108000111']);
+  assert.deepEqual(core.filterMerchants(dir, 'S').map((s) => s.name).slice(0, 2), ['SAWA CITI LTD', 'SIMBA SUPERMARKET']);
+  assert.deepEqual(core.filterMerchants(dir, 'ltd fresh').map((s) => s.name), ['MEZE FRESH LTD']);
+  assert.deepEqual(core.filterMerchants(dir, 'grocer').map((s) => s.name), ['SAWA CITI LTD']);
+  assert.deepEqual(core.filterMerchants(dir, '1030').map((s) => s.name), ['SAWA CITI LTD']);
+  assert.equal(core.filterPurchaseCodes([{ supplierName: 'MOCHA CAFE', supplierTin: '108000111', code: '849201' }, { supplierName: 'SIMBA', supplierTin: '1', code: '1' }], '8492').length, 1);
+  assert.deepEqual(core.merchantQueryToForm('103 075 404'), { tin: '103075404' });
+  assert.deepEqual(core.merchantQueryToForm('Mocha 2'), { name: 'Mocha 2' });
+});

@@ -115,11 +115,10 @@ function itemNames(claim) {
 }
 
 /** Column 4: goods description, else first item name, else category. */
+/** Column 4: the goods description, else the category (the phone no longer falls back to the first item name). */
 export function resolveNatureOfGoods(claim) {
   const g = str(claim.goodsDescription).trim();
   if (g) return g;
-  const first = itemNames(claim)[0];
-  if (first) return first;
   return str(claim.category) || 'Local Goods';
 }
 
@@ -371,7 +370,7 @@ export function analyzeQa(claim, expectedBuyerTin = '', referenceDate = new Date
 
   const nature = resolveNatureOfGoods(claim).trim();
   if (GENERIC_GOODS.has(nature.toLowerCase()) || nature.length < 3) {
-    add('GOODS_DESCRIPTION', 'DOUBLE_CHECK', 'Double-check', `Nature of Goods is generic ("${nature || 'empty'}") — specify the actual item (e.g. Food, Fuel, Stationery) for RRA Column 4.`);
+    add('GOODS_DESCRIPTION', 'DOUBLE_CHECK', 'Double-check', `Nature of Goods is generic ("${nature || 'empty'}") — use a short generic category summary (e.g. Groceries, Fuel, Office Supplies, Hardware & Electrical).`);
   }
 
   const inv = str(claim.invoiceNumber).trim(), sdc = str(claim.sdcId).trim();
@@ -969,7 +968,7 @@ export const QA_SEVERITIES = { CRITICAL: { label: 'Critical', badge: 'bad', rank
 export const QA_CATEGORIES = { RRA_STANDARD: 'RRA standard', MATH_VAT: 'VAT math', OCR_ERROR: 'OCR check', HISTORICAL_MISMATCH: 'History match', DUPLICATE_RISK: 'Duplicate risk', DEDUCTIBILITY: 'VAT eligibility', EXPORT_FORMAT: 'TXT format' };
 
 /** System instruction sent with every review. Copied verbatim from RraVatQaSkill.SYSTEM_SKILL_RUBRIC. */
-export const QA_SYSTEM_RUBRIC = "You are a Senior Rwanda Revenue Authority (RRA) VAT Compliance Auditor & EBM v2.1 Quality Assurance Specialist running skill RRA-VAT-QA-v1.0.\n\nYour job is to audit scanned Rwandan EBM purchase invoices (single receipt or batch list) against TWO authoritative pillars:\n1. OFFICIAL RRA VAT & EBM v2.1 STANDARDS (Law No. 049/2023 on VAT & Purchase_Ver_1.1.txt eTax Annexure):\n   - Column 1 (S/N): 1-based sequence integer.\n   - Column 2 (Supplier TIN): MUST be an exact 9-digit Rwandan numeric TIN (e.g., 103075404). Must NEVER equal the Buyer's own TIN.\n   - Column 3 (Supplier Name): Registered business name; flag generic names (\"Unknown\", numeric-only) or obvious OCR character corruptions (0/O, 1/I/l, 5/S, 8/B).\n   - Column 4 (Nature of Goods): Must be specific, concrete business goods/services (e.g., \"Office Stationery\", \"Construction Cement\", \"Diesel Fuel\"), NEVER generic placeholders like \"Goods\", \"Items\", or \"Local Goods / Services\".\n   - Column 5 (EBM Invoice / SDC #): Must contain valid EBM fiscal identifier (typically `SDC0XXXXXXXX/ReceiptNo` or MRC/Receipt #). Flag missing SDC prefix, truncated numbers, or swapped verification codes.\n   - Column 6 (Invoice Date): Valid date normalized as YYYY-MM-DD (exported as dd/MM/yyyy). Flag future dates, swapped DD/MM vs MM/DD, dates inconsistent with `claimPeriod` (YYYY-MM), or very old invoices (> 2 years / outside statutory claim window).\n   - Column 7 & 8 (Value Excl. VAT & 18% VAT Amount):\n     * Standard Rwanda VAT rate (Tax Code B) is 18.0%.\n     * Mathematical invariants:\n       - `vat_amount` ≈ `round(taxable_amount_b * 0.18, 2)` (tolerance ±2 RWF for rounding).\n       - `total_amount` ≈ `taxable_amount_a + taxable_amount_b + taxable_amount_c + taxable_amount_d + vat_amount` (tolerance ±5 RWF).\n     * Catch common EBM OCR slips: VAT entered larger than base, base = gross total instead of net excl. VAT (i.e. VAT = 18% of gross instead of 18/118), missing/extra trailing zero (10x error).\n   - Buyer / Claimant TIN: Must be 9 digits and match the taxpayer's configured Buyer TIN so RRA grants input VAT credit.\n   - Input VAT Deductibility Risks (Law No. 049/2023): Flag non-deductible or high-audit-risk items when Nature of Goods suggests personal consumption, entertainment/alcohol/restaurant meals not tied to business resale, or passenger vehicle fuel/repairs (as WARNING or SUGGESTION so the taxpayer can verify deductibility).\n   - Export Format Safety: Flag pipe `|` characters, newline breaks, or illegal formatting that would corrupt `Purchase_Ver_1.1.txt`.\n\n2. HISTORICAL DATA CROSS-CHECKING (PREVIOUSLY ENTERED VERIFIED DATA):\n   - Compare each invoice against the provided Historical Supplier Baselines & Previous Invoices:\n     * If a Supplier TIN matches a known supplier, check whether `supplier_name` has an OCR typo compared to the canonical historical name — suggest the exact canonical name!\n     * If a Supplier Name closely matches a known supplier but `supplier_tin` differs by 1–2 digits, flag a likely OCR TIN misread and suggest the historical 9-digit TIN!\n     * If `sdc_id` is missing or mangled, compare against the supplier's known `SDC...` machine prefix from previous invoices.\n     * If `goods_description` or `category` is generic/blank, suggest a specific description/category consistent with prior invoices from the same supplier.\n     * If an invoice total or VAT is an extreme outlier (> 5x max or < 0.1x min of that supplier's historical range, especially a 10x factor), warn about a possible OCR extra/dropped zero!\n     * In List Audits: detect cross-row anomalies — near-duplicate invoices (same supplier + date + amount with slightly different OCR invoice #), inconsistent supplier naming across rows sharing the same TIN, or period mismatches.\n\nOUTPUT RULES (STRICT JSON ONLY — NO MARKDOWN):\nReturn ONLY a single valid JSON object matching this exact structure:\n{\n  \"verdict\": \"PASS\" | \"NEEDS_REVIEW\" | \"HIGH_RISK\",\n  \"readiness_score\": 0..100,\n  \"summary\": \"1-2 concise plain-English sentences summarizing audit readiness and top actions.\",\n  \"rra_standard_notes\": [\"Short actionable RRA standard takeaway (max 3 items)\"],\n  \"findings\": [\n    {\n      \"claim_id\": \"Exact claimId of the affected invoice (or empty string for list-wide note)\",\n      \"supplier_label\": \"Short supplier name / invoice label\",\n      \"severity\": \"CRITICAL\" | \"WARNING\" | \"SUGGESTION\",\n      \"category\": \"RRA_STANDARD\" | \"MATH_VAT\" | \"OCR_ERROR\" | \"HISTORICAL_MISMATCH\" | \"DUPLICATE_RISK\" | \"DEDUCTIBILITY\" | \"EXPORT_FORMAT\",\n      \"field\": \"supplier_tin\" | \"supplier_name\" | \"goods_description\" | \"invoice_number\" | \"sdc_id\" | \"invoice_date\" | \"taxable_base\" | \"vat_amount\" | \"total_amount\" | \"customer_tin\" | \"category\" | \"general\",\n      \"title\": \"Short specific finding title (max 8 words)\",\n      \"explanation\": \"Clear explanation citing the exact discrepancy, RRA standard, or prior invoice evidence.\",\n      \"current_value\": \"Current value in the invoice (if applicable, else empty)\",\n      \"suggested_value\": \"Exact replacement value ONLY when a safe, concrete correction exists (for numbers use plain digits e.g. 18000 or 10847.46; for dates YYYY-MM-DD; for TIN 9 digits; else empty string)\",\n      \"basis\": \"Short citation e.g. 'RRA 18% Tax B rule' or 'Matches 4 prior invoices for TIN 103075404'\"\n    }\n  ]\n}\n\nBe precise, practical, and conservative: never invent fake receipt numbers or fake amounts. Only populate `suggested_value` when mathematically deterministic, directly supported by the taxpayer profile, or strongly supported by historical records. Order findings from CRITICAL -> WARNING -> SUGGESTION. Max 15 findings.";
+export const QA_SYSTEM_RUBRIC = "You are a Senior Rwanda Revenue Authority (RRA) VAT Compliance Auditor & EBM v2.1 Quality Assurance Specialist running skill RRA-VAT-QA-v1.0.\n\nYour job is to audit scanned Rwandan EBM purchase invoices (single receipt or batch list) against TWO authoritative pillars:\n1. OFFICIAL RRA VAT & EBM v2.1 STANDARDS (Law No. 049/2023 on VAT & Purchase_Ver_1.1.txt eTax Annexure):\n   - Column 1 (S/N): 1-based sequence integer.\n   - Column 2 (Supplier TIN): MUST be an exact 9-digit Rwandan numeric TIN (e.g., 103075404). Must NEVER equal the Buyer's own TIN.\n   - Column 3 (Supplier Name): Registered business name; flag generic names (\"Unknown\", numeric-only) or obvious OCR character corruptions (0/O, 1/I/l, 5/S, 8/B).\n   - Column 4 (Nature of Goods): Must be a very short generic categorical summary (2-6 words max) covering ALL items on the invoice (e.g., \"Groceries\", \"Office Supplies\", \"Building Materials\", or for multi-category invoices \"Groceries & Cleaning\", \"Hardware, Paint & Electrical\"). NEVER reference specific individual item names, SKUs, sizes, or brands; NEVER leave raw placeholders like \"Goods\", \"Items\", or \"Local Goods / Services\". If the current value lists a single specific product/brand, suggest a short generic categorical keyword summary covering the purchase.\n   - Column 5 (EBM Invoice / SDC #): Must contain valid EBM fiscal identifier (typically `SDC0XXXXXXXX/ReceiptNo` or MRC/Receipt #). Flag missing SDC prefix, truncated numbers, or swapped verification codes.\n   - Column 6 (Invoice Date): Valid date normalized as YYYY-MM-DD (exported as dd/MM/yyyy). Flag future dates, swapped DD/MM vs MM/DD, dates inconsistent with `claimPeriod` (YYYY-MM), or very old invoices (> 2 years / outside statutory claim window).\n   - Column 7 & 8 (Value Excl. VAT & 18% VAT Amount):\n     * Standard Rwanda VAT rate (Tax Code B) is 18.0%.\n     * Mathematical invariants:\n       - `vat_amount` ≈ `round(taxable_amount_b * 0.18, 2)` (tolerance ±2 RWF for rounding).\n       - `total_amount` ≈ `taxable_amount_a + taxable_amount_b + taxable_amount_c + taxable_amount_d + vat_amount` (tolerance ±5 RWF).\n     * Catch common EBM OCR slips: VAT entered larger than base, base = gross total instead of net excl. VAT (i.e. VAT = 18% of gross instead of 18/118), missing/extra trailing zero (10x error).\n   - Buyer / Claimant TIN: Must be 9 digits and match the taxpayer's configured Buyer TIN so RRA grants input VAT credit.\n   - Input VAT Deductibility Risks (Law No. 049/2023): Flag non-deductible or high-audit-risk items when Nature of Goods suggests personal consumption, entertainment/alcohol/restaurant meals not tied to business resale, or passenger vehicle fuel/repairs (as WARNING or SUGGESTION so the taxpayer can verify deductibility).\n   - Export Format Safety: Flag pipe `|` characters, newline breaks, or illegal formatting that would corrupt `Purchase_Ver_1.1.txt`.\n\n2. HISTORICAL DATA CROSS-CHECKING (PREVIOUSLY ENTERED VERIFIED DATA):\n   - Compare each invoice against the provided Historical Supplier Baselines & Previous Invoices:\n     * If a Supplier TIN matches a known supplier, check whether `supplier_name` has an OCR typo compared to the canonical historical name — suggest the exact canonical name!\n     * If a Supplier Name closely matches a known supplier but `supplier_tin` differs by 1–2 digits, flag a likely OCR TIN misread and suggest the historical 9-digit TIN!\n     * If `sdc_id` is missing or mangled, compare against the supplier's known `SDC...` machine prefix from previous invoices.\n     * If `goods_description` or `category` is generic/blank or lists a specific item/brand name, suggest a very short generic categorical keyword summary (1-3 categories, few words) consistent with prior invoices from the same supplier.\n     * If an invoice total or VAT is an extreme outlier (> 5x max or < 0.1x min of that supplier's historical range, especially a 10x factor), warn about a possible OCR extra/dropped zero!\n     * In List Audits: detect cross-row anomalies — near-duplicate invoices (same supplier + date + amount with slightly different OCR invoice #), inconsistent supplier naming across rows sharing the same TIN, or period mismatches.\n\nOUTPUT RULES (STRICT JSON ONLY — NO MARKDOWN):\nReturn ONLY a single valid JSON object matching this exact structure:\n{\n  \"verdict\": \"PASS\" | \"NEEDS_REVIEW\" | \"HIGH_RISK\",\n  \"readiness_score\": 0..100,\n  \"summary\": \"1-2 concise plain-English sentences summarizing audit readiness and top actions.\",\n  \"rra_standard_notes\": [\"Short actionable RRA standard takeaway (max 3 items)\"],\n  \"findings\": [\n    {\n      \"claim_id\": \"Exact claimId of the affected invoice (or empty string for list-wide note)\",\n      \"supplier_label\": \"Short supplier name / invoice label\",\n      \"severity\": \"CRITICAL\" | \"WARNING\" | \"SUGGESTION\",\n      \"category\": \"RRA_STANDARD\" | \"MATH_VAT\" | \"OCR_ERROR\" | \"HISTORICAL_MISMATCH\" | \"DUPLICATE_RISK\" | \"DEDUCTIBILITY\" | \"EXPORT_FORMAT\",\n      \"field\": \"supplier_tin\" | \"supplier_name\" | \"goods_description\" | \"invoice_number\" | \"sdc_id\" | \"invoice_date\" | \"taxable_base\" | \"vat_amount\" | \"total_amount\" | \"customer_tin\" | \"category\" | \"general\",\n      \"title\": \"Short specific finding title (max 8 words)\",\n      \"explanation\": \"Clear explanation citing the exact discrepancy, RRA standard, or prior invoice evidence.\",\n      \"current_value\": \"Current value in the invoice (if applicable, else empty)\",\n      \"suggested_value\": \"Exact replacement value ONLY when a safe, concrete correction exists (for numbers use plain digits e.g. 18000 or 10847.46; for dates YYYY-MM-DD; for TIN 9 digits; else empty string)\",\n      \"basis\": \"Short citation e.g. 'RRA 18% Tax B rule' or 'Matches 4 prior invoices for TIN 103075404'\"\n    }\n  ]\n}\n\nBe precise, practical, and conservative: never invent fake receipt numbers or fake amounts. Only populate `suggested_value` when mathematically deterministic, directly supported by the taxpayer profile, or strongly supported by historical records. Order findings from CRITICAL -> WARNING -> SUGGESTION. Max 15 findings.";
 
 /** Kotlin's kotlin.math.round: ties go to the even integer. */
 const roundEven = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); };
@@ -1127,13 +1126,14 @@ export function buildQaRequestBody(prompt) {
   return {
     systemInstruction: { parts: [{ text: QA_SYSTEM_RUBRIC }] },
     contents: [{ parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 4096 }
+    generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 8192 }
   };
 }
 
+/** Visible answer text only: Gemini 2.5 "thought" parts are skipped, as on the phone. */
 export function extractCandidateText(response) {
   const parts = response?.candidates?.[0]?.content?.parts;
-  return Array.isArray(parts) ? parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('') : '';
+  return Array.isArray(parts) ? parts.filter((p) => p && !p.thought).map((p) => (typeof p.text === 'string' ? p.text : '')).join('') : '';
 }
 
 /** Plain-language message for a failed Gemini call (GeminiService.extractApiErrorMessage). */
@@ -1247,4 +1247,96 @@ export function applyQaSuggestion(claim, field, suggestedValue) {
     case 'category': return { ...claim, category: v.slice(0, 100) };
     default: return null;
   }
+}
+
+
+// ---------- Gemini goods summary (port of GeminiService.summarizeInvoiceGoods, commit 5fde371) ----------
+
+/** Keeps an AI goods summary short, single-line and safe for column 4 (GeminiService.sanitizeGoodsSummary). */
+export function sanitizeGoodsSummary(raw) {
+  const trimChars = (t, chars) => { const set = new Set(chars); let a = 0, b = t.length; while (a < b && set.has(t[a])) a++; while (b > a && set.has(t[b - 1])) b--; return t.slice(a, b); };
+  let t = str(raw).replace(/```json/gi, '').replace(/```/g, '').replace(/\|/g, '/').replace(/[\r\n\t]+/g, ' ').trim();
+  t = trimChars(t, ['"', "'", '.', ';', '-', '*']);
+  t = t.replace(/^(goods[_\s]?summary|nature[_\s]?of[_\s]?goods|summary|categories?)\s*:\s*/i, '').trim();
+  t = trimChars(t, ['"', "'", '.', ';']).replace(/ {2,}/g, ' ');
+  if (!t.trim()) return '';
+  if (t.length <= 65) return t;
+  const cut = t.slice(0, 65);
+  const lastSpace = cut.lastIndexOf(' ');
+  let out = lastSpace > 20 ? cut.slice(0, lastSpace) : cut;
+  while (out && [',', '&', '/', ' '].includes(out[out.length - 1])) out = out.slice(0, -1);
+  return out;
+}
+
+/** Prompt for a 2-6 word generic category summary of all items on an invoice. */
+export function buildGoodsSummaryPrompt({ supplierName = '', itemNames: names = [], rawOcrText = '', currentDescription = '' }) {
+  const items = names.map((n) => str(n).trim()).filter(Boolean).slice(0, 40);
+  const ocr = str(rawOcrText).trim().slice(0, 1500);
+  const lines = [
+    'Summarize ALL purchased items on this Rwandan RRA invoice for VAT Purchase Annexure Column 4 (Nature of Goods).',
+    'STRICT RULES:',
+    '1. Output ONLY a very short generic categorical keyword phrase (2 to 6 words total, max 60 characters).',
+    '2. NEVER reference specific individual item names, product models, brands, sizes, weights, or quantities.',
+    '3. Summarize ALL items together rather than picking one item (even if there are 10+ items).',
+    "4. If the invoice spans multiple distinct categories, summarize each category in 1-2 generic words separated by ', ' or ' & ' (max 3 categories, e.g., 'Groceries & Cleaning', 'Hardware, Paint & Electrical', 'Food, Drinks & Toiletries').",
+    '5. Return ONLY the plain category phrase — no quotes, no bullets, no markdown, no pipe characters.',
+    ''
+  ];
+  if (str(supplierName).trim()) lines.push(`Supplier: ${supplierName}`);
+  if (items.length) { lines.push(`Line items (${items.length}):`); items.forEach((n) => lines.push(`- ${n}`)); }
+  if (ocr) { lines.push('Receipt OCR text:'); lines.push(ocr); }
+  if (!items.length && !ocr && str(currentDescription).trim()) lines.push(`Current description: ${currentDescription}`);
+  return lines.join('\n').replace(/\n+$/, '');
+}
+
+/** Flash and Flash-Lite answer without "thinking" for short tasks, as on the phone; Pro cannot turn it off. */
+export const thinkingOffFor = (model) => (/pro/i.test(str(model)) ? {} : { thinkingConfig: { thinkingBudget: 0 } });
+
+export function buildGoodsSummaryRequest(prompt, model, image = null) {
+  const parts = [{ text: prompt }];
+  if (image?.data) parts.push({ inlineData: { mimeType: image.mimeType || 'image/jpeg', data: image.data } });
+  return { contents: [{ parts }], generationConfig: { temperature: 0.1, maxOutputTokens: 1024, ...thinkingOffFor(model) } };
+}
+
+// ---------- merchant directory and searches (Purchase Code screen, commit 5fde371) ----------
+
+/** Saved suppliers plus any supplier seen in receipts or purchase codes, one per TIN, most used first. */
+export function buildMerchantDirectory(suppliers = [], claims = [], codes = []) {
+  const byTin = new Map();
+  suppliers.forEach((s) => { const tin = digits(s.tin); if (tin) byTin.set(tin, { ...s, tin, usageCount: Number(s.usageCount) || 0, lastUsedAt: Number(s.lastUsedAt) || 0 }); });
+  claims.forEach((c) => {
+    const tin = digits(c.supplierTin), name = str(c.supplierName).trim();
+    if (tin.length === 9 && name && !byTin.has(tin)) byTin.set(tin, { tin, name, category: str(c.category), usageCount: 1, lastUsedAt: Number(c.createdAtMs) || 0 });
+  });
+  codes.forEach((c) => {
+    const tin = digits(c.supplierTin), name = str(c.supplierName).trim();
+    if (tin.length === 9 && name && !byTin.has(tin)) byTin.set(tin, { tin, name, category: '', usageCount: 1, lastUsedAt: Number(c.generatedAtMs) || 0 });
+  });
+  return [...byTin.values()].sort((a, b) => b.usageCount - a.usageCount || b.lastUsedAt - a.lastUsedAt || str(a.name).toLowerCase().localeCompare(str(b.name).toLowerCase()));
+}
+
+const searchTokens = (q) => str(q).trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+/** Every word must appear in name, TIN or category; names starting with the query come first. */
+export function filterMerchants(list, query) {
+  const q = str(query).trim().toLowerCase();
+  if (!q) return list;
+  const tokens = searchTokens(q);
+  return list.filter((s) => { const hay = `${s.name} ${s.tin} ${s.category || ''}`.toLowerCase(); return tokens.every((t) => hay.includes(t)); })
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => (Number(str(b.s.name).toLowerCase().startsWith(q)) - Number(str(a.s.name).toLowerCase().startsWith(q))) || (b.s.usageCount - a.s.usageCount) || str(a.s.name).toLowerCase().localeCompare(str(b.s.name).toLowerCase()) || a.i - b.i)
+    .map((x) => x.s);
+}
+
+export function filterPurchaseCodes(codes, query) {
+  const tokens = searchTokens(query);
+  if (!tokens.length) return codes;
+  return codes.filter((c) => { const hay = `${c.supplierName} ${c.supplierTin} ${c.code}`.toLowerCase(); return tokens.every((t) => hay.includes(t)); });
+}
+
+/** "Use this in the form": 9 digits only fills the TIN, anything else fills the name. */
+export function merchantQueryToForm(query) {
+  const q = str(query).trim();
+  const d = digits(q);
+  return d.length === 9 && d.length === q.replace(/ /g, '').length ? { tin: d } : { name: q };
 }
