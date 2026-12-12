@@ -1,0 +1,208 @@
+// Parity tests for vat-core.js, mirroring app/src/test/java/com/example/VatLogicUnitTest.kt in EBM-App.
+// Run: node --test vat-scanner/tests/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as core from '../vat-core.js';
+
+const claim = (o) => ({
+  id: '', claimId: '', claimPeriod: '2026-09', invoiceDate: '2026-09-11', invoiceTime: '',
+  supplierName: '', supplierTin: '', customerName: 'Apex Enterprises Ltd', customerTin: '109876543',
+  invoiceNumber: '', sdcId: '', mrcCode: '', taxableAmountA: 0, taxableAmountB: 0, taxableAmountC: 0, taxableAmountD: 0,
+  totalTaxableBase: 0, vatRate: 18, vatAmount: 0, totalAmount: 0, items: [], category: 'Local Goods / Services',
+  goodsDescription: '', rraVerificationCode: '', sourceType: 'PHOTO', verified: false, syncStatus: 'PENDING',
+  reportedToRra: false, localCreatedAtMs: 0, ...o
+});
+
+test('SMS parser handles English, French and Kinyarwanda and avoids false matches', () => {
+  const en = core.parseRraSms('RRA-EBM: Your purchase code is 849201 for SIMBA SUPERMARKET (TIN 100154892). Buyer TIN 109876543.');
+  assert.equal(en.purchaseCode, '849201');
+  assert.equal(en.supplierTin, '100154892');
+  assert.equal(en.buyerTin, '109876543');
+  assert.equal(en.supplierName, 'SIMBA SUPERMARKET');
+  assert.ok(core.isRraOrEbmMessage('RRA-EBM', 'x'));
+
+  const fr = core.parseRraSms("RRA EBM: Votre code d'achat: 519302 chez KIGALI HARDWARE TIN 100998877.");
+  assert.equal(fr.purchaseCode, '519302');
+  assert.equal(fr.supplierTin, '100998877');
+
+  const rw = core.parseRraSms('RRA EBM: Kod yo kugura ni 731904 kuri KIGALI ELECTRONICS TIN 100223344.');
+  assert.equal(rw.purchaseCode, '731904');
+  assert.equal(rw.supplierTin, '100223344');
+
+  assert.equal(core.parseRraSms('Your RRA tax status is valid and active with no code provided.'), null);
+});
+
+test('web purchase code extractor ignores TINs and phones', () => {
+  const page = 'MyRRA EBM Service\nBuyer TIN: 109876543\nSeller TIN: 100234567\nYour Purchase Code is 638291. Valid for 24 hours.';
+  assert.equal(core.extractWebPurchaseCode(page, '109876543', '100234567', '+250788123456'), '638291');
+  const form = 'MyRRA Get Purchase Code\nBuyer TIN: 109876543\nSeller TIN: 100234567\nPhone: 0788123456\nSubmit';
+  assert.equal(core.extractWebPurchaseCode(form, '109876543', '100234567', '+250788123456'), null);
+});
+
+test('Purchase_Ver_1.1.txt matches the exact specification', () => {
+  const claims = [
+    claim({ claimId: 'C1', invoiceDate: '2026-09-11', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', goodsDescription: 'Food', invoiceNumber: '289436', sdcId: 'SDC014000322', taxableAmountB: 99078, totalTaxableBase: 99078, vatAmount: 13622, totalAmount: 112700 }),
+    claim({ claimId: 'C2', invoiceDate: '2026-08-25', supplierName: 'MEZE FRESH LTD', supplierTin: '102599676', goodsDescription: 'Food', invoiceNumber: 'SDC007012143/44299/44299', sdcId: 'SDC007012143', taxableAmountB: 10847.46, totalTaxableBase: 10847.46, vatAmount: 1952.54, totalAmount: 12800 }),
+    claim({ claimId: 'C3', invoiceDate: '2026-10-27', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', goodsDescription: 'Food', invoiceNumber: 'SDC014000320/313937/313938', sdcId: 'SDC014000320', taxableAmountB: 139833.90, totalTaxableBase: 139833.90, vatAmount: 16566.10, totalAmount: 156400 })
+  ];
+  const content = core.formatPurchaseVer11Content(claims);
+  assert.ok(!content.startsWith('﻿'));
+  assert.equal(content,
+    '1|103075404|SAWA CITI LTD|Food|SDC014000322/289436|11/09/2026|99078|13622\r\n' +
+    '2|102599676|MEZE FRESH LTD|Food|SDC007012143/44299/44299|25/08/2026|10847,46|1952,54\r\n' +
+    '3|103075404|SAWA CITI LTD|Food|SDC014000320/313937/313938|27/10/2026|139833,9|16566,1\r\n');
+});
+
+test('period derivation and filing deadline', () => {
+  assert.equal(core.derivePeriodFromInvoiceDate('2026-09-11', '2026-01'), '2026-09');
+  assert.equal(core.derivePeriodFromInvoiceDate('25/08/2026', '2026-01'), '2026-08');
+  assert.equal(core.derivePeriodFromInvoiceDate('invalid', '2026-01'), '2026-01');
+  const before = core.computeRraFilingDeadline(new Date(2026, 8, 12, 10));
+  assert.equal(before.filingMonthLabel, 'Aug 2026');
+  assert.equal(before.dueDateLabel, '15 Sep 2026');
+  assert.equal(before.daysRemaining, 3);
+  assert.ok(before.isUrgent);
+  const after = core.computeRraFilingDeadline(new Date(2026, 8, 20, 10));
+  assert.equal(after.filingMonthLabel, 'Sep 2026');
+  assert.equal(after.dueDateLabel, '15 Oct 2026');
+  assert.equal(after.daysRemaining, 25);
+  assert.ok(!after.isUrgent);
+  const on15 = core.computeRraFilingDeadline(new Date(2026, 8, 15, 9));
+  assert.equal(on15.daysRemaining, 0);
+  assert.equal(on15.filingMonthLabel, 'Aug 2026');
+});
+
+test('reporting stages', () => {
+  assert.equal(core.reportingStage(claim({})), 'PENDING_REVIEW');
+  assert.equal(core.reportingStage(claim({ verified: true })), 'RECORDED_READY');
+  assert.equal(core.reportingStage(claim({ verified: true, reportedToRra: true })), 'REPORTED_TO_RRA');
+});
+
+test('duplicate detector: combined SDC, verification code, missing invoice number, distinct receipt allowed', () => {
+  const existing = claim({ id: 'd10', claimId: 'RRA-202609-0010', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '289436', sdcId: 'SDC014000322', rraVerificationCode: 'AB12-CD34-EF56', taxableAmountB: 99078, totalTaxableBase: 99078, vatAmount: 13622, totalAmount: 112700, verified: true, reportedToRra: true });
+  const m1 = core.findDuplicate({ ...existing, id: '', claimId: 'RRA-202609-0099', invoiceNumber: 'SDC014000322/289436', sdcId: '', rraVerificationCode: '' }, [existing], null);
+  assert.ok(m1);
+  assert.equal(m1.existingStage, 'REPORTED_TO_RRA');
+  assert.ok(core.findDuplicate({ ...existing, id: '', claimId: 'X100', invoiceNumber: '999999', sdcId: '', rraVerificationCode: 'ab12cd34ef56' }, [existing], null));
+  assert.ok(core.findDuplicate({ ...existing, id: '', claimId: 'X101', invoiceNumber: '', sdcId: '', rraVerificationCode: '' }, [existing], null));
+  assert.equal(core.findDuplicate({ ...existing, id: '', claimId: 'X102', invoiceNumber: '289437', sdcId: 'SDC014000322', rraVerificationCode: 'ZZ99-YY88-XX77' }, [existing], null), null);
+});
+
+test('duplicate detector: reversed tokens prefer reported; same timestamp catches garbled number', () => {
+  const pending = claim({ id: 'p20', claimId: 'RRA-202609-0020', invoiceDate: '2026-09-12', invoiceTime: '14:22:10', supplierName: 'SIMBA SUPERMARKET', supplierTin: '100154892', invoiceNumber: '0045/SDC00084512', sdcId: 'SDC00084512', taxableAmountB: 50000, totalTaxableBase: 50000, vatAmount: 9000, totalAmount: 59000 });
+  const reported = { ...pending, id: 'r21', claimId: 'RRA-202609-0021', verified: true, reportedToRra: true };
+  const m = core.findDuplicate({ ...pending, id: '', claimId: 'RRA-202609-0099', invoiceNumber: 'SDC00084512/0045', sdcId: '' }, [pending, reported], null);
+  assert.equal(m.existingClaim.id, 'r21');
+  assert.ok(core.findDuplicate({ ...pending, id: '', claimId: 'RRA-202609-0100', invoiceNumber: 'GARBLED-999', sdcId: 'SDC99999999' }, [reported], null));
+});
+
+test('export guard blocks reported, unverified and duplicate invoices', () => {
+  const reported = claim({ id: 'a1', claimId: 'C1', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '289436', sdcId: 'SDC014000322', totalTaxableBase: 99078, vatAmount: 13622, totalAmount: 112700, verified: true, reportedToRra: true });
+  const dupOfReported = { ...reported, id: 'a2', claimId: 'C2', invoiceNumber: 'SDC014000322/289436', sdcId: '', reportedToRra: false };
+  const unverified = { ...reported, id: 'a3', claimId: 'C3', invoiceNumber: '289500', verified: false, reportedToRra: false };
+  const valid = { ...reported, id: 'a4', claimId: 'C4', invoiceNumber: '289600', reportedToRra: false };
+  const batchDup = { ...valid, id: 'a5', claimId: 'C5', invoiceNumber: 'SDC014000322/289600', sdcId: '' };
+  const all = [reported, dupOfReported, unverified, valid, batchDup];
+  const g = core.deduplicateForRraExport(all, all, true);
+  assert.deepEqual(g.eligibleClaims.map((c) => c.id), ['a4']);
+  assert.equal(g.skippedAlreadyReported.length, 2);
+  assert.equal(g.skippedUnverified.length, 1);
+  assert.equal(g.skippedDuplicates.length, 1);
+  assert.equal(core.formatPurchaseVer11Content([valid, batchDup]).trimEnd().split('\r\n').length, 1);
+});
+
+test('QA analyzer passes a clean receipt and flags a noisy one', () => {
+  const ref = new Date(2026, 8, 15, 12);
+  const clean = claim({ id: 'q1', claimId: 'RRA-202609-0001', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', goodsDescription: 'Office Supplies', invoiceNumber: 'SDC014000322/289436', sdcId: 'SDC014000322', taxableAmountB: 100000, totalTaxableBase: 100000, vatAmount: 18000, totalAmount: 118000 });
+  const r1 = core.analyzeQa(clean, '109876543', ref);
+  assert.ok(!r1.needsAttention);
+  assert.equal(r1.passedChecks, r1.totalChecks);
+  const noisy = { ...clean, supplierTin: '10307', supplierName: 'Unknown Supplier', goodsDescription: 'Local Goods / Services', invoiceNumber: '', sdcId: '', invoiceDate: '2026-10-01', vatAmount: 12000, totalAmount: 115000, customerTin: '111222333' };
+  const r2 = core.analyzeQa(noisy, '109876543', ref);
+  for (const f of ['SUPPLIER_TIN', 'SUPPLIER_NAME', 'GOODS_DESCRIPTION', 'INVOICE_NUMBER', 'INVOICE_DATE', 'VAT_AMOUNT', 'TOTAL_AMOUNT', 'BUYER_TIN']) {
+    assert.ok(r2.alertFor(f), `expected alert for ${f}`);
+  }
+  assert.equal(r2.alertFor('BUYER_TIN').severity, 'DOUBLE_CHECK');
+});
+
+test('QA analyzer: self-invoicing, old date, short EBM number, VAT above base', () => {
+  const ref = new Date(2026, 8, 15, 12);
+  const c = claim({ claimPeriod: '2026-05', invoiceDate: '2026-05-01', supplierName: '12345', supplierTin: '109876543', goodsDescription: 'Office Chairs', invoiceNumber: 'AB', taxableAmountB: 10000, totalTaxableBase: 10000, vatAmount: 15000, totalAmount: 25000 });
+  const r = core.analyzeQa(c, '109876543', ref);
+  assert.ok(r.criticalCount > 0);
+  assert.equal(r.alertFor('SUPPLIER_TIN').severity, 'CRITICAL');
+  assert.equal(r.alertFor('SUPPLIER_NAME').severity, 'DOUBLE_CHECK');
+  assert.equal(r.alertFor('INVOICE_NUMBER').severity, 'DOUBLE_CHECK');
+  assert.equal(r.alertFor('INVOICE_DATE').severity, 'DOUBLE_CHECK');
+  assert.equal(r.alertFor('VAT_AMOUNT').severity, 'CRITICAL');
+});
+
+test('TXT exporter sanitises pipes and newlines and rounds half-up', () => {
+  const c = claim({ claimId: 'C-MESSY', invoiceDate: '2026-9-5', supplierName: 'ACME | HARDWARE\nLTD', supplierTin: '103-075-404', goodsDescription: 'Tools | Nails\r\nBoxes', invoiceNumber: '4455', sdcId: 'SDC00112233', taxableAmountB: 100.005, totalTaxableBase: 100.005, vatAmount: 18.50, totalAmount: 118.505 });
+  const cols = core.formatPurchaseVer11Content([c]).trimEnd().split('|');
+  assert.deepEqual(cols, ['1', '103075404', 'ACME / HARDWARE LTD', 'Tools / Nails Boxes', 'SDC00112233/4455', '05/09/2026', '100,01', '18,5']);
+  assert.equal(core.formatRraDecimal(NaN), '0');
+  assert.equal(core.formatRraDecimal(Infinity), '0');
+  assert.equal(core.formatRraDecimal(-50), '0');
+  assert.equal(core.formatRraDecimal(0.004), '0');
+  assert.equal(core.formatRraDecimal(9.995), '10');
+});
+
+test('batch organiser splits by count, date, week, month, amount and supplier', () => {
+  const claims = [];
+  for (let i = 0; i < 45; i++) {
+    const day = 1 + (i % 28);
+    claims.push(claim({ id: `b${String(i).padStart(3, '0')}`, claimId: `B${i}`, invoiceDate: `2026-${i < 30 ? '09' : '10'}-${String(day).padStart(2, '0')}`, supplierName: i % 3 ? 'SAWA CITI LTD' : 'SIMBA SUPERMARKET', supplierTin: i % 3 ? '103075404' : '100154892', invoiceNumber: `${1000 + i}`, sdcId: 'SDC1', totalTaxableBase: 10000, taxableAmountB: 10000, vatAmount: 1800, totalAmount: 11800, verified: true }));
+  }
+  const single = core.organizeBatches(claims, { splitRule: 'NONE' });
+  assert.equal(single.length, 1);
+  assert.equal(single[0].suggestedFileName, 'Purchase_Ver_1.1.txt');
+  const byCount = core.organizeBatches(claims, { splitRule: 'BY_RECORD_COUNT', maxRecordsPerBatch: 20 });
+  assert.deepEqual(byCount.map((b) => b.claims.length), [20, 20, 5]);
+  assert.equal(byCount[0].suggestedFileName, 'Purchase_Ver_1.1_Part01_Records_1_20.txt');
+  const byMonth = core.organizeBatches(claims, { splitRule: 'BY_MONTH' });
+  assert.deepEqual(byMonth.map((b) => b.claims.length), [30, 15]);
+  const byAmount = core.organizeBatches(claims, { splitRule: 'BY_MAX_TOTAL_AMOUNT', maxTotalAmountPerBatch: 100000 });
+  assert.ok(byAmount.every((b) => b.totalGrossAmount <= 100000));
+  assert.equal(byAmount.reduce((s, b) => s + b.claims.length, 0), 45);
+  const bySupplier = core.organizeBatches(claims, { splitRule: 'BY_SUPPLIER' });
+  assert.equal(bySupplier.length, 2);
+  const byWeek = core.organizeBatches(claims, { splitRule: 'BY_WEEK' });
+  assert.equal(byWeek.length, 7);
+  assert.match(byWeek[0].title, /2026-W36 \(31 Aug – 06 Sep\)/);
+  const window = core.organizeBatches(claims, { fromDate: '2026-10-01', toDate: '2026-10-31' });
+  assert.equal(window[0].claims.length, 15);
+});
+
+test('ISO week matches Java Calendar with Monday start and 4-day minimum', () => {
+  assert.equal(core.isoWeek('2026-09-11')[0], '2026-W37');
+  assert.equal(core.isoWeek('2027-01-01')[0], '2026-W53');
+  assert.equal(core.isoWeek('2024-12-30')[0], '2025-W01');
+});
+
+test('webhook URL validator', () => {
+  assert.ok(core.validateWebhookUrl('https://script.google.com/macros/s/abc/exec').ok);
+  assert.ok(!core.validateWebhookUrl('http://script.google.com/x').ok);
+  assert.ok(!core.validateWebhookUrl('https://192.168.1.4/x').ok);
+  assert.ok(!core.validateWebhookUrl('https://localhost/x').ok);
+});
+
+test('annexure CSV and Sheets payload keep the app formats', () => {
+  const c = claim({ claimId: 'C1', supplierName: 'A, B', supplierTin: '103075404', totalTaxableBase: 99078, vatAmount: 13622, totalAmount: 112700, items: [{ name: 'Milk', quantity: 2 }, { name: 'Bread', quantity: 1 }], verified: true });
+  const csv = core.buildAnnexureCsv([c]);
+  assert.ok(csv.startsWith('﻿Claim ID,'));
+  assert.ok(csv.includes('"A, B"'));
+  assert.ok(csv.includes('99078.0,18.0,13622.0,112700.0'));
+  assert.equal(core.buildSheetsPayload([c]).claims[0].itemsSummary, 'Milk (2.0); Bread');
+});
+
+test('new claim IDs and blank claims satisfy the Firestore rules shape', () => {
+  assert.match(core.newClaimId('2026-12'), /^RRA-202612-[0-9A-F]{6}$/);
+  const b = core.blankClaim({ buyerName: 'X', buyerTin: '109876543' }, new Date(2026, 11, 12));
+  assert.equal(b.claimPeriod, '2026-12');
+  assert.equal(b.invoiceDate, '2026-12-12');
+  assert.ok(Number.isInteger(b.localCreatedAtMs));
+  const a = core.applyAuto18({ ...b, taxableAmountB: 10847.46 });
+  assert.equal(a.vatAmount, 1952.54);
+  assert.equal(a.totalAmount, 12800);
+});
