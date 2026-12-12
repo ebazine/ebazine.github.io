@@ -18,6 +18,10 @@ Author: Elies Bazine
 | File | Filing deadline, Purchase_Ver_1.1.txt export (single file, split batches as ZIP), CSV ledger, mark reported by period, invoice dates or scan dates. **Check a validation file**: load a Purchase_Ver_1.1.txt from this computer (button or drag and drop) or Google Drive, see every line RRA would reject, compare the lines with the register, mark matching receipts reported and add missing lines as approved manual receipts. Exports always skip reported, unapproved and duplicate invoices. |
 | Settings | Taxpayer profile (shared with the phone), Google Sheets web app, Gemini AI quality check, Drive and Dropbox connections, theme. |
 
+Each tab is split into sections like the phone's sub-menus: **Code** (Get code, Merchants, History, with one search for merchants by name, TIN or category and for codes), **Scans** (Invoices, Summary & QA), **File** (Export, Split & QA with declaration status and input VAT by category, Validate .txt) and **Settings** (Profile, AI & Cloud, History).
+
+**AI goods summary** (port of `GeminiService.summarizeInvoiceGoods`): the ✦ button next to *Nature of goods* asks Gemini for a 2-6 word generic category for all items on the receipt (for example "Groceries & Cleaning"), never item or brand names. Without line items it sends the receipt photo from Drive or Dropbox. Column 4 now falls back to the category, not the first item name, as on the phone.
+
 **Gemini AI quality check** (same `RRA-VAT-QA-v1.0` review as the phone's `RraVatQaSkill`): *Gemini scan QA* in the receipt editor (suggestions fill the form; you still save or approve), *Gemini list QA* on the Scans list and *Pre-filing Gemini QA* on the File tab's export batch (suggestions save straight to the receipt). Same reviewer instructions, request, answer format, model choice, fallback to Gemini 2.5 Flash, and history cross-check as the phone. In the demo without a key, the cards show a sample answer and Gemini is not called.
 
 ## One-time setup
@@ -26,7 +30,7 @@ Author: Elies Bazine
 2. **Restrict the browser API key.** Google Cloud console, same project, Credentials: limit the key in `config.js` to the APIs it needs (Identity Toolkit, Token Service, Cloud Firestore). Check whether the Android app uses the same key before adding a website restriction.
 3. **Photos from Google Drive** (once the phone uploads them): enable the Google Drive API, add the `drive.file` scope to the OAuth consent screen, and add `https://ebazine.github.io` to the Authorized JavaScript origins of the web OAuth client in `config.js`.
    **Validation files from Google Drive** also need the Google Picker API enabled and allowed on the browser API key (API restrictions), because the picker is loaded with that key. The picker grants `drive.file` access only to the file you choose.
-4. **Gemini AI quality check** (optional): Settings, Gemini AI quality check: paste a key from Google AI Studio. The key stays in this browser (this tab only, or remembered if you tick it) and is never written to Firestore, so the phone keeps its own key. Running a check sends the receipt details, your buyer name and TIN and, with cross-checking on, a summary of earlier suppliers to Google's Gemini API.
+4. **Gemini AI quality check and goods summary** (optional): Settings, AI & Cloud, Gemini AI quality check: paste a key from Google AI Studio. The key stays in this browser (this tab only, or remembered if you tick it) and is never written to Firestore, so the phone keeps its own key. Running a check sends the receipt details, your buyer name and TIN and, with cross-checking on, a summary of earlier suppliers to Google's Gemini API.
 5. **Photos from Dropbox** (optional): create a Dropbox app with App folder access, add `https://ebazine.github.io/vat-scanner/` as a redirect URI, then paste the app key under Settings, Receipt photos, Advanced.
 
 ## Depends on the Android app
