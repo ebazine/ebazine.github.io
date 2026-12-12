@@ -771,3 +771,174 @@ export function formatRwf(n) {
 export function sanitizeFileName(name) {
   return str(name).replace(/[^A-Za-z0-9._ -]+/g, '_');
 }
+
+// ---------- validation file import (Purchase_Ver_1.1.txt) ----------
+
+/**
+ * Decodes an uploaded .txt. Tries UTF-8 first; files saved by the Excel annexure tool on Windows
+ * are often Windows-1252, so fall back to that when the bytes are not valid UTF-8.
+ */
+export function decodeTextFile(buffer) {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  const hadBom = bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes).replace(/^﻿/, ''), encoding: 'UTF-8', hadBom };
+  } catch {
+    return { text: new TextDecoder('windows-1252').decode(bytes), encoding: 'Windows-1252', hadBom: false };
+  }
+}
+
+/** Reads an RRA amount ("99078", "10847,46"). Returns { value, error, warning }. */
+export function parseRraAmount(raw) {
+  const t = str(raw).trim();
+  if (!t) return { value: 0, error: 'is empty' };
+  if (/^\d+(,\d+)?$/.test(t)) {
+    const decimals = (t.split(',')[1] || '').length;
+    return { value: Number(t.replace(',', '.')), warning: decimals > 2 ? 'has more than 2 decimals' : '' };
+  }
+  if (/^\d+\.\d+$/.test(t)) return { value: Number(t), error: 'uses a dot for decimals; RRA expects a comma' };
+  if (/^\d{1,3}([ ,. ]\d{3})+(,\d{1,2})?$/.test(t)) return { value: Number(t.replace(/[ . ]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0, error: 'has thousands separators; use plain digits' };
+  if (/^-/.test(t)) return { value: 0, error: 'is negative' };
+  return { value: 0, error: 'is not a number' };
+}
+
+function ddmmyyyyToIso(t) {
+  const m = str(t).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return '';
+  return validDate(+m[3], +m[2], +m[1]) ? `${m[3]}-${m[2]}-${m[1]}` : '';
+}
+
+const looksLikeHeader = (cols) => cols.length >= 4 && !/^\d+$/.test(str(cols[0]).trim()) && /tin|supplier|invoice|date|vat|amount|s\/?n|no\b/i.test(cols.join(' '));
+
+/**
+ * Parses and checks a Purchase_Ver_1.1.txt "validation file": 8 pipe-separated columns per line
+ * (serial | supplier TIN | supplier name | nature of goods | EBM invoice | dd/mm/yyyy | amount excl. VAT | VAT).
+ * Returns { rows, fileIssues, stats }. Each row carries errors (RRA would reject) and warnings (worth a look).
+ */
+export function parsePurchaseVer11(text, { hadBom = false, encoding = 'UTF-8', fileName = '', today = new Date() } = {}) {
+  const src = str(text);
+  const fileIssues = [];
+  if (hadBom) fileIssues.push({ level: 'warn', message: 'The file starts with a byte-order mark (BOM). RRA expects plain text without one.' });
+  if (encoding !== 'UTF-8') fileIssues.push({ level: 'info', message: `Read as ${encoding} text.` });
+  const crlf = (src.match(/\r\n/g) || []).length;
+  const lf = (src.match(/\n/g) || []).length;
+  if (lf > 0 && crlf === 0) fileIssues.push({ level: 'warn', message: 'Lines end with LF only. RRA expects Windows line endings (CRLF).' });
+  else if (crlf > 0 && crlf < lf) fileIssues.push({ level: 'warn', message: 'Line endings are mixed (some CRLF, some LF).' });
+  if (fileName && !/^Purchase_Ver_1\.1.*\.txt$/i.test(fileName)) fileIssues.push({ level: 'info', message: `The file name "${fileName}" differs from ${OFFICIAL_RRA_TXT_FILENAME}. That is fine for checking.` });
+
+  const lines = src.replace(/^﻿/, '').split(/\r?\n|\r/);
+  const todayIsoStr = todayIso(today);
+  const seen = new Map();
+  const rows = [];
+  let dataIndex = 0;
+  lines.forEach((rawLine, i) => {
+    const raw = rawLine;
+    if (!raw.trim()) return;
+    let cols = raw.split('|');
+    if (cols.length === 9 && cols[8].trim() === '') cols = cols.slice(0, 8);
+    if (rows.length === 0 && dataIndex === 0 && looksLikeHeader(cols)) {
+      fileIssues.push({ level: 'warn', message: `Line ${i + 1} looks like a header row. RRA files have no header; it was skipped.` });
+      return;
+    }
+    dataIndex++;
+    const row = { line: i + 1, raw, errors: [], warnings: [], sn: 0, supplierTin: '', supplierName: '', goods: '', ebmInvoice: '', rraDate: '', isoDate: '', base: 0, vat: 0, key: '' };
+    rows.push(row);
+    if (cols.length !== 8) { row.errors.push(`Has ${cols.length} column${cols.length === 1 ? '' : 's'}; RRA expects 8 separated by |`); return; }
+    const [snRaw, tinRaw, nameRaw, goodsRaw, invRaw, dateRaw, baseRaw, vatRaw] = cols.map((c) => c.trim());
+    row.supplierTin = tinRaw; row.supplierName = nameRaw; row.goods = goodsRaw; row.ebmInvoice = invRaw; row.rraDate = dateRaw;
+
+    if (!/^\d+$/.test(snRaw) || Number(snRaw) < 1) row.errors.push('Serial number (column 1) must be a whole number from 1');
+    else { row.sn = Number(snRaw); if (row.sn !== dataIndex) row.warnings.push(`Serial number ${row.sn} is out of order (expected ${dataIndex})`); }
+
+    if (!/^\d{9}$/.test(tinRaw)) row.errors.push(digits(tinRaw).length === 9 ? 'Supplier TIN must contain only its 9 digits' : 'Supplier TIN must be 9 digits');
+    if (!nameRaw) row.errors.push('Supplier name is empty');
+    if (!goodsRaw) row.warnings.push('Nature of goods is empty');
+    if (!invRaw) row.errors.push('EBM invoice number is empty');
+
+    row.isoDate = ddmmyyyyToIso(dateRaw);
+    if (!row.isoDate) row.errors.push('Invoice date must be a real date written dd/mm/yyyy');
+    else if (row.isoDate > todayIsoStr) row.warnings.push('Invoice date is in the future');
+
+    const b = parseRraAmount(baseRaw), v = parseRraAmount(vatRaw);
+    row.base = b.value; row.vat = v.value;
+    if (b.error) row.errors.push(`Amount excl. VAT ${b.error}`);
+    else if (b.value <= 0) row.errors.push('Amount excl. VAT must be above 0');
+    if (b.warning) row.warnings.push(`Amount excl. VAT ${b.warning}`);
+    if (v.error) row.errors.push(`VAT ${v.error}`);
+    if (v.warning) row.warnings.push(`VAT ${v.warning}`);
+    if (!b.error && !v.error && b.value > 0) {
+      const expected = b.value * 0.18;
+      if (v.value === 0) row.warnings.push('VAT is 0');
+      else if (Math.abs(v.value - expected) > Math.max(1, expected * 0.01)) row.warnings.push(`VAT is not 18% of the amount (expected about ${formatRraDecimal(Math.round(expected * 100) / 100)})`);
+    }
+
+    row.key = buildFiscalKey(tinRaw, invRaw, '');
+    if (row.key) {
+      if (seen.has(row.key)) row.errors.push(`Same supplier TIN and invoice as line ${seen.get(row.key)}`);
+      else seen.set(row.key, row.line);
+    }
+  });
+
+  if (!rows.length) fileIssues.push({ level: 'bad', message: 'The file has no invoice lines.' });
+  const ok = rows.filter((r) => !r.errors.length);
+  const stats = {
+    lines: rows.length,
+    withErrors: rows.length - ok.length,
+    withWarnings: ok.filter((r) => r.warnings.length).length,
+    totalBase: Math.round(ok.reduce((s, r) => s + r.base, 0) * 100) / 100,
+    totalVat: Math.round(ok.reduce((s, r) => s + r.vat, 0) * 100) / 100,
+    periods: [...new Set(ok.map((r) => derivePeriodFromInvoiceDate(r.isoDate, '')).filter(Boolean))].sort()
+  };
+  return { rows, fileIssues, stats };
+}
+
+/** Builds a register claim from a checked validation-file line (sourceType MANUAL, approved). */
+export function claimFromAnnexRow(row, { buyerName = '', buyerTin = '' } = {}, now = new Date()) {
+  const c = blankClaim({ buyerName, buyerTin }, now);
+  const period = derivePeriodFromInvoiceDate(row.isoDate, c.claimPeriod);
+  const first = str(row.ebmInvoice).split('/')[0].trim();
+  return {
+    ...c,
+    claimId: newClaimId(period), claimPeriod: period, invoiceDate: row.isoDate,
+    supplierName: row.supplierName, supplierTin: row.supplierTin,
+    invoiceNumber: row.ebmInvoice, sdcId: /^SDC/i.test(first) ? first : '',
+    goodsDescription: row.goods, taxableAmountB: row.base, totalTaxableBase: row.base,
+    vatAmount: row.vat, totalAmount: Math.round((row.base + row.vat) * 100) / 100,
+    sourceType: 'MANUAL', verified: true
+  };
+}
+
+export const ANNEX_STATUS = {
+  INVALID: { label: 'Fix in file', badge: 'bad' },
+  REPORTED: { label: 'Reported', badge: 'ok' },
+  RECORDED: { label: 'Not reported yet', badge: 'info' },
+  PENDING: { label: 'Needs approval', badge: 'warn' },
+  MISSING: { label: 'Not in register', badge: 'warn' }
+};
+
+/**
+ * Compares checked lines with the register using the same duplicate guard as exports.
+ * Returns { rows: [{ ...row, status, match, amountDiff }], counts, registerOnly }.
+ * registerOnly: approved or reported claims in the same months that the file does not list.
+ */
+export function reconcileAnnex(parsed, claims) {
+  const out = parsed.rows.map((row) => {
+    if (row.errors.length) return { ...row, status: 'INVALID', match: null, amountDiff: false };
+    const cand = { supplierTin: row.supplierTin, invoiceNumber: row.ebmInvoice, sdcId: '', invoiceDate: row.isoDate, totalAmount: row.base + row.vat, vatAmount: row.vat };
+    const dup = findDuplicate(cand, claims, null);
+    if (!dup) return { ...row, status: 'MISSING', match: null, amountDiff: false };
+    const e = dup.existingClaim;
+    const eBase = num(e.totalTaxableBase) > 0 ? num(e.totalTaxableBase) : num(e.taxableAmountB);
+    const amountDiff = Math.abs(eBase - row.base) > 1 || Math.abs(num(e.vatAmount) - row.vat) > 1;
+    const stage = reportingStage(e);
+    const status = stage === 'REPORTED_TO_RRA' ? 'REPORTED' : stage === 'RECORDED_READY' ? 'RECORDED' : 'PENDING';
+    return { ...row, status, match: e, amountDiff };
+  });
+  const matchedIds = new Set(out.filter((r) => r.match).map((r) => r.match.id));
+  const periods = new Set(parsed.stats.periods);
+  const registerOnly = claims.filter((c) => periods.has(c.claimPeriod) && (c.verified || c.reportedToRra) && !matchedIds.has(c.id));
+  const counts = Object.fromEntries(Object.keys(ANNEX_STATUS).map((k) => [k, out.filter((r) => r.status === k).length]));
+  counts.amountDiff = out.filter((r) => r.amountDiff).length;
+  counts.warnings = out.filter((r) => !r.errors.length && r.warnings.length).length;
+  return { rows: out, counts, registerOnly };
+}

@@ -206,3 +206,107 @@ test('new claim IDs and blank claims satisfy the Firestore rules shape', () => {
   assert.equal(a.vatAmount, 1952.54);
   assert.equal(a.totalAmount, 12800);
 });
+
+// ---------- validation file import ----------
+
+const sawa = claim({ id: 'a', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '289436', sdcId: 'SDC014000322', goodsDescription: 'Food', invoiceDate: '2026-09-11', taxableAmountB: 99078, totalTaxableBase: 99078, vatAmount: 17834.04, totalAmount: 116912.04, verified: true });
+const meze = claim({ id: 'b', supplierName: 'MEZE FRESH LTD', supplierTin: '102599676', invoiceNumber: 'SDC007012143/44299/44299', sdcId: 'SDC007012143', goodsDescription: 'Food', invoiceDate: '2026-09-14', taxableAmountB: 10847.46, totalTaxableBase: 10847.46, vatAmount: 1952.54, totalAmount: 12800, verified: true, reportedToRra: true });
+
+test('a file exported by the app reads back with no errors and the same values', () => {
+  const txt = core.formatPurchaseVer11Content([sawa, meze]);
+  const p = core.parsePurchaseVer11(txt, { fileName: 'Purchase_Ver_1.1.txt', today: new Date(2026, 9, 1) });
+  assert.equal(p.rows.length, 2);
+  assert.deepEqual(p.rows.map((r) => r.errors), [[], []]);
+  assert.deepEqual(p.rows.map((r) => r.warnings), [[], []]);
+  assert.deepEqual(p.fileIssues, []);
+  assert.equal(p.rows[0].ebmInvoice, 'SDC014000322/289436');
+  assert.equal(p.rows[0].isoDate, '2026-09-11');
+  assert.equal(p.rows[1].base, 10847.46);
+  assert.equal(p.stats.totalVat, 19786.58);
+  assert.deepEqual(p.stats.periods, ['2026-09']);
+});
+
+test('a line turned into a claim exports to the identical line', () => {
+  const txt = core.formatPurchaseVer11Content([sawa, meze]);
+  const p = core.parsePurchaseVer11(txt, { today: new Date(2026, 9, 1) });
+  const back = p.rows.map((r) => core.claimFromAnnexRow(r, { buyerName: 'Apex', buyerTin: '109876543' }));
+  assert.equal(core.formatPurchaseVer11Content(back), txt);
+  assert.equal(back[0].sdcId, 'SDC014000322');
+  assert.equal(back[0].claimPeriod, '2026-09');
+  assert.equal(back[0].sourceType, 'MANUAL');
+  assert.equal(back[0].verified, true);
+  assert.equal(back[1].totalAmount, 12800);
+});
+
+test('reconcile sorts lines into reported, not reported, needs approval and not in register', () => {
+  const pending = claim({ id: 'c', supplierName: 'SIMBA', supplierTin: '100154892', invoiceNumber: '0045', sdcId: 'SDC00084512', invoiceDate: '2026-09-02', taxableAmountB: 50000, totalTaxableBase: 50000, vatAmount: 9000, totalAmount: 59000 });
+  const extra = claim({ id: 'd', supplierName: 'TOTAL', supplierTin: '100789012', invoiceNumber: '771204', sdcId: 'SDC00220011', invoiceDate: '2026-09-20', taxableAmountB: 100, totalTaxableBase: 100, vatAmount: 18, totalAmount: 118, verified: true });
+  const txt = core.formatPurchaseVer11Content([sawa, meze, pending]) +
+    '4|100456789|MTN RWANDACELL PLC|Airtime|SDC00990011/55021|01/09/2026|8474,58|1525,42\r\n' +
+    '5|10307|Unknown|Goods|X1|01/09/2026|100|18\r\n';
+  const p = core.parsePurchaseVer11(txt, { today: new Date(2026, 9, 1) });
+  const r = core.reconcileAnnex(p, [sawa, meze, pending, extra]);
+  assert.deepEqual(r.rows.map((x) => x.status), ['RECORDED', 'REPORTED', 'PENDING', 'MISSING', 'INVALID']);
+  assert.equal(r.rows[0].match.id, 'a');
+  assert.equal(r.counts.MISSING, 1);
+  assert.deepEqual(r.registerOnly.map((c) => c.id), ['d']);
+});
+
+test('reconcile flags amounts that differ from the register', () => {
+  const txt = '1|103075404|SAWA CITI LTD|Food|SDC014000322/289436|11/09/2026|99000|17820\r\n';
+  const r = core.reconcileAnnex(core.parsePurchaseVer11(txt, { today: new Date(2026, 9, 1) }), [sawa]);
+  assert.equal(r.rows[0].status, 'RECORDED');
+  assert.equal(r.rows[0].amountDiff, true);
+  assert.equal(r.counts.amountDiff, 1);
+});
+
+test('line checks catch what RRA would reject', () => {
+  const txt = [
+    '1|103075404|SAWA|Food|SDC1/1|11/09/2026|1000|180',          // fine
+    '2|10307540|SAWA|Food|SDC1/2|11/09/2026|1000|180',           // short TIN
+    '3|103075404|SAWA|Food|SDC1/3|2026-09-11|1000|180',          // ISO date
+    '4|103075404|SAWA|Food|SDC1/4|31/02/2026|1000|180',          // impossible date
+    '5|103075404|SAWA|Food|SDC1/5|11/09/2026|1000.50|180,09',    // dot decimal
+    '6|103075404|SAWA|Food|SDC1/6|11/09/2026|1000',              // 7 columns
+    '7|103075404||Food||11/09/2026|1000|180',                    // empty name and invoice
+    '8|103075404|SAWA|Food|SDC1/1|11/09/2026|1000|180',          // duplicate of line 1
+    '9|103075404|SAWA|Food|SDC1/9|11/09/2026|1000|100',          // VAT not 18% (warning)
+    'x|103075404|SAWA||SDC1/10|11/09/2026|0|0',                  // serial, zero amount, empty goods
+    '12|103075404|SAWA|Food|SDC1/11|11/09/2026|1 000|180|'       // thousands separator, trailing pipe ok
+  ].join('\r\n') + '\r\n';
+  const rows = core.parsePurchaseVer11(txt, { today: new Date(2026, 9, 1) }).rows;
+  const err = (i) => rows[i].errors.join(' / ');
+  assert.equal(rows.length, 11);
+  assert.equal(err(0), '');
+  assert.match(err(1), /9 digits/);
+  assert.match(err(2), /dd\/mm\/yyyy/);
+  assert.match(err(3), /real date/);
+  assert.match(err(4), /dot for decimals/);
+  assert.match(err(5), /7 columns/);
+  assert.match(err(6), /name is empty.*invoice number is empty/);
+  assert.match(err(7), /as line 1/);
+  assert.equal(err(8), '');
+  assert.match(rows[8].warnings.join(), /not 18%/);
+  assert.match(err(9), /Serial number.*must be above 0/);
+  assert.match(rows[9].warnings.join(), /Nature of goods/);
+  assert.match(err(10), /thousands separators/);
+  assert.match(rows[10].warnings.join(), /out of order/);
+});
+
+test('file checks: BOM, LF endings, header row, empty file and Windows-1252 text', () => {
+  const bytes = new TextEncoder().encode('﻿S/N|TIN|Supplier|Goods|Invoice|Date|Amount|VAT\n1|103075404|SAWA|Food|SDC1/1|11/09/2026|1000|180\n');
+  const d = core.decodeTextFile(bytes);
+  assert.equal(d.hadBom, true);
+  const p = core.parsePurchaseVer11(d.text, { ...d, fileName: 'march.txt', today: new Date(2026, 9, 1) });
+  const msgs = p.fileIssues.map((i) => i.message).join(' | ');
+  assert.match(msgs, /byte-order mark/);
+  assert.match(msgs, /LF only/);
+  assert.match(msgs, /header row/);
+  assert.match(msgs, /march\.txt/);
+  assert.equal(p.rows.length, 1);
+  assert.deepEqual(p.rows[0].errors, []);
+  assert.match(core.parsePurchaseVer11('\r\n\r\n').fileIssues[0].message, /no invoice lines/);
+  const cp = core.decodeTextFile(new Uint8Array([0x31, 0x7C, 0x43, 0x41, 0x46, 0xC9]));  // "1|CAFÉ" in Windows-1252
+  assert.equal(cp.encoding, 'Windows-1252');
+  assert.equal(cp.text, '1|CAFÉ');
+});

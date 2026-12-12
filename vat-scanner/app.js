@@ -8,7 +8,7 @@ import {
   FIREBASE_SDK_VERSION, QR_MODULE_URL, JSZIP_URL
 } from './config.js';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const SOURCE_TYPES = ['PHOTO', 'PDF', 'MANUAL', 'SAMPLE', 'CAMERAX'];
 const CODE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -80,7 +80,8 @@ const state = {
   file: { period: 'ALL', onlyUnreported: true, verifiedOnly: true, markReported: false, cfg: { ...core.DEFAULT_TXT_CONFIG, ...LS.get('txtCfg', {}) } },
   editor: null,         // { id, draft, dirty, baseUpdatedAt, where }
   staleNotice: false,
-  codeForm: { tin: '', name: '' }
+  codeForm: { tin: '', name: '' },
+  imp: null            // { name, source, parsed, filter } for a loaded validation file
 };
 let store = null;
 
@@ -488,6 +489,137 @@ async function trashPhoto(c) {
     }
   } catch { /* leave the file in place */ }
   return false;
+}
+
+// ---------------------------------------------------------------- validation file import (Purchase_Ver_1.1.txt)
+
+const GAPI_URL = 'https://apis.google.com/js/api.js';
+const MAX_TXT_BYTES = 5 * 1024 * 1024;
+let pickerReady = null;
+
+async function loadValidationBuffer(buffer, name, source) {
+  if (buffer.byteLength > MAX_TXT_BYTES) return toast('That file is over 5 MB. A validation file is plain text and much smaller.', 'warn');
+  const d = core.decodeTextFile(buffer);
+  if (/\u0000/.test(d.text.slice(0, 4000))) return toast(`${name} is not a text file. Choose the .txt validation file.`, 'warn');
+  const parsed = core.parsePurchaseVer11(d.text, { ...d, fileName: name });
+  state.imp = { name, source, parsed, filter: 'ALL' };
+  if (state.tab !== 'file') { state.tab = 'file'; LS.set('tab', 'file'); }
+  render();
+  $('#import-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const s = parsed.stats;
+  if (!s.lines) toast(`${name} has no invoice lines.`, 'warn');
+  else toast(`Checked ${s.lines} line(s) from ${name}${s.withErrors ? `: ${s.withErrors} need fixing` : ': no errors'}.`, s.withErrors ? 'warn' : 'ok');
+}
+
+async function readLocalTxt(file) {
+  if (!file) return;
+  if (!/\.txt$/i.test(file.name) && file.type && file.type !== 'text/plain') toast(`${file.name} is not a .txt file. Checking it anyway.`, 'warn');
+  try { await loadValidationBuffer(await file.arrayBuffer(), file.name, 'this computer'); }
+  catch (e) { toast(`Could not read ${file.name}: ${e.message}`, 'error'); }
+}
+
+function loadPicker() {
+  if (!pickerReady) {
+    pickerReady = loadScript(GAPI_URL).then(() => new Promise((resolve, reject) => {
+      window.gapi.load('picker', { callback: resolve, onerror: () => reject(new Error('Google Picker did not load')), timeout: 15000, ontimeout: () => reject(new Error('Google Picker timed out')) });
+    }));
+    pickerReady.catch(() => { pickerReady = null; });
+  }
+  return pickerReady;
+}
+
+/** Google Drive: the Picker grants drive.file access to the one file the user chooses; nothing else in Drive is readable. */
+async function pickDriveTxt() {
+  if (state.mode === 'demo') return toast('Google Drive needs sign-in. In the demo, use "Try a sample file".', 'warn');
+  let token;
+  try { token = await driveToken(); }
+  catch {
+    try { token = await connectDrive(); } catch (e) { return toast(`Google Drive: ${e.message}`, 'error'); }
+  }
+  try { await loadPicker(); } catch { return toast('Could not load the Google Drive file picker. Check your connection and try again.', 'error'); }
+  const G = window.google.picker;
+  const view = new G.DocsView(G.ViewId.DOCS).setMimeTypes('text/plain').setIncludeFolders(true).setMode(G.DocsViewMode.LIST);
+  const picker = new G.PickerBuilder()
+    .addView(view)
+    .setOAuthToken(token)
+    .setDeveloperKey(FIREBASE_CONFIG.apiKey)
+    .setAppId(FIREBASE_CONFIG.messagingSenderId)
+    .setTitle('Choose a validation file (.txt)')
+    .setCallback(async (data) => {
+      if (data[G.Response.ACTION] !== G.Action.PICKED) return;
+      const doc = data[G.Response.DOCUMENTS]?.[0];
+      if (!doc) return;
+      const id = doc[G.Document.ID], name = doc[G.Document.NAME] || 'Drive file.txt';
+      try {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`, { headers: { Authorization: `Bearer ${token}` } });
+        if (res.status === 401) { drive.token = null; throw new Error('the sign-in expired. Choose the file again.'); }
+        if (res.status === 403) throw new Error('access to this file was refused. The Google Drive API may be turned off for the project.');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await loadValidationBuffer(await res.arrayBuffer(), name, 'Google Drive');
+      } catch (e) { toast(`Google Drive: ${e.message}`, 'error'); }
+    })
+    .build();
+  picker.setVisible(true);
+}
+
+/** Demo only: a file built from the demo receipts plus one new, one broken and one odd-VAT line. */
+function sampleValidationText() {
+  const pick = ['demo4', 'demo6', 'demo1'].map(claimById).filter(Boolean);
+  let txt = core.formatPurchaseVer11Content(pick);
+  let n = pick.length;
+  const today = core.formatRraDate(core.todayIso());
+  txt += `${++n}|100456789|MTN RWANDACELL PLC|Airtime|SDC00990011/55099|${today}|8474,58|1525,42\r\n`;
+  txt += `${++n}|10045678|KIGALI HARDWARE|Tools|SDC00123456/9001|${today}|25000.50|4500\r\n`;
+  txt += `${++n}|100154892|SIMBA SUPERMARKET|Office supplies|SDC00084512/0099|${today}|20000|3000\r\n`;
+  return txt;
+}
+
+function importReconcile() {
+  return state.imp ? core.reconcileAnnex(state.imp.parsed, state.claims) : null;
+}
+
+async function importMarkReported() {
+  const rec = importReconcile();
+  if (!rec) return;
+  const rows = rec.rows.filter((r) => r.status === 'RECORDED');
+  const diff = rows.filter((r) => r.amountDiff).length;
+  const label = `${state.imp.name}${diff ? `; ${diff} with different amounts in the register` : ''}`;
+  await guardedTag([...new Map(rows.map((r) => [r.match.id, r.match])).values()], true, label);
+}
+
+function askAddOptions(n) {
+  return new Promise((resolve) => {
+    const dlg = openModal(`<h2>Add ${n} receipt(s) to the register?</h2>
+      <p class="muted">They are added as approved manual receipts, without photos, with the supplier, invoice, date and amounts from the file. They show on the phone too.</p>
+      <label class="inline"><input type="checkbox" id="imp-add-reported"> These are already filed with RRA: mark them as reported</label>
+      <div class="row end"><button class="btn ghost" data-x="no">Cancel</button><button class="btn primary" data-x="yes">Add ${n}</button></div>`);
+    let answered = false;
+    dlg.addEventListener('click', (e) => {
+      const x = e.target.closest('[data-x]')?.dataset.x;
+      if (!x) return;
+      answered = true;
+      resolve(x === 'yes' ? { reported: $('#imp-add-reported', dlg).checked } : null);
+      dlg.close();
+    });
+    dlg.addEventListener('close', () => { if (!answered) resolve(null); });
+  });
+}
+
+async function importAddMissing() {
+  const rec = importReconcile();
+  if (!rec) return;
+  const rows = rec.rows.filter((r) => r.status === 'MISSING');
+  if (!rows.length) return toast('Every valid line is already in the register.', 'warn');
+  const opts = await askAddOptions(rows.length);
+  if (!opts) return;
+  const created = [];
+  for (const r of rows) created.push(await store.createClaim(core.claimFromAnnexRow(r, state.profile)));
+  const ok = await run(Promise.all(created.map((x) => x.done)), opts.reported ? '' : `Added ${rows.length} receipt(s) to the register.`);
+  if (!ok) return;
+  if (opts.reported) await run(store.setReported(created.map((x) => x.id), true, Date.now()), `Added ${rows.length} receipt(s) and marked them reported.`);
+  const tins = new Map(rows.map((r) => [r.supplierTin, r.supplierName]));
+  tins.forEach((name, tin) => store.touchSupplier(tin, name).catch(() => {}));
+  render();
 }
 
 // ---------------------------------------------------------------- Google Sheets
@@ -1080,6 +1212,8 @@ function renderFile() {
       : `<div class="empty small"><p class="muted">No receipts are ready to file for ${esc(periodLabel(f.period))}. Approve receipts in Verify first.</p></div>`}
   </section>
 
+  ${renderImport()}
+
   <section class="card span2">
     <h2>Mark as reported to RRA</h2>
     <p class="muted small">Use this after you upload the file on RRA eTax. Unapproved receipts and duplicates of reported invoices are skipped.</p>
@@ -1093,6 +1227,82 @@ function renderFile() {
     </div>
   </section>
 </div>`;
+}
+
+const IMPORT_FILTERS = [
+  ['ALL', 'All', () => true],
+  ['INVALID', 'Fix in file', (r) => r.status === 'INVALID'],
+  ['MISSING', 'Not in register', (r) => r.status === 'MISSING'],
+  ['RECORDED', 'Not reported yet', (r) => r.status === 'RECORDED'],
+  ['PENDING', 'Needs approval', (r) => r.status === 'PENDING'],
+  ['REPORTED', 'Reported', (r) => r.status === 'REPORTED'],
+  ['DIFF', 'Amounts differ', (r) => r.amountDiff],
+  ['WARN', 'Warnings', (r) => !r.errors.length && r.warnings.length > 0]
+];
+const IMPORT_LIST_CAP = 300;
+
+function importRow(r) {
+  const st = core.ANNEX_STATUS[r.status];
+  const m = r.match;
+  const mBase = m ? (m.totalTaxableBase > 0 ? m.totalTaxableBase : m.taxableAmountB) : 0;
+  const issues = [...r.errors.map((t) => `<li class="e">${esc(t)}</li>`), ...r.warnings.map((t) => `<li class="w">${esc(t)}</li>`)];
+  if (r.amountDiff) issues.push(`<li class="w">Register has ${rwf(mBase)} excl. VAT and ${rwf(m.vatAmount)} VAT</li>`);
+  const title = r.supplierName || (r.errors.length ? 'Line could not be read' : 'No supplier name');
+  return `<li class="item imp-row">
+    <div class="item-main">
+      <div><span class="muted small mono">Line ${r.line}</span> <span class="badge ${st.badge}">${esc(st.label)}</span>${r.amountDiff ? '<span class="badge warn">Amounts differ</span>' : ''}</div>
+      <span class="strong">${esc(title)}</span>
+      <div class="muted small">${[r.supplierTin && `TIN ${esc(r.supplierTin)}`, r.ebmInvoice && `<span class="mono">${esc(r.ebmInvoice)}</span>`, r.rraDate && esc(r.rraDate), !r.errors.length && `${rwf(r.base)} + VAT ${rwf(r.vat)} RWF`].filter(Boolean).join(' · ')}</div>
+      ${issues.length ? `<ul class="issues">${issues.join('')}</ul>` : ''}
+      ${r.status === 'INVALID' && r.raw ? `<div class="raw mono small">${esc(r.raw)}</div>` : ''}
+    </div>
+    ${m ? `<div class="item-actions"><button class="btn ghost small" data-action="open-claim" data-id="${esc(m.id)}">Open</button></div>` : ''}
+  </li>`;
+}
+
+function renderImport() {
+  const imp = state.imp;
+  const head = `<section class="card span2" id="import-card">
+    <div class="row between wrap"><h2>Check a validation file</h2>${imp ? '<button class="btn ghost small" data-action="imp-clear">Close file</button>' : ''}</div>
+    <p class="muted small">Load a Purchase_Ver_1.1.txt from this computer or from Google Drive: one made here, on the phone, or with RRA's Excel annexure tool. Each line is checked against RRA's format and compared with your register.</p>
+    <div class="drop" id="import-drop">
+      <input type="file" id="imp-input" accept=".txt,text/plain" hidden data-action-change="imp-input">
+      <button class="btn ${imp ? '' : 'primary'}" data-action="imp-file">Choose file</button>
+      <button class="btn" data-action="imp-drive">From Google Drive</button>
+      ${state.mode === 'demo' ? '<button class="btn ghost" data-action="imp-sample">Try a sample file</button>' : ''}
+      <span class="muted small">or drop a .txt file here</span>
+    </div>`;
+  if (!imp) return `${head}</section>`;
+  const { parsed } = imp;
+  const rec = importReconcile();
+  const k = rec.counts;
+  const filter = IMPORT_FILTERS.find((f) => f[0] === imp.filter) || IMPORT_FILTERS[0];
+  const counts = Object.fromEntries(IMPORT_FILTERS.map(([key, , fn]) => [key, rec.rows.filter(fn).length]));
+  const shown = rec.rows.filter(filter[2]);
+  const months = parsed.stats.periods.map(periodLabel).join(', ');
+  return `${head}
+    <h3 class="imp-title"><span class="mono">${esc(imp.name)}</span> <span class="muted small">from ${esc(imp.source)}</span></h3>
+    ${parsed.fileIssues.map((i) => `<p class="notice ${i.level === 'info' ? '' : 'warn'}">${esc(i.message)}</p>`).join('')}
+    <div class="tiles">
+      <div><span>Lines</span><b>${parsed.stats.lines}</b></div>
+      <div><span>Need fixing</span><b class="${parsed.stats.withErrors ? 'danger-text' : ''}">${parsed.stats.withErrors}</b></div>
+      <div><span>Excl. VAT</span><b class="mono">${rwf(parsed.stats.totalBase)}</b></div>
+      <div><span>Input VAT</span><b class="mono">${rwf(parsed.stats.totalVat)}</b></div>
+    </div>
+    ${parsed.stats.lines ? `<p class="small">${parsed.stats.withErrors ? `<b class="danger-text">${parsed.stats.withErrors} line(s) would be rejected by RRA.</b> Fix them in the file and load it again. Totals leave them out.` : '<b>Every line follows the RRA format.</b>'}
+      ${k.REPORTED} already reported · ${k.RECORDED} in the register but not reported · ${k.PENDING} waiting for approval · ${k.MISSING} not in the register.</p>` : ''}
+    ${k.RECORDED || k.MISSING ? `<div class="row wrap tight">
+      ${k.RECORDED ? `<button class="btn primary" data-action="imp-mark">Mark ${k.RECORDED} as reported</button>` : ''}
+      ${k.MISSING ? `<button class="btn" data-action="imp-add">Add ${k.MISSING} to the register</button>` : ''}
+    </div>` : ''}
+    <div class="seg" role="tablist">${IMPORT_FILTERS.filter(([key]) => key === 'ALL' || counts[key]).map(([key, label]) => `<button role="tab" aria-selected="${filter[0] === key}" data-action="imp-filter" data-filter="${key}">${label} <i>${counts[key]}</i></button>`).join('')}</div>
+    ${shown.length ? `<ul class="list">${shown.slice(0, IMPORT_LIST_CAP).map(importRow).join('')}</ul>` : '<div class="empty small"><p class="muted">No lines in this view.</p></div>'}
+    ${shown.length > IMPORT_LIST_CAP ? `<p class="muted small">Showing the first ${IMPORT_LIST_CAP} of ${shown.length} lines.</p>` : ''}
+    ${rec.registerOnly.length ? `<details class="more"><summary>${rec.registerOnly.length} approved receipt(s) from ${esc(months)} are not in this file</summary>
+      <ul class="list">${rec.registerOnly.slice(0, IMPORT_LIST_CAP).map((c) => `<li class="item"><div class="item-main"><span class="strong">${esc(c.supplierName || 'No supplier')}</span> ${stageBadge(c)}
+        <div class="muted small">${niceDate(c.invoiceDate)} · <span class="mono">${esc(core.formatRraEbmInvoiceNumber(c.invoiceNumber, c.sdcId))}</span> · VAT ${rwf(c.vatAmount)} RWF</div></div>
+        <div class="item-actions"><button class="btn ghost small" data-action="open-claim" data-id="${esc(c.id)}">Open</button></div></li>`).join('')}</ul></details>` : ''}
+  </section>`;
 }
 
 // ---- Settings tab
@@ -1384,6 +1594,13 @@ const actions = {
       <pre class="txt">${esc(core.formatPurchaseVer11Content(b.claims))}</pre>
       <div class="row end"><button class="btn ghost" data-action="close-modal">Close</button><button class="btn primary" data-action="export-batch" data-i="${esc(el.dataset.i)}">Download</button></div>`, { wide: true });
   },
+  'imp-file': () => { const input = $('#imp-input'); if (input) { input.value = ''; input.click(); } },
+  'imp-drive': () => pickDriveTxt(),
+  'imp-sample': () => loadValidationBuffer(new TextEncoder().encode(sampleValidationText()).buffer, 'Purchase_Ver_1.1_sample.txt', 'the demo'),
+  'imp-clear': () => { state.imp = null; render(); },
+  'imp-filter': (el) => { if (state.imp) { state.imp.filter = el.dataset.filter; render(); } },
+  'imp-mark': () => importMarkReported(),
+  'imp-add': () => importAddMissing(),
   'export-csv': () => download(`RRA_VAT_Audit_Ledger_${state.file.period}_${Date.now()}.csv`, core.buildAnnexureCsv(reportClaims()), 'text/csv'),
   'export-everything': () => download(`RRA_VAT_All_Claims_${core.todayIso()}.csv`, core.buildAnnexureCsv(state.claims), 'text/csv'),
   tag: (el) => {
@@ -1441,6 +1658,7 @@ const changeActions = {
   'file-unreported': (el) => { state.file.onlyUnreported = el.checked; render(); },
   'file-verified': (el) => { state.file.verifiedOnly = el.checked; render(); },
   'file-mark': (el) => { state.file.markReported = el.checked; },
+  'imp-input': (el) => readLocalTxt(el.files?.[0]),
   theme: (el) => { LS.set('theme', el.value); applyTheme(); }
 };
 
@@ -1476,6 +1694,25 @@ document.addEventListener('change', (e) => {
     return;
   }
   if (el.dataset.f && state.editor) { readEditorInput(el); refreshQa(); }
+});
+
+// Drag a .txt validation file onto the File tab's drop zone. Files dropped elsewhere are ignored
+// so the browser does not navigate away from the app.
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const zone = e.target.closest?.('#import-drop');
+  $$('#import-drop').forEach((z) => z.classList.toggle('over', z === zone));
+  if (e.dataTransfer) e.dataTransfer.dropEffect = zone ? 'copy' : 'none';
+});
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $$('#import-drop').forEach((z) => z.classList.remove('over')); });
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  $$('#import-drop').forEach((z) => z.classList.remove('over'));
+  if (e.target.closest?.('#import-drop')) readLocalTxt(e.dataTransfer.files[0]);
+  else if (state.tab === 'file') toast('Drop the file on the "Check a validation file" box.', 'warn');
 });
 
 document.addEventListener('input', (e) => {

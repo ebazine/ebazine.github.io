@@ -175,6 +175,11 @@ label.check input,label.check select{border-color:var(--warn);border-width:2px}
 .tiles div{background:var(--soft);border-radius:10px;padding:10px}
 .tiles span{display:block;font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .tiles b{font-size:1.1rem}
+.drop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:2px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--primary);background:var(--soft)}
+.imp-title{margin:16px 0 0;font-size:1rem;word-break:break-all}
+.issues{margin:4px 0 0;padding-left:18px;font-size:.82rem}.issues .e{color:var(--bad)}.issues .w{color:var(--warn)}
+.raw{margin-top:4px;padding:6px 8px;background:var(--soft);border-radius:6px;overflow-x:auto;white-space:pre}
 pre.txt{background:var(--receipt);color:var(--receipt-ink);border-radius:10px;padding:12px;overflow:auto;max-height:50vh;font:500 .82rem/1.5 var(--mono);white-space:pre}
 
 /* modal + toasts */
