@@ -97,6 +97,7 @@ ul.points li::marker{color:var(--accent)}
 .hills{background:#dce8cf}
 .atlas{background:#d9ead9}
 .sat{background:#e7dcf3}
+.vat{background:#d6ecdf}
 .span2{grid-column:span 2}
 @media (max-width:900px){.span2{grid-column:auto}}
 .bar{background:#2a1810}
@@ -135,6 +136,7 @@ footer p{max-width:36em;font-size:15px}
     <p class="lede">I’m Elies. By day I work with development cooperation and financial oversight. I have also been writing code since my teens, and these are the results. Pick one to open it.</p>
     <ul class="launch" aria-label="Open an app"><li><a href="https://ebazine.github.io/varde/"><strong>Varde <span aria-hidden="true">→</span></strong><span>Screening</span></a></li><li><a href="https://ebazine.github.io/akagera-live/"><strong>Reba <span aria-hidden="true">→</span></strong><span>Akagera guide</span></a></li><li><a href="https://ebazine.github.io/igikoni/"><strong>Igikoni <span aria-hidden="true">→</span></strong><span>Recipes</span></a></li><li><a href="https://ebazine.github.io/3Dkigali/"><strong>Kigali in 3D <span aria-hidden="true">→</span></strong><span>Map</span></a></li>
       <li><a href="https://ebazine.github.io/field-atlas/"><strong>Field Atlas <span aria-hidden="true">→</span></strong><span>Trip planner</span></a></li>
+      <li><a href="https://ebazine.github.io/vat-scanner/?demo"><strong>RRA VAT Scanner <span aria-hidden="true">→</span></strong><span>Tax receipts</span></a></li>
       <li><a href="https://ebazine.github.io/sat-workshop/"><strong>SAT Workshop Studio <span aria-hidden="true">→</span></strong><span>Workshops</span></a></li><li><a href="https://ebazine.github.io/night-lot/"><strong>Night Lot <span aria-hidden="true">→</span></strong><span>Parking</span></a></li><li><a href="https://ebazine.github.io/picture-safari/"><strong>Picture Safari <span aria-hidden="true">→</span></strong><span>Speech</span></a></li><li><a href="https://ebazine.github.io/mr-random/"><strong>Mr. Random <span aria-hidden="true">→</span></strong><span>Chance</span></a></li><li><a href="https://ebazine.github.io/count-with-pip/"><strong>Count with Pip! <span aria-hidden="true">→</span></strong><span>Maths</span></a></li>
       <li><a href="https://ebazine.github.io/last-call/"><strong>The Last Call <span aria-hidden="true">→</span></strong><span>Cocktails</span></a></li></ul>
   </div>
@@ -143,7 +145,7 @@ footer p{max-width:36em;font-size:15px}
 <section class="wrap" id="projects">
   <div class="head">
     <h2>Projects</h2>
-    <p>Screening for civil society, a guide for the safari road, a helper in the kitchen, a map of the hills, a convoy planner and a workshop studio.</p>
+    <p>Screening for civil society, a guide for the safari road, a helper in the kitchen, a map of the hills, a convoy planner, a VAT receipt scanner and a workshop studio.</p>
   </div>
 
   <article class="flag">
@@ -218,7 +220,20 @@ footer p{max-width:36em;font-size:15px}
       <div class="go"><a class="btn primary" href="https://ebazine.github.io/field-atlas/">Open Field Atlas</a><a class="url" href="https://ebazine.github.io/field-atlas/">ebazine.github.io/field-atlas/</a></div>
       <div class="links"><a href="https://github.com/ebazine/field-atlas">Source code</a></div>
     </article>
-    <article class="span2">
+    <article>
+      <div class="title"><span class="icon badge vat" aria-hidden="true">🧾</span><h3>RRA VAT Scanner</h3></div>
+      <p><strong>An Android app for Rwandan taxpayers.</strong> Scan EBM receipts and keep the monthly input VAT ledger ready for the Rwanda Revenue Authority.</p>
+      <ul class="points">
+        <li>Reads each receipt, then runs nine checks on TINs, 18% VAT and duplicates</li>
+        <li>Keeps purchase codes, suppliers and the ledger, with Google Sheets sync</li>
+        <li>Exports the RRA purchase annexure file and checks RRA's validation file</li>
+        <li>A web companion shows what the phone has scanned</li>
+      </ul>
+      <p class="mono">Android · Kotlin, Jetpack Compose · web companion with Firebase</p>
+      <p class="mono">The app itself is not public. The web page opens with sample data; signing in is for my own account.</p>
+      <div class="go"><a class="btn primary" href="https://ebazine.github.io/vat-scanner/?demo">Open the web companion</a><a class="url" href="https://ebazine.github.io/vat-scanner/">ebazine.github.io/vat-scanner/</a></div>
+    </article>
+    <article>
       <div class="title"><span class="icon badge sat" aria-hidden="true">🧩</span><h3>SAT Workshop Studio</h3></div>
       <p><strong>A command centre for facilitators.</strong> Design, run and document workshops that combine structured analytic techniques with participatory methods such as Liberating Structures and Gamestorming.</p>
       <ul class="points">
