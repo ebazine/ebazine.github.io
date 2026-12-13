@@ -113,7 +113,7 @@ test('export guard blocks reported, unverified and duplicate invoices', () => {
 
 test('QA analyzer passes a clean receipt and flags a noisy one', () => {
   const ref = new Date(2026, 8, 15, 12);
-  const clean = claim({ id: 'q1', claimId: 'RRA-202609-0001', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', goodsDescription: 'Office Supplies', invoiceNumber: 'SDC014000322/289436', sdcId: 'SDC014000322', taxableAmountB: 100000, totalTaxableBase: 100000, vatAmount: 18000, totalAmount: 118000 });
+  const clean = claim({ id: 'q1', claimId: 'RRA-202609-0001', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', goodsDescription: 'Office Supplies', invoiceNumber: '289436/289437', sdcId: 'SDC014000322', taxableAmountB: 100000, totalTaxableBase: 100000, vatAmount: 18000, totalAmount: 118000 });
   const r1 = core.analyzeQa(clean, '109876543', ref);
   assert.ok(!r1.needsAttention);
   assert.equal(r1.passedChecks, r1.totalChecks);
@@ -367,7 +367,7 @@ test('QA skill builds supplier baselines and both prompts (phone test)', () => {
   assert.ok(b[0].knownSdcPrefixes.includes('SDC014000322'));
 
   const single = core.buildSingleScanPrompt({ target: cand, localQa: core.analyzeQa(cand, '109876543'), history: [h1, h2, cand], buyerTin: '109876543', buyerName: 'Apex Enterprises Ltd' });
-  for (const s of ['RRA-VAT-QA-v1.0', 'SAWA CITI LTD', '103075404', 'SDC014000322']) assert.ok(single.includes(s), s);
+  for (const s of [core.QA_SKILL_VERSION, 'SAWA CITI LTD', '103075404', 'SDC014000322']) assert.ok(single.includes(s), s);
   const data = JSON.parse(single.split('DATA TO AUDIT:\n')[1]);
   assert.equal(data.review_scope, 'SINGLE_SCAN');
   assert.equal(data.target_invoice.claim_id, 'RRA-202609-0003');
@@ -379,7 +379,7 @@ test('QA skill builds supplier baselines and both prompts (phone test)', () => {
   for (const s of ['Needs Review (2)', 'RRA-202609-0003', 'historical_supplier_baselines']) assert.ok(list.includes(s), s);
   const ld = JSON.parse(list.split('DATA TO AUDIT:\n')[1]);
   assert.equal(ld.total_in_list, 2);
-  assert.match(ld.invoices_to_audit[0].precheck_flags.join(), /18% VAT Amount/);
+  assert.match(ld.invoices_to_audit[0].precheck_flags.join(), /Total TAX B/);
 });
 
 test('QA skill reads the JSON answer and applies suggestions safely (phone test)', () => {
@@ -500,4 +500,144 @@ test('merchant directory joins saved suppliers, receipts and codes, and search r
   assert.equal(core.filterPurchaseCodes([{ supplierName: 'MOCHA CAFE', supplierTin: '108000111', code: '849201' }, { supplierName: 'SIMBA', supplierTin: '1', code: '1' }], '8492').length, 1);
   assert.deepEqual(core.merchantQueryToForm('103 075 404'), { tin: '103075404' });
   assert.deepEqual(core.merchantQueryToForm('Mocha 2'), { name: 'Mocha 2' });
+});
+
+// ---- phone commits 0eedec3 and 3c095af -------------------------------------------------------
+
+const mixed = (o = {}) => claim({ id: 'm1', claimId: 'RRA-MIXED-001', claimPeriod: '2026-09', invoiceDate: '2026-09-18', supplierName: 'SAWA CITI SUPERMARKET LTD', supplierTin: '100154892', customerName: 'Apex Solutions Ltd', customerTin: '109876543', invoiceNumber: '123456/123478', sdcId: 'SDC00100045', goodsDescription: 'Office Groceries & Supplies', taxableAmountA: 20000, taxableAmountB: 10000, totalTaxableBase: 30000, vatAmount: 1800, totalAmount: 31800, ...o });
+
+test('mixed bill: VAT is 18% of Tax Class B only, never of the grand total (phone test)', () => {
+  const ref = new Date(2026, 8, 20, 12);
+  const ok = core.analyzeQa(mixed(), '109876543', ref);
+  for (const f of ['VAT_AMOUNT', 'TAXABLE_A', 'TOTAL_AMOUNT', 'INVOICE_NUMBER']) assert.equal(ok.alertFor(f), null, f);
+  const noA = core.analyzeQa(mixed({ taxableAmountA: 0, totalTaxableBase: 10000 }), '109876543', ref);
+  assert.ok(noA.alertFor('TAXABLE_A'), 'asks for Total A-EX');
+  assert.equal(noA.alertFor('VAT_AMOUNT'), null, 'does not ask for 18% of the grand total');
+
+  const map = core.claimToQaMap(mixed());
+  assert.equal(map.total_a_ex_exempt, 20000);
+  assert.equal(map.taxable_amount_b_excl_vat, 10000);
+  assert.equal(map.total_b_18_incl_vat, 11800);
+  assert.equal(map.total_tax_b_vat_18, 1800);
+  assert.equal(map.total_tax, 1800);
+  assert.equal(map.total_bill_amount, 31800);
+
+  const fixed = core.applyQaSuggestion(mixed({ taxableAmountA: 0, totalTaxableBase: 10000 }), 'taxable_amount_a', '20000');
+  assert.equal(fixed.taxableAmountA, 20000);
+  assert.equal(fixed.totalTaxableBase, 30000);
+  assert.equal(fixed.totalAmount, 31800);
+  assert.equal(core.normalizeQaField('total_a_ex'), 'taxable_amount_a');
+  assert.equal(core.normalizeQaField('total_tax_b'), 'vat_amount');
+});
+
+test('QA suggests splitting A-EX and Tax B instead of VAT on the grand total (phone test)', () => {
+  const bad = mixed({ taxableAmountA: 0, taxableAmountB: 30000, totalTaxableBase: 30000, vatAmount: 1800, totalAmount: 31800 });
+  const a = core.analyzeQa(bad, '109876543', new Date(2026, 8, 20, 12)).alertFor('VAT_AMOUNT');
+  assert.equal(a.shortBadge, 'Split A-EX/B');
+  assert.match(a.message, /Total A-EX/);
+  assert.match(a.message, /10000/);
+  assert.match(a.message, /20000/);
+});
+
+test('SDC receipt number is digits/digits without trailing letters (phone test)', () => {
+  assert.equal(core.sanitizeSdcReceiptNumberPair('123456/123478 NS'), '123456/123478');
+  assert.equal(core.sanitizeSdcReceiptNumberPair('SDC001/123456/123478CS'), '123456/123478');
+  assert.equal(core.sanitizeSdcReceiptNumberPair('88421 NR'), '');
+  const ref = new Date(2026, 8, 20, 12);
+  assert.equal(core.analyzeQa(mixed({ invoiceNumber: '123456/123478 NS' }), '109876543', ref).alertFor('INVOICE_NUMBER').shortBadge, 'Strip letters');
+  assert.equal(core.analyzeQa(mixed({ invoiceNumber: 'POS-998' }), '109876543', ref).alertFor('INVOICE_NUMBER').shortBadge, 'Use SDC #/#');
+  assert.equal(core.analyzeQa(mixed({ invoiceNumber: '', sdcId: '' }), '109876543', ref).alertFor('INVOICE_NUMBER').shortBadge, 'Missing SDC #');
+  assert.equal(core.applyQaSuggestion(mixed(), 'invoice_number', '999/1000 NR').invoiceNumber, '999/1000');
+});
+
+test('TIN database cross-checks TIN and company name (phone test)', () => {
+  const dir = core.buildTinDirectory([{ tin: '100154892', name: 'SIMBA SUPERMARKET LTD' }, { tin: '102334455', name: 'KIGALI OFFICE DEPOT LTD' }]);
+  const ok = core.verifyTinAgainstDirectory('100154892', 'SIMBA SUPERMARKET', dir);
+  assert.equal(ok.outcome, 'VERIFIED_MATCH');
+  const wrongName = core.verifyTinAgainstDirectory('100154892', 'NAIVAS HARDWARE RWANDA', dir);
+  assert.equal(wrongName.outcome, 'NAME_MISMATCH_FOR_TIN');
+  assert.equal(wrongName.matchedEntry.canonicalName, 'SIMBA SUPERMARKET LTD');
+  const wrongTin = core.verifyTinAgainstDirectory('109999888', 'KIGALI OFFICE DEPOT LTD', dir);
+  assert.equal(wrongTin.outcome, 'TIN_MISMATCH_FOR_NAME');
+  assert.equal(wrongTin.matchedEntry.tin, '102334455');
+  assert.equal(core.verifyTinAgainstDirectory('111222333', 'Brand New Trader', dir).outcome, 'NEW_SUPPLIER');
+
+  const ref = new Date(2026, 8, 20, 12);
+  const ctx = { knownSuppliers: [{ tin: '100154892', name: 'SIMBA SUPERMARKET LTD' }] };
+  assert.equal(core.analyzeQa(mixed({ supplierName: 'NAIVAS HARDWARE RWANDA' }), '109876543', ref, ctx).alertFor('SUPPLIER_NAME').shortBadge, 'Name ≠ TIN DB');
+  assert.equal(core.analyzeQa(mixed({ supplierName: '' }), '109876543', ref, ctx).alertFor('SUPPLIER_NAME').severity, 'CRITICAL');
+});
+
+test('the same TIN keeps its SDC ID; a change is flagged (phone test)', () => {
+  const ref = new Date(2026, 8, 20, 12);
+  const old = mixed({ id: 'old', claimId: 'RRA-OLD', verified: true, invoiceNumber: '111/112' });
+  assert.equal(core.analyzeQa(mixed({ invoiceNumber: '123456/123478' }), '109876543', ref, { knownClaims: [old] }).alertFor('SDC_ID'), null);
+  const changed = core.analyzeQa(mixed({ sdcId: 'SDC99999999' }), '109876543', ref, { knownClaims: [old] }).alertFor('SDC_ID');
+  assert.equal(changed.shortBadge, 'SDC changed');
+  const otherTin = mixed({ id: 'o2', claimId: 'RRA-O2', supplierTin: '103075404', sdcId: 'SDC77777777', verified: true });
+  const clash = core.analyzeQa(mixed({ sdcId: 'SDC77777777' }), '109876543', ref, { knownClaims: [otherTin] }).alertFor('SDC_ID');
+  assert.equal(clash.shortBadge, 'SDC ≠ TIN history');
+  assert.equal(clash.severity, 'CRITICAL');
+});
+
+test('an SDC ID alone is not an invoice: repeat purchases are not duplicates (phone test)', () => {
+  const a = mixed({ id: 'a', claimId: 'A', invoiceNumber: '', sdcId: 'SDC00100045', totalAmount: 5000, vatAmount: 100 });
+  const b = mixed({ id: 'b', claimId: 'B', invoiceNumber: '', sdcId: 'SDC00100045', totalAmount: 9000, vatAmount: 200 });
+  assert.equal(core.findDuplicate(b, [a]), null);
+  const c = mixed({ id: 'c', claimId: 'C', invoiceNumber: '555/556', sdcId: 'SDC00100045' });
+  const d = mixed({ id: 'd', claimId: 'D', invoiceNumber: '555/556', sdcId: 'SDC00100045' });
+  assert.ok(core.findDuplicate(d, [c]), 'same receipt number is still a duplicate');
+  const e = mixed({ id: 'e', claimId: 'E', invoiceNumber: '777/778', sdcId: 'SDC00100045' });
+  assert.equal(core.findDuplicate(e, [c]), null, 'same TIN and SDC, different receipt');
+});
+
+test('phone number for the MyRRA form drops the Rwanda prefix (phone test)', () => {
+  const f = core.formatPhoneForOnlinePurchaseCode;
+  assert.equal(f('+250788123456'), '788123456');
+  assert.equal(f('+250 788 123 456'), '788123456');
+  assert.equal(f('+2500788123456'), '0788123456');
+  assert.equal(f('00250788123456'), '788123456');
+  assert.equal(f('250788123456'), '788123456');
+  assert.equal(f('0788123456'), '0788123456');
+  assert.equal(f('788123456'), '788123456');
+  assert.equal(f('   '), '');
+});
+
+test('Gemini model list, live list and thinking rules (phone commit 0eedec3)', () => {
+  assert.equal(core.GEMINI_MODEL_OPTIONS.length, 12);
+  assert.equal(core.GEMINI_MODELS[0][1], 'Gemini 2.5 Flash (Balanced)');
+  assert.equal(core.QA_SKILL_VERSION, 'RRA-VAT-QA-v1.1');
+  assert.ok(core.supportsZeroThinkingBudget('gemini-2.5-flash'));
+  assert.ok(core.supportsZeroThinkingBudget('gemini-2.5-flash-lite'));
+  assert.ok(!core.supportsZeroThinkingBudget('gemini-2.5-pro'));
+  assert.ok(!core.supportsZeroThinkingBudget('gemini-3-flash-preview'));
+  assert.deepEqual(core.thinkingOffFor('gemini-3.1-pro-preview'), {});
+  const live = core.parseAvailableModels({ models: [
+    { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-embedding-001', supportedGenerationMethods: ['embedContent'] },
+    { name: 'models/gemini-2.5-flash-image', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-9-pro-exp', displayName: 'Gemini 9 Pro Exp', description: 'Brand new', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/text-bison', supportedGenerationMethods: ['generateContent'] }
+  ] });
+  assert.deepEqual(live.map((m) => m.id), ['gemini-2.5-flash', 'gemini-9-pro-exp']);
+  assert.equal(live[0].tierTag, 'Balanced');
+  assert.equal(live[1].tierTag, 'Pro • API');
+});
+
+test('QA rubric is the phone v1.1 text with the A-EX field', () => {
+  assert.equal(core.QA_SKILL_VERSION, 'RRA-VAT-QA-v1.1');
+  assert.match(core.QA_SYSTEM_RUBRIC, /RRA-VAT-QA-v1\.1/);
+  assert.match(core.QA_SYSTEM_RUBRIC, /TOTAL A-EX/i);
+  assert.ok(core.QA_APPLICABLE_FIELDS.has('taxable_amount_a'));
+});
+
+test('mixed-bill helpers: fillExemptA, splitMixedBill, applyAuto18', () => {
+  const base = { taxableAmountA: 0, taxableAmountB: 0, taxableAmountC: 0, taxableAmountD: 0, vatAmount: 0, totalAmount: 11800, nonVatAmount: 0 };
+  const split = core.splitMixedBill({ ...base, taxableAmountB: 10000, vatAmount: 1800, totalAmount: 11800 });
+  assert.equal(split.vatAmount, 1800);
+  const filled = core.fillExemptA({ ...base, taxableAmountB: 10000, vatAmount: 1800, totalAmount: 15000 });
+  assert.equal(filled.taxableAmountA, 3200);
+  const auto = core.applyAuto18({ ...base, taxableAmountA: 3000, taxableAmountB: 10000, totalAmount: 14800 });
+  assert.equal(auto.vatAmount, 1800);
+  assert.equal(auto.totalAmount, 14800);
 });

@@ -51,7 +51,7 @@ a{color:var(--primary)}
 .brand{flex:1;min-width:0}.brand h1{font-size:1.1rem;font-weight:800;letter-spacing:-.01em}
 .brand p{margin:0;font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand p b{color:var(--ink)}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabrow{display:grid;grid-template-columns:repeat(5,1fr)}
+.tabrow{display:grid;grid-template-columns:repeat(6,1fr)}
 .tabs button{appearance:none;border:0;background:none;color:var(--muted);font:600 .75rem/1.2 var(--sans);padding:9px 2px 11px;min-height:var(--tabbar);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-top:3px solid transparent}
 .tabs button svg{width:22px;height:22px}
 .tabs button[aria-current="page"]{color:var(--primary);border-top-color:var(--primary)}
@@ -228,6 +228,17 @@ dialog.modal::backdrop{background:rgba(10,20,24,.55)}
 .auth-card h1{font-size:1.6rem;font-weight:800;margin-bottom:6px}
 .auth-card .btn{width:100%;margin-top:10px}
 .auth-card ol{text-align:left;font-size:.9rem;color:var(--muted);padding-left:20px}
+
+/* v1.4.0: equation line, quick fixes, Verified hero, MyRRA copy rows */
+.eq{font:600 .85rem/1.5 var(--mono);background:var(--soft);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.eq .eq-bad{color:var(--bad)}.eq .eq-ok{color:var(--ok)}
+.hero{padding:6px 0 12px}.hero .big{font-size:1.9rem;font-weight:800}
+.upper{text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.ok-note{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--ok-bg);color:var(--ok)}
+.myrra-fill{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.center{justify-content:center}.tight{gap:6px}
+.fields.filters.one{grid-template-columns:1fr}
+@media (max-width:420px){.tabrow .tab{font-size:.68rem;padding-left:2px;padding-right:2px}}
 </style>
 </head>
 <body>
