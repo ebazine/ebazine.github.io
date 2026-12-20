@@ -539,16 +539,7 @@ test('QA suggests splitting A-EX and Tax B instead of VAT on the grand total (ph
   assert.match(a.message, /20000/);
 });
 
-test('SDC receipt number is digits/digits without trailing letters (phone test)', () => {
-  assert.equal(core.sanitizeSdcReceiptNumberPair('123456/123478 NS'), '123456/123478');
-  assert.equal(core.sanitizeSdcReceiptNumberPair('SDC001/123456/123478CS'), '123456/123478');
-  assert.equal(core.sanitizeSdcReceiptNumberPair('88421 NR'), '');
-  const ref = new Date(2026, 8, 20, 12);
-  assert.equal(core.analyzeQa(mixed({ invoiceNumber: '123456/123478 NS' }), '109876543', ref).alertFor('INVOICE_NUMBER').shortBadge, 'Strip letters');
-  assert.equal(core.analyzeQa(mixed({ invoiceNumber: 'POS-998' }), '109876543', ref).alertFor('INVOICE_NUMBER').shortBadge, 'Use SDC #/#');
-  assert.equal(core.analyzeQa(mixed({ invoiceNumber: '', sdcId: '' }), '109876543', ref).alertFor('INVOICE_NUMBER').shortBadge, 'Missing SDC #');
-  assert.equal(core.applyQaSuggestion(mixed(), 'invoice_number', '999/1000 NR').invoiceNumber, '999/1000');
-});
+// The SDC receipt number test moved to v2.test.mjs (EBM-App 2.0 keeps single numbers and rejects dates).
 
 test('TIN database cross-checks TIN and company name (phone test)', () => {
   const dir = core.buildTinDirectory([{ tin: '100154892', name: 'SIMBA SUPERMARKET LTD' }, { tin: '102334455', name: 'KIGALI OFFICE DEPOT LTD' }]);
