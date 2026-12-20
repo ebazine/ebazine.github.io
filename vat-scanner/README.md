@@ -1,6 +1,6 @@
-# RRA VAT Scanner — web companion
+# KoraVAT — web companion
 
-Web version of the EBM-App Android app, served at **https://ebazine.github.io/vat-scanner/**.
+Web version of the KoraVAT Android app (repo EBM-App, formerly RRA VAT Scanner), served at **https://ebazine.github.io/vat-scanner/**.
 It signs in with the same Google account and reads and writes the same Firestore data as the phone,
 so receipts scanned on the phone appear here within seconds. Scanning stays on the phone.
 
@@ -19,6 +19,8 @@ Author: Elies Bazine
 | Insights | Claims & Insights: Browse & Sort (search, verification, supplier, category, time range, amount range, 11 sort orders), Plots & Stats, Trend Analysis (offline statistics plus an optional AI deep-dive). |
 | Batch QA | Batch QA Audit (offline batch rules plus an optional AI list review) and Bulk Stage Tag (multi-select approve, report, unreport, Sheets, delete). |
 | Settings | Account (language: English, Français, Ikinyarwanda), Taxpayer (shared with the phone), AI (Optional), Cloud Backup (Drive and Dropbox photos), Tutorial & Web. |
+
+**Design.** The web uses the phone's KoraVAT design language: the Modern Rwanda Civic Minimal palette (light) and Calm Slate-Pine (dark), Outfit for titles, Plus Jakarta Sans for the interface and JetBrains Mono for TINs, receipt numbers and amounts, the KoraVAT logo and wordmark, the Rwanda civic ribbon (sky, gold, green), a Material 3 navigation bar (a navigation rail on wide screens) with the phone's icons, the sub-menu bar with breadcrumb and description, and the gradient hero cards with the Kigali hills motif. Fonts are self-hosted in `fonts/` (SIL Open Font License; licences included) and the logo sizes are in `icons/`.
 
 **v2.0.0** brings the web in line with EBM-App 2.0 (`4633a04`, KoraVAT):
 
