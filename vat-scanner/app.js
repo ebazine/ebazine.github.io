@@ -3,12 +3,14 @@
 // Author: Elies Bazine
 
 import * as core from './vat-core.js';
+import * as ins from './insights.js';
+import * as ai from './ai.js';
 import {
   FIREBASE_CONFIG, FIRESTORE_DATABASE_ID, GOOGLE_OAUTH_CLIENT_ID,
   FIREBASE_SDK_VERSION, QR_MODULE_URL, JSZIP_URL
 } from './config.js';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '2.0.0';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const SOURCE_TYPES = ['PHOTO', 'PDF', 'MANUAL', 'SAMPLE', 'CAMERAX'];
 const CODE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -68,13 +70,36 @@ function withTimeout(promise, ms) {
 
 const DEFAULT_PROFILE = { buyerName: '', buyerTin: '', buyerPhone: '', sheetsUrl: '', rraPortalUrl: core.DEFAULT_RRA_PORTAL_URL, autoSync: false, selectedPeriod: '' };
 
+// The phone's KoraMenuHierarchy: every screen has sub-menus. The first entry is the default.
+const MENUS = {
+  code: [['active', 'Active QR'], ['request', 'New Code'], ['merchants', 'Merchants'], ['history', 'History']],
+  verify: [['review', 'Quick Check'], ['details', 'EBM & Buyer'], ['ai_audit', 'QA Audit']],
+  verified: [['ready', 'Ready to File'], ['reported', 'Reported'], ['all_verified', 'All Verified']],
+  file: [['export', 'Export .txt'], ['organize', 'Split Sets'], ['validate', 'Validate .txt'], ['sheets', 'Sheets Sync']],
+  insights: [['browse', 'Browse & Sort'], ['plots', 'Plots & Stats'], ['trends', 'Trend Analysis']],
+  scans: [['ai_qa', 'Batch QA Audit'], ['claims', 'Bulk Stage Tag']],
+  settings: [['account', 'Account'], ['taxpayer', 'Taxpayer'], ['gemini', 'AI (Optional)'], ['backup', 'Cloud Backup'], ['guide', 'Tutorial & Web']]
+};
+const savedSub = (menu) => { const v = LS.get(`sub.${menu}`, ''); return MENUS[menu].some(([id]) => id === v) ? v : MENUS[menu][0][0]; };
+const TAB_IDS = ['code', 'verify', 'verified', 'file', 'insights', 'scans', 'settings'];
+
+// Menus and key labels in English, French or Kinyarwanda (the phone's values-fr and values-rw strings).
+const LANGS = { en: 'English', fr: 'Français', rw: 'Ikinyarwanda' };
+const I18N = {
+  en: { code: 'Code', verify: 'Verify', verified: 'Verified', file: 'File', insights: 'Insights', scans: 'Batch QA', settings: 'Settings', deadline: 'RRA VAT Filing Deadline', dueToday: 'Due today ({0})', daysLeft: '{0} days left • Due {1}', pack: 'Accountant Monthly Pack (.zip)', packDesc: 'Bundle branded PDF summary, official Purchase_Ver_1.1.txt, CSV register, and optional receipt photos.', packBtn: 'Build & Share Pack', language: 'Language', languageDesc: 'Choose English, French, or Kinyarwanda for menus and key labels.' },
+  fr: { code: 'Code', verify: 'Vérifier', verified: 'Vérifiés', file: 'Déclarer', insights: 'Analyses', scans: 'Lot QA', settings: 'Paramètres', deadline: 'Échéance de déclaration TVA (RRA)', dueToday: "Échéance aujourd'hui ({0})", daysLeft: '{0} jours restants • Échéance {1}', pack: 'Dossier mensuel du comptable (.zip)', packDesc: 'Regroupe le résumé PDF, le Purchase_Ver_1.1.txt officiel, le registre CSV et, au choix, les photos des reçus.', packBtn: 'Créer et partager', language: 'Langue', languageDesc: 'Choisissez anglais, français ou kinyarwanda pour les menus et les libellés clés.' },
+  rw: { code: 'Kode', verify: 'Suzuma', verified: 'Byemejwe', file: 'Menyekanisha', insights: 'Isesengura', scans: 'Lisiti', settings: 'Igenamiterere', deadline: 'Itariki ntarengwa ya TVA (RRA)', dueToday: 'Itariki ni uyu munsi ({0})', daysLeft: 'Hasigaye iminsi {0} • Kugeza {1}', pack: 'Dosiye y’umucungamutungo (.zip)', packDesc: 'Irimo raporo ya PDF, Purchase_Ver_1.1.txt, CSV hamwe n’amafoto ubishatse.', packBtn: 'Kora kandi usangize', language: 'Ururimi', languageDesc: 'Hitamo Icyongereza, Igifaransa cyangwa Ikinyarwanda.' }
+};
+const lang = () => (LANGS[LS.get('lang', 'en')] ? LS.get('lang', 'en') : 'en');
+const t = (key, ...args) => String((I18N[lang()] || I18N.en)[key] ?? I18N.en[key] ?? key).replace(/\{(\d)\}/g, (_, i) => args[Number(i)] ?? '');
+
 const state = {
   mode: null,           // 'firebase' | 'demo'
   user: null,
   loaded: { claims: false, codes: false, suppliers: false, profile: false },
   fromCache: false,
   claims: [], codes: [], suppliers: [], profile: { ...DEFAULT_PROFILE }, profileExists: false,
-  tab: LS.get('tab', 'scans'),
+  tab: TAB_IDS.includes(LS.get('tab', 'verify')) ? LS.get('tab', 'verify') : 'verify',
   scans: { stage: 'ALL', period: 'ALL', q: '', selecting: false, selected: new Set() },
   verifyId: null,
   file: { period: 'ALL', onlyUnreported: true, verifiedOnly: true, markReported: false, cfg: { ...core.DEFAULT_TXT_CONFIG, ...LS.get('txtCfg', {}) } },
@@ -82,11 +107,17 @@ const state = {
   staleNotice: false,
   codeForm: { tin: '', name: '' },
   code: { q: '' },      // merchant / purchase code search, shared by the Code sub-menus (as on the phone)
-  sub: { code: LS.get('sub.code', 'new'), scans: LS.get('sub.scans', 'invoices'), file: LS.get('sub.file', 'export'), settings: LS.get('sub.settings', 'profile') },
+  sub: Object.fromEntries(Object.keys(MENUS).map((m) => [m, savedSub(m)])),
+  verified: { q: '', period: 'ALL', justApproved: null },   // Verified list filters and the 'moved to Verified' banner
+  models: null,          // live Gemini model list from the user's key ({ list, status, message })
   goodsBusy: false,     // AI goods summary running
   imp: null,           // { name, source, parsed, filter } for a loaded validation file
-  qa: { scan: null, scans: null, file: null },  // Gemini QA results per place
-  geminiTest: null      // { status, message } from the Settings test button
+  qa: { scan: null, scans: null, file: null },  // QA audit results per place (offline rules or AI)
+  geminiTest: null,     // { status, message } from the Settings test button
+  insights: { ...ins.DEFAULT_CRITERIA, ...LS.get('insightsCriteria', {}), filtersOpen: false },
+  trend: null,          // { status, report, error, scope } for the optional AI deep-dive
+  freeRiderRoute: '',   // last Free-Rider route, e.g. "Groq • llama-3.3-70b-versatile (failover from Gemini)"
+  packBusy: false
 };
 let store = null;
 
@@ -256,7 +287,7 @@ async function createFirebaseStore() {
           });
         } else {
           tx.set(ref, {
-            userId: uid, tin: clean, name: T(name, 200) || 'Registered Supplier', category: 'General Goods & Services', location: 'Kigali, Rwanda',
+            userId: uid, tin: clean, name: T(name, 200) || 'Registered Supplier', category: core.DEFAULT_CATEGORY, location: 'Kigali, Rwanda',
             lastUsedAtMs: now, usageCount: 1, frequent: false, createdAt: ts(), updatedAt: ts()
           });
         }
@@ -286,10 +317,13 @@ function createDemoStore() {
   const d = (offset) => core.todayIso(new Date(now - offset * day));
   const buyer = { buyerName: 'Demo Buyer Ltd', buyerTin: '109876543' };
   const mk = (o) => normalizeClaim({ ...core.blankClaim(buyer), sourceType: 'PHOTO', photoProvider: 'demo', photoFileId: 'demo', ...o });
+  // RRA receipt QR payload (ddmmyyyy#hhmmss#sdc_id#receipt#internal_data#signature) for the first sample, so the QR control shows.
+  const qr = (iso, time, sdc, receipt) => `${iso.slice(8, 10)}${iso.slice(5, 7)}${iso.slice(0, 4)}#${time.replace(/:/g, '')}#${sdc}#${receipt}#TE68SLA234J5EAV3#V249J39CFJ48HE2W`;
+  const DEMO_CATEGORIES = { demo1: 'Groceries', demo2: 'Restaurant & Café', demo3: 'Local Goods / Services', demo4: 'Office Supplies', demo5: 'Fuel & Transport', demo6: 'Groceries', demo7: 'Utilities & Telecom' };
   const db = {
     profile: { ...DEFAULT_PROFILE, ...buyer, buyerPhone: '+250788000000' },
     claims: [
-      mk({ id: 'demo1', claimId: 'RRA-DEMO-0001', invoiceDate: d(2), invoiceTime: '18:42:10', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '289436', sdcId: 'SDC014000322', goodsDescription: 'Food', taxableAmountB: 99078, totalTaxableBase: 99078, vatAmount: 17834.04, totalAmount: 116912.04, localCreatedAtMs: now - 2 * day,
+      mk({ id: 'demo1', claimId: 'RRA-DEMO-0001', invoiceDate: d(2), invoiceTime: '18:42:10', rraVerificationCode: qr(d(2), '18:42:10', 'SDC014000322', '289436'), supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '289436', sdcId: 'SDC014000322', goodsDescription: 'Food', taxableAmountB: 99078, totalTaxableBase: 99078, vatAmount: 17834.04, totalAmount: 116912.04, localCreatedAtMs: now - 2 * day,
         items: [{ name: 'INYANGE MILK 1L', quantity: 12, unitPrice: 1200, totalPrice: 14400, taxCode: 'B' }, { name: 'OMO DETERGENT 500G', quantity: 6, unitPrice: 4500, totalPrice: 27000, taxCode: 'B' }, { name: 'BREAD 600G', quantity: 10, unitPrice: 1500, totalPrice: 15000, taxCode: 'B' }, { name: 'BIC PEN BLUE', quantity: 20, unitPrice: 300, totalPrice: 6000, taxCode: 'B' }] }),
       mk({ id: 'demo2', claimId: 'RRA-DEMO-0002', invoiceDate: d(4), supplierName: 'MEZE FRESH LTD', supplierTin: '102599676', invoiceNumber: 'SDC007012143/44299/44299', sdcId: 'SDC007012143', goodsDescription: 'Food', taxableAmountB: 10847.46, totalTaxableBase: 10847.46, vatAmount: 1952.54, totalAmount: 12800, localCreatedAtMs: now - 4 * day }),
       mk({ id: 'demo3', claimId: 'RRA-DEMO-0003', invoiceDate: d(5), supplierName: 'Unknown Supplier', supplierTin: '10307', invoiceNumber: '', goodsDescription: '', taxableAmountB: 50000, totalTaxableBase: 50000, vatAmount: 7000, totalAmount: 59000, localCreatedAtMs: now - 5 * day }),
@@ -297,7 +331,7 @@ function createDemoStore() {
       mk({ id: 'demo5', claimId: 'RRA-DEMO-0005', invoiceDate: d(11), supplierName: 'TOTALENERGIES RWANDA', supplierTin: '100789012', invoiceNumber: '771204', sdcId: 'SDC00220011', goodsDescription: 'Fuel', taxableAmountB: 42372.88, totalTaxableBase: 42372.88, vatAmount: 7627.12, totalAmount: 50000, verified: true, localCreatedAtMs: now - 11 * day }),
       mk({ id: 'demo6', claimId: 'RRA-DEMO-0006', invoiceDate: d(40), supplierName: 'SAWA CITI LTD', supplierTin: '103075404', invoiceNumber: '148124', sdcId: 'SDC014000125', goodsDescription: 'Food', taxableAmountB: 105594, totalTaxableBase: 105594, vatAmount: 19006.92, totalAmount: 124600.92, verified: true, reportedToRra: true, reportedToRraDateMs: now - 20 * day, syncStatus: 'SYNCED', localCreatedAtMs: now - 40 * day }),
       mk({ id: 'demo7', claimId: 'RRA-DEMO-0007', invoiceDate: d(1), supplierName: 'MTN RWANDACELL PLC', supplierTin: '100456789', invoiceNumber: '55021', sdcId: 'SDC00990011', goodsDescription: 'Airtime', taxableAmountB: 8474.58, totalTaxableBase: 8474.58, vatAmount: 1525.42, totalAmount: 10000, sourceType: 'PDF', photoProvider: undefined, photoFileId: undefined, localCreatedAtMs: now - 1 * day })
-    ].map((c) => ({ ...c, updatedAtMs: now })),
+    ].map((c) => ({ ...c, category: DEMO_CATEGORIES[c.id] || c.category, updatedAtMs: now })),
     codes: [
       { id: 'code1', code: '849201', supplierName: 'SIMBA SUPERMARKET', supplierTin: '100154892', ...buyer, buyerPhone: '+250788000000', generatedAtMs: now - 3600000, expiresAtMs: now - 3600000 + CODE_TTL_MS, status: 'ACTIVE', smsSender: 'RRA-SMS', notes: 'Imported from official RRA SMS' },
       { id: 'code2', code: '519302', supplierName: 'SAWA CITI LTD', supplierTin: '103075404', ...buyer, buyerPhone: '+250788000000', generatedAtMs: now - 3 * day, expiresAtMs: now - 2 * day, status: 'USED', smsSender: 'RRA-SMS', notes: 'Entered manually' }
@@ -628,119 +662,91 @@ async function importAddMissing() {
   render();
 }
 
-// ---------------------------------------------------------------- Gemini QA (same review as the phone: RraVatQaSkill)
+// ---------------------------------------------------------------- QA audit and optional AI (EBM-App 2.0)
+//
+// The offline RRA rules engine always works. AI is optional: Gemini by default, or Claude, OpenAI, Mistral, DeepSeek,
+// Grok, Kimi, GLM, OpenRouter, Groq or any OpenAI-compatible endpoint, with Free-Rider mode cycling across the keys
+// you saved. Keys stay in this browser, like the phone keeps its own on the device; they are never written to Firestore.
 
-// The key stays in this browser, like the phone keeps its own on the device. It is never written to Firestore.
-const GEMINI_KEY = 'vatscan.geminiKey';
-function geminiKey() { try { return localStorage.getItem(GEMINI_KEY) || sessionStorage.getItem(GEMINI_KEY) || ''; } catch { return ''; } }
-function geminiKeyRemembered() { try { return !!localStorage.getItem(GEMINI_KEY); } catch { return false; } }
-function setGeminiKey(key, remember) {
+const GEMINI_KEY = 'vatscan.geminiKey';                       // kept from 1.x so a saved Gemini key still works
+const keyStoreName = (id) => (id === 'gemini' ? GEMINI_KEY : `vatscan.aiKey.${id}`);
+function providerKey(id) { try { const k = keyStoreName(id); return localStorage.getItem(k) || sessionStorage.getItem(k) || ''; } catch { return ''; } }
+function providerKeyRemembered(id) { try { return !!localStorage.getItem(keyStoreName(id)); } catch { return false; } }
+function setProviderKey(id, key, remember) {
+  const k = keyStoreName(id);
   try {
-    localStorage.removeItem(GEMINI_KEY); sessionStorage.removeItem(GEMINI_KEY);
-    if (key) (remember ? localStorage : sessionStorage).setItem(GEMINI_KEY, key);
+    localStorage.removeItem(k); sessionStorage.removeItem(k);
+    if (key) (remember ? localStorage : sessionStorage).setItem(k, key);
   } catch { /* storage unavailable */ }
 }
-const gemini = {
-  model: () => LS.get('geminiModel', core.DEFAULT_GEMINI_MODEL),
-  enabled: () => LS.get('geminiQa', true),
-  history: () => LS.get('geminiHistory', true)
+const aiPrefs = {
+  enabled: () => LS.get('geminiQa', false),                   // "Use AI" (AI is optional and off by default, as on the phone)
+  history: () => LS.get('geminiHistory', true),
+  provider: () => ai.providerById(LS.get('aiProvider', ai.DEFAULT_PROVIDER_ID)),
+  model: (id) => (id === 'gemini' ? LS.get('geminiModel', core.DEFAULT_GEMINI_MODEL) : LS.get(`aiModel.${id}`, ai.providerById(id).defaultModelId)),
+  setModel: (id, m) => (id === 'gemini' ? LS.set('geminiModel', m) : LS.set(`aiModel.${id}`, m)),
+  customBaseUrl: () => LS.get('aiCustomBaseUrl', ''),
+  freeRider: () => LS.get('freeRider', false),
+  strategy: () => (ai.FREE_RIDER_STRATEGIES[LS.get('freeRiderStrategy', 'failover')] ? LS.get('freeRiderStrategy', 'failover') : 'failover'),
+  altModels: () => LS.get('freeRiderAltModels', true)
 };
+const router = new ai.FreeRiderRouter();
 const maskKey = (k) => (k.length > 12 ? `${k.slice(0, 6)}…${k.slice(-4)}` : '••••');
+const allKeys = () => Object.fromEntries(ai.PROVIDERS.map((p) => [p.id, providerKey(p.id)]));
+const allModels = () => Object.fromEntries(ai.PROVIDERS.map((p) => [p.id, aiPrefs.model(p.id)]));
 
-async function geminiFetch(model, key, body, timeoutMs) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), timeoutMs);
-  try {
-    return await fetch(`${core.GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: ctl.signal
-    });
-  } catch (e) {
-    throw new Error(e.name === 'AbortError' ? 'Gemini took too long to answer. Try again, or pick a faster model in Settings.' : 'Could not reach Gemini. Check your connection.');
-  } finally { clearTimeout(timer); }
+function aiCandidates(requiresVision = false, advanceRoundRobin = true) {
+  return router.buildCandidates({
+    primaryId: aiPrefs.provider().id, keys: allKeys(), models: allModels(), customBaseUrl: aiPrefs.customBaseUrl(),
+    requiresVision, freeRiderEnabled: aiPrefs.freeRider(), strategy: aiPrefs.strategy(), cycleAltModels: aiPrefs.altModels(), advanceRoundRobin
+  });
+}
+/** isActiveAiReadyForCall on the phone: AI switched on and a usable provider. */
+function aiReady() {
+  if (!aiPrefs.enabled()) return false;
+  if (aiPrefs.freeRider()) return router.configuredProviders({ primaryId: aiPrefs.provider().id, keys: allKeys(), customBaseUrl: aiPrefs.customBaseUrl() }).length > 0;
+  const p = aiPrefs.provider();
+  return p.id === 'custom' ? !!ai.normalizeBaseUrl(aiPrefs.customBaseUrl()) : !!providerKey(p.id);
+}
+function aiModeLabel() { return aiPrefs.freeRider() ? 'Free-Rider' : aiPrefs.provider().shortName; }
+
+/** One AI task through the router; block(candidate) returns the value. Remembers the route for Settings. */
+async function runAi(block, requiresVision = false) {
+  const routed = await router.execute(aiCandidates(requiresVision), block);
+  state.freeRiderRoute = ai.formatRouteSummary(routed);
+  return routed;
 }
 
-/** One generateContent call, falling back to Gemini 2.5 Flash on 404, 429, 503 or 504, as GeminiService does. */
-async function geminiGenerate(bodyFor, timeoutMs, missingKeyMessage) {
-  const key = geminiKey();
-  if (!key) throw Object.assign(new Error(missingKeyMessage), { missingKey: true });
-  const preferred = gemini.model();
-  const models = preferred !== core.FALLBACK_GEMINI_MODEL ? [preferred, core.FALLBACK_GEMINI_MODEL] : [preferred];
-  let last = null;
-  for (const model of models) {
-    const isLast = model === models[models.length - 1];
-    let res;
-    try { res = await geminiFetch(model, key, bodyFor(model), timeoutMs); }
-    catch (e) { last = e; if (isLast) throw e; continue; }
-    const text = await res.text();
-    if (!res.ok) {
-      const msg = core.geminiErrorMessage(res.status, text);
-      if ([404, 429, 503, 504].includes(res.status) && !isLast) { last = new Error(msg); continue; }
-      throw Object.assign(new Error(msg), { missingKey: /api key/i.test(msg) });
-    }
-    try { return { json: JSON.parse(text), model }; } catch { throw new Error('Gemini sent an answer that could not be read. Please retry.'); }
-  }
-  throw last || new Error('Gemini did not answer.');
-}
-
-async function callGeminiQa(prompt, meta) {
-  const { json, model } = await geminiGenerate(() => core.buildQaRequestBody(prompt), 90000, 'Add your Gemini API key in Settings, AI & Cloud, to run AI checks.');
-  const out = core.extractCandidateText(json);
-  if (!out.trim()) throw new Error('Gemini returned an empty QA assessment. Please retry.');
-  return core.parseQaAssessment(out, { ...meta, modelUsed: model });
-}
-
-async function testGemini(keyDraft) {
-  const key = keyDraft || geminiKey();
-  if (!key) { state.geminiTest = { status: 'error', message: 'No Gemini API key yet. Paste one above to test it.' }; return render(); }
-  const model = gemini.model();
-  state.geminiTest = { status: 'testing', message: `Testing ${model}…` };
+async function loadProviderModels(id) {
+  const p = ai.providerById(id);
+  state.models = { provider: id, status: 'loading', message: 'Loading models…' };
   render();
   try {
-    const res = await geminiFetch(model, key, { contents: [{ parts: [{ text: 'Reply with OK only.' }] }], generationConfig: { temperature: 0, maxOutputTokens: 256, ...core.thinkingOffFor(model) } }, 30000);
-    state.geminiTest = res.ok ? { status: 'ok', message: `Connected to ${model}.` } : { status: 'error', message: core.geminiErrorMessage(res.status, await res.text()) };
-  } catch (e) { state.geminiTest = { status: 'error', message: e.message }; }
+    const list = await ai.fetchModels(p, providerKey(id), aiPrefs.customBaseUrl());
+    state.models = list.length ? { provider: id, status: 'ok', list, message: `${list.length} models available on your key.` } : { provider: id, status: 'error', message: `Your key did not list any ${p.shortName} models that can generate text.` };
+  } catch (e) { state.models = { provider: id, status: 'error', message: e.message || 'Could not load the model list.' }; }
   if (state.tab === 'settings') render();
 }
 
-const QA_FIELD_KEYS = { SUPPLIER_TIN: 'supplier_tin', SUPPLIER_NAME: 'supplier_name', GOODS_DESCRIPTION: 'goods_description', INVOICE_NUMBER: 'invoice_number', INVOICE_DATE: 'invoice_date', TAXABLE_BASE: 'taxable_base', VAT_AMOUNT: 'vat_amount', TOTAL_AMOUNT: 'total_amount', BUYER_TIN: 'customer_tin' };
-const QA_FIELD_CATEGORY = { SUPPLIER_TIN: 'OCR_ERROR', SUPPLIER_NAME: 'OCR_ERROR', TAXABLE_BASE: 'MATH_VAT', VAT_AMOUNT: 'MATH_VAT', TOTAL_AMOUNT: 'MATH_VAT' };
-const QA_CURRENT = { SUPPLIER_TIN: 'supplierTin', SUPPLIER_NAME: 'supplierName', GOODS_DESCRIPTION: 'goodsDescription', INVOICE_NUMBER: 'invoiceNumber', INVOICE_DATE: 'invoiceDate', TAXABLE_BASE: 'taxableAmountB', VAT_AMOUNT: 'vatAmount', TOTAL_AMOUNT: 'totalAmount', BUYER_TIN: 'customerTin' };
-
-/** Demo without a key: a sample answer in Gemini's format, built from the on-device checks and history. Gemini is not called. */
-function demoQaAssessment(targets, meta, history) {
-  const ids = new Set(targets.map((c) => c.id));
-  const byTin = new Map(core.buildHistoricalBaselines(history.filter((c) => !ids.has(c.id)), state.suppliers).map((b) => [b.tin, b]));
-  const findings = [];
-  targets.slice(0, core.QA_LIST_MAX).forEach((c) => {
-    core.analyzeQa(c, state.profile.buyerTin).alerts.forEach((a) => {
-      let suggested = '';
-      if (a.field === 'VAT_AMOUNT' && Number(c.taxableAmountB) > 0) suggested = String(Math.round(Number(c.taxableAmountB) * 18) / 100);
-      if (a.field === 'BUYER_TIN' && state.profile.buyerTin) suggested = state.profile.buyerTin;
-      findings.push({ claim_id: c.claimId, supplier_label: c.supplierName, severity: a.severity === 'CRITICAL' ? 'CRITICAL' : 'WARNING', category: QA_FIELD_CATEGORY[a.field] || 'RRA_STANDARD',
-        field: QA_FIELD_KEYS[a.field] || 'general', title: `${core.QA_FIELDS[a.field]}: ${a.shortBadge}`, explanation: a.message,
-        current_value: String(c[QA_CURRENT[a.field]] ?? ''), suggested_value: suggested, basis: 'On-device check (demo sample)' });
-    });
-    const b = byTin.get(core.digits(c.supplierTin));
-    if (b && b.canonicalName !== String(c.supplierName || '').trim() && !b.canonicalName.startsWith('Supplier ')) {
-      findings.push({ claim_id: c.claimId, supplier_label: c.supplierName, severity: 'SUGGESTION', category: 'HISTORICAL_MISMATCH', field: 'supplier_name',
-        title: 'Use the name from earlier receipts', explanation: `Earlier receipts for TIN ${b.tin} use "${b.canonicalName}".`, current_value: c.supplierName, suggested_value: b.canonicalName,
-        basis: `Matches ${b.invoiceCount} earlier receipt(s) for TIN ${b.tin}` });
-    }
-  });
-  const crit = findings.filter((f) => f.severity === 'CRITICAL').length;
-  const warn = findings.filter((f) => f.severity === 'WARNING').length;
-  return core.parseQaAssessment(JSON.stringify({
-    verdict: crit ? 'HIGH_RISK' : warn ? 'NEEDS_REVIEW' : 'PASS', readiness_score: Math.max(0, 100 - 15 * crit - 5 * warn),
-    summary: 'Sample result for the demo. Gemini was not called: add your Gemini API key in Settings for a real review.',
-    rra_standard_notes: ['VAT must be 18% of the Tax B value.', 'Supplier TINs have 9 digits and must differ from your own TIN.'],
-    findings: findings.slice(0, 15)
-  }), { ...meta, modelUsed: 'demo sample (Gemini not called)' });
+async function testProvider(id, keyDraft) {
+  const p = ai.providerById(id);
+  const key = keyDraft || providerKey(id);
+  if (!key && id !== 'custom') { state.geminiTest = { provider: id, status: 'error', message: `No ${p.shortName} API key yet. Paste one above to test it.` }; return render(); }
+  const model = aiPrefs.model(id);
+  state.geminiTest = { provider: id, status: 'testing', message: `Testing ${model}…` };
+  render();
+  try {
+    const cand = { provider: p, modelId: model, apiKey: key, baseUrl: id === 'custom' ? aiPrefs.customBaseUrl() : p.defaultBaseUrl };
+    await ai.completeWith(cand, { userPrompt: 'Reply with OK only.', maxTokens: p.protocol === 'GEMINI' ? 1024 : 64, timeoutMs: 30000 });
+    state.geminiTest = { provider: id, status: 'ok', message: `Connected to ${p.shortName} (${model}) successfully.` };
+  } catch (e) { state.geminiTest = { provider: id, status: 'error', message: e.message }; }
+  if (state.tab === 'settings') render();
 }
 
 const QA_PLACES = {
-  scan: { title: 'Gemini scan QA', button: 'Assess scan', subtitle: () => 'Checks this receipt against RRA VAT rules and your earlier supplier history.' },
-  scans: { title: 'Gemini list QA', button: 'Assess list', subtitle: (n) => `Checks the ${n} receipt(s) in this selection${n > core.QA_LIST_MAX ? ` (the first ${core.QA_LIST_MAX})` : ''} for errors and patterns across the list.` },
-  file: { title: 'Pre-filing Gemini QA', button: 'Audit export batch', subtitle: (n) => `Checks the ${n} invoice(s) in your RRA export batch before you make the .txt.` }
+  scan: { title: 'QA audit', button: 'Run QA audit', subtitle: () => 'Offline RRA rules and the receipt QR control, plus an optional AI review. Uses your earlier supplier history.' },
+  scans: { title: 'Batch QA audit', button: 'Audit list', subtitle: (n) => `Checks the ${n} receipt(s) in this selection${n > core.QA_LIST_MAX ? ` (AI reviews the first ${core.QA_LIST_MAX})` : ''} for errors, duplicates and name drift across the list.` },
+  file: { title: 'Pre-filing QA', button: 'Audit export batch', subtitle: (n) => `Checks the ${n} invoice(s) in your RRA export batch before you make the .txt.` }
 };
 
 function scansQaLabel(n) {
@@ -754,41 +760,43 @@ function qaTargets(where) {
   return where === 'scans' ? filteredScans() : reportClaims();
 }
 
-async function runQa(where) {
-  if (!gemini.enabled()) { state.qa[where] = { status: 'error', error: 'Gemini QA is turned off in Settings.', missingKey: true, claimId: state.editor?.id }; return updateQaCard(where); }
+/** runGeminiSingleScanQa / runGeminiListQa on the phone: AI when switched on and set up, otherwise the offline rules engine. */
+async function runQa(where, { offline = false } = {}) {
   const targets = qaTargets(where);
   const claimId = where === 'scan' ? state.editor?.id : '';
   const label = where === 'scan' ? (targets[0]?.supplierName || targets[0]?.claimId || 'Current scan')
     : where === 'scans' ? scansQaLabel(targets.length) : `Pre-filing RRA batch (${targets.length})`;
   if (!targets.length) { state.qa[where] = { status: 'error', error: `No invoices in "${label}" to review.`, claimId }; return updateQaCard(where); }
-  const key = geminiKey();
-  if (!key && state.mode !== 'demo') { state.qa[where] = { status: 'error', error: 'Add your Gemini API key in Settings, AI & Cloud, to run AI checks.', missingKey: true, claimId }; return updateQaCard(where); }
-  const useHistory = gemini.history();
+  const useHistory = aiPrefs.history();
   const history = useHistory ? state.claims : [];
   const suppliers = useHistory ? state.suppliers : [];
+  const ctx = { history, suppliers, purchaseCodes: state.codes, buyerTin: state.profile.buyerTin };
+  if (offline || !aiReady()) {
+    const assessment = where === 'scan' ? core.auditSingleClaimOffline(targets[0], ctx) : core.auditInvoiceListOffline(targets, label, ctx);
+    state.qa[where] = { status: 'ok', label, claimId, filter: 'ALL', applied: [], assessment };
+    return updateQaCard(where);
+  }
   const token = {};
-  state.qa[where] = { status: 'loading', label, claimId, token, filter: 'ALL', applied: [] };
+  state.qa[where] = { status: 'loading', label: `${label} • ${aiModeLabel()}`, claimId, token, filter: 'ALL', applied: [] };
   updateQaCard(where);
   const meta = where === 'scan'
     ? { scope: 'SINGLE_SCAN', scopeTitle: label, reviewedCount: 1, historicalCountUsed: history.length }
     : { scope: 'INVOICE_LIST', scopeTitle: label, reviewedCount: Math.min(targets.length, core.QA_LIST_MAX), historicalCountUsed: history.length };
   const profile = { buyerTin: state.profile.buyerTin, buyerName: state.profile.buyerName };
+  const prompt = where === 'scan'
+    ? core.buildSingleScanPrompt({ target: targets[0], localQa: qaFor(targets[0]), history, suppliers, ...profile })
+    : core.buildInvoiceListPrompt({ targets, scopeLabel: label, history, suppliers, ...profile });
   try {
-    let assessment;
-    if (!key) {
-      await new Promise((r) => setTimeout(r, 500));
-      assessment = demoQaAssessment(targets, meta, history);
-    } else {
-      const prompt = where === 'scan'
-        ? core.buildSingleScanPrompt({ target: targets[0], localQa: core.analyzeQa(targets[0], profile.buyerTin), history, suppliers, ...profile })
-        : core.buildInvoiceListPrompt({ targets, scopeLabel: label, history, suppliers, ...profile });
-      assessment = await callGeminiQa(prompt, meta);
-    }
+    const routed = await runAi(async (cand) => {
+      const out = await ai.completeWith(cand, { systemPrompt: core.QA_SYSTEM_RUBRIC, userPrompt: prompt, expectJson: cand.provider.defaultSupportsJsonMode, maxTokens: cand.provider.protocol === 'GEMINI' ? 8192 : 6144 });
+      if (!out.text.trim()) throw new Error(`${cand.provider.shortName} returned an empty QA assessment. Please retry.`);
+      return core.parseQaAssessment(out.text, { ...meta, modelUsed: `${cand.provider.shortName}: ${out.model}` });
+    });
     if (state.qa[where]?.token !== token) return;
-    state.qa[where] = { ...state.qa[where], status: 'ok', assessment };
+    state.qa[where] = { ...state.qa[where], status: 'ok', assessment: routed.value };
   } catch (e) {
     if (state.qa[where]?.token !== token) return;
-    state.qa[where] = { ...state.qa[where], status: 'error', error: e.message || 'Gemini QA assessment failed.', missingKey: !!e.missingKey };
+    state.qa[where] = { ...state.qa[where], status: 'error', error: e.message || `${aiModeLabel()} QA assessment failed.`, missingKey: !!e.missingKey || /api key/i.test(e.message || '') };
   }
   updateQaCard(where);
 }
@@ -806,16 +814,30 @@ async function applyQa(where, fid) {
     state.editor.dirty = true;
     st.applied.push(fid);
     rerenderEditorInPlace();
-    return toast(`Applied the Gemini suggestion to ${what}. Save or approve to keep it.`);
+    return toast(`Applied the suggestion to ${what}. Save or approve to keep it.`);
   }
   const c = state.claims.find((x) => x.claimId === f.claimId);
   if (!c) return toast(`Could not find invoice ${f.claimId || ''} to apply this suggestion.`, 'warn');
   const patched = core.applyQaSuggestion(c, f.field, f.suggestedValue);
   if (!patched) return toast(`Could not apply the suggested value for ${what}.`, 'warn');
-  if (await run(store.updateClaim(c.id, patched), `Applied the Gemini suggestion to ${c.supplierName || f.claimId}.`)) {
+  if (await run(store.updateClaim(c.id, patched), `Applied the suggestion to ${c.supplierName || f.claimId}.`)) {
     st.applied.push(fid);
     updateQaCard(where);
   }
+}
+
+/** A suggested fix from the offline checks in the Verify panel (alert.suggestedValue). */
+function applyAlertFix(field) {
+  const ed = state.editor;
+  if (!ed) return;
+  const a = qaFor(ed.draft).alerts.find((x) => x.field === field && x.suggestedValue && x.suggestedFieldKey);
+  if (!a) return;
+  const patched = core.applyQaSuggestion(ed.draft, a.suggestedFieldKey, a.suggestedValue);
+  if (!patched) return toast('Check this one by hand in the form.', 'warn');
+  ed.draft = patched;
+  ed.dirty = true;
+  rerenderEditorInPlace();
+  toast(`Set ${a.suggestedFieldKey.replace(/_/g, ' ')} to ${a.suggestedValue}. Save or approve to keep it.`);
 }
 
 function updateQaCard(where) {
@@ -824,21 +846,7 @@ function updateQaCard(where) {
   if (el) el.outerHTML = qaCardHtml(where);
 }
 
-// ---------------------------------------------------------------- AI goods summary (GeminiService.summarizeInvoiceGoods)
-
-const DEMO_GOODS = [
-  [/milk|bread|rice|sugar|flour|meat|fish|egg|fruit|veg|juice|water|soda|coffee|tea|food|groc|supermarket|fresh|citi/i, 'Groceries'],
-  [/soap|detergent|omo|bleach|clean/i, 'Cleaning'], [/pen|paper|ream|stapler|toner|ink|envelope|stationer|office/i, 'Office Supplies'],
-  [/diesel|petrol|fuel|gasoil|total/i, 'Fuel'], [/cement|nail|paint|pipe|hardware|bolt|wire|cable|bulb|socket/i, 'Hardware'],
-  [/airtime|data|internet|bundle|mtn|airtel/i, 'Telecom'], [/meal|lunch|dinner|buffet|catering|restaurant/i, 'Catering']
-];
-/** Demo without a key: a keyword guess in the same style. Gemini is not called. */
-function demoGoodsSummary(claim, names) {
-  const text = [...names, claim.supplierName, claim.goodsDescription].join(' ');
-  const cats = [...new Set(DEMO_GOODS.filter(([re]) => re.test(text)).map(([, c]) => c))].slice(0, 3);
-  if (!cats.length) return claim.category || 'Local Goods';
-  return cats.length === 1 ? cats[0] : `${cats.slice(0, -1).join(', ')} & ${cats[cats.length - 1]}`;
-}
+// ---------------------------------------------------------------- goods summary: AI when set up, otherwise the offline categorizer
 
 const AI_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
 /** The receipt photo from Drive or Dropbox as base64, for invoices without line items. Never fails the summary. */
@@ -854,38 +862,64 @@ async function photoForAi(c) {
   } catch { return null; }
 }
 
+function offlineGoods(d, names) {
+  return core.inferGoodsSummaryAndCategory({ supplierName: d.supplierName, supplierTin: d.supplierTin, itemNames: names, rawOcrText: d.goodsDescription, historicalClaims: state.claims, suppliers: state.suppliers })[0];
+}
+
 async function summarizeGoods() {
   const ed = state.editor;
   if (!ed || state.goodsBusy) return;
   const d = ed.draft;
   const names = (d.items || []).map((i) => String(i?.name || '').trim()).filter(Boolean);
-  const key = geminiKey();
-  if (!key && state.mode !== 'demo') return toast('Add your Gemini API key in Settings, AI & Cloud, to summarize goods.', 'warn');
-  state.goodsBusy = true;
-  rerenderEditorInPlace();
-  try {
-    let summary;
-    if (!key) {
-      await new Promise((r) => setTimeout(r, 300));
-      summary = demoGoodsSummary(d, names);
-    } else {
-      const image = names.length ? null : await photoForAi(d);
-      if (!names.length && !d.goodsDescription && !d.supplierName && !image) throw new Error('No receipt items or photo available to summarize.');
-      const prompt = core.buildGoodsSummaryPrompt({ supplierName: d.supplierName, itemNames: names, currentDescription: d.goodsDescription });
-      const { json } = await geminiGenerate((model) => core.buildGoodsSummaryRequest(prompt, model, image), 45000, 'Add your Gemini API key in Settings, AI & Cloud, to summarize goods.');
-      summary = core.sanitizeGoodsSummary(core.extractCandidateText(json));
-      if (!summary) throw new Error('Gemini returned an empty category summary.');
-    }
+  const done = (summary, how) => {
     if (state.editor?.id !== ed.id) return;
     state.editor.draft = { ...state.editor.draft, goodsDescription: summary };
     state.editor.dirty = true;
-    toast(`AI summarized goods as "${summary}"${key ? '' : ' (demo sample, Gemini not called)'}. Save or approve to keep it.`);
-  } catch (e) {
-    toast(e.message || 'Could not summarize invoice items.', 'error');
+    toast(`${how} goods as "${summary}". Save or approve to keep it.`);
+  };
+  if (!aiReady()) { done(offlineGoods(d, names), 'Categorized offline'); return rerenderEditorInPlace(); }
+  state.goodsBusy = true;
+  rerenderEditorInPlace();
+  try {
+    const image = names.length ? null : await photoForAi(d);
+    const prompt = core.buildGoodsSummaryPrompt({ supplierName: d.supplierName, itemNames: names, currentDescription: d.goodsDescription });
+    const routed = await runAi(async (cand) => {
+      const out = await ai.completeWith(cand, { userPrompt: prompt, image: cand.supportsVision ? image : null, maxTokens: cand.provider.protocol === 'GEMINI' ? 1024 : 256, timeoutMs: 45000 });
+      const clean = core.sanitizeGoodsSummary(out.text);
+      if (!clean) throw new Error(`${cand.provider.shortName} returned an empty category summary.`);
+      return clean;
+    });
+    done(routed.value, `${routed.usedCandidate.provider.shortName} summarized`);
+  } catch {
+    done(offlineGoods(d, names), 'AI was unavailable, so it categorized offline');
   } finally {
     state.goodsBusy = false;
     if (state.editor) rerenderEditorInPlace();
   }
+}
+
+// ---------------------------------------------------------------- Claims & Insights: optional AI deep-dive
+
+async function runTrendAi(claims, scope) {
+  if (!aiReady()) { state.trend = { status: 'error', error: 'Turn on AI and add a provider key in Settings, AI (Optional), for an AI deep-dive. The statistics above work without it.', missingKey: true, scope }; return render(); }
+  if (!claims.length) { state.trend = { status: 'error', error: 'There are no matching claims to analyze. Adjust your filters first.', scope }; return render(); }
+  const token = {};
+  state.trend = { status: 'loading', scope, token };
+  render();
+  const prompt = ins.buildAiTrendPrompt(claims, ins.computeAnalytics(claims), scope);
+  try {
+    const routed = await runAi(async (cand) => {
+      const out = await ai.completeWith(cand, { systemPrompt: ins.AI_TREND_SYSTEM_PROMPT, userPrompt: prompt, expectJson: cand.provider.defaultSupportsJsonMode, maxTokens: 4096 });
+      if (!out.text.trim()) throw new Error(`${cand.provider.shortName} returned an empty trend analysis. Please retry.`);
+      return ins.parseAiTrendJson(out.text, claims, scope, `${cand.provider.shortName}: ${out.model}`);
+    });
+    if (state.trend?.token !== token) return;
+    state.trend = { status: 'ok', report: routed.value, scope };
+  } catch (e) {
+    if (state.trend?.token !== token) return;
+    state.trend = { status: 'error', error: e.message || 'AI trend analysis failed.', scope };
+  }
+  if (state.tab === 'insights') render();
 }
 
 // ---------------------------------------------------------------- Google Sheets
@@ -938,8 +972,10 @@ async function testSheets(url) {
 const TABS = [
   { id: 'code', label: 'Code', icon: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" fill="currentColor"/>' },
   { id: 'verify', label: 'Verify', icon: '<path d="M9 11l3 3 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
-  { id: 'scans', label: 'Scans', icon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  { id: 'verified', label: 'Verified', icon: '<path d="M12 3l2.4 1.7 2.9-.2 1 2.7 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-1 2.7-2.9-.2L12 21l-2.4-1.7-2.9.2-1-2.7-2.4-1.7.9-2.8-.9-2.8 2.4-1.7 1-2.7 2.9.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
   { id: 'file', label: 'File', icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5M9 14l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
+  { id: 'insights', label: 'Insights', icon: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  { id: 'scans', label: 'Batch QA', icon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
   { id: 'settings', label: 'Settings', icon: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/>' }
 ];
 
@@ -1063,14 +1099,15 @@ function renderNow() {
   $('#who').innerHTML = state.mode === 'demo'
     ? '<b>Demo data</b> · nothing is saved'
     : `<b>${esc(state.user?.email || '')}</b>${state.fromCache ? ' · offline copy' : ''}`;
+  const tr = t;
   $('#tabrow').innerHTML = TABS.map((t) => `<button type="button" data-tab="${t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg><span>${t.label}${t.id === 'verify' && c.pending ? ` <i class="count">${c.pending}</i>` : ''}</span></button>`).join('');
+      <svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg><span>${esc(tr(t.id))}${t.id === 'verify' && c.pending ? ` <i class="count">${c.pending}</i>` : ''}</span></button>`).join('');
   $('#banner').innerHTML = state.mode === 'demo'
     ? '<div class="notice">You are looking at demo data. <button class="link" data-action="exit-demo">Sign in with Google</button> to see your own receipts.</div>'
     : (state.staleNotice ? '<div class="notice">New data arrived from your phone. <button class="link" data-action="refresh-view">Refresh this view</button></div>' : '');
   const view = $('#view');
   if (loading) { view.innerHTML = '<div class="empty"><div class="spinner"></div><p>Loading your receipts…</p></div>'; return; }
-  const fn = { code: renderCode, verify: renderVerify, scans: renderScans, file: renderFile, settings: renderSettings }[state.tab] || renderScans;
+  const fn = { code: renderCode, verify: renderVerify, verified: renderVerified, insights: renderInsights, scans: renderScans, file: renderFile, settings: renderSettings }[state.tab] || renderVerify;
   view.innerHTML = fn();
   app.dataset.view = state.tab;
   afterRender();
@@ -1131,11 +1168,19 @@ function hydratePhotos(root) {
 
 // ---- sub-menus (the phone's KoraSubMenuBar): Code, Scans, File and Settings each split into sections
 
-function subMenu(menu, options) {
+function subMenu(menu, badges = {}) {
   const current = state.sub[menu];
-  return `<div class="seg submenu" role="tablist" aria-label="Sections">${options.map(([id, label, n]) =>
-    `<button role="tab" aria-selected="${current === id}" data-action="sub" data-menu="${menu}" data-sub="${id}">${esc(label)}${n ? ` <i>${n}</i>` : ''}</button>`).join('')}</div>`;
+  return `<div class="seg submenu" role="tablist" aria-label="Sections">${MENUS[menu].map(([id, label]) =>
+    `<button role="tab" aria-selected="${current === id}" data-action="sub" data-menu="${menu}" data-sub="${id}">${esc(label)}${badges[id] ? ` <i>${badges[id]}</i>` : ''}</button>`).join('')}</div>`;
 }
+
+/** QA with the TIN database and supplier history, as the phone's Verify screen does. */
+function qaFor(c) {
+  return core.analyzeQa(c, state.profile.buyerTin, new Date(), { knownSuppliers: state.suppliers, knownClaims: state.claims, knownPurchaseCodes: state.codes });
+}
+
+function setSub(menu, id) { state.sub[menu] = id; LS.set(`sub.${menu}`, id); }
+function gotoTab(tab, menu, id) { if (menu) setSub(menu, id); state.tab = tab; LS.set('tab', tab); render(); window.scrollTo({ top: 0 }); }
 
 function merchantDir() { return core.buildMerchantDirectory(state.suppliers, state.claims, state.codes); }
 
@@ -1197,18 +1242,44 @@ function renderCode() {
   const p = state.profile;
   const sub = state.sub.code;
   const hours = ac?.expiresAtMs ? Math.max(0, Math.round((ac.expiresAtMs - Date.now()) / 3600000)) : null;
-  const menu = subMenu('code', [['new', 'Get code'], ['merchants', 'Merchants', merchantDir().length], ['history', 'History', state.codes.length]]);
+  const menu = subMenu('code', { merchants: merchantDir().length, history: state.codes.length });
   if (sub === 'merchants') {
     return `${menu}<div class="grid two"><section class="card span2"><h2>Merchants</h2>
       ${codeSearchBox('merchants', 'Search merchants or TIN', 'e.g. Mocha, Simba, 103075…')}
       <div id="code-results" data-kind="merchants">${codeResults('merchants')}</div></section></div>`;
   }
   if (sub === 'history') return `${menu}<div class="grid two">${codeHistoryCard()}</div>`;
-  return `${menu}
-  <div class="buyer-strip"><span><b>${esc(p.buyerName || 'Set your business name')}</b> · TIN <span class="mono">${esc(p.buyerTin || 'not set')}</span>${p.buyerPhone ? ` · ${esc(p.buyerPhone)}` : ''}</span>
-    <button class="link" data-action="go-settings" data-sub="profile">Edit</button></div>
+  const strip = `<div class="buyer-strip"><span><b>${esc(p.buyerName || 'Set your business name')}</b> · TIN <span class="mono">${esc(p.buyerTin || 'not set')}</span>${p.buyerPhone ? ` · ${esc(p.buyerPhone)}` : ''}</span>
+    <button class="link" data-action="go-settings" data-sub="taxpayer">Edit</button></div>`;
+  if (sub === 'request') {
+    const myrraPhone = core.formatPhoneForOnlinePurchaseCode(p.buyerPhone);
+    return `${menu}${strip}
   <div class="grid two">
-  <section class="card">
+  <section class="card span2">
+    <h2>Get a new code</h2>
+    <p class="muted small">Pick a merchant, request the code on MyRRA, then paste the SMS or type the code. The browser cannot request it for you.</p>
+    ${codeSearchBox('quick', 'Search merchant or TIN', 'e.g. Mocha, Simba, 103075…')}
+    <div id="code-results" data-kind="quick">${codeResults('quick')}</div>
+    <div class="fields two">
+      <label>Supplier TIN <span class="muted small" id="cf-tin-count">${core.digits(state.codeForm.tin).length}/9 digits</span><input id="cf-tin" inputmode="numeric" maxlength="12" value="${esc(state.codeForm.tin)}" list="supplier-tins" autocomplete="off"></label>
+      <label>Merchant name (optional)<input id="cf-name" value="${esc(state.codeForm.name)}" autocomplete="off"></label>
+    </div>
+    <datalist id="supplier-tins">${merchantDir().map((s) => `<option value="${esc(s.tin)}">${esc(s.name)}</option>`).join('')}</datalist>
+    <dl class="kv myrra-fill"><dt>Your TIN</dt><dd class="mono">${esc(p.buyerTin || 'not set')} ${p.buyerTin ? `<button class="link" data-action="copy" data-text="${esc(p.buyerTin)}">Copy</button>` : ''}</dd>
+      <dt>Phone for the MyRRA form</dt><dd class="mono">${esc(myrraPhone || 'not set')} ${myrraPhone ? `<button class="link" data-action="copy" data-text="${esc(myrraPhone)}">Copy</button>` : ''}</dd></dl>
+    <div class="row wrap"><a class="btn primary" href="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" target="_blank" rel="noopener">Open MyRRA portal</a></div>
+    <label>Paste the RRA SMS<textarea id="cf-sms" rows="3" placeholder="RRA-EBM: Your purchase code is 849201 for …"></textarea></label>
+    <div class="row wrap"><button class="btn" data-action="import-sms">Import code from SMS</button></div>
+    <div class="fields two">
+      <label>Or type the code<input id="cf-code" class="mono" maxlength="32" autocomplete="off"></label>
+      <div class="align-end"><button class="btn" data-action="save-code">Save code</button></div>
+    </div>
+  </section>
+</div>`;
+  }
+  return `${menu}${strip}
+  <div class="grid two">
+  <section class="card span2">
     <h2>Active purchase code</h2>
     ${ac ? `<div class="slip">
         <div class="slip-head"><span>RRA EBM PURCHASE CODE</span><span>${esc(niceTime(ac.generatedAtMs))}</span></div>
@@ -1222,26 +1293,10 @@ function renderCode() {
         <button class="btn ghost" data-action="copy" data-text="${esc(ac.code)}">Copy code</button>
         <button class="btn ghost" data-action="code-status" data-id="${esc(ac.id)}" data-status="EXPIRED">Mark expired</button>
       </div>`
-      : `<div class="empty small"><p><b>No active code.</b></p><p class="muted">Get one from MyRRA, then paste the SMS here.</p></div>`}
-  </section>
-
-  <section class="card">
-    <h2>Get a new code</h2>
-    <p class="muted small">Pick a merchant, request the code on MyRRA, then paste the SMS or type the code. The browser cannot request it for you.</p>
-    ${codeSearchBox('quick', 'Search merchant or TIN', 'e.g. Mocha, Simba, 103075…')}
-    <div id="code-results" data-kind="quick">${codeResults('quick')}</div>
-    <div class="fields two">
-      <label>Supplier TIN <span class="muted small" id="cf-tin-count">${core.digits(state.codeForm.tin).length}/9 digits</span><input id="cf-tin" inputmode="numeric" maxlength="12" value="${esc(state.codeForm.tin)}" list="supplier-tins" autocomplete="off"></label>
-      <label>Merchant name (optional)<input id="cf-name" value="${esc(state.codeForm.name)}" autocomplete="off"></label>
-    </div>
-    <datalist id="supplier-tins">${merchantDir().map((s) => `<option value="${esc(s.tin)}">${esc(s.name)}</option>`).join('')}</datalist>
-    <div class="row wrap"><a class="btn primary" href="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" target="_blank" rel="noopener">Open MyRRA portal</a></div>
-    <label>Paste the RRA SMS<textarea id="cf-sms" rows="3" placeholder="RRA-EBM: Your purchase code is 849201 for …"></textarea></label>
-    <div class="row wrap"><button class="btn" data-action="import-sms">Import code from SMS</button></div>
-    <div class="fields two">
-      <label>Or type the code<input id="cf-code" class="mono" maxlength="32" autocomplete="off"></label>
-      <div class="align-end"><button class="btn" data-action="save-code">Save code</button></div>
-    </div>
+      : `<div class="empty small"><p><b>No active purchase code</b></p>
+        <p class="muted">Request a 6-digit RRA purchase code before paying, so the merchant includes your TIN on the EBM invoice.</p>
+        <div class="row wrap center"><button class="btn primary" data-action="sub" data-menu="code" data-sub="request">Request new purchase code</button>
+        <button class="btn ghost" data-action="sub" data-menu="code" data-sub="request">Paste RRA SMS / enter code</button></div></div>`}
   </section>
 </div>`;
 }
@@ -1266,19 +1321,22 @@ async function drawQr() {
 
 // ---- claim editor (Verify tab and the Scans sheet)
 
-const FIELD_ROWS = [
+// Quick Check, EBM & Buyer and More fields (the phone's Verify sub-menus).
+const REVIEW_ROWS = [
   [['supplierName', 'Supplier name', 'SUPPLIER_NAME'], ['supplierTin', 'Supplier TIN', 'SUPPLIER_TIN', 'numeric']],
   [['invoiceDate', 'Invoice date', 'INVOICE_DATE', 'date'], ['invoiceTime', 'Time', null]],
-  [['sdcId', 'SDC ID', 'INVOICE_NUMBER'], ['invoiceNumber', 'Receipt / invoice number', 'INVOICE_NUMBER']],
+  [['taxableAmountA', 'Total A-EX, exempt 0% (RWF)', 'TAXABLE_A', 'money'], ['taxableAmountB', 'Tax Class B net, excl. VAT (RWF)', 'TAXABLE_BASE', 'money']],
+  [['vatAmount', 'Total TAX B, 18% on Class B (RWF)', 'VAT_AMOUNT', 'money'], ['totalAmount', 'Total bill (RWF)', 'TOTAL_AMOUNT', 'money']]
+];
+const DETAIL_ROWS = [
+  [['invoiceNumber', 'SDC receipt # (digits/digits)', 'INVOICE_NUMBER'], ['sdcId', 'SDC machine ID', 'SDC_ID']],
   [['goodsDescription', 'Nature of goods (TXT column 4)', 'GOODS_DESCRIPTION'], ['category', 'Category', null, 'category']],
-  [['taxableAmountB', 'Taxable base B, 18% (RWF)', 'TAXABLE_BASE', 'money'], ['vatAmount', 'VAT 18% (RWF)', 'VAT_AMOUNT', 'money']],
-  [['totalTaxableBase', 'Total excl. VAT (RWF)', null, 'money'], ['totalAmount', 'Receipt total (RWF)', 'TOTAL_AMOUNT', 'money']],
-  [['customerName', 'Buyer name', null], ['customerTin', 'Buyer TIN', 'BUYER_TIN', 'numeric']]
+  [['customerName', 'Buyer name', null], ['customerTin', 'Buyer TIN', 'BUYER_TIN', 'numeric']],
+  [['rraVerificationCode', 'RRA receipt QR (ddmmyyyy#hhmmss#SDC#receipt#…)', 'QR_CODE'], ['claimPeriod', 'Claim period (YYYY-MM)', null]]
 ];
 const MORE_ROWS = [
-  [['taxableAmountA', 'Tax A, exempt (RWF)', null, 'money'], ['taxableAmountC', 'Tax C, zero-rated (RWF)', null, 'money']],
-  [['taxableAmountD', 'Tax D, special (RWF)', null, 'money'], ['mrcCode', 'MRC code', null]],
-  [['rraVerificationCode', 'EBM internal data / signature', null], ['claimPeriod', 'Claim period (YYYY-MM)', null]]
+  [['taxableAmountC', 'Tax C, zero-rated (RWF)', null, 'money'], ['taxableAmountD', 'Tax D, special (RWF)', null, 'money']],
+  [['totalTaxableBase', 'Total taxable base (RWF)', null, 'money'], ['mrcCode', 'MRC code', null]]
 ];
 
 function fieldInput(c, [key, label, qaKey, kind], qa) {
@@ -1287,37 +1345,87 @@ function fieldInput(c, [key, label, qaKey, kind], qa) {
   const val = c[key] ?? '';
   let input;
   if (kind === 'category') {
-    const opts = [...new Set([...core.CATEGORIES, val].filter(Boolean))];
-    input = `<select data-f="${key}">${opts.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    const legacy = val && !core.CATEGORIES.includes(val) ? val : '';
+    const suggested = core.normalizeCategory(val, c.supplierName, c.goodsDescription);
+    input = `<select data-f="${key}">${legacy ? `<option selected value="${esc(legacy)}">${esc(legacy)} (old category)</option>` : ''}${core.CATEGORIES.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    if (legacy) input += `<span class="muted small hint">Standard category: ${esc(suggested)} <button type="button" class="link" data-action="use-category" data-v="${esc(suggested)}">Use it</button></span>`;
   } else if (kind === 'money') {
     input = `<input data-f="${key}" inputmode="decimal" value="${esc(val === 0 ? '' : val)}" placeholder="0" class="mono">`;
   } else if (kind === 'date') {
     input = `<input data-f="${key}" type="date" value="${esc(core.normalizeComparableDate(val) || val)}">`;
   } else if (key === 'goodsDescription') {
     const busy = state.goodsBusy;
-    const tip = 'Summarize all items into short generic category keywords with AI';
+    const tip = aiReady() ? `Summarize all items into short generic category keywords with ${aiModeLabel()}` : 'Suggest a short generic category offline (turn on AI in Settings for an AI summary)';
     input = `<span class="with-ai"><input data-f="goodsDescription" value="${esc(val)}" autocomplete="off" placeholder="e.g. Groceries, Office Supplies, Hardware & Paint">
       <button type="button" class="btn small ai-btn" data-action="ai-goods" title="${tip}" aria-label="${tip}" ${busy ? 'disabled' : ''}>${busy ? '<span class="spinner"></span>' : '✦'}</button></span>`;
     const n = (c.items || []).filter((i) => i?.name).length;
-    if (!alert && n) input += `<span class="muted small hint">Short generic category for ${n === 1 ? "the 1 item" : `all ${n} items`} · ✦ summarizes again with AI</span>`;
+    if (!alert && n) input += `<span class="muted small hint">Short generic category for ${n === 1 ? "the 1 item" : `all ${n} items`} · ✦ summarizes again${aiReady() ? ' with AI' : ' offline'}</span>`;
   } else {
     input = `<input data-f="${key}" ${kind === 'numeric' ? 'inputmode="numeric" class="mono"' : ''} value="${esc(val)}" autocomplete="off">`;
   }
   return `<label class="${cls}" data-qa="${qaKey || ''}">${esc(label)}${alert ? ` <span class="qa-tag ${cls}">${esc(alert.shortBadge)}</span>` : ''}${input}</label>`;
 }
 
+function qrBadge(qa) {
+  const q = qa.parsedQr;
+  if (!q) return '';
+  return qa.qrVerified
+    ? `<div class="qr-badge ok">▣ QR Verified • SDC ${esc(q.sdcId)} • Receipt #${esc(q.sdcReceiptNumber)} • ${esc(q.invoiceDateIso)} ${esc(q.invoiceTime)}</div>`
+    : `<div class="qr-badge bad">▣ QR Mismatch • QR encodes #${esc(q.sdcReceiptNumber)} (${esc(q.sdcId)}, ${esc(q.invoiceDateIso)})</div>`;
+}
+
+const MONEY_FIX = new Set(['taxable_amount_a', 'taxable_base', 'vat_amount', 'total_amount']);
+function fixLabel(a) {
+  const v = a.suggestedValue;
+  if (MONEY_FIX.has(a.suggestedFieldKey)) { const n = Number(String(v).replace(',', '.')); if (isFinite(n)) return `${rwf(n)} RWF`; }
+  return v.length > 28 ? `${v.slice(0, 26)}…` : v;
+}
+
 function qaPanel(c) {
-  const qa = core.analyzeQa(c, state.profile.buyerTin);
-  if (!qa.alerts.length) return `<div class="qa ok"><b>All ${qa.totalChecks} checks pass.</b> Ready to record.</div>`;
-  return `<div class="qa ${qa.criticalCount ? 'bad' : 'check'}"><b>${qa.passedChecks} of ${qa.totalChecks} checks pass</b> · ${qa.criticalCount} to fix, ${qa.doubleCheckCount} to double-check
-    <ul>${qa.alerts.map((a) => `<li class="${a.severity === 'CRITICAL' ? 'bad' : 'check'}"><b>${esc(core.QA_FIELDS[a.field])}:</b> ${esc(a.message)}</li>`).join('')}</ul></div>`;
+  const qa = qaFor(c);
+  if (!qa.alerts.length) return `<div class="qa ok"><b>RRA rules QA passed • ${qa.readinessScore}/100 (${qa.passedChecks}/${qa.totalChecks})</b> TINs, SDC receipt #, QR/date, Total A-EX & Tax Class B 18% math all passed.${qrBadge(qa)}</div>`;
+  return `<div class="qa ${qa.criticalCount ? 'bad' : 'check'}"><b>RRA rules QA • ${qa.readinessScore}/100 (${qa.alerts.length} to check)</b> · ${qa.criticalCount} to fix, ${qa.doubleCheckCount} to double-check
+    <span class="muted small">Offline RRA compliance checks, no AI key needed. Apply a fix or check the highlighted fields.</span>${qrBadge(qa)}
+    <ul>${qa.alerts.map((a) => `<li class="${a.severity === 'CRITICAL' ? 'bad' : 'check'}"><b>${esc(core.QA_FIELDS[a.field])}:</b> ${esc(a.message)}${a.suggestedValue && a.suggestedFieldKey
+      ? ` <button class="btn small ghost fix-btn" data-action="alert-fix" data-field="${esc(a.field)}">Use ${esc(fixLabel(a))}</button>` : ''}</li>`).join('')}</ul></div>`;
+}
+
+/** A-EX + Tax B net + TAX B = total bill, live under the amounts. */
+function equationLine(c) {
+  const a = Number(c.taxableAmountA) || 0, b = Number(c.taxableAmountB) || 0, v = Number(c.vatAmount) || 0, t = Number(c.totalAmount) || 0;
+  const rest = (Number(c.taxableAmountC) || 0) + (Number(c.taxableAmountD) || 0);
+  const sum = Math.round((a + b + v + rest) * 100) / 100;
+  const ok = t > 0 && Math.abs(sum - t) < 5;
+  return `<p class="eq ${ok ? 'ok' : t > 0 ? 'check' : ''}" id="eq-line"><span class="mono">${rwf(a)}</span> A-EX + <span class="mono">${rwf(b)}</span> Tax B net + <span class="mono">${rwf(v)}</span> TAX B = <b class="mono">${rwf(sum)}</b>${t > 0 ? ` · bill ${rwf(t)}${ok ? ' ✓' : ''}` : ''}</p>
+    <p class="muted small">Total A-EX is 0% VAT exempt. Total TAX B (18%) applies only to Tax Class B, never to A-EX or the grand total.</p>`;
+}
+
+/** The phone's one-tap fixes, shown only when they apply. */
+function quickFixes(c, qa) {
+  const hints = core.mixedBillHints(c);
+  const btn = (action, label, tip = '') => `<button class="btn ghost small" data-action="${action}" ${tip ? `title="${esc(tip)}"` : ''}>${esc(label)}</button>`;
+  const tv = qa.tinVerification, m = tv?.matchedEntry;
+  const strict = core.sanitizeSdcReceiptNumberPair(c.invoiceNumber);
+  const b = [btn('auto18', `Auto 18% B (${rwf(Math.round((Number(c.taxableAmountB) || 0) * 18) / 100)})`)];
+  if (hints.splitNetB) b.push(btn('split-aex', 'Split A-EX & B-18%', `A-EX ${rwf(hints.splitExemptA)} + Tax B net ${rwf(hints.splitNetB)}`));
+  if (hints.missingExemptA) b.push(btn('fill-aex', `Fill A-EX (${rwf(hints.missingExemptA)})`));
+  if (strict && strict !== String(c.invoiceNumber).trim()) b.push(btn('clean-sdc', `Clean SDC # (${strict})`));
+  if (tv?.outcome === 'NAME_MISMATCH_FOR_TIN' && m) b.push(`<button class="btn ghost small" data-action="use-db-name">Use DB name: ${esc(m.canonicalName.slice(0, 22))}</button>`);
+  if (tv?.outcome === 'TIN_MISMATCH_FOR_NAME' && m) b.push(`<button class="btn ghost small" data-action="use-db-tin">Use DB TIN: ${esc(m.tin)}</button>`);
+  if (tv?.outcome === 'VERIFIED_MATCH') return { html: b.join(''), tinNote: `<p class="muted small">✓ ${esc(tv.message)}</p>` };
+  return { html: b.join(''), tinNote: '' };
 }
 
 function editorHtml(ed) {
   const c = ed.draft;
-  const qa = core.analyzeQa(c, state.profile.buyerTin);
+  const qa = qaFor(c);
   const original = claimById(ed.id);
   const changedElsewhere = original && ed.baseUpdatedAt && original.updatedAtMs && original.updatedAtMs !== ed.baseUpdatedAt && !ed.savingSelf;
+  // On the Verify tab the sub-menu picks the part; in the Scans pop-up everything is shown.
+  const part = ed.where === 'verify' ? state.sub.verify : 'all';
+  const show = (name) => part === 'all' || part === name;
+  const rows = (list) => list.map((row) => `<div class="fields two">${row.map((f) => fieldInput(c, f, qa)).join('')}</div>`).join('');
+  const fixes = quickFixes(c, qa);
   return `<div class="editor" data-editor="${esc(ed.id)}">
     <div class="editor-photo">${photoPane(c)}</div>
     <div class="editor-form">
@@ -1326,20 +1434,21 @@ function editorHtml(ed) {
         <span class="muted small">${esc(c.sourceType)} · captured ${esc(niceTime(c.localCreatedAtMs))}</span></div>
       ${changedElsewhere ? `<div class="notice warn">This claim changed on another device since you opened it. <button class="link" data-action="reload-editor">Load the latest</button> or save to overwrite.</div>` : ''}
       <div id="qa-box">${qaPanel(c)}</div>
-      ${FIELD_ROWS.map((row) => `<div class="fields two">${row.map((f) => fieldInput(c, f, qa)).join('')}</div>`).join('')}
-      <div class="row wrap tight"><button class="btn ghost small" data-action="auto18">Auto 18%</button>
-        <button class="btn ghost small" data-action="clean-tin">Clean TINs</button>
-        <button class="btn ghost small" data-action="use-profile-buyer">Use my buyer TIN</button></div>
-      <details class="more"><summary>More fields</summary>${MORE_ROWS.map((row) => `<div class="fields two">${row.map((f) => fieldInput(c, f, qa)).join('')}</div>`).join('')}
-        ${c.items?.length ? `<p class="muted small">${c.items.length} line item(s) from the scan: ${esc(c.items.map((i) => i.name).filter(Boolean).slice(0, 6).join(', '))}</p>` : ''}</details>
+      ${show('review') ? `${rows(REVIEW_ROWS)}<div id="eq-box">${equationLine(c)}</div>${fixes.tinNote}
+        <div class="row wrap tight" id="fix-box">${fixes.html}<button class="btn ghost small" data-action="clean-tin">Clean TINs</button></div>` : ''}
+      ${show('details') ? `${rows(DETAIL_ROWS)}
+        <div class="row wrap tight"><button class="btn ghost small" data-action="use-profile-buyer">Use my buyer TIN</button></div>
+        <details class="more" ${part === 'details' ? 'open' : ''}><summary>More fields</summary>${rows(MORE_ROWS)}
+        ${c.items?.length ? `<p class="muted small">${c.items.length} line item(s) from the scan: ${esc(c.items.map((i) => i.name).filter(Boolean).slice(0, 6).join(', '))}</p>` : ''}</details>` : ''}
       <div class="row wrap actions">
-        ${c.reportedToRra ? '' : `<button class="btn primary" data-action="approve">${c.verified ? 'Save changes' : 'Approve and record'}</button>`}
+        ${c.reportedToRra ? '' : `<button class="btn primary" data-action="approve">${c.verified ? 'Save changes' : (state.profile.sheetsUrl && state.profile.autoSync ? 'Approve and sync' : 'Approve and save')}</button>`}
         ${!c.verified && !c.reportedToRra ? '<button class="btn" data-action="save-draft">Save draft</button>' : ''}
         ${c.verified ? `<button class="btn" data-action="toggle-reported" data-id="${esc(ed.id)}">${c.reportedToRra ? 'Move back to Recorded' : 'Mark reported to RRA'}</button>` : ''}
+        ${c.verified ? `<button class="btn ghost" data-action="move-back-verify" data-id="${esc(ed.id)}">Move back to Verify</button>` : ''}
         ${state.profile.sheetsUrl ? `<button class="btn ghost" data-action="sync-one" data-id="${esc(ed.id)}">Send to Sheets</button>` : ''}
         <button class="btn ghost danger-text" data-action="delete-claim" data-id="${esc(ed.id)}">Delete</button>
       </div>
-      ${qaCardHtml('scan')}
+      ${show('ai_audit') ? qaCardHtml('scan') : ''}
     </div></div>`;
 }
 
@@ -1379,7 +1488,11 @@ function refreshQa() {
   const box = $('#qa-box', root);
   if (!box || !state.editor) return;
   box.innerHTML = qaPanel(state.editor.draft);
-  const qa = core.analyzeQa(state.editor.draft, state.profile.buyerTin);
+  const eq = $('#eq-box', root);
+  if (eq) eq.innerHTML = equationLine(state.editor.draft);
+  const qa = qaFor(state.editor.draft);
+  const fix = $('#fix-box', root);
+  if (fix) fix.innerHTML = `${quickFixes(state.editor.draft, qa).html}<button class="btn ghost small" data-action="clean-tin">Clean TINs</button>`;
   $$('[data-qa]', root).forEach((label) => {
     const key = label.dataset.qa;
     if (!key) return;
@@ -1410,26 +1523,87 @@ function renderVerify() {
     else state.verifyId = pend[0]?.id || null;
   }
   if (state.verifyId && (!state.editor || state.editor.id !== state.verifyId || state.editor.where !== 'verify')) openEditor(state.verifyId, 'verify');
-  const clean = pend.filter((c) => !core.analyzeQa(c, state.profile.buyerTin).needsAttention);
-  return `<div class="verify">
+  const clean = pend.filter((c) => !qaFor(c).needsAttention);
+  const verifiedCount = state.claims.filter((c) => c.verified).length;
+  const menu = subMenu('verify', { ai_audit: state.verifyId && state.editor ? qaFor(state.editor.draft).alerts.length : 0 });
+  const idx = pend.findIndex((c) => c.id === state.verifyId);
+  const dl = core.computeRraFilingDeadline();
+  const ready = state.claims.filter((c) => c.verified && !c.reportedToRra).length;
+  const banner = dl.daysRemaining <= 7 && (pend.length || ready)
+    ? `<div class="notice ${dl.urgency === 'CALM' || dl.urgency === 'SOON' ? '' : 'warn'} deadline-note"><b>${esc(t('deadline'))}:</b> ${esc(dl.urgency === 'DUE_TODAY' ? t('dueToday', dl.filingPeriod) : t('daysLeft', dl.daysRemaining, dl.dueDateLabel))}
+      · ${pend.length} to review · ${ready} ready to file <button class="link" data-action="goto" data-tab="file" data-menu="file" data-sub="export">File</button></div>` : '';
+  return `${menu}${banner}<div class="verify">
     <aside class="card queue">
-      <div class="row between"><h2>To review <span class="muted">(${pend.length})</span></h2></div>
+      <div class="row between"><h2>To review <span class="muted">(${pend.length})</span></h2>${pend.length > 1 && idx >= 0 ? `<span class="muted small">${idx + 1} / ${pend.length}</span>` : ''}</div>
       <div class="row wrap tight"><button class="btn small" data-action="new-claim">New manual claim</button>
         ${clean.length ? `<button class="btn small primary" data-action="verify-clean">Approve ${clean.length} clean</button>` : ''}</div>
       ${pend.length ? `<ul class="list">${pend.map((c) => {
-        const qa = core.analyzeQa(c, state.profile.buyerTin);
+        const qa = qaFor(c);
         return `<li><button class="queue-item ${c.id === state.verifyId ? 'on' : ''}" data-action="select-verify" data-id="${esc(c.id)}">
           <span class="strong">${esc(c.supplierName || 'Unnamed supplier')}</span>
           <span class="muted small">${niceDate(c.invoiceDate)} · ${rwf(c.totalAmount)} RWF</span>
-          <span class="qa-mini ${qa.criticalCount ? 'bad' : qa.doubleCheckCount ? 'check' : 'ok'}">${qa.criticalCount ? `${qa.criticalCount} to fix` : qa.doubleCheckCount ? `${qa.doubleCheckCount} to check` : 'Clean'}</span>
+          <span class="qa-mini ${qa.criticalCount ? 'bad' : qa.doubleCheckCount ? 'check' : 'ok'}">${qa.criticalCount ? `${qa.criticalCount} to fix` : qa.doubleCheckCount ? `${qa.doubleCheckCount} to double-check` : 'Clean'}</span>
         </button></li>`;
       }).join('')}</ul>` : ''}
     </aside>
     <section class="card">
       ${state.verifyId && state.editor ? editorHtml(state.editor)
-        : `<div class="empty"><p><b>Nothing to review.</b></p><p class="muted">Receipts you scan on the phone land here for checking. You can also add one by hand.</p>
-          <button class="btn primary" data-action="new-claim">New manual claim</button></div>`}
+        : `<div class="empty"><p><b>${verifiedCount ? 'All scans approved!' : 'No receipts waiting to verify'}</b></p>
+          <p class="muted">${verifiedCount ? `Every receipt has moved to your Verified list (${verifiedCount} verified). Open Verified to review them or file them to RRA.` : 'Receipts you scan on the phone land here for checking. You can also add one by hand.'}</p>
+          <div class="row wrap center">${verifiedCount ? `<button class="btn primary" data-action="goto" data-tab="verified">Open Verified list (${verifiedCount})</button>` : ''}
+          <button class="btn ${verifiedCount ? 'ghost' : 'primary'}" data-action="new-claim">New manual claim</button></div></div>`}
     </section></div>`;
+}
+
+// ---- Verified tab (the phone's Verified List): approved receipts, ready to file or reported
+
+function verifiedLists() {
+  const v = state.verified;
+  const q = v.q.trim().toLowerCase();
+  const all = state.claims.filter((c) => c.verified && (v.period === 'ALL' || c.claimPeriod === v.period));
+  const ready = all.filter((c) => !c.reportedToRra), reported = all.filter((c) => c.reportedToRra);
+  const base = { ready, reported, all_verified: all }[state.sub.verified] || ready;
+  const list = (!q ? base : base.filter((c) => [c.supplierName, c.supplierTin, c.invoiceNumber, c.sdcId, c.goodsDescription].some((x) => String(x || '').toLowerCase().includes(q))))
+    .slice().sort((a, b) => (b.id === v.justApproved) - (a.id === v.justApproved));
+  return { all, ready, reported, list };
+}
+
+function renderVerified() {
+  const v = state.verified;
+  const { all, ready, reported, list } = verifiedLists();
+  const sub = state.sub.verified;
+  const pending = pendingClaims().length;
+  const vat = list.reduce((t, c) => t + (Number(c.vatAmount) || 0), 0);
+  const base = list.reduce((t, c) => t + (Number(c.totalTaxableBase) || 0), 0);
+  const just = v.justApproved && state.claims.find((c) => c.id === v.justApproved && c.verified);
+  const hero = { ready: 'Verified · ready to file', reported: 'Verified · filed to RRA', all_verified: 'All verified invoices' }[sub];
+  const periodSel = `<label>Period<select data-action-change="verified-period">${['ALL', ...[...new Set(state.claims.filter((c) => c.verified).map((c) => c.claimPeriod).filter(Boolean))].sort().reverse()].map((p) => `<option value="${p}" ${p === v.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>`;
+  const emptyText = v.q.trim() ? ['No matching verified invoices', 'Try a different supplier name or TIN, or switch to all periods.']
+    : sub === 'reported' ? ['No reported invoices yet', 'Once you export and mark your verified invoices as reported to RRA, they appear here.']
+      : pending ? ['No verified invoices yet', `You have ${pending} scanned receipt(s) waiting in Verify. Approve them to move them into your Verified list.`]
+        : ['No verified invoices yet', 'Scan an EBM receipt on the phone and approve it in Verify. It moves here, ready to file.'];
+  return `${subMenu('verified', { ready: ready.length, reported: reported.length, all_verified: all.length })}
+  ${just ? `<div class="notice ok-note"><span><b>Moved to Verified list.</b> ${esc(just.supplierName || 'Invoice')} · ${rwf(just.vatAmount)} RWF VAT</span>
+    <span class="row tight">${pending ? `<button class="btn small" data-action="goto" data-tab="verify">Review next pending scan (${pending} left)</button>` : ''}<button class="link" data-action="dismiss-approved">Dismiss</button></span></div>` : ''}
+  <section class="card">
+    <div class="hero"><span class="muted small upper">${esc(hero)}</span>
+      <div class="big mono">${rwf(vat)} RWF</div>
+      <div class="muted small">${list.length} verified · Base ${rwf(base)} RWF · ${ready.length} ready</div></div>
+    <div class="row wrap">
+      <button class="btn primary" data-action="goto" data-tab="file" data-menu="file" data-sub="export">File .txt to RRA</button>
+      <button class="btn" data-action="goto" data-tab="verify">${pending ? `Verify (${pending})` : 'Verify'}</button>
+      <button class="btn ghost" data-action="goto" data-tab="scans" data-menu="scans" data-sub="ai_qa">All scans &amp; AI audit</button>
+    </div>
+    <div class="fields two filters">${periodSel}
+      <label>Search<input id="verified-q" type="search" value="${esc(v.q)}" placeholder="Verified merchant, TIN or receipt #"></label></div>
+    <div id="verified-list">${list.length ? `<ul class="rows">${list.map((c) => `<li><button class="row-btn" data-action="open-claim" data-id="${esc(c.id)}">
+        <span class="r-main"><span class="strong">${esc(c.supplierName || 'Unnamed supplier')}${c.id === v.justApproved ? ' <span class="badge ok">Just approved</span>' : ''}</span>
+          <span class="muted small">${niceDate(c.invoiceDate)} · ${esc(core.formatRraEbmInvoiceNumber(c.invoiceNumber, c.sdcId) || 'no EBM number')}</span></span>
+        <span class="r-num"><span class="mono strong">${rwf(c.totalAmount)}</span><span class="muted small mono">VAT ${rwf(c.vatAmount)}</span></span>
+        <span class="r-tags">${stageBadge(c)}${c.photoFileId ? '<span class="badge muted">Photo</span>' : ''}</span></button></li>`).join('')}</ul>`
+      : `<div class="empty small"><p><b>${emptyText[0]}</b></p><p class="muted">${emptyText[1]}</p>
+        ${pending && !v.q.trim() && sub !== 'reported' ? `<button class="btn primary" data-action="goto" data-tab="verify">Verify scans (${pending})</button>` : ''}</div>`}</div>
+  </section>`;
 }
 
 // ---- Scans tab
@@ -1437,40 +1611,28 @@ function renderVerify() {
 function renderScans() {
   const base = state.claims.filter((c) => state.scans.period === 'ALL' || c.claimPeriod === state.scans.period);
   const k = counts(base);
-  const menu = subMenu('scans', [['invoices', 'Invoices'], ['summary', 'Summary & QA']]);
+  const shown = filteredScans();
+  const menu = subMenu('scans', { claims: k.all });
   const periodSelect = `<label>Period<select data-action-change="scan-period">${['ALL', ...periods()].map((p) => `<option value="${p}" ${p === state.scans.period ? 'selected' : ''}>${esc(periodLabel(p))}</option>`).join('')}</select></label>`;
-  if (state.sub.scans === 'summary') {
-    const shown = filteredScans();
-    const sum = (f) => shown.reduce((t, c) => t + f(c), 0);
-    const stages = [['ALL', 'All', k.all, 'Every receipt in this period'], ['PENDING_REVIEW', 'Scanned', k.pending, 'Waiting for your review'],
-      ['RECORDED', 'Recorded', k.recorded, 'Approved, not yet reported'], ['REPORTED', 'Reported', k.reported, 'Filed with RRA']];
-    const unsent = state.profile.sheetsUrl ? shown.filter((c) => c.verified && c.syncStatus !== 'SYNCED').length : null;
-    return `${menu}<section class="card">
-      <div class="row between wrap"><h2>Invoice stages</h2><div class="fields filters one">${periodSelect}</div></div>
-      <div class="stage-cards">${stages.map(([key, label, n, hint]) => `<button class="stage-card ${state.scans.stage === key ? 'on' : ''}" aria-pressed="${state.scans.stage === key}" data-action="stage" data-stage="${key}">
-        <b>${n}</b><span class="strong">${label}</span><span class="muted small">${hint}</span></button>`).join('')}</div>
-      <h3 class="sub-h">${esc(scansQaLabel(shown.length))}</h3>
-      <div class="tiles">
-        <div><span>Receipts</span><b>${shown.length}</b></div>
-        <div><span>Excl. VAT</span><b class="mono">${rwf(sum((c) => (c.totalTaxableBase > 0 ? c.totalTaxableBase : c.taxableAmountB) || 0))}</b></div>
-        <div><span>Input VAT</span><b class="mono">${rwf(sum((c) => Number(c.vatAmount) || 0))}</b></div>
-        ${unsent == null ? `<div><span>Gross</span><b class="mono">${rwf(sum((c) => Number(c.totalAmount) || 0))}</b></div>` : `<div><span>Not in Sheets</span><b>${unsent}</b></div>`}
-      </div>
-      <div class="row wrap"><button class="btn small" data-action="sub" data-menu="scans" data-sub="invoices" ${shown.length ? '' : 'disabled'}>View ${shown.length} invoice(s)</button></div>
-      ${qaCardHtml('scans')}
-    </section>`;
-  }
   const chips = [['ALL', 'All', k.all], ['PENDING_REVIEW', 'Scanned', k.pending], ['RECORDED', 'Recorded', k.recorded], ['REPORTED', 'Reported', k.reported]];
+  const stageSeg = `<div class="seg" role="tablist">${chips.map(([key, label, n]) => `<button role="tab" aria-selected="${state.scans.stage === key}" data-action="stage" data-stage="${key}">${label} <i>${n}</i></button>`).join('')}</div>`;
+  const filters = `${stageSeg}<div class="fields two filters">${periodSelect}
+      <label>Search<input id="scan-q" type="search" value="${esc(state.scans.q)}" placeholder="Supplier, TIN, invoice, goods…"></label></div>`;
+  if (state.sub.scans === 'ai_qa') {
+    return `${menu}<section class="card"><h2>Batch QA audit</h2>
+      <p class="muted small">Offline RRA batch rules (duplicates, near-duplicates, supplier-name drift, QR and Tax Class B math) and an optional AI list review. Pick the receipts with the stage, period and search below.</p>
+      ${filters}
+      <div class="tiles"><div><span>In selection</span><b>${shown.length}</b></div><div><span>Input VAT</span><b class="mono">${rwf(shown.reduce((t, c) => t + (Number(c.vatAmount) || 0), 0))}</b></div>
+        <div><span>QR verified</span><b>${shown.filter((c) => core.parseRraQr(c.rraVerificationCode)).length}</b></div></div>
+      ${qaCardHtml('scans')}</section>`;
+  }
   const hidden = state.claims.length - base.length;
   return `${menu}<section class="card">
-    <div class="row between wrap"><h2>My scans</h2>
+    <div class="row between wrap"><h2>Bulk stage tag</h2>
       <div class="row tight"><button class="btn small" data-action="new-claim">New claim</button>
       <button class="btn small ${state.scans.selecting ? 'primary' : 'ghost'}" data-action="toggle-select">${state.scans.selecting ? 'Done' : 'Select'}</button></div></div>
-    <div class="seg" role="tablist">${chips.map(([key, label, n]) => `<button role="tab" aria-selected="${state.scans.stage === key}" data-action="stage" data-stage="${key}">${label} <i>${n}</i></button>`).join('')}</div>
-    <div class="fields two filters">
-      ${periodSelect}
-      <label>Search<input id="scan-q" type="search" value="${esc(state.scans.q)}" placeholder="Supplier, TIN, invoice, goods…"></label>
-    </div>
+    <p class="muted small">Select receipts to approve, tag as reported to RRA, untag, send to Sheets or delete. Tagging by period or date range is on File, Export.</p>
+    ${filters}
     ${hidden > 0 && state.scans.period !== 'ALL' ? `<p class="notice">${hidden} receipt(s) from other months are hidden by the period filter. <button class="link" data-action="scan-period-all">Show all months</button></p>` : ''}
     ${state.scans.selecting ? bulkBar() : ''}
     <div id="scan-list">${scanList()}</div>
@@ -1501,13 +1663,198 @@ function scanList() {
     </button></li>`).join('')}</ul>`;
 }
 
+// ---- Insights tab (the phone's Claims & Insights: Browse & Sort, Plots & Stats, Trend Analysis)
+
+function insightsScope() {
+  const cr = state.insights;
+  const sup = cr.supplierKey ? ins.distinctSuppliers(state.claims).find((x) => x.key === cr.supplierKey)?.displayName : null;
+  return ins.describeScope(cr, sup);
+}
+function insightsClaims() { return ins.filterAndSort(state.claims, state.insights); }
+function saveInsights() { const { filtersOpen, ...rest } = state.insights; LS.set('insightsCriteria', rest); }
+
+function insightsFilters() {
+  const cr = state.insights;
+  const n = ins.activeFilterCount(cr);
+  const sups = ins.distinctSuppliers(state.claims);
+  const cats = ins.distinctCategories(state.claims);
+  const chip = (group, val, label) => `<button role="tab" aria-selected="${cr[group] === val}" data-action="ins-set" data-k="${group}" data-v="${val}">${esc(label)}</button>`;
+  return `<section class="card ins-filters">
+    <div class="fields two filters">
+      <label>Search<input id="ins-q" type="search" value="${esc(cr.searchQuery)}" placeholder="Search supplier, TIN, receipt #, goods, category"></label>
+      <label>Sort<select data-action-change="ins-sort">${Object.entries(ins.SORT_OPTIONS).map(([k, [label]]) => `<option value="${k}" ${k === cr.sortBy ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
+    </div>
+    <div class="seg" role="tablist" aria-label="Verification">${Object.entries(ins.VERIFICATION_FILTERS).map(([k, l]) => chip('verificationFilter', k, l)).join('')}</div>
+    <details class="more" ${cr.filtersOpen ? 'open' : ''} data-action-toggle="ins-filters"><summary>More filters${n ? ` (${n} active)` : ''}</summary>
+      <div class="fields two">
+        <label>Supplier<select data-action-change="ins-supplier"><option value="">All suppliers</option>${sups.map((x) => `<option value="${esc(x.key)}" ${x.key === cr.supplierKey ? 'selected' : ''}>${esc(x.displayName)} (${x.claimCount})</option>`).join('')}</select></label>
+        <label>Category<select data-action-change="ins-category"><option value="">All categories</option>${cats.map((x) => `<option ${x === cr.category ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+      </div>
+      <div class="seg wrap" role="tablist" aria-label="Time range">${Object.entries(ins.TIME_RANGES).map(([k, l]) => chip('timeRange', k, l)).join('')}</div>
+      <div class="fields two">
+        <label>Min RWF<input id="ins-min" inputmode="numeric" value="${cr.minAmountRwf ?? ''}" placeholder="0"></label>
+        <label>Max RWF<input id="ins-max" inputmode="numeric" value="${cr.maxAmountRwf ?? ''}" placeholder="No limit"></label>
+      </div>
+    </details>
+    <p class="muted small ins-scope">${esc(insightsScope())}${n ? ` · <button class="link" data-action="ins-reset">Reset all filters</button>` : ''}</p>
+  </section>`;
+}
+
+const ACCENT_FMT = (n) => rwf(Math.round(n));
+function barRows(rows, { action, valueLabel, max }) {
+  const top = max || Math.max(1, ...rows.map((r) => r.value));
+  return `<ul class="hbars">${rows.map((r) => `<li><button class="hbar" ${action ? `data-action="${action}" data-v="${esc(r.key)}"` : 'tabindex="-1"'} title="${esc(`${r.label}: ${valueLabel(r)}`)}">
+    <span class="hbar-label"><span class="strong">${esc(r.label)}</span><span class="muted small">${esc(r.sub || '')}</span></span>
+    <span class="hbar-track"><span class="hbar-fill" style="width:${r.value > 0 ? Math.max(1, (r.value / top) * 100).toFixed(1) : 0}%"></span></span>
+    <span class="hbar-val mono small">${esc(valueLabel(r))}</span></button></li>`).join('')}</ul>`;
+}
+function colChart(points, { value, label, fmt, caption }) {
+  const top = Math.max(1, ...points.map(value));
+  return `<figure class="cols" aria-label="${esc(caption)}"><div class="cols-plot">${points.map((pt) => `<div class="col" title="${esc(`${label(pt)}: ${fmt(value(pt))}`)}">
+      <span class="col-val mono">${value(pt) > 0 ? esc(fmt(value(pt))) : ''}</span><span class="col-bar" style="height:${Math.max(value(pt) > 0 ? 2 : 0, (value(pt) / top) * 100).toFixed(1)}%"></span></div>`).join('')}</div>
+    <div class="cols-axis">${points.map((pt) => `<span>${esc(label(pt))}</span>`).join('')}</div></figure>`;
+}
+const compact = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(Math.round(n)));
+
+function insightsBrowse(list) {
+  const a = ins.computeAnalytics(list);
+  return `<section class="card">
+    <div class="tiles">
+      <div><span>Matched</span><b>${a.totalClaims}</b></div>
+      <div><span>Gross spend</span><b class="mono">${rwf(a.totalSpendRwf)}</b></div>
+      <div><span>18% input VAT</span><b class="mono">${rwf(a.totalVatRwf)}</b></div>
+      <div><span>Verified</span><b>${a.reportedCount + a.verifiedReadyCount}</b></div>
+      <div><span>Unverified</span><b>${a.unverifiedCount}</b></div>
+    </div>
+    ${list.length ? `<ul class="rows">${list.slice(0, 300).map((c) => `<li><button class="row-btn" data-action="open-claim" data-id="${esc(c.id)}">
+      <span class="r-main"><span class="strong">${esc(c.supplierName || 'Unnamed supplier')}</span>
+        <span class="muted small">${niceDate(c.invoiceDate)} · ${esc(ins.categoryOf(c))}${c.goodsDescription ? ` · ${esc(c.goodsDescription)}` : ''}</span></span>
+      <span class="r-num"><span class="mono strong">${rwf(c.totalAmount)}</span><span class="muted small mono">VAT ${rwf(c.vatAmount)}</span></span>
+      <span class="r-tags">${stageBadge(c)}${core.parseRraQr(c.rraVerificationCode) ? '<span class="badge muted">QR</span>' : ''}</span></button></li>`).join('')}</ul>
+      ${list.length > 300 ? `<p class="muted small">Showing the first 300 of ${list.length}. Narrow the filters to see the rest.</p>` : ''}`
+      : `<div class="empty small"><p><b>${state.claims.length ? 'No claims match these filters' : 'No claims yet'}</b></p><p class="muted">${state.claims.length ? 'Reset or loosen the filters above.' : 'Receipts you scan on the phone appear here.'}</p>
+        ${ins.activeFilterCount(state.insights) ? '<button class="btn" data-action="ins-reset">Reset all filters</button>' : ''}</div>`}
+  </section>`;
+}
+
+function insightsPlots(list) {
+  const a = ins.computeAnalytics(list);
+  if (!list.length) return `<section class="card"><div class="empty small"><p><b>No claims to plot</b></p><p class="muted">Reset the filters or scan receipts on the phone.</p></div></section>`;
+  const seg = [['Reported to RRA', a.reportedCount, 's1'], ['Verified • Ready', a.verifiedReadyCount, 's2'], ['Unverified Pending', a.unverifiedCount, 's3']];
+  return `<div class="grid two">
+  <section class="card span2">
+    <div class="tiles">
+      <div><span>Gross spend</span><b class="mono">${rwf(a.totalSpendRwf)}</b></div>
+      <div><span>18% input VAT</span><b class="mono">${rwf(a.totalVatRwf)}</b></div>
+      <div><span>Average receipt</span><b class="mono">${rwf(Math.round(a.averageReceiptRwf))}</b></div>
+      <div><span>Effective VAT</span><b>${a.effectiveVatRatePercent.toFixed(1)}%</b></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Monthly spend</h2><p class="muted small">Gross purchases by billing month (RWF, last 6 months)</p>
+    ${colChart(a.monthlySeries, { value: (m) => m.totalSpendRwf, label: (m) => m.shortLabel, fmt: compact, caption: 'Monthly gross spend' })}
+  </section>
+  <section class="card">
+    <h2>Monthly 18% VAT</h2><p class="muted small">Recoverable input VAT by billing month (RWF)</p>
+    ${colChart(a.monthlySeries, { value: (m) => m.totalVatRwf, label: (m) => m.shortLabel, fmt: compact, caption: 'Monthly input VAT' })}
+  </section>
+  <section class="card span2">
+    <h2>Verification & filing breakdown</h2><p class="muted small">${Math.round(a.verificationCompletionPercent)}% verified · ratio of reported, verified-ready and unverified claims</p>
+    <div class="stackbar" role="img" aria-label="${esc(seg.map(([l, n]) => `${l} ${n}`).join(', '))}">${seg.filter(([, n]) => n > 0).map(([l, n, cls]) => `<span class="${cls}" style="flex:${n}" title="${esc(`${l}: ${n}`)}"></span>`).join('')}</div>
+    <ul class="legend">${seg.map(([l, n, cls]) => `<li><i class="${cls}"></i>${esc(l)} <b>${n}</b></li>`).join('')}</ul>
+  </section>
+  <section class="card">
+    <h2>Purchase categories</h2><p class="muted small">Tap a category to filter and inspect its claims</p>
+    ${barRows(a.categoryBreakdown.map((c) => ({ key: c.category, label: c.category, sub: `${c.claimCount} claim(s) · VAT ${rwf(c.totalVatRwf)}`, value: c.totalSpendRwf, share: c.sharePercent })), { action: 'ins-pick-category', valueLabel: (r) => `${Math.round(r.share)}%` })}
+  </section>
+  <section class="card">
+    <h2>Top suppliers by spend</h2><p class="muted small">Tap a supplier to see its verified and unverified claims</p>
+    ${barRows(a.topSuppliers.slice(0, 8).map((x) => ({ key: x.key, label: x.supplierName, sub: `${x.claimCount} claim(s)${x.unverifiedCount ? ` · ${x.unverifiedCount} unverified` : ''}`, value: x.totalSpendRwf, share: x.sharePercent })), { action: 'ins-pick-supplier', valueLabel: (r) => `${Math.round(r.share)}%` })}
+  </section>
+  <section class="card">
+    <h2>Purchase rhythm by weekday</h2><p class="muted small">Receipts issued Monday to Sunday (count)</p>
+    ${colChart(a.weekdayActivity, { value: (d) => d.claimCount, label: (d) => d.shortLabel, fmt: (n) => String(n), caption: 'Receipts by weekday' })}
+  </section>
+  <section class="card">
+    <h2>Receipt amount distribution</h2><p class="muted small">Invoice count by ticket size (RWF)</p>
+    ${barRows(a.amountBuckets.map((b) => ({ key: b.label, label: b.label, sub: `${rwf(b.totalSpendRwf)} RWF`, value: b.claimCount })), { valueLabel: (r) => `${r.value}` })}
+  </section>
+  <details class="card span2 more"><summary>Monthly figures as a table</summary>
+    <table class="ins-table"><thead><tr><th>Month</th><th>Claims</th><th>Verified</th><th>Spend (RWF)</th><th>VAT (RWF)</th></tr></thead>
+    <tbody>${a.monthlySeries.map((m) => `<tr><td>${esc(m.period)}</td><td>${m.claimCount}</td><td>${m.verifiedCount}</td><td class="mono">${rwf(m.totalSpendRwf)}</td><td class="mono">${rwf(m.totalVatRwf)}</td></tr>`).join('')}</tbody></table>
+  </details>
+</div>`;
+}
+
+const KIND_BADGE = { GROWTH: 'info', CONCENTRATION: 'muted', EFFICIENCY: 'ok', RISK: 'bad', OPPORTUNITY: 'check' };
+function trendBody(r) {
+  const fmtPct = (x) => (x == null ? '—' : `${x >= 0 ? '+' : ''}${Math.round(x)}%`);
+  return `<h2>${esc(r.headline)}</h2>
+    <p>${esc(r.executiveSummary)}</p>
+    <p class="muted small">${esc(r.engineLabel)} · ${r.analyzedCount} claim(s) · ${esc(r.scopeDescription)}</p>
+    <div class="tiles">
+      <div><span>MoM trajectory</span><b>${fmtPct(r.monthOverMonthSpendPct)}</b></div>
+      <div><span>Top vendor share</span><b>${Math.round(r.topSupplierSharePct)}%</b></div>
+      <div><span>Avg receipt</span><b class="mono">${rwf(Math.round(r.averageReceiptRwf))}</b></div>
+      <div><span>Median receipt</span><b class="mono">${rwf(Math.round(r.medianReceiptRwf))}</b></div>
+      <div><span>Effective VAT</span><b>${r.effectiveVatRatePercent.toFixed(1)}%</b></div>
+      <div><span>Unverified VAT</span><b class="mono">${rwf(r.unverifiedVatPendingRwf)}</b></div>
+    </div>
+    ${r.highlights.length ? `<h3 class="sub-h">Key purchase insights</h3><ul class="list">${r.highlights.map((h) => `<li class="item"><div class="item-main">
+      <div><span class="badge ${KIND_BADGE[h.kind] || 'muted'}">${esc(ins.TREND_KINDS[h.kind] || h.kind)}</span>${h.metricBadge ? ` <span class="ai-chip">${esc(h.metricBadge)}</span>` : ''}</div>
+      <span class="strong">${esc(h.title)}</span><div class="small">${esc(h.detail)}</div></div></li>`).join('')}</ul>` : ''}
+    ${r.recommendations.length ? `<h3 class="sub-h">Recommended actions</h3><ol class="steps">${r.recommendations.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`;
+}
+
+function insightsTrends(list) {
+  const scope = insightsScope();
+  const r = ins.buildOfflineTrendReport(list, scope);
+  const st = state.trend && state.trend.scope === scope ? state.trend : null;
+  const fmtPct = (x) => (x == null ? 'new' : `${x >= 0 ? '+' : ''}${Math.round(x)}%`);
+  return `<div class="grid two">
+  <section class="card span2">${trendBody(r)}</section>
+  ${list.length ? `<section class="card">
+    <h3>Category spend momentum</h3><p class="muted small">Latest month against the month before</p>
+    <ul class="list">${r.categoryMomentum.map((m) => `<li class="item"><div class="item-main"><span class="strong">${esc(m.category)}</span>
+      <div class="muted small">${m.claimCount} claim(s) · ${Math.round(m.sharePercent)}% of spend</div></div><span class="mono small">${rwf(m.latestSpendRwf)} · ${fmtPct(m.deltaPercent)}</span></li>`).join('')}</ul>
+  </section>
+  <section class="card">
+    <h3>Vendor frequency & ticket size</h3><p class="muted small">${Math.round(r.repeatSupplierRatioPct)}% of claims are from repeat vendors · busiest day ${esc(r.peakWeekday)}</p>
+    <ul class="list">${r.supplierFrequency.map((x) => `<li class="item"><div class="item-main"><span class="strong">${esc(x.supplierName)}</span>
+      <div class="muted small">${x.claimCount} receipt(s) · avg ${rwf(Math.round(x.averageReceiptRwf))} RWF${x.isRepeatVendor ? ' · repeat vendor' : ''}</div></div><span class="mono small">${Math.round(x.sharePercent)}%</span></li>`).join('')}</ul>
+  </section>
+  <section class="card span2">
+    <h3>Statistical outliers & audit flags</h3>
+    ${r.anomalyFlags.length ? `<ul class="list">${r.anomalyFlags.map((f) => `<li class="item"><div class="item-main"><span class="strong">${esc(f.title)}</span><div class="small">${esc(f.detail)}</div></div><span class="badge check">${esc(f.badge)}</span></li>`).join('')}</ul>`
+      : '<p class="muted small">No statistical outliers, same-day duplicate bills, or low-VAT anomalies detected.</p>'}
+  </section>` : ''}
+  <section class="card span2 ai">
+    <div class="row between wrap"><h3><span aria-hidden="true">✦</span> Optional AI additional analysis</h3>
+      <button class="btn small ${st?.status === 'ok' ? '' : 'primary'}" data-action="trend-ai" ${st?.status === 'loading' || !list.length ? 'disabled' : ''}>${st?.status === 'ok' ? 'Run again' : aiReady() ? `Ask ${esc(aiModeLabel())}` : 'Set up AI'}</button></div>
+    ${!st ? `<p class="muted small">${aiReady() ? `Sends the figures above for these ${list.length} claim(s) (up to 25 recent invoices) to ${esc(aiModeLabel())} for extra commentary.` : 'The statistics above need no AI. Turn on AI in Settings for an extra AI deep-dive.'}</p>`
+      : st.status === 'loading' ? '<div class="ai-loading"><span class="spinner"></span><b>Generating additional AI insights…</b></div>'
+        : st.status === 'error' ? `<div class="notice warn">${esc(st.error)}${st.missingKey ? ' <button class="link" data-action="qa-settings">Open AI settings</button>' : ''}</div>`
+          : `<h3 class="sub-h">AI deep-dive observations</h3>${trendBody(st.report)}`}
+  </section>
+</div>`;
+}
+
+function renderInsights() {
+  const list = insightsClaims();
+  const sub = state.sub.insights;
+  const menu = subMenu('insights', { browse: list.length });
+  const body = sub === 'plots' ? insightsPlots(list) : sub === 'trends' ? insightsTrends(list) : insightsBrowse(list);
+  return `${menu}${insightsFilters()}${body}`;
+}
+
 // ---- File tab
 
 function renderFile() {
   const f = state.file;
   const sub = state.sub.file;
-  const menu = subMenu('file', [['export', 'Export'], ['organize', 'Split & QA'], ['validate', 'Validate .txt']]);
+  const menu = subMenu('file', { validate: state.imp?.parsed?.stats?.totalDataRows || 0 });
   if (sub === 'validate') return `${menu}<div class="grid two">${renderImport()}</div>`;
+  if (sub === 'sheets') return `${menu}<div class="grid two">${sheetsCard()}</div>`;
   const dl = core.computeRraFilingDeadline();
   const claims = reportClaims();
   const batches = core.organizeBatches(claims, f.cfg);
@@ -1525,7 +1872,7 @@ function renderFile() {
     const p = state.profile;
     return `${menu}<div class="grid two">
   <section class="card span2">
-    <div class="row between wrap"><h2>Sort and split the TXT export</h2><span class="muted small">${batches.length} file${batches.length === 1 ? '' : 's'} · ${esc(core.TXT_SORT_ORDERS[f.cfg.sortOrder] || '')}</span></div>
+    <div class="row between wrap"><h2>Split sets: sort and split the TXT export</h2><span class="muted small">${batches.length} file${batches.length === 1 ? '' : 's'} · ${esc(core.TXT_SORT_ORDERS[f.cfg.sortOrder] || '')}</span></div>
     <div class="fields two">
       ${periodSelect}
       <label>Order<select data-cfg="sortOrder">${Object.entries(core.TXT_SORT_ORDERS).map(([k2, v]) => `<option value="${k2}" ${k2 === f.cfg.sortOrder ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
@@ -1563,7 +1910,7 @@ function renderFile() {
   <section class="card span2">
     <div class="row between wrap"><div><h2>Claimant</h2><p class="strong">${esc(p.buyerName || 'Set your business name')}</p>
       <p class="muted small">TIN <span class="mono">${esc(p.buyerTin || 'not set')}</span> · ${esc(p.buyerPhone || 'no phone')}</p></div>
-      <button class="btn small ghost" data-action="go-settings" data-sub="profile">Edit profile</button></div>
+      <button class="btn small ghost" data-action="go-settings" data-sub="taxpayer">Edit profile</button></div>
   </section>
 </div>`;
   }
@@ -1601,12 +1948,20 @@ function renderFile() {
         <button class="btn ghost" data-action="export-csv" ${claims.length ? '' : 'disabled'}>Download CSV ledger</button>
       </div></div>
     <p class="muted small">${claims.length ? `${claims.length} invoice(s) in ${batches.length} file${batches.length === 1 ? '' : 's'}. ` : 'No receipts are ready to file yet. Approve receipts in Verify first. '}
-      <button class="link" data-action="sub" data-menu="file" data-sub="organize">Change the order or split in Split &amp; QA</button></p>
+      <button class="link" data-action="sub" data-menu="file" data-sub="organize">Change the order or split in Split Sets</button></p>
     <ol class="steps">
       <li><b>Export ${esc(core.OFFICIAL_RRA_TXT_FILENAME)}.</b> <span class="muted">8 columns separated by |, dd/MM/yyyy dates and comma decimals, ready for eTax.</span></li>
       <li><b>Upload it on eTax.</b> <span class="muted">Log in to RRA eTax, VAT declaration, Local purchases annexure, and upload the file.</span></li>
       <li><b>Mark the invoices reported.</b> <span class="muted">Use the box below once submitted, so these receipts are not claimed twice.</span></li>
     </ol>
+  </section>
+
+  <section class="card span2" id="pack-card">
+    <div class="row between wrap"><div><h2>${esc(t('pack'))}</h2>
+      <p class="muted small">${esc(t('packDesc'))}</p></div>
+      <button class="btn primary" data-action="build-pack" ${claims.length && !state.packBusy ? '' : 'disabled'}>${state.packBusy ? 'Building…' : esc(t('packBtn'))}</button></div>
+    <p class="small">${claims.length} invoice(s) · Period ${esc(periodLabel(f.period))} · KoraVAT_Summary.pdf, ${esc(core.OFFICIAL_RRA_TXT_FILENAME)}, VAT_Spreadsheet.csv</p>
+    <label class="inline"><input type="checkbox" id="pack-photos" ${LS.get('packPhotos', false) ? 'checked' : ''}> Include linked receipt photos (${claims.filter((c) => c.photoFileId && c.photoProvider !== 'demo').length} in Drive or Dropbox; needs the connection in Settings, Cloud Backup)</label>
   </section>
 
   <section class="card span2">
@@ -1725,14 +2080,14 @@ function qaCardHtml(where) {
   const place = QA_PLACES[where];
   const raw = state.qa[where];
   const st = where === 'scan' && raw && raw.claimId !== state.editor?.id ? null : raw;
-  const enabled = gemini.enabled();
+  const useAi = aiReady();
   const n = where === 'scan' ? 1 : qaTargets(where).length;
   const loading = st?.status === 'loading';
   let body = '';
   if (loading) {
     body = `<div class="ai-loading"><span class="spinner"></span><div><b>Running ${core.QA_SKILL_VERSION} on ${esc(st.label)}…</b><div class="muted small">Checking RRA VAT standards, math and earlier invoice history.</div></div></div>`;
   } else if (st?.status === 'error') {
-    body = `<div class="notice warn">${esc(st.error)}${st.missingKey ? ' <button class="link" data-action="qa-settings">Open Gemini settings</button>' : ''}</div>`;
+    body = `<div class="notice warn">${esc(st.error)} <button class="link" data-action="qa-offline" data-where="${where}">Run the offline rules instead</button>${st.missingKey ? ' · <button class="link" data-action="qa-settings">Open AI settings</button>' : ''}</div>`;
   } else if (st?.status === 'ok') {
     const a = st.assessment;
     const v = core.QA_VERDICTS[a.verdict];
@@ -1748,66 +2103,112 @@ function qaCardHtml(where) {
       : '<p class="ai-clean"><b>No likely errors or history mismatches found.</b></p>'}`;
   }
   return `<div class="ai" data-qa-card="${where}">
-    <div class="row between wrap ai-head"><div><h3><span aria-hidden="true">✦</span> ${place.title}</h3><p class="muted small">${esc(place.subtitle(n))}</p></div>
+    <div class="row between wrap ai-head"><div><h3><span aria-hidden="true">✦</span> ${esc(place.title)}</h3><p class="muted small">${esc(place.subtitle(n))}</p></div>
       ${st && !loading ? `<button class="btn ghost small" data-action="qa-clear" data-where="${where}">Clear</button>` : ''}</div>
-    <div class="row wrap tight ai-actions"><span class="ai-chip">RRA VAT 18%</span>${gemini.history() ? '<span class="ai-chip">History aware</span>' : ''}${!geminiKey() && state.mode === 'demo' ? '<span class="ai-chip">Demo sample</span>' : ''}
-      ${enabled ? `<button class="btn small ${st?.status === 'ok' ? '' : 'primary'}" data-action="qa-run" data-where="${where}" ${loading || !n ? 'disabled' : ''}>${st?.status === 'ok' ? 'Re-run QA' : place.button}</button>`
-        : '<button class="btn small" data-action="qa-settings">Turn on in Settings</button>'}</div>
+    <div class="row wrap tight ai-actions"><span class="ai-chip">${useAi ? `AI: ${esc(aiModeLabel())}` : 'Offline RRA rules'}</span><span class="ai-chip">QR control</span>${aiPrefs.history() ? '<span class="ai-chip">History aware</span>' : ''}
+      <button class="btn small ${st?.status === 'ok' ? '' : 'primary'}" data-action="qa-run" data-where="${where}" ${loading || !n ? 'disabled' : ''}>${st?.status === 'ok' ? 'Re-run QA' : place.button}</button>
+      ${useAi ? `<button class="btn small ghost" data-action="qa-offline" data-where="${where}" ${loading || !n ? 'disabled' : ''}>Offline rules only</button>` : '<button class="link small" data-action="qa-settings">Add an AI review</button>'}</div>
     ${body}
   </div>`;
 }
 
 function geminiSettingsCard() {
-  const key = geminiKey();
-  const remembered = geminiKeyRemembered();
-  const t = state.geminiTest;
-  const model = gemini.model();
-  const models = core.GEMINI_MODELS.some(([id]) => id === model) ? core.GEMINI_MODELS : [...core.GEMINI_MODELS, [model, model]];
-  return `<section class="card" id="gemini-card">
-    <h2>Gemini AI quality check</h2>
-    <p class="muted small">The phone's ${core.QA_SKILL_VERSION} review: Gemini checks receipts against RRA VAT rules and your earlier suppliers, then suggests fixes you can apply.</p>
-    <label class="inline"><input type="checkbox" data-action-change="gemini-enabled" ${gemini.enabled() ? 'checked' : ''}> Show Gemini checks on the Verify, Scans and File tabs</label>
-    <label class="inline"><input type="checkbox" data-action-change="gemini-history" ${gemini.history() ? 'checked' : ''}> Cross-check earlier receipts (supplier names, TINs, SDC codes, typical totals)</label>
-    <label>Gemini model<select data-action-change="gemini-model">${models.map(([id, label]) => `<option value="${esc(id)}" ${id === model ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
-    <label>Gemini API key<input id="gm-key" type="password" class="mono" autocomplete="off" spellcheck="false" placeholder="${key ? `Saved: ${esc(maskKey(key))}` : 'AIzaSy…'}"></label>
-    <label class="inline"><input type="checkbox" id="gm-remember" ${remembered ? 'checked' : ''}> Remember on this browser</label>
-    <div class="row wrap"><button class="btn primary" data-action="gemini-save">Save key</button>
-      <button class="btn ghost" data-action="gemini-test" ${t?.status === 'testing' ? 'disabled' : ''}>Test</button>
-      ${key ? '<button class="btn ghost danger-text" data-action="gemini-clear">Remove key</button>' : ''}</div>
-    <p class="small">${key ? (remembered ? 'A key is saved in this browser.' : 'A key is saved for this browser tab only.') : 'No key yet.'}
-      ${t ? ` <b class="${t.status === 'error' ? 'danger-text' : t.status === 'ok' ? 'ok-text' : ''}">${esc(t.message)}</b>` : ''}</p>
-    <p class="muted small">Get a key in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. It stays in this browser and is not saved to your account, so the phone keeps its own key.
-      ${remembered ? 'Other pages on ebazine.github.io can read a remembered key.' : 'Without "Remember", it is forgotten when you close this tab.'}
-      Running a check sends the receipt details, your buyer name and TIN and, with cross-checking on, a summary of earlier suppliers to Google's Gemini API.</p>
+  const active = aiPrefs.provider();
+  const sel = ai.providerById(state.aiPick || active.id);
+  const key = providerKey(sel.id);
+  const remembered = providerKeyRemembered(sel.id);
+  const tst = state.geminiTest?.provider === sel.id ? state.geminiTest : null;
+  const model = aiPrefs.model(sel.id);
+  const m = state.models?.provider === sel.id ? state.models : null;
+  const options = m?.list?.length ? m.list : sel.suggestedModels;
+  const shown = options.some((o) => o.id === model) ? options : [...options, { id: model, displayName: model, tierTag: 'Custom', description: 'Saved model name', supportsVision: ai.modelSupportsVision(sel, model) }];
+  const picked = shown.find((o) => o.id === model);
+  const ready = router.configuredProviders({ primaryId: active.id, keys: allKeys(), customBaseUrl: aiPrefs.customBaseUrl() });
+  const fr = aiPrefs.freeRider();
+  const cool = router.cooldownCount();
+  return `<section class="card span2" id="gemini-card">
+    <h2>AI assistant (optional)</h2>
+    <p class="muted small">QA audits, goods categories and trends work offline with no key. Turn AI on for a deeper ${core.QA_SKILL_VERSION} review, AI goods summaries and an AI trend deep-dive. Gemini is the default; any of these providers works with your own key.</p>
+    <label class="inline"><input type="checkbox" data-action-change="gemini-enabled" ${aiPrefs.enabled() ? 'checked' : ''}> Use AI for QA audits, goods summaries and trends</label>
+    <label class="inline"><input type="checkbox" data-action-change="gemini-history" ${aiPrefs.history() ? 'checked' : ''}> Cross-check earlier receipts (supplier names, TINs, SDC codes, typical totals)</label>
+    <p class="small">${aiReady() ? `<b class="ok-text">AI is ready: ${esc(aiModeLabel())}${fr ? ` across ${ready.length} provider(s)` : ` (${esc(aiPrefs.model(active.id))})`}.</b>` : aiPrefs.enabled() ? `<b class="danger-text">AI is on but ${esc(active.shortName)} has no key yet, so the offline rules run.</b>` : 'AI is off: the offline RRA rules engine runs.'}</p>
+
+    <h3 class="sub-h">Provider</h3>
+    <div class="provider-grid" role="radiogroup" aria-label="AI provider">${ai.PROVIDERS.map((p) => `<button type="button" class="provider ${p.id === sel.id ? 'on' : ''}" role="radio" aria-checked="${p.id === sel.id}" data-action="ai-pick" data-id="${p.id}">
+      <span class="strong">${esc(p.shortName)}</span><span class="muted small">${providerKey(p.id) || (p.id === 'custom' && aiPrefs.customBaseUrl()) ? '● key saved' : esc(p.vendor)}${p.id === active.id ? ' · active' : ''}</span></button>`).join('')}</div>
+    <div class="provider-detail">
+      <div class="row between wrap"><span class="strong">${esc(sel.displayName)}</span>${sel.id === active.id ? '<span class="badge ok">Active provider</span>' : `<button class="btn small" data-action="ai-activate" data-id="${sel.id}">Make ${esc(sel.shortName)} the active provider</button>`}</div>
+      <p class="muted small">${esc(sel.bestForSummary)}</p>
+      ${sel.id === 'custom' ? `<label>OpenAI-compatible base URL<input id="ai-base" value="${esc(aiPrefs.customBaseUrl())}" placeholder="https://dashscope-intl.aliyuncs.com/compatible-mode/v1" class="mono" autocomplete="off" spellcheck="false"></label>` : ''}
+      <label>${esc(sel.shortName)} API key<input id="gm-key" type="password" class="mono" autocomplete="off" spellcheck="false" placeholder="${key ? `Saved: ${esc(maskKey(key))}` : esc(sel.apiKeyPlaceholder)}"></label>
+      <label class="inline"><input type="checkbox" id="gm-remember" ${remembered ? 'checked' : ''}> Remember on this browser</label>
+      <div class="row wrap"><button class="btn primary" data-action="gemini-save" data-id="${sel.id}">Save${sel.id === 'custom' ? '' : ' key'}</button>
+        <button class="btn ghost" data-action="gemini-test" data-id="${sel.id}" ${tst?.status === 'testing' ? 'disabled' : ''}>Test</button>
+        ${key ? `<button class="btn ghost danger-text" data-action="gemini-clear" data-id="${sel.id}">Remove key</button>` : ''}</div>
+      ${tst ? `<p class="small"><b class="${tst.status === 'error' ? 'danger-text' : tst.status === 'ok' ? 'ok-text' : ''}">${esc(tst.message)}</b></p>` : ''}
+      <p class="muted small">${esc(sel.apiKeyHint)} ${sel.apiKeyGuideUrl ? `<a href="${esc(sel.apiKeyGuideUrl)}" target="_blank" rel="noopener">${esc(sel.apiKeyGuideLabel)}</a>: ` : ''}${esc(sel.apiKeyGuideSteps)}</p>
+      <div class="row between wrap"><span class="strong">Model</span><span class="muted small">${m?.list ? `${m.list.length} models on your key` : `${options.length} suggested models`}</span></div>
+      <label>Model for ${esc(sel.shortName)}<select data-action-change="gemini-model" data-id="${sel.id}">${shown.map((o) => `<option value="${esc(o.id)}" ${o.id === model ? 'selected' : ''}>${esc(o.displayName)} · ${esc(o.tierTag)}${o.supportsVision === false ? ' · text only' : ''}</option>`).join('')}</select></label>
+      <p class="muted small mono">${esc(model)}${picked?.description ? ` · ${esc(picked.description)}` : ''}</p>
+      <div class="row wrap"><button class="btn ghost small" data-action="gemini-models" data-id="${sel.id}" ${m?.status === 'loading' ? 'disabled' : ''}>${m?.list ? 'Refresh models from my key' : 'Load models from my key'}</button>
+        ${m?.message ? `<span class="small ${m.status === 'error' ? 'danger-text' : m.status === 'ok' ? 'ok-text' : 'muted'}">${esc(m.message)}</span>` : ''}</div>
+    </div>
+
+    <h3 class="sub-h">Free-Rider mode</h3>
+    <label class="inline"><input type="checkbox" data-action-change="free-rider" ${fr ? 'checked' : ''}> Cycle across the free-tier keys you saved, to ride through rate limits and outages</label>
+    <div class="fields two">
+      <label>Strategy<select data-action-change="free-rider-strategy" ${fr ? '' : 'disabled'}>${Object.entries(ai.FREE_RIDER_STRATEGIES).map(([id, v]) => `<option value="${id}" ${id === aiPrefs.strategy() ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select></label>
+      <label class="inline"><input type="checkbox" data-action-change="free-rider-alt" ${aiPrefs.altModels() ? 'checked' : ''} ${fr ? '' : 'disabled'}> Also try up to 2 backup models per provider</label>
+    </div>
+    <p class="muted small">${esc(ai.FREE_RIDER_STRATEGIES[aiPrefs.strategy()].description)} Providers with a key: ${ready.length ? ready.map((p) => esc(p.shortName)).join(', ') : 'none yet'}.
+      ${state.freeRiderRoute ? `Last route: <span class="mono">${esc(state.freeRiderRoute)}</span>.` : ''} ${cool ? `${cool} model(s) cooling down. <button class="link" data-action="free-rider-reset">Clear cooldowns</button>` : ''}</p>
+    <p class="muted small">Keys stay in this browser and are never saved to your account, so the phone keeps its own. Remembered keys can be read by other pages on ebazine.github.io. An AI review sends the receipt details, your buyer name and TIN and, with cross-checking on, a summary of earlier suppliers to the provider you pick. Some providers block requests from web pages; Test tells you if yours does.</p>
   </section>`;
 }
 
-// ---- Settings tab
-
-function renderSettings() {
+function sheetsCard() {
   const p = state.profile;
-  const samples = state.claims.filter((c) => c.sourceType === 'SAMPLE').length;
   const pendingSync = state.claims.filter((c) => c.verified && c.syncStatus !== 'SYNCED').length;
-  const driveOn = !!drive.token && Date.now() < drive.exp;
-  const dbxOn = !!LS.get('dropboxRefresh', '');
-  const theme = LS.get('theme', 'system');
-  const sub = state.sub.settings;
-  const menu = subMenu('settings', [['profile', 'Profile'], ['cloud', 'AI & Cloud'], ['history', 'History', state.codes.length]]);
-  if (sub === 'history') return `${menu}<div class="grid two">${codeHistoryCard()}</div>`;
-  if (sub === 'cloud') {
-    return `${menu}<div class="grid two">
-  ${geminiSettingsCard()}
-
-  <section class="card">
-    <h2>Google Sheets</h2>
+  return `<section class="card span2">
+    <h2>Google Sheets sync</h2>
     <p class="muted small">The Apps Script web app URL the phone uses. Approved receipts can be appended to your sheet.</p>
     <label>Web app URL<input id="pf-sheets" value="${esc(p.sheetsUrl)}" placeholder="https://script.google.com/macros/s/…/exec" maxlength="500"></label>
     <label class="inline"><input id="pf-auto" type="checkbox" ${p.autoSync ? 'checked' : ''}> Send each receipt to Sheets when I approve it</label>
     <div class="row wrap"><button class="btn primary" data-action="save-profile">Save</button><button class="btn ghost" data-action="test-sheets">Test connection</button>
-      <button class="btn ghost" data-action="sync-pending" ${pendingSync && p.sheetsUrl ? '' : 'disabled'}>Send ${pendingSync} unsent</button></div>
-  </section>
+      <button class="btn ghost" data-action="sync-pending" ${pendingSync && p.sheetsUrl ? '' : 'disabled'}>Send ${pendingSync} unsent</button>
+      <button class="btn ghost" data-action="export-everything" ${state.claims.length ? '' : 'disabled'}>Download CSV ledger</button></div>
+  </section>`;
+}
 
-  <section class="card">
+
+function renderSettings() {
+  const p = state.profile;
+  const samples = state.claims.filter((c) => c.sourceType === 'SAMPLE').length;
+  const driveOn = !!drive.token && Date.now() < drive.exp;
+  const dbxOn = !!LS.get('dropboxRefresh', '');
+  const theme = LS.get('theme', 'system');
+  const sub = state.sub.settings;
+  const menu = subMenu('settings');
+  if (sub === 'gemini') return `${menu}<div class="grid two">${geminiSettingsCard()}</div>`;
+  if (sub === 'taxpayer') {
+    return `${menu}<div class="grid two">
+  <section class="card span2">
+    <h2>RRA identity and contact details</h2>
+    <p class="muted small">Used for purchase codes and VAT annexures. Shared with the phone app.</p>
+    <div class="fields two">
+      <label>Buyer name<input id="pf-name" value="${esc(p.buyerName)}" maxlength="120"></label>
+      <label>Buyer TIN<input id="pf-tin" class="mono" inputmode="numeric" value="${esc(p.buyerTin)}" maxlength="12"></label>
+      <label>Phone for RRA SMS<input id="pf-phone" value="${esc(p.buyerPhone)}" maxlength="40"></label>
+      <label>MyRRA portal URL<input id="pf-portal" value="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" maxlength="500"></label>
+    </div>
+    ${p.buyerPhone ? `<p class="muted small">On the MyRRA form the phone is entered as <b class="mono">${esc(core.formatPhoneForOnlinePurchaseCode(p.buyerPhone))}</b> (no +250).</p>` : ''}
+    <button class="btn primary" data-action="save-profile">Save profile</button>
+  </section>
+</div>`;
+  }
+  if (sub === 'backup') {
+    return `${menu}<div class="grid two">
+  <section class="card span2">
     <h2>Receipt photos</h2>
     <p class="muted small">Photos stay in your own Google Drive or Dropbox. The phone uploads them and records where each one is; this page only reads them.</p>
     <div class="item"><div class="item-main"><span class="strong">Google Drive</span><div class="muted small">${driveOn ? 'Connected in this browser for this session' : 'Not connected in this browser'}</div></div>
@@ -1820,36 +2221,50 @@ function renderSettings() {
       <button class="btn small" data-action="save-photo-settings">Save</button>
     </details>
   </section>
-
+</div>`;
+  }
+  if (sub === 'guide') {
+    return `${menu}<div class="grid two">
+  <section class="card">
+    <h2>Purchase code history</h2>
+    <p class="muted small">${state.codes.length} saved RRA purchase code${state.codes.length === 1 ? '' : 's'}.</p>
+    <button class="btn" data-action="goto" data-tab="code" data-menu="code" data-sub="history">Open</button>
+  </section>
+  <section class="card">
+    <h2>Your data</h2>
+    <div class="row wrap"><button class="btn ghost" data-action="export-everything" ${state.claims.length ? '' : 'disabled'}>Download all claims (CSV)</button>
+      ${samples ? `<button class="btn ghost danger-text" data-action="clear-samples">Delete ${samples} demo claim(s)</button>` : ''}</div>
+  </section>
+  <section class="card span2">
+    <h2>About this web app</h2>
+    <p class="muted small">RRA VAT Scanner web ${APP_VERSION} · works with the EBM-App Android app. It does everything the phone does except scanning invoices: the workflow runs Code, Scan (phone), Verify, Verified, File, with All Scans for the full list.</p>
+    <ol class="steps">
+      <li><b>Code.</b> <span class="muted">Request a purchase code on MyRRA, paste the SMS, show the QR at checkout.</span></li>
+      <li><b>Scan.</b> <span class="muted">Photograph the receipt with the phone app. It appears here within seconds.</span></li>
+      <li><b>Verify.</b> <span class="muted">Check TIN, SDC receipt number, Total A-EX, Tax B and 18% VAT, then approve.</span></li>
+      <li><b>Verified.</b> <span class="muted">Approved receipts wait here, ready to file or already reported.</span></li>
+      <li><b>File.</b> <span class="muted">Export ${esc(core.OFFICIAL_RRA_TXT_FILENAME)}, upload it on eTax, then mark the invoices reported.</span></li>
+    </ol>
+  </section>
 </div>`;
   }
   return `${menu}<div class="grid two">
-  <section class="card">
-    <h2>Taxpayer profile</h2>
-    <p class="muted small">Shared with the phone app.</p>
-    <div class="fields two">
-      <label>Buyer name<input id="pf-name" value="${esc(p.buyerName)}" maxlength="120"></label>
-      <label>Buyer TIN<input id="pf-tin" class="mono" inputmode="numeric" value="${esc(p.buyerTin)}" maxlength="12"></label>
-      <label>Phone for RRA SMS<input id="pf-phone" value="${esc(p.buyerPhone)}" maxlength="40"></label>
-      <label>MyRRA portal URL<input id="pf-portal" value="${esc(p.rraPortalUrl || core.DEFAULT_RRA_PORTAL_URL)}" maxlength="500"></label>
-    </div>
-    <button class="btn primary" data-action="save-profile">Save profile</button>
-  </section>
-
-  <section class="card">
-    <h2>Appearance and data</h2>
-    <label>Theme<select data-action-change="theme">${[['system', 'Match device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${v === theme ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <div class="row wrap"><button class="btn ghost" data-action="export-everything" ${state.claims.length ? '' : 'disabled'}>Download all claims (CSV)</button>
-      ${samples ? `<button class="btn ghost danger-text" data-action="clear-samples">Delete ${samples} demo claim(s)</button>` : ''}</div>
-    <p class="muted small">RRA VAT Scanner web ${APP_VERSION} · works with the EBM-App Android app.</p>
-  </section>
   <section class="card">
     <h2>Account</h2>
     <p>${state.mode === 'demo' ? 'Demo mode. Nothing is saved.' : `Signed in as <b>${esc(state.user?.email)}</b>. Use the same Google account as the phone app.`}</p>
     <div class="row wrap">${state.mode === 'demo' ? '<button class="btn primary" data-action="exit-demo">Sign in with Google</button>'
       : '<button class="btn" data-action="sign-out">Sign out</button><button class="btn ghost" data-action="sign-out-clear">Sign out and clear this browser</button>'}</div>
   </section>
-
+  <section class="card">
+    <h2>${esc(t('language'))}</h2>
+    <label>${esc(t('language'))}<select data-action-change="lang">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === lang() ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+    <p class="muted small">${esc(t('languageDesc'))}</p>
+  </section>
+  <section class="card">
+    <h2>Appearance</h2>
+    <label>Theme<select data-action-change="theme">${[['system', 'Match device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${v === theme ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <p class="muted small">${state.fromCache ? 'Showing an offline copy.' : 'Synced with your account.'} ${state.claims.length} claim(s) loaded.</p>
+  </section>
 </div>`;
 }
 
@@ -1866,9 +2281,11 @@ async function saveClaimFromEditor({ verify }) {
   const dup = core.findDuplicate(draft, all, ed.id);
   if (dup) { showDuplicate(dup, verify ? 'Cannot record the same invoice twice.' : 'These changes would duplicate an existing invoice.'); return; }
   ed.savingSelf = true;
-  const ok = await run(store.updateClaim(ed.id, draft), verify && !ed.draft.verified ? `Recorded ${draft.supplierName || 'receipt'}.` : 'Saved.');
+  const newlyApproved = !!verify && !ed.draft.verified;
+  const ok = await run(store.updateClaim(ed.id, draft), newlyApproved ? `Approved ${draft.supplierName || 'receipt'} — moved to the Verified list.` : 'Saved.');
   if (!ok) { ed.savingSelf = false; return; }
   if (draft.verified) store.touchSupplier(draft.supplierTin, draft.supplierName).catch(() => {});
+  if (newlyApproved) { state.verified.justApproved = ed.id; state.verified.period = 'ALL'; }
   if (verify && state.profile.autoSync && state.profile.sheetsUrl) {
     const fresh = { ...draft, id: ed.id };
     syncToSheets([fresh]);
@@ -1878,7 +2295,8 @@ async function saveClaimFromEditor({ verify }) {
   if (wasVerify) {
     const next = pendingClaims().find((c) => c.id !== ed.id);
     state.verifyId = next?.id || null;
-    render();
+    // Like the phone: a freshly approved receipt lands on Verified > Ready to file.
+    if (newlyApproved) gotoTab('verified', 'verified', 'ready'); else render();
   } else {
     closeModal();
     render();
@@ -1922,6 +2340,50 @@ async function guardedTag(candidates, reported, label) {
   if (!ok) return;
   await run(store.setReported(ids, reported, Date.now()), `${ids.length} invoice(s) ${reported ? 'marked reported' : 'moved back to Recorded'}.`);
   state.scans.selected.clear();
+}
+
+/** Accountant Monthly Pack (AccountantPackExporter.kt): TXT, CSV, summary PDF and, optionally, the receipt photos. */
+async function buildAccountantPack() {
+  const claims = reportClaims();
+  if (!claims.length || state.packBusy) return;
+  const withPhotos = !!$('#pack-photos')?.checked;
+  LS.set('packPhotos', withPhotos);
+  state.packBusy = true;
+  render();
+  try {
+    await loadScript(JSZIP_URL);
+    const label = state.file.period === 'ALL' ? 'ALL' : state.file.period;
+    const safe = core.safePackPeriod(label);
+    const z = new window.JSZip();
+    z.file(core.OFFICIAL_RRA_TXT_FILENAME, core.formatPurchaseVer11Content(claims));
+    z.file(`VAT_Spreadsheet_${safe}.csv`, core.formatAccountantCsv(claims));
+    z.file(`KoraVAT_Summary_${safe}.pdf`, core.buildSummaryPdf(claims, { periodLabel: label, companyName: state.profile.buyerName, companyTin: state.profile.buyerTin }));
+    let photos = 0, missed = 0;
+    if (withPhotos) {
+      const used = new Set();
+      for (const c of claims) {
+        if (!c.photoFileId || c.photoProvider === 'demo') continue;
+        try {
+          const ph = await loadPhoto(c);
+          const blob = await (await fetch(ph.url)).blob();
+          const ext = { 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[blob.type] || 'jpg';
+          let name = `receipts/${core.buildSafePhotoEntryName(c, ext)}`;
+          for (let i = 2; used.has(name); i++) name = `receipts/${core.buildSafePhotoEntryName(c, ext).replace(`.${ext}`, '')}_${i}.${ext}`;
+          used.add(name);
+          z.file(name, blob);
+          photos++;
+        } catch { missed++; }
+      }
+    }
+    download(`KoraVAT_Accountant_Pack_${safe}.zip`, await z.generateAsync({ type: 'blob' }), 'application/zip');
+    const vat = claims.reduce((s2, c) => s2 + (Number(c.vatAmount) || 0), 0);
+    toast(`Built the accountant pack: ${claims.length} invoice(s), ${rwf(vat)} RWF VAT${withPhotos ? `, ${photos} photo(s)${missed ? ` (${missed} could not be read; connect Drive or Dropbox in Settings)` : ''}` : ''}.`, missed ? 'warn' : 'ok');
+  } catch (e) {
+    toast(e.message === `Could not load ${JSZIP_URL}` ? 'The ZIP library could not load. Check your connection and try again.' : (e.message || 'Could not build the accountant pack.'), 'error');
+  } finally {
+    state.packBusy = false;
+    render();
+  }
 }
 
 async function exportBatches(batches, zip) {
@@ -2003,7 +2465,7 @@ async function saveCode(code, tin, name, raw = '', sender = 'RRA-SMS') {
     notes: raw ? 'Imported from official RRA SMS (web)' : 'Entered manually (web)'
   }), `Purchase code ${clean} saved.`);
   if (ok && cleanTin.length === 9) store.touchSupplier(cleanTin, name).catch(() => {});
-  if (ok) { state.codeForm = { tin: '', name: '' }; render(); }
+  if (ok) { state.codeForm = { tin: '', name: '' }; setSub('code', 'active'); render(); }
 }
 
 const actions = {
@@ -2014,7 +2476,7 @@ const actions = {
   'pick-supplier': (el) => {
     state.codeForm = { tin: el.dataset.tin, name: el.dataset.name };
     state.code.q = '';
-    state.sub.code = 'new'; LS.set('sub.code', 'new');
+    setSub('code', 'request');
     if (state.tab !== 'code') { state.tab = 'code'; LS.set('tab', 'code'); }
     render();
     $('#cf-tin')?.scrollIntoView({ block: 'center' });
@@ -2038,13 +2500,29 @@ const actions = {
     state.verifyId = el.dataset.id; state.editor = null; render();
   },
   'verify-clean': async () => {
-    const clean = pendingClaims().filter((c) => !core.analyzeQa(c, state.profile.buyerTin).needsAttention);
+    const clean = pendingClaims().filter((c) => !qaFor(c).needsAttention);
     const ok = clean.filter((c) => !core.findDuplicate(c, state.claims.filter((x) => x.id !== c.id && x.verified), c.id));
     if (!ok.length) return toast('No clean receipts without duplicates.', 'warn');
     if (!(await confirmBox(`Approve ${ok.length} receipt(s) that pass every check?`, 'Approve'))) return;
     await run(store.setVerified(ok.map((c) => c.id)), `Approved ${ok.length} receipt(s).`);
     ok.forEach((c) => store.touchSupplier(c.supplierTin, c.supplierName).catch(() => {}));
     state.editor = null; state.verifyId = null; render();
+  },
+  goto: (el) => gotoTab(el.dataset.tab, el.dataset.menu, el.dataset.sub),
+  'dismiss-approved': () => { state.verified.justApproved = null; render(); },
+  'split-aex': () => { state.editor.draft = core.splitMixedBill(state.editor.draft); state.editor.dirty = true; rerenderEditorInPlace(); },
+  'fill-aex': () => { state.editor.draft = core.fillExemptA(state.editor.draft); state.editor.dirty = true; rerenderEditorInPlace(); },
+  'clean-sdc': () => { const d = state.editor.draft; d.invoiceNumber = core.sanitizeSdcReceiptNumberPair(d.invoiceNumber) || d.invoiceNumber; state.editor.dirty = true; rerenderEditorInPlace(); },
+  'use-db-name': () => { const m = qaFor(state.editor.draft).tinVerification?.matchedEntry; if (m) { state.editor.draft.supplierName = m.canonicalName; state.editor.dirty = true; rerenderEditorInPlace(); } },
+  'use-db-tin': () => { const m = qaFor(state.editor.draft).tinVerification?.matchedEntry; if (m) { state.editor.draft.supplierTin = m.tin; state.editor.dirty = true; rerenderEditorInPlace(); } },
+  'move-back-verify': async (el) => {
+    const c = claimById(el.dataset.id);
+    if (!c) return;
+    const back = (async () => { if (c.reportedToRra) await store.setReported([c.id], false, Date.now()); await store.setVerified([c.id], false); })();
+    const ok = await run(back, `Moved ${c.supplierName || 'invoice'} back to the Verify queue.`);
+    if (!ok) return;
+    if (state.verified.justApproved === c.id) state.verified.justApproved = null;
+    closeModal(); state.editor = null; state.verifyId = c.id; gotoTab('verify');
   },
   approve: () => saveClaimFromEditor({ verify: true }),
   'save-draft': () => saveClaimFromEditor({ verify: false }),
@@ -2064,8 +2542,8 @@ const actions = {
   },
   stage: (el) => { state.scans.stage = el.dataset.stage; render(); },
   sub: (el) => { state.sub[el.dataset.menu] = el.dataset.sub; LS.set(`sub.${el.dataset.menu}`, el.dataset.sub); render(); window.scrollTo({ top: 0 }); },
-  'go-settings': (el) => { state.sub.settings = el.dataset.sub || 'profile'; LS.set('sub.settings', state.sub.settings); state.tab = 'settings'; LS.set('tab', 'settings'); render(); window.scrollTo({ top: 0 }); },
-  'open-scans': (el) => { state.scans.stage = el.dataset.stage; state.scans.period = state.file.period; state.sub.scans = 'invoices'; LS.set('sub.scans', 'invoices'); state.tab = 'scans'; LS.set('tab', 'scans'); render(); window.scrollTo({ top: 0 }); },
+  'go-settings': (el) => { const m = { profile: 'taxpayer', cloud: 'gemini' }; setSub('settings', m[el.dataset.sub] || el.dataset.sub || 'account'); state.tab = 'settings'; LS.set('tab', 'settings'); render(); window.scrollTo({ top: 0 }); },
+  'open-scans': (el) => { state.scans.stage = el.dataset.stage; state.scans.period = state.file.period; setSub('scans', 'claims'); state.tab = 'scans'; LS.set('tab', 'scans'); render(); window.scrollTo({ top: 0 }); },
   'scan-period-all': () => { state.scans.period = 'ALL'; render(); },
   'use-query': () => { state.codeForm = { ...state.codeForm, ...core.merchantQueryToForm(state.code.q) }; state.code.q = ''; render(); $('#cf-tin')?.focus(); },
   'code-q-clear': () => { state.code.q = ''; render(); },
@@ -2102,21 +2580,46 @@ const actions = {
     if (state.editor?.dirty && state.editor.where === 'verify' && !window.confirm('Leave without saving this receipt?')) return;
     if (state.editor?.where === 'sheet') closeModal();
     if (state.editor?.where === 'verify') state.editor = null;
-    state.sub.settings = 'cloud'; LS.set('sub.settings', 'cloud');
+    setSub('settings', 'gemini');
     state.tab = 'settings'; LS.set('tab', 'settings'); render();
     $('#gemini-card')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   },
-  'gemini-save': () => {
+  'gemini-save': (el) => {
+    const id = el.dataset.id || aiPrefs.provider().id;
+    const p = ai.providerById(id);
     const v = ($('#gm-key')?.value || '').trim();
     const remember = !!$('#gm-remember')?.checked;
-    if (!v && !geminiKey()) return toast('Paste your Gemini API key first.', 'warn');
-    setGeminiKey(v || geminiKey(), remember);
+    if (id === 'custom') {
+      const base = ai.normalizeBaseUrl($('#ai-base')?.value || '');
+      if (base && !/^https?:\/\//i.test(base)) return toast('The base URL must start with https:// (or http:// for a local Ollama).', 'warn');
+      LS.set('aiCustomBaseUrl', base);
+      if (v || providerKey(id)) setProviderKey(id, v || providerKey(id), remember);
+      state.geminiTest = null;
+      toast(base ? 'Saved the custom AI endpoint in this browser.' : 'Cleared the custom AI endpoint.');
+      return render();
+    }
+    if (!v && !providerKey(id)) return toast(`Paste your ${p.shortName} API key first.`, 'warn');
+    setProviderKey(id, v || providerKey(id), remember);
     state.geminiTest = null;
-    toast(v ? (/^AIza[\w-]{30,}$/.test(v) ? 'Saved your Gemini API key in this browser.' : 'Saved. That does not look like a usual Gemini key (they start with AIza); use Test to check it.') : 'Updated where the key is kept.', v && !/^AIza[\w-]{30,}$/.test(v) ? 'warn' : 'ok');
+    const looksOdd = id === 'gemini' && v && !/^AIza[\w-]{30,}$/.test(v);
+    toast(v ? (looksOdd ? 'Saved. That does not look like a usual Gemini key (they start with AIza); use Test to check it.' : `Saved your ${p.shortName} API key in this browser.`) : 'Updated where the key is kept.', looksOdd ? 'warn' : 'ok');
     render();
   },
-  'gemini-test': () => testGemini(($('#gm-key')?.value || '').trim()),
-  'gemini-clear': () => { setGeminiKey('', false); state.geminiTest = null; toast('Removed the Gemini API key from this browser.'); render(); },
+  'gemini-models': (el) => loadProviderModels(el.dataset.id || aiPrefs.provider().id),
+  'gemini-test': (el) => testProvider(el.dataset.id || aiPrefs.provider().id, ($('#gm-key')?.value || '').trim()),
+  'gemini-clear': (el) => { const id = el.dataset.id || aiPrefs.provider().id; setProviderKey(id, '', false); state.geminiTest = null; toast(`Removed the ${ai.providerById(id).shortName} API key from this browser.`); render(); },
+  'ai-pick': (el) => { state.aiPick = el.dataset.id; state.geminiTest = null; render(); },
+  'ai-activate': (el) => { LS.set('aiProvider', el.dataset.id); toast(`${ai.providerById(el.dataset.id).displayName} is now the active AI provider.`); render(); },
+  'free-rider-reset': () => { router.reset(); toast('Free-Rider cooldowns cleared.'); render(); },
+  'qa-offline': (el) => runQa(el.dataset.where, { offline: true }),
+  'alert-fix': (el) => applyAlertFix(el.dataset.field),
+  'use-category': (el) => { state.editor.draft.category = el.dataset.v; state.editor.dirty = true; rerenderEditorInPlace(); },
+  'ins-set': (el) => { state.insights[el.dataset.k] = el.dataset.v; saveInsights(); render(); },
+  'ins-reset': () => { state.insights = { ...ins.DEFAULT_CRITERIA, filtersOpen: state.insights.filtersOpen }; saveInsights(); render(); },
+  'ins-pick-category': (el) => { state.insights.category = el.dataset.v; saveInsights(); gotoTab('insights', 'insights', 'browse'); },
+  'ins-pick-supplier': (el) => { state.insights.supplierKey = el.dataset.v; saveInsights(); gotoTab('insights', 'insights', 'browse'); },
+  'trend-ai': () => { if (!aiReady()) return actions['qa-settings'](); runTrendAi(insightsClaims(), insightsScope()); },
+  'build-pack': () => buildAccountantPack(),
   'imp-file': () => { const input = $('#imp-input'); if (input) { input.value = ''; input.click(); } },
   'imp-drive': () => pickDriveTxt(),
   'imp-sample': () => loadValidationBuffer(new TextEncoder().encode(sampleValidationText()).buffer, 'Purchase_Ver_1.1_sample.txt', 'the demo'),
@@ -2182,8 +2685,16 @@ const changeActions = {
   'file-verified': (el) => { state.file.verifiedOnly = el.checked; render(); },
   'file-mark': (el) => { state.file.markReported = el.checked; },
   'imp-input': (el) => readLocalTxt(el.files?.[0]),
-  'gemini-model': (el) => { LS.set('geminiModel', el.value); state.geminiTest = null; },
-  'gemini-enabled': (el) => { LS.set('geminiQa', el.checked); },
+  'gemini-model': (el) => { aiPrefs.setModel(el.dataset.id || aiPrefs.provider().id, el.value); state.geminiTest = null; if (state.tab === 'settings') render(); },
+  'free-rider': (el) => { LS.set('freeRider', el.checked); render(); },
+  'free-rider-strategy': (el) => { LS.set('freeRiderStrategy', el.value); render(); },
+  'free-rider-alt': (el) => { LS.set('freeRiderAltModels', el.checked); },
+  lang: (el) => { LS.set('lang', el.value); document.documentElement.lang = el.value; render(); },
+  'ins-sort': (el) => { state.insights.sortBy = el.value; saveInsights(); render(); },
+  'ins-supplier': (el) => { state.insights.supplierKey = el.value || null; saveInsights(); render(); },
+  'ins-category': (el) => { state.insights.category = el.value || null; saveInsights(); render(); },
+  'verified-period': (el) => { state.verified.period = el.value; render(); },
+  'gemini-enabled': (el) => { LS.set('geminiQa', el.checked); render(); },
   'gemini-history': (el) => { LS.set('geminiHistory', el.checked); },
   theme: (el) => { LS.set('theme', el.value); applyTheme(); }
 };
@@ -2241,10 +2752,28 @@ document.addEventListener('drop', (e) => {
   else if (state.tab === 'file') toast('Drop the file on the "Check a validation file" box.', 'warn');
 });
 
+let insightsTimer = null;
+document.addEventListener('toggle', (e) => { if (e.target.dataset?.actionToggle === 'ins-filters') state.insights.filtersOpen = e.target.open; }, true);
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.id === 'code-q') { state.code.q = el.value; const box = $('#code-results'); if (box) box.innerHTML = codeResults(el.dataset.kind); return; }
-  if (el.id === 'scan-q') { state.scans.q = el.value; $('#scan-list').innerHTML = scanList(); updateQaCard('scans'); return; }
+  if (el.id === 'verified-q') { state.verified.q = el.value; const at = el.selectionStart; render(); const n = $('#verified-q'); if (n) { n.focus(); n.setSelectionRange(at, at); } return; }
+  if (el.id === 'ins-q' || el.id === 'ins-min' || el.id === 'ins-max') {
+    if (el.id === 'ins-q') state.insights.searchQuery = el.value;
+    else { const n = Number(String(el.value).replace(/[^\d.]/g, '')); state.insights[el.id === 'ins-min' ? 'minAmountRwf' : 'maxAmountRwf'] = el.value.trim() && isFinite(n) ? n : null; }
+    saveInsights();
+    const id = el.id, at = el.selectionStart;
+    clearTimeout(insightsTimer);
+    insightsTimer = setTimeout(() => { render(); const n2 = $(`#${id}`); if (n2) { n2.focus(); try { n2.setSelectionRange(at, at); } catch { /* number-like input */ } } }, 250);
+    return;
+  }
+  if (el.id === 'scan-q') {
+    state.scans.q = el.value;
+    const list = $('#scan-list');
+    if (list) { list.innerHTML = scanList(); updateQaCard('scans'); return; }
+    const at = el.selectionStart; render(); const n = $('#scan-q'); if (n) { n.focus(); n.setSelectionRange(at, at); }
+    return;
+  }
   if (el.id === 'cf-tin') { state.codeForm.tin = el.value; const n = $('#cf-tin-count'); if (n) n.textContent = `${core.digits(el.value).length}/9 digits`; }
   if (el.id === 'cf-name') state.codeForm.name = el.value;
   if (el.dataset.f && state.editor) { readEditorInput(el); refreshQa(); }
@@ -2329,6 +2858,7 @@ async function startDemo() {
 
 async function boot() {
   applyTheme();
+  document.documentElement.lang = lang();
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
   const params = new URLSearchParams(location.search);
   if (params.has('demo')) return startDemo();
