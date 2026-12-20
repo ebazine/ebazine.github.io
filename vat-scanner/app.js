@@ -1,4 +1,4 @@
-// app.js — RRA VAT Scanner web companion.
+// app.js — KoraVAT web companion (the RRA VAT Scanner website for the KoraVAT Android app).
 // Reads and writes the same Firestore data as the EBM-App Android app. Scanning stays on the phone.
 // Author: Elies Bazine
 
@@ -969,15 +969,47 @@ async function testSheets(url) {
 
 // ---------------------------------------------------------------- UI shell
 
-const TABS = [
-  { id: 'code', label: 'Code', icon: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z" fill="currentColor"/>' },
-  { id: 'verify', label: 'Verify', icon: '<path d="M9 11l3 3 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
-  { id: 'verified', label: 'Verified', icon: '<path d="M12 3l2.4 1.7 2.9-.2 1 2.7 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-1 2.7-2.9-.2L12 21l-2.4-1.7-2.9.2-1-2.7-2.4-1.7.9-2.8-.9-2.8 2.4-1.7 1-2.7 2.9.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
-  { id: 'file', label: 'File', icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5M9 14l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
-  { id: 'insights', label: 'Insights', icon: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
-  { id: 'scans', label: 'Batch QA', icon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
-  { id: 'settings', label: 'Settings', icon: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/>' }
-];
+// Material Icons, as on the phone's bottom bar: filled when selected, outlined otherwise (Apache-2.0).
+const TAB_ICONS = {
+  code: ['<path d="M15 21h-2v-2h2v2zm-2-7h-2v5h2v-5zm8-2h-2v4h2v-4zm-2-2h-2v2h2v-2zM7 12H5v2h2v-2zm-2-2H3v2h2v-2zm7-5h2V3h-2v2zm-7.5-.5v3h3v-3h-3zM9 9H3V3h6v6zm-4.5 7.5v3h3v-3h-3zM9 21H3v-6h6v6zm7.5-16.5v3h3v-3h-3zM21 9h-6V3h6v6zm-2 10v-3h-4v2h2v3h4v-2h-2zm-2-7h-4v2h4v-2zm-4-2H7v2h2v2h2v-2h2v-2zm1-1V7h-2V5h-2v4h4zM6.75 5.25h-1.5v1.5h1.5v-1.5zm0 12h-1.5v1.5h1.5v-1.5zm12-12h-1.5v1.5h1.5v-1.5z"/>', '<path d="M15 21h-2v-2h2v2zm-2-7h-2v5h2v-5zm8-2h-2v4h2v-4zm-2-2h-2v2h2v-2zM7 12H5v2h2v-2zm-2-2H3v2h2v-2zm7-5h2V3h-2v2zm-7.5-.5v3h3v-3h-3zM9 9H3V3h6v6zm-4.5 7.5v3h3v-3h-3zM9 21H3v-6h6v6zm7.5-16.5v3h3v-3h-3zM21 9h-6V3h6v6zm-2 10v-3h-4v2h2v3h4v-2h-2zm-2-7h-4v2h4v-2zm-4-2H7v2h2v2h2v-2h2v-2zm1-1V7h-2V5h-2v4h4zM6.75 5.25h-1.5v1.5h1.5v-1.5zm0 12h-1.5v1.5h1.5v-1.5zm12-12h-1.5v1.5h1.5v-1.5z"/>'],
+  verify: ['<path fill-rule="evenodd" d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM10 17H5v-2h5v2zm0-4H5v-2h5v2zm0-4H5V7h5v2zm4.82 6L12 12.16l1.41-1.41 1.41 1.42L17.99 9l1.42 1.42L14.82 15z"/>', '<g fill-rule="evenodd"><path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H4V5h16v14z"/><path d="M19.41 10.42 17.99 9l-3.17 3.17-1.41-1.42L12 12.16 14.82 15zM5 7h5v2H5zm0 4h5v2H5zm0 4h5v2H5z"/></g>'],
+  verified: ['<path d="m23 12-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z"/>', '<path d="M23 11.99 20.56 9.2l.34-3.69-3.61-.82L15.4 1.5 12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 11.99l2.44 2.79-.34 3.7 3.61.82 1.89 3.2 3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69 2.44-2.8zm-3.95 1.48-.56.65.08.85.18 1.95-1.9.43-.84.19-.44.74-.99 1.68-1.78-.77-.8-.34-.79.34-1.78.77-.99-1.67-.44-.74-.84-.19-1.9-.43.18-1.96.08-.85-.56-.65L3.67 12l1.29-1.48.56-.65-.09-.86-.18-1.94 1.9-.43.84-.19.44-.74.99-1.68 1.78.77.8.34.79-.34 1.78-.77.99 1.68.44.74.84.19 1.9.43-.18 1.95-.08.85.56.65 1.29 1.47-1.28 1.48z"/><path d="m10.09 13.75-2.32-2.33-1.48 1.49 3.8 3.81 7.34-7.36-1.48-1.49z"/>'],
+  file: ['<path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/>', '<path d="m18 9-1.41-1.42L10 14.17l-2.59-2.58L6 13l4 4zm1-6h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-.14 0-.27.01-.4.04a2.008 2.008 0 0 0-1.44 1.19c-.1.23-.16.49-.16.77v14c0 .27.06.54.16.78s.25.45.43.64c.27.27.62.47 1.01.55.13.02.26.03.4.03h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7-.25c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75zM19 19H5V5h14v14z"/>'],
+  insights: ['<path d="M21 8c-1.45 0-2.26 1.44-1.93 2.51l-3.55 3.56c-.3-.09-.74-.09-1.04 0l-2.55-2.55C12.27 10.45 11.46 9 10 9c-1.45 0-2.27 1.44-1.93 2.52l-4.56 4.55C2.44 15.74 1 16.55 1 18c0 1.1.9 2 2 2 1.45 0 2.26-1.44 1.93-2.51l4.55-4.56c.3.09.74.09 1.04 0l2.55 2.55C12.73 16.55 13.54 18 15 18c1.45 0 2.27-1.44 1.93-2.52l3.56-3.55c1.07.33 2.51-.48 2.51-1.93 0-1.1-.9-2-2-2z"/><path d="m15 9 .94-2.07L18 6l-2.06-.93L15 3l-.92 2.07L12 6l2.08.93zM3.5 11 4 9l2-.5L4 8l-.5-2L3 8l-2 .5L3 9z"/>', '<path d="M21 8c-1.45 0-2.26 1.44-1.93 2.51l-3.55 3.56c-.3-.09-.74-.09-1.04 0l-2.55-2.55C12.27 10.45 11.46 9 10 9c-1.45 0-2.27 1.44-1.93 2.52l-4.56 4.55C2.44 15.74 1 16.55 1 18c0 1.1.9 2 2 2 1.45 0 2.26-1.44 1.93-2.51l4.55-4.56c.3.09.74.09 1.04 0l2.55 2.55C12.73 16.55 13.54 18 15 18c1.45 0 2.27-1.44 1.93-2.52l3.56-3.55c1.07.33 2.51-.48 2.51-1.93 0-1.1-.9-2-2-2z"/><path d="m15 9 .94-2.07L18 6l-2.06-.93L15 3l-.92 2.07L12 6l2.08.93zM3.5 11 4 9l2-.5L4 8l-.5-2L3 8l-2 .5L3 9z"/>'],
+  scans: ['<path d="M19.5 3.5 18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM19 19c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14z"/><path d="M9 7h6v2H9zm7 0h2v2h-2zm-7 3h6v2H9zm7 0h2v2h-2z"/>', '<path d="M19.5 3.5 18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2v14H3v3c0 1.66 1.34 3 3 3h12c1.66 0 3-1.34 3-3V2l-1.5 1.5zM15 20H6c-.55 0-1-.45-1-1v-1h10v2zm4-1c0 .55-.45 1-1 1s-1-.45-1-1v-3H8V5h11v14z"/><path d="M9 7h6v2H9zm7 0h2v2h-2zm-7 3h6v2H9zm7 0h2v2h-2z"/>'],
+  settings: ['<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>', '<path d="M19.43 12.98c.04-.32.07-.64.07-.98 0-.34-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65A.488.488 0 0 0 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1a.566.566 0 0 0-.18-.03c-.17 0-.34.09-.43.25l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98 0 .33.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.06.02.12.03.18.03.17 0 .34-.09.43-.25l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zm-1.98-1.71c.04.31.05.52.05.73 0 .21-.02.43-.05.73l-.14 1.13.89.7 1.08.84-.7 1.21-1.27-.51-1.04-.42-.9.68c-.43.32-.84.56-1.25.73l-1.06.43-.16 1.13-.2 1.35h-1.4l-.19-1.35-.16-1.13-1.06-.43c-.43-.18-.83-.41-1.23-.71l-.91-.7-1.06.43-1.27.51-.7-1.21 1.08-.84.89-.7-.14-1.13c-.03-.31-.05-.54-.05-.74s.02-.43.05-.73l.14-1.13-.89-.7-1.08-.84.7-1.21 1.27.51 1.04.42.9-.68c.43-.32.84-.56 1.25-.73l1.06-.43.16-1.13.2-1.35h1.39l.19 1.35.16 1.13 1.06.43c.43.18.83.41 1.23.71l.91.7 1.06-.43 1.27-.51.7 1.21-1.07.85-.89.7.14 1.13zM12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/>']
+};
+const TABS = TAB_IDS.map((id) => ({ id, icon: TAB_ICONS[id] }));
+const THEME_ICONS = { dark: '<path d="M9.37 5.51A7.35 7.35 0 0 0 9.1 7.5c0 4.08 3.32 7.4 7.4 7.4.68 0 1.35-.09 1.99-.27A7.014 7.014 0 0 1 12 19c-3.86 0-7-3.14-7-7 0-2.93 1.81-5.45 4.37-6.49zM12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>', light: '<path d="M12 9c1.65 0 3 1.35 3 3s-1.35 3-3 3-3-1.35-3-3 1.35-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/>' };
+
+// Top-bar screen titles and sub-menu descriptions from the phone (MainActivity topBarTitle, MenuHierarchy.kt).
+const SCREEN_TITLES = { code: 'Purchase Code', verify: 'Verify VAT', verified: 'Verified List', file: 'Export & File', insights: 'Claims & Insights', scans: 'Batch QA & Bulk Tag', settings: 'Settings' };
+const SUB_DESCRIPTIONS = {
+  active: 'Show your active 6-digit code & QR at checkout', request: 'Request via MyRRA, USSD, or paste an RRA SMS',
+  merchants: 'Search saved RRA suppliers & TIN directory', history: 'View past purchase codes & used status',
+  review: 'Compare receipt photo, seller TIN, date & 18% VAT', details: 'Buyer TIN, SDC/MRC codes, category & RRA checks',
+  ai_audit: 'Offline RRA rules, QR control & optional AI review',
+  ready: 'Approved & verified invoices ready for RRA .txt filing', reported: 'Verified invoices already filed on RRA eTax',
+  all_verified: 'Complete archive of every approved invoice',
+  export: 'Generate Purchase_Ver_1.1.txt & e-Tax boxes', organize: 'Sort & split claims into custom filing batches',
+  validate: 'Upload & reconcile a .txt file from File or Drive', sheets: 'Connect Google Sheets webhook & export CSV',
+  browse: 'Filter verified/unverified claims by supplier, time, amount & category',
+  plots: 'Monthly VAT/spend plots, categories, suppliers & weekday charts', trends: 'Live non-AI statistical trends + optional AI deep-dive',
+  ai_qa: 'Offline RRA batch rules audit & optional AI list review', claims: 'Multi-select & date-range bulk RRA reported tagging',
+  account: 'Google sign-in, cloud sync status & theme', taxpayer: 'RRA legal name, 9-digit TIN, phone & portal URL',
+  gemini: 'Gemini (default), Claude, OpenAI, Mistral, DeepSeek, Grok, Kimi, GLM & more',
+  backup: 'Google Drive & Dropbox receipt photo backup', guide: 'Interactive Tutorial Mode, web app & code archive'
+};
+const VIEW_MENU = { code: 'code', verify: 'verify', verified: 'verified', file: 'file', insights: 'insights', scans: 'scans', settings: 'settings' };
+const isDark = () => { const th = LS.get('theme', 'system'); return th === 'dark' || (th === 'system' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches); };
+function initials() {
+  if (state.mode === 'demo') return 'DM';
+  const u = state.user || {};
+  const src = (u.displayName || '').trim() || String(u.email || '').split('@')[0];
+  const parts = src.split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] || 'K') + (parts.length > 1 ? parts[parts.length - 1][0] : (parts[0]?.[1] || ''))).toUpperCase();
+}
+
 
 function toast(msg, kind = 'ok') {
   const box = $('#toasts');
@@ -1096,14 +1128,24 @@ function renderNow() {
   if (!state.mode) return;
   const c = counts();
   const loading = !state.loaded.claims;
-  $('#who').innerHTML = state.mode === 'demo'
-    ? '<b>Demo data</b> · nothing is saved'
-    : `<b>${esc(state.user?.email || '')}</b>${state.fromCache ? ' · offline copy' : ''}`;
+  const who = state.mode === 'demo' ? 'Test data · nothing is saved' : `${state.user?.email || ''}${state.fromCache ? ' · offline copy' : ''}`;
+  const dot = state.syncError ? 'err' : state.fromCache || loading ? 'sync' : '';
+  $('#who').innerHTML = `<b>${esc(initials())}</b><i class="dot ${dot}"></i><span>${esc(who)}</span>`;
+  $('#who').title = `${who} · Account & sync`;
+  $('#who').setAttribute('aria-label', `Account: ${who}`);
+  const dark = isDark();
+  $('#btn-theme').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${dark ? THEME_ICONS.light : THEME_ICONS.dark}</svg>`;
+  $('#btn-theme').title = dark ? 'Light mode' : 'Dark mode';
+  const menu = VIEW_MENU[state.tab];
+  const subLabel = menu && MENUS[menu] ? (MENUS[menu].find(([id]) => id === state.sub[menu]) || [])[1] : '';
+  $('#screen-title').textContent = SCREEN_TITLES[state.tab] || 'KoraVAT';
+  $('#screen-sub').textContent = subLabel || '';
+  document.title = `${SCREEN_TITLES[state.tab] || 'KoraVAT'} · KoraVAT`;
   const tr = t;
-  $('#tabrow').innerHTML = TABS.map((t) => `<button type="button" data-tab="${t.id}" ${state.tab === t.id ? 'aria-current="page"' : ''}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg><span>${esc(tr(t.id))}${t.id === 'verify' && c.pending ? ` <i class="count">${c.pending}</i>` : ''}</span></button>`).join('');
+  $('#tabrow').innerHTML = TABS.map((t) => { const on = state.tab === t.id; return `<button type="button" data-tab="${t.id}" ${on ? 'aria-current="page"' : ''}>
+      <span class="ind"><svg viewBox="0 0 24 24" aria-hidden="true">${t.icon[on ? 0 : 1]}</svg>${t.id === 'verify' && c.pending ? `<i class="count">${c.pending}</i>` : ''}</span><span>${esc(tr(t.id))}</span></button>`; }).join('');
   $('#banner').innerHTML = state.mode === 'demo'
-    ? '<div class="notice">You are looking at demo data. <button class="link" data-action="exit-demo">Sign in with Google</button> to see your own receipts.</div>'
+    ? '<div class="notice sandbox"><span><b>Sandbox Mode</b> • Practice data stays local</span><button class="btn small primary" data-action="exit-demo">Sign In</button></div>'
     : (state.staleNotice ? '<div class="notice">New data arrived from your phone. <button class="link" data-action="refresh-view">Refresh this view</button></div>' : '');
   const view = $('#view');
   if (loading) { view.innerHTML = '<div class="empty"><div class="spinner"></div><p>Loading your receipts…</p></div>'; return; }
@@ -1170,7 +1212,11 @@ function hydratePhotos(root) {
 
 function subMenu(menu, badges = {}) {
   const current = state.sub[menu];
-  return `<div class="seg submenu" role="tablist" aria-label="Sections">${MENUS[menu].map(([id, label]) =>
+  const items = MENUS[menu];
+  const idx = Math.max(0, items.findIndex(([id]) => id === current));
+  return `<div class="sub-head"><span class="step">${idx + 1}</span><span>${esc(SCREEN_TITLES[menu] || '')} › <b>${esc(items[idx][1])}</b></span></div>
+  <p class="sub-desc">${esc(SUB_DESCRIPTIONS[items[idx][0]] || '')}</p>
+  <div class="seg submenu" role="tablist" aria-label="Sections">${items.map(([id, label]) =>
     `<button role="tab" aria-selected="${current === id}" data-action="sub" data-menu="${menu}" data-sub="${id}">${esc(label)}${badges[id] ? ` <i>${badges[id]}</i>` : ''}</button>`).join('')}</div>`;
 }
 
@@ -1586,9 +1632,9 @@ function renderVerified() {
   ${just ? `<div class="notice ok-note"><span><b>Moved to Verified list.</b> ${esc(just.supplierName || 'Invoice')} · ${rwf(just.vatAmount)} RWF VAT</span>
     <span class="row tight">${pending ? `<button class="btn small" data-action="goto" data-tab="verify">Review next pending scan (${pending} left)</button>` : ''}<button class="link" data-action="dismiss-approved">Dismiss</button></span></div>` : ''}
   <section class="card">
-    <div class="hero"><span class="muted small upper">${esc(hero)}</span>
-      <div class="big mono">${rwf(vat)} RWF</div>
-      <div class="muted small">${list.length} verified · Base ${rwf(base)} RWF · ${ready.length} ready</div></div>
+    <div class="hero-card"><div class="row between"><span class="hero-label">${esc(hero)}</span><span class="pill">${ready.length} ready</span></div>
+      <div class="hero-big">${rwf(vat)}<small>RWF</small></div>
+      <div class="hero-foot">${list.length} verified · Base ${rwf(base)} RWF · 18% input VAT</div></div>
     <div class="row wrap">
       <button class="btn primary" data-action="goto" data-tab="file" data-menu="file" data-sub="export">File .txt to RRA</button>
       <button class="btn" data-action="goto" data-tab="verify">${pending ? `Verify (${pending})` : 'Verify'}</button>
@@ -2237,7 +2283,7 @@ function renderSettings() {
   </section>
   <section class="card span2">
     <h2>About this web app</h2>
-    <p class="muted small">RRA VAT Scanner web ${APP_VERSION} · works with the EBM-App Android app. It does everything the phone does except scanning invoices: the workflow runs Code, Scan (phone), Verify, Verified, File, with All Scans for the full list.</p>
+    <p class="muted small">KoraVAT web ${APP_VERSION} · works with the KoraVAT Android app (EBM-App). It does everything the phone does except scanning invoices: the workflow runs Code, Scan (phone), Verify, Verified, File, with All Scans for the full list.</p>
     <ol class="steps">
       <li><b>Code.</b> <span class="muted">Request a purchase code on MyRRA, paste the SMS, show the QR at checkout.</span></li>
       <li><b>Scan.</b> <span class="muted">Photograph the receipt with the phone app. It appears here within seconds.</span></li>
@@ -2470,6 +2516,7 @@ async function saveCode(code, tin, name, raw = '', sender = 'RRA-SMS') {
 
 const actions = {
   'exit-demo': () => { location.href = location.pathname; },
+  'toggle-theme': () => { LS.set('theme', isDark() ? 'light' : 'dark'); applyTheme(); render(); },
   'refresh-view': () => { state.staleNotice = false; render(); },
   'close-modal': () => closeModal(),
   copy: (el) => { navigator.clipboard?.writeText(el.dataset.text).then(() => toast('Copied.'), () => toast('Copy failed.', 'error')); },
@@ -2782,7 +2829,7 @@ document.addEventListener('input', (e) => {
 // ---------------------------------------------------------------- data flow
 
 function onData(kind, data, fromCache) {
-  if (kind === 'claims') { state.claims = data; state.fromCache = !!fromCache; }
+  if (kind === 'claims') { state.claims = data; state.fromCache = !!fromCache; state.syncError = false; }
   else if (kind === 'codes') state.codes = data;
   else if (kind === 'suppliers') state.suppliers = data;
   else if (kind === 'profile') { state.profileExists = !!data; state.profile = { ...DEFAULT_PROFILE, ...(data || {}) }; }
@@ -2829,6 +2876,7 @@ function renderBannerOnly() {
 
 function onError(e, what) {
   console.error(what, e);
+  state.syncError = true;
   toast(`Could not read your ${what}: ${firestoreMessage(e)}`, 'error');
   state.loaded[what] = true;
   render();
@@ -2859,7 +2907,7 @@ async function startDemo() {
 async function boot() {
   applyTheme();
   document.documentElement.lang = lang();
-  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => { applyTheme(); if (state.mode) render(); });
   const params = new URLSearchParams(location.search);
   if (params.has('demo')) return startDemo();
   await handleDropboxRedirect();
@@ -2874,7 +2922,7 @@ async function boot() {
   }
   state.mode = 'firebase';
   $('#btn-signin').disabled = false;
-  $('#btn-signin').textContent = 'Sign in with Google';
+  $('#btn-signin').innerHTML = '<span class="g" aria-hidden="true">G</span> Sign in with Google';
   $('#btn-signin').addEventListener('click', async () => {
     $('#auth-msg').textContent = '';
     try { await store.signIn(); }
