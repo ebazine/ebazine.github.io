@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#10131A" />
+  <g stroke="#232836" stroke-width="10" stroke-linecap="round">
+    <line x1="256" y1="256" x2="20" y2="30" />
+    <line x1="256" y1="256" x2="492" y2="30" />
+    <line x1="256" y1="256" x2="20" y2="482" />
+    <line x1="256" y1="256" x2="492" y2="482" />
+    <line x1="256" y1="256" x2="256" y2="0" />
+    <line x1="256" y1="256" x2="512" y2="256" />
+    <line x1="256" y1="256" x2="256" y2="512" />
+    <line x1="256" y1="256" x2="0" y2="256" />
+  </g>
+  <polygon points="256,82 292,162 378,128 338,210 426,256 338,302 378,384 292,350 256,430 220,350 134,384 174,302 86,256 174,210 134,128 220,162" fill="#F59E0B" stroke="#10131A" stroke-width="14" stroke-linejoin="round" />
+  <g transform="translate(256,262)">
+    <path d="M-84,-24 C-96,-88 -42,-124 22,-112 C86,-100 108,-54 96,10 C86,58 48,88 -12,92 L-64,96 C-78,96 -90,84 -90,68 L-84,-24 Z" fill="#DC2626" stroke="#10131A" stroke-width="18" stroke-linejoin="round" />
+    <path d="M-76,40 C-102,42 -118,22 -112,-6 C-106,-30 -82,-36 -56,-22 C-34,-10 -34,38 -76,40 Z" fill="#EF4444" stroke="#10131A" stroke-width="16" stroke-linejoin="round" />
+    <path d="M-42,-78 C-14,-90 28,-86 52,-68" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" opacity="0.7" />
+    <rect x="-78" y="64" width="128" height="44" rx="12" fill="#F4F1EA" stroke="#10131A" stroke-width="16" />
+    <line x1="-38" y1="86" x2="10" y2="86" stroke="#10131A" stroke-width="12" stroke-linecap="round" />
+  </g>
+</svg>
