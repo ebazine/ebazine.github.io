@@ -1,0 +1,260 @@
+﻿source,target,relation,weight,cross_category,rationale
+book_brain_of_the_firm,c_vsm,introduces,1.0,False,Brain of the Firm introduces 'Viable System Model (S1–S5)'.
+book_brain_of_the_firm,c_algedonic_signals,introduces,1.0,False,Brain of the Firm introduces 'Algedonic Pain/Pleasure Signals'.
+book_complexity,c_emergence,introduces,1.0,False,Complexity: A Guided Tour introduces 'Emergence & Self-Organization'.
+book_complexity,c_complex_adaptive_systems,introduces,1.0,False,Complexity: A Guided Tour introduces 'Complex Adaptive Systems'.
+book_cybernetics,c_requisite_variety,introduces,1.0,False,An Introduction to Cybernetics introduces 'Law of Requisite Variety'.
+book_cybernetics,c_homeostasis,introduces,1.0,False,An Introduction to Cybernetics introduces 'Homeostasis & Ultrastability'.
+book_out_of_control,c_distributed_swarms,introduces,1.0,False,Out of Control introduces 'Distributed Swarm Control'.
+book_out_of_control,c_coevolution,introduces,1.0,False,Out of Control introduces 'Co-Evolution & Feedback Adaptation'.
+book_thinking_in_systems,c_feedback_loops,introduces,1.0,False,"Thinking in Systems introduces 'Feedback Loops, Stocks & Delays'."
+book_thinking_in_systems,c_leverage_points,introduces,1.0,False,Thinking in Systems introduces 'Twelve Leverage Points'.
+book_fifth_discipline,c_learning_organization,introduces,1.0,False,The Fifth Discipline introduces 'Learning Organization & Systems Archetypes'.
+book_fifth_discipline,c_mental_models_surfacing,introduces,1.0,False,The Fifth Discipline introduces 'Surfacing & Testing Mental Models'.
+book_scale,c_scaling_laws,introduces,1.0,False,Scale introduces 'Sublinear vs. Superlinear Scaling'.
+book_scale,c_innovation_singularity,introduces,1.0,False,Scale introduces 'Innovation Resets & Carrying Capacity'.
+book_superforecasting,c_bayesian_updating,introduces,1.0,False,Superforecasting introduces 'Granular Bayesian Updating'.
+book_superforecasting,c_outside_view,introduces,1.0,False,Superforecasting introduces 'Outside View & Fermi Decomposition'.
+book_black_swan,c_fat_tails,introduces,1.0,False,The Black Swan introduces 'Extremistan & Fat-Tail Risk'.
+book_black_swan,c_narrative_fallacy,introduces,1.0,False,The Black Swan introduces 'Narrative Fallacy & Hindsight Bias'.
+book_nudge,c_choice_architecture,introduces,1.0,False,Nudge introduces 'Choice Architecture & Smart Defaults'.
+book_nudge,c_friction_design,introduces,1.0,False,Nudge introduces 'Sludge vs. Productive Friction'.
+book_predictably_irrational,c_relativity_anchoring,introduces,1.0,False,"Predictably Irrational introduces 'Relativity, Decoys & Anchoring'."
+book_predictably_irrational,c_social_vs_market_norms,introduces,1.0,False,Predictably Irrational introduces 'Social Norms vs. Market Norms'.
+book_thinking_fast_and_slow,c_system1_system2,introduces,1.0,False,"Thinking, Fast and Slow introduces 'System 1 vs. System 2 Cognition'."
+book_thinking_fast_and_slow,c_prospect_theory,introduces,1.0,False,"Thinking, Fast and Slow introduces 'Loss Aversion & Framing Effects'."
+book_poor_charlies_almanack,c_mental_model_latticework,introduces,1.0,False,Poor Charlie's Almanack introduces 'Mental Model Latticework'.
+book_poor_charlies_almanack,c_inversion,introduces,1.0,False,Poor Charlie's Almanack introduces 'Inversion & Lollapalooza Effects'.
+book_thinking_in_bets,c_resulting,introduces,1.0,False,Thinking in Bets introduces 'Separating Decision Quality from Outcome (Resulting)'.
+book_thinking_in_bets,c_premortem_truthseeking,introduces,1.0,False,"Thinking in Bets introduces 'Backcasting, Pre-Mortems & Truth-Seeking Pods'."
+book_millionaire_next_door,c_paws_uaws,introduces,1.0,False,The Millionaire Next Door introduces 'PAWs vs. UAWs (Income ≠ Wealth)'.
+book_millionaire_next_door,c_frugality_offense_defense,introduces,1.0,False,The Millionaire Next Door introduces 'Financial Offense & Defense'.
+book_common_sense_investing,c_index_compounding,introduces,1.0,False,The Little Book of Common Sense Investing introduces 'Low-Cost Broad Index Compounding'.
+book_common_sense_investing,c_cost_matters_hypothesis,introduces,1.0,False,The Little Book of Common Sense Investing introduces 'Tyranny of Compounding Costs'.
+book_die_with_zero,c_memory_dividends,introduces,1.0,False,Die with Zero introduces 'Memory Dividends & Time Buckets'.
+book_die_with_zero,c_net_fulfillment,introduces,1.0,False,Die with Zero introduces 'Optimizing Lifetime Fulfillment over Terminal Wealth'.
+book_your_money_or_your_life,c_life_energy,introduces,1.0,False,Your Money or Your Life introduces 'Money as Stored Life Energy'.
+book_your_money_or_your_life,c_crossover_point,introduces,1.0,False,Your Money or Your Life introduces 'The Crossover Point & Enough'.
+book_psychology_of_money,c_room_for_error,introduces,1.0,False,The Psychology of Money introduces 'Room for Error & Survival'.
+book_psychology_of_money,c_tail_events_compounding,introduces,1.0,False,The Psychology of Money introduces 'Reasonable Over Rational & Compounding Time'.
+book_intelligent_investor,c_margin_of_safety,introduces,1.0,False,The Intelligent Investor introduces 'Margin of Safety & Intrinsic Value'.
+book_intelligent_investor,c_mr_market,introduces,1.0,False,The Intelligent Investor introduces 'Mr. Market Metaphor'.
+book_simple_path_to_wealth,c_f_you_money,introduces,1.0,False,The Simple Path to Wealth introduces 'F-You Money & Financial Autonomy'.
+book_simple_path_to_wealth,c_simple_wealth_formula,introduces,1.0,False,The Simple Path to Wealth introduces 'Three-Rule Wealth Simplicity'.
+book_high_output_management,c_managerial_leverage,introduces,1.0,False,High Output Management introduces 'Managerial Leverage & Limiting Step'.
+book_high_output_management,c_task_relevant_maturity,introduces,1.0,False,High Output Management introduces 'Task-Relevant Maturity (TRM)'.
+book_good_to_great,c_hedgehog_flywheel,introduces,1.0,False,Good to Great introduces 'Hedgehog Concept & The Flywheel'.
+book_good_to_great,c_stockdale_paradox,introduces,1.0,False,Good to Great introduces 'The Stockdale Paradox'.
+book_culture_code,c_psychological_safety,introduces,1.0,False,The Culture Code introduces 'Belonging Cues & Vulnerability Loops'.
+book_culture_code,c_purpose_beacons,introduces,1.0,False,The Culture Code introduces 'High-Purpose Environments & Heuristics'.
+book_leaders_eat_last,c_circle_of_safety,introduces,1.0,False,Leaders Eat Last introduces 'Circle of Safety & Leadership Neurochemistry'.
+book_leaders_eat_last,c_servant_stewardship,introduces,1.0,False,Leaders Eat Last introduces 'Servant Leadership & Long-Term Stewardship'.
+book_turn_the_ship_around,c_intent_based_leadership,introduces,1.0,False,Turn the Ship Around! introduces 'Intent-Based Leadership ('I Intend To...')'.
+book_turn_the_ship_around,c_competence_clarity_pillars,introduces,1.0,False,Turn the Ship Around! introduces 'Control Balanced by Competence & Clarity'.
+book_extreme_ownership,c_extreme_ownership,introduces,1.0,False,Extreme Ownership introduces 'Extreme Ownership (No Blame)'.
+book_extreme_ownership,c_decentralized_command,introduces,1.0,False,Extreme Ownership introduces 'Decentralized Command & Prioritize-and-Execute'.
+book_team_of_teams,c_shared_consciousness,introduces,1.0,False,Team of Teams introduces 'Shared Consciousness & Eyes-On Hands-Off'.
+book_team_of_teams,c_gardening_leadership,introduces,1.0,False,Team of Teams introduces 'Leader as Gardener (Not Chess Master)'.
+book_radical_candor,c_radical_candor,introduces,1.0,False,Radical Candor introduces 'Care Personally + Challenge Directly'.
+book_radical_candor,c_rockstars_superstars,introduces,1.0,False,Radical Candor introduces 'Rock Stars vs. Superstars Growth Trajectories'.
+book_power_of_habit,c_habit_loop,introduces,1.0,False,The Power of Habit introduces 'Cue–Routine–Reward Habit Loop'.
+book_power_of_habit,c_keystone_habits,introduces,1.0,False,The Power of Habit introduces 'Keystone Habits'.
+book_tiny_habits,c_fogg_bmap,introduces,1.0,False,Tiny Habits introduces 'Fogg Behavior Model (B = MAP)'.
+book_tiny_habits,c_shine_celebration,introduces,1.0,False,Tiny Habits introduces 'Immediate Celebration (Emotion Wires Habits)'.
+book_compound_effect,c_compounding_choices,introduces,1.0,False,The Compound Effect introduces 'Small Choices × Consistency × Time'.
+book_compound_effect,c_tracking_awareness,introduces,1.0,False,The Compound Effect introduces 'Radical Tracking & Big Mo'.
+book_make_time,c_daily_highlight,introduces,1.0,False,Make Time introduces 'Daily Highlight & Laser Mode'.
+book_make_time,c_energize_reflect,introduces,1.0,False,Make Time introduces 'Energize & Daily Experimentation'.
+book_checklist_manifesto,c_checklists_do_confirm,introduces,1.0,False,The Checklist Manifesto introduces 'DO-CONFIRM & READ-DO Checklists'.
+book_checklist_manifesto,c_communication_pause_points,introduces,1.0,False,The Checklist Manifesto introduces 'Structured Team Pause Points'.
+book_atomic_habits,c_identity_habits,introduces,1.0,False,Atomic Habits introduces 'Identity-Based Habits & Votes'.
+book_atomic_habits,c_four_laws_environment,introduces,1.0,False,Atomic Habits introduces 'Four Laws & Environment Design'.
+book_7_habits,c_quadrant_two,introduces,1.0,False,"The 7 Habits of Highly Effective People introduces 'Quadrant II (Important, Not Urgent) & Circle of Influence'."
+book_7_habits,c_p_pc_balance,introduces,1.0,False,The 7 Habits of Highly Effective People introduces 'P/PC Balance (Production vs. Production Capability)'.
+book_hooked,c_hook_model,introduces,1.0,False,Hooked introduces 'The Hook Model & Variable Rewards'.
+book_hooked,c_manipulation_matrix,introduces,1.0,False,Hooked introduces 'The Manipulation Matrix'.
+book_four_thousand_weeks,c_finitude_acceptance,introduces,1.0,False,Four Thousand Weeks introduces 'Embracing Finitude & The Efficiency Trap'.
+book_four_thousand_weeks,c_pay_yourself_first_time,introduces,1.0,False,Four Thousand Weeks introduces 'Strategic Underachievement & Cosmic Insignificance'.
+book_digital_minimalism,c_digital_declutter,introduces,1.0,False,Digital Minimalism introduces '30-Day Digital Declutter & Solitude Deprivation'.
+book_digital_minimalism,c_high_quality_leisure,introduces,1.0,False,Digital Minimalism introduces 'High-Quality Active Leisure'.
+book_flow,c_flow_channel,introduces,1.0,False,Flow introduces 'Challenge–Skill Flow Channel'.
+book_flow,c_autotelic_self,introduces,1.0,False,Flow introduces 'Psychic Entropy vs. The Autotelic Self'.
+book_indistractable,c_traction_vs_distraction,introduces,1.0,False,Indistractable introduces 'Traction vs. Distraction & Internal Triggers'.
+book_indistractable,c_timeboxing_pacts,introduces,1.0,False,Indistractable introduces 'Timeboxing & Precommitment Pacts'.
+book_essentialism,c_essentialism_tradeoffs,introduces,1.0,False,Essentialism introduces 'Disciplined Pursuit of Less & Trade-Offs'.
+book_essentialism,c_essentialist_buffers,introduces,1.0,False,"Essentialism introduces 'Buffers, Sleep & Graceful 'No''."
+book_deep_work,c_deep_work_residue,introduces,1.0,False,Deep Work introduces 'Deep Work & Attention Residue'.
+book_deep_work,c_shutdown_ritual,introduces,1.0,False,Deep Work introduces 'Rhythmic Scheduling & Shutdown Ritual'.
+book_gtd,c_trusted_external_system,introduces,1.0,False,Getting Things Done introduces 'Mind Like Water & Trusted Capture'.
+book_gtd,c_weekly_review,introduces,1.0,False,Getting Things Done introduces 'The Weekly Review & Next Physical Action'.
+book_the_one_thing,c_focusing_question,introduces,1.0,False,The ONE Thing introduces 'The Focusing Question & Domino Effect'.
+book_the_one_thing,c_four_thieves,introduces,1.0,False,The ONE Thing introduces 'Protecting Time Blocks from the Four Thieves'.
+book_obstacle_is_the_way,c_perception_action_will,introduces,1.0,False,"The Obstacle Is the Way introduces 'Perception, Action & Will Triad'."
+book_obstacle_is_the_way,c_amor_fati,introduces,1.0,False,The Obstacle Is the Way introduces 'Amor Fati (Fuel from Friction)'.
+book_grit,c_grit_formula,introduces,1.0,False,Grit introduces 'Effort Counts Twice (Grit Equation)'.
+book_grit,c_goal_hierarchy,introduces,1.0,False,Grit introduces 'Top-Level Goal Hierarchy & Hard-Thing Rule'.
+book_cant_hurt_me,c_forty_percent_rule,introduces,1.0,False,Can't Hurt Me introduces 'The 40% Rule & Callousing the Mind'.
+book_cant_hurt_me,c_accountability_mirror,introduces,1.0,False,Can't Hurt Me introduces 'Accountability Mirror & Cookie Jar'.
+book_peak,c_deliberate_practice,introduces,1.0,False,Peak introduces 'Deliberate Practice at the Edge of Ability'.
+book_peak,c_mental_representations,introduces,1.0,False,Peak introduces 'Domain Mental Representations'.
+book_antifragile,c_antifragility_barbell,introduces,1.0,False,Antifragile introduces 'Antifragility & The Barbell Strategy'.
+book_antifragile,c_via_negativa_skin,introduces,1.0,False,Antifragile introduces 'Via Negativa & Skin in the Game'.
+book_mindset,c_growth_mindset,introduces,1.0,False,Mindset introduces 'Growth vs. Fixed Mindset ('Not Yet')'.
+book_mindset,c_effort_as_path,introduces,1.0,False,Mindset introduces 'Reframing Failure as Diagnostic Data'.
+book_mans_search_for_meaning,c_stimulus_response_space,introduces,1.0,False,Man's Search for Meaning introduces 'Space Between Stimulus & Response'.
+book_mans_search_for_meaning,c_logotherapy_meaning,introduces,1.0,False,Man's Search for Meaning introduces 'Will to Meaning & Tragic Optimism'.
+book_ego_is_the_enemy,c_purpose_over_passion,introduces,1.0,False,Ego Is the Enemy introduces 'Purpose Over Passion & Canvas Strategy'.
+book_ego_is_the_enemy,c_alive_vs_dead_time,introduces,1.0,False,Ego Is the Enemy introduces 'Alive Time vs. Dead Time & Stillness'.
+book_getting_to_yes,c_principled_negotiation,introduces,1.0,False,Getting to Yes introduces 'Interests vs. Positions & Objective Criteria'.
+book_getting_to_yes,c_batna,introduces,1.0,False,Getting to Yes introduces 'BATNA (Best Alternative to a Negotiated Agreement)'.
+book_difficult_conversations,c_three_conversations,introduces,1.0,False,"Difficult Conversations introduces 'Three Conversations (What Happened, Feelings, Identity)'."
+book_difficult_conversations,c_contribution_vs_blame,introduces,1.0,False,Difficult Conversations introduces 'Contribution System vs. Blame & Learning Stance'.
+book_thanks_for_the_feedback,c_feedback_triggers,introduces,1.0,False,"Thanks for the Feedback introduces 'Truth, Relationship & Identity Triggers'."
+book_thanks_for_the_feedback,c_feedback_types,introduces,1.0,False,"Thanks for the Feedback introduces 'Appreciation, Coaching & Evaluation'."
+book_presuasion,c_privileged_moment,introduces,1.0,False,Pre-Suasion introduces 'The Privileged Moment & Channeling Attention'.
+book_presuasion,c_unity_principle,introduces,1.0,False,Pre-Suasion introduces 'The Principle of Unity (Shared Identity)'.
+book_never_split_the_difference,c_tactical_empathy,introduces,1.0,False,"Never Split the Difference introduces 'Tactical Empathy, Mirroring & Labeling'."
+book_never_split_the_difference,c_calibrated_questions,introduces,1.0,False,Never Split the Difference introduces 'Calibrated 'How/What' Questions & 'That's Right''.
+book_crucial_conversations,c_pool_shared_meaning,introduces,1.0,False,Crucial Conversations introduces 'Pool of Shared Meaning & Safety Restoration'.
+book_crucial_conversations,c_state_path,introduces,1.0,False,Crucial Conversations introduces 'Master My Stories & STATE Path'.
+book_influence,c_seven_levers_influence,introduces,1.0,False,Influence introduces 'Seven Levers of Influence (Click-Whirr)'.
+book_influence,c_commitment_consistency,introduces,1.0,False,Influence introduces 'Commitment & Consistency Leverage'.
+book_nonviolent_communication,c_ofnr_model,introduces,1.0,False,"Nonviolent Communication introduces 'OFNR (Observation, Feeling, Need, Request)'."
+book_nonviolent_communication,c_needs_vs_strategies,introduces,1.0,False,Nonviolent Communication introduces 'Universal Needs vs. Specific Strategies'.
+book_letters_from_a_stoic,c_premeditatio_malorum,introduces,1.0,False,Letters from a Stoic introduces 'Premeditatio Malorum & Voluntary Discomfort'.
+book_letters_from_a_stoic,c_shortness_of_life,introduces,1.0,False,Letters from a Stoic introduces 'Guarding Time as Your Most Precious Asset'.
+book_guide_to_good_life,c_negative_visualization,introduces,1.0,False,A Guide to the Good Life introduces 'Negative Visualization vs. Hedonic Adaptation'.
+book_guide_to_good_life,c_trichotomy_of_control,introduces,1.0,False,A Guide to the Good Life introduces 'Trichotomy of Control & Internalized Goals'.
+book_naval_almanack,c_specific_knowledge_leverage,introduces,1.0,False,The Almanack of Naval Ravikant introduces 'Specific Knowledge & Permissionless Leverage'.
+book_naval_almanack,c_happiness_skill,introduces,1.0,False,The Almanack of Naval Ravikant introduces 'Happiness as Peace in Motion'.
+book_discourses_epictetus,c_dichotomy_of_control,introduces,1.0,False,Discourses and Selected Writings introduces 'Dichotomy of Control (Prohairesis)'.
+book_discourses_epictetus,c_examining_impressions,introduces,1.0,False,Discourses and Selected Writings introduces 'Examining Impressions Before Assent'.
+book_principles_dalio,c_pain_plus_reflection,introduces,1.0,False,Principles: Life and Work introduces 'Pain + Reflection = Progress'.
+book_principles_dalio,c_believability_meritocracy,introduces,1.0,False,Principles: Life and Work introduces 'Radical Transparency & Believability-Weighted Decisions'.
+book_meditations,c_inner_citadel,introduces,1.0,False,Meditations introduces 'The Inner Citadel & Objective Strip-Down'.
+book_meditations,c_duty_common_good,introduces,1.0,False,Meditations introduces 'Sympatheia & Duty to the Common Good'.
+book_designing_your_life,c_life_prototyping,introduces,1.0,False,Designing Your Life introduces 'Odyssey Plans & Low-Cost Life Prototyping'.
+book_designing_your_life,c_gravity_problems,introduces,1.0,False,Designing Your Life introduces 'Reframing Gravity Problems & Wayfinding'.
+book_awareness,c_observing_the_observer,introduces,1.0,False,Awareness introduces 'De-Identification (Observing the Observer)'.
+book_awareness,c_dropping_attachments,introduces,1.0,False,Awareness introduces 'Dropping Conditioning & Attachments'.
+c_requisite_variety,c_decentralized_command,reinforces,0.9,True,Pushing authority to frontline teams amplifies organizational variety to match fast-moving complexity.
+c_requisite_variety,c_intent_based_leadership,reinforces,0.88,True,Intent-based leadership increases local regulatory variety where information actually lives.
+c_requisite_variety,c_shared_consciousness,reinforces,0.85,True,Shared consciousness lets distributed units absorb environmental variety without central bottlenecks.
+c_vsm,c_feedback_loops,operationalizes,0.92,False,The Viable System Model embeds balancing and audit feedback loops across five recursive organizational layers.
+c_vsm,c_algedonic_signals,operationalizes,0.86,False,Algedonic channels give System 5 rapid exception alerts when lower-level homeostasis fails.
+c_algedonic_signals,c_psychological_safety,reinforces,0.84,True,Rapid pain/error escalation only functions when teams feel psychologically safe reporting bad news early.
+c_feedback_loops,c_compounding_choices,reinforces,0.9,True,Small daily habits act as reinforcing feedback loops whose gains remain invisible during the initial delay phase.
+c_feedback_loops,c_pain_plus_reflection,reinforces,0.87,True,Turning painful errors into updated principles closes the personal learning feedback loop.
+c_leverage_points,c_focusing_question,reinforces,0.92,True,The Focusing Question operationalizes Meadows' search for the single highest-leverage intervention point.
+c_leverage_points,c_managerial_leverage,reinforces,0.88,True,"High-leverage managerial actions (training, systems, standards) shift system rules rather than tweaking outputs."
+c_leverage_points,c_essentialism_tradeoffs,reinforces,0.85,True,Essentialism concentrates finite effort on the vital few leverage points instead of low-leverage parameter tweaks.
+c_emergence,c_distributed_swarms,reinforces,0.91,False,Both show resilient intelligence emerging from simple local rules without top-down micromanagement.
+c_distributed_swarms,c_gardening_leadership,operationalizes,0.86,True,Leader-as-gardener translates swarm emergence into practical organizational stewardship.
+c_complex_adaptive_systems,c_antifragility_barbell,reinforces,0.88,True,Complex adaptive systems evolve and strengthen through localized stressors—the essence of antifragility.
+c_learning_organization,c_mental_models_surfacing,operationalizes,0.89,False,Surfacing hidden assumptions prevents organizations from falling into 'Fixes That Fail' archetypes.
+c_mental_models_surfacing,c_mental_model_latticework,reinforces,0.91,True,Making mental models explicit enables cross-disciplinary synthesis across Munger's latticework.
+c_scaling_laws,c_innovation_singularity,operationalizes,0.85,False,Periodic workflow and paradigm resets counteract the sublinear bureaucratic drag of scaling organizations.
+c_homeostasis,c_room_for_error,reinforces,0.84,True,Financial liquidity buffers function as homeostatic reserves keeping essential life variables within viable bounds.
+c_coevolution,c_fat_tails,reinforces,0.8,True,Co-evolving networked systems generate nonlinear cascades and fat-tailed Extremistan outcomes.
+c_system1_system2,c_examining_impressions,reinforces,0.92,True,Epictetus' pause to test impressions is an ancient operational protocol for engaging System 2 over impulsive System 1.
+c_system1_system2,c_observing_the_observer,reinforces,0.88,True,De Mello's neutral awareness catches automatic System 1 conditioning before it hijacks behavior.
+c_system1_system2,c_stimulus_response_space,reinforces,0.9,True,Frankl's space between stimulus and response is the cognitive gap where deliberate choice overrides reflex.
+c_system1_system2,c_checklists_do_confirm,operationalizes,0.87,True,Checklists force deliberate System 2 verification at critical junctures when fatigue or habit invites System 1 slips.
+c_prospect_theory,c_mr_market,reinforces,0.89,True,Loss aversion explains why investors panic during Mr. Market's downturns and sell below intrinsic value.
+c_prospect_theory,c_finitude_acceptance,reinforces,0.78,True,Fear of missing out (loss framing) drives the efficiency trap of trying to cram infinite tasks into finite weeks.
+c_bayesian_updating,c_resulting,reinforces,0.91,False,Both treat beliefs as calibrated probabilities updated by evidence quality rather than binary hindsight verdicts.
+c_outside_view,c_premortem_truthseeking,operationalizes,0.88,False,Pre-mortems force teams out of optimistic inside-view plans by importing base-rate failure modes.
+c_inversion,c_premeditatio_malorum,reinforces,0.93,True,Munger's inversion and Seneca's premeditatio malorum both protect upside by systematically rehearsing how things fail.
+c_inversion,c_via_negativa_skin,reinforces,0.9,True,Avoiding stupidity (inversion) aligns directly with Taleb's via negativa—improving systems by removing fragility.
+c_inversion,c_premortem_truthseeking,operationalizes,0.89,False,Backcasting from an imagined failure operationalizes inversion before capital or reputation is committed.
+c_mental_model_latticework,c_believability_meritocracy,reinforces,0.83,True,Triangulating across disciplines and believable independent thinkers curbs single-lens blind spots.
+c_fat_tails,c_antifragility_barbell,operationalizes,0.94,True,Barbell asymmetry is the direct operational defense against fat-tailed Black Swan uncertainty.
+c_fat_tails,c_margin_of_safety,reinforces,0.89,True,"Because extreme tail shocks defy precise forecasts, a wide margin of safety is essential for survival."
+c_narrative_fallacy,c_state_path,reinforces,0.84,True,Mastering your stories in Crucial Conversations counters the brain's narrative fallacy during interpersonal conflict.
+c_choice_architecture,c_four_laws_environment,reinforces,0.93,True,Personal environment design is self-directed choice architecture making desirable habits the default.
+c_choice_architecture,c_fogg_bmap,operationalizes,0.88,True,Designing prompts and reducing friction operationalizes nudges at the individual behavior level.
+c_friction_design,c_timeboxing_pacts,operationalizes,0.86,True,Effort pacts add intentional friction to distractions while removing friction from scheduled traction.
+c_friction_design,c_hook_model,contrasts,0.82,True,"Hooked removes friction to trigger habitual engagement, whereas Indistractable/Nudge adds friction to break unwanted loops."
+c_relativity_anchoring,c_principled_negotiation,operationalizes,0.85,True,Objective external criteria neutralize arbitrary anchors and decoy framing during negotiations.
+c_social_vs_market_norms,c_circle_of_safety,reinforces,0.83,True,High-trust teams run on reciprocal social norms and belonging rather than purely transactional market calculus.
+c_resulting,c_trichotomy_of_control,reinforces,0.9,True,Separating decision quality from luck mirrors Stoic focus on controllable effort rather than uncontrollable outcomes.
+c_margin_of_safety,c_room_for_error,reinforces,0.94,False,Graham's margin of safety and Housel's room for error both prioritize survival and resilience against forecasting error.
+c_margin_of_safety,c_essentialist_buffers,reinforces,0.84,True,Time and energy buffers apply the financial margin-of-safety principle to schedules and project execution.
+c_index_compounding,c_simple_wealth_formula,operationalizes,0.93,False,J.L. Collins turns Bogle's low-cost indexing math into a three-rule automated wealth-building operating system.
+c_cost_matters_hypothesis,c_index_compounding,reinforces,0.91,False,Eliminating fee drag is the mathematical engine behind broad-market index superiority.
+c_paws_uaws,c_frugality_offense_defense,operationalizes,0.89,False,Living below your means widens the savings spread that converts income into durable net worth.
+c_frugality_offense_defense,c_f_you_money,reinforces,0.88,False,High savings defense accelerates the accumulation of F-You Money and career autonomy.
+c_life_energy,c_shortness_of_life,reinforces,0.92,True,Treating money as stored life energy operationalizes Seneca's warning to guard finite time fiercely.
+c_life_energy,c_finitude_acceptance,reinforces,0.87,True,Both expose the real currency of life as non-renewable hours rather than abstract numbers.
+c_crossover_point,c_f_you_money,reinforces,0.93,False,Reaching the crossover point where passive income covers expenses achieves permanent F-You Money autonomy.
+c_memory_dividends,c_simple_wealth_formula,contrasts,0.86,False,Die with Zero challenges indefinite accumulation by insisting surplus wealth be converted into timely life experiences.
+c_net_fulfillment,c_paws_uaws,contrasts,0.83,False,Optimizing lifetime fulfillment counterbalances extreme frugality so wealth serves life rather than vice versa.
+c_net_fulfillment,c_finitude_acceptance,reinforces,0.86,True,Recognizing finite health windows aligns financial decumulation with Burkeman's embrace of mortality.
+c_tail_events_compounding,c_compounding_choices,reinforces,0.89,True,Staying consistently in the game matters more than sporadic brilliance in both finance and daily habits.
+c_specific_knowledge_leverage,c_simple_wealth_formula,reinforces,0.84,True,Naval's permissionless leverage accelerates earning offense while index investing compounds capital defense.
+c_room_for_error,c_antifragility_barbell,reinforces,0.87,True,Holding ultra-safe liquid reserves forms the protective base of a financial barbell.
+c_psychological_safety,c_circle_of_safety,reinforces,0.93,False,Coyle's belonging cues and Sinek's Circle of Safety both establish trust as the prerequisite for high performance.
+c_psychological_safety,c_pool_shared_meaning,reinforces,0.92,True,"Without safety, people retreat into silence or violence and starve the Pool of Shared Meaning."
+c_radical_candor,c_psychological_safety,reinforces,0.9,False,"Caring personally builds the safety that makes direct, candid challenge constructive rather than threatening."
+c_radical_candor,c_believability_meritocracy,reinforces,0.88,True,Radical candor is the interpersonal skill required to sustain Dalio's radical truth and transparency.
+c_radical_candor,c_feedback_types,operationalizes,0.85,True,Distinguishing coaching from evaluation prevents candid feedback from triggering defensive shutdowns.
+c_radical_candor,c_ofnr_model,operationalizes,0.84,True,OFNR supplies non-blaming language to challenge directly without slipping into obnoxious aggression.
+c_extreme_ownership,c_dichotomy_of_control,contrasts,0.8,True,"Extreme Ownership pushes leaders to take total responsibility, while Stoicism clarifies the boundary where external control ends."
+c_extreme_ownership,c_accountability_mirror,reinforces,0.91,True,Both strip away excuses and force blunt personal ownership of gaps and standards.
+c_extreme_ownership,c_contribution_vs_blame,reinforces,0.85,True,Owning your contribution first disarms mutual blame loops in high-stakes team failures.
+c_intent_based_leadership,c_competence_clarity_pillars,operationalizes,0.92,False,Competence and clarity are the structural guardrails that make decentralized intent safe.
+c_intent_based_leadership,c_task_relevant_maturity,reinforces,0.86,False,Both calibrate autonomy dynamically based on the individual's demonstrated mastery of the task.
+c_decentralized_command,c_shared_consciousness,reinforces,0.93,False,McChrystal and Willink converge on the same combat insight: push decisions down while keeping alignment crystal clear.
+c_hedgehog_flywheel,c_focusing_question,reinforces,0.89,True,The Hedgehog Concept defines strategic focus at the organization level; The ONE Thing defines it at the daily level.
+c_stockdale_paradox,c_perception_action_will,reinforces,0.88,True,Confronting brutal facts with unwavering resolve mirrors Stoic objective perception paired with steadfast will.
+c_stockdale_paradox,c_logotherapy_meaning,reinforces,0.87,True,"Tragic optimism and the Stockdale Paradox both sustain agency under prolonged, uncontrollable hardship."
+c_managerial_leverage,c_communication_pause_points,reinforces,0.82,True,Structured checklist pause points are high-leverage managerial routines that multiply team accuracy.
+c_servant_stewardship,c_duty_common_good,reinforces,0.88,True,Sinek's stewardship echoes Marcus Aurelius' duty to serve the common good above personal status.
+c_purpose_beacons,c_goal_hierarchy,reinforces,0.84,True,Clear top-level purpose aligns daily decisions for both resilient individuals and elite teams.
+c_habit_loop,c_four_laws_environment,operationalizes,0.94,False,Clear's Four Laws directly operationalize Duhigg's Cue–Routine–Reward loop into actionable design levers.
+c_habit_loop,c_hook_model,reinforces,0.91,False,The Hook Model extends the behavioral habit loop into product design via variable rewards and user investment.
+c_fogg_bmap,c_identity_habits,operationalizes,0.89,False,Tiny 30-second habits make casting daily identity votes effortless even on low-motivation days.
+c_shine_celebration,c_four_laws_environment,reinforces,0.87,False,Immediate positive emotion satisfies Clear's Fourth Law ('Make it satisfying') to lock in new habits.
+c_keystone_habits,c_energize_reflect,reinforces,0.86,False,"Sleep, movement, and morning clarity act as keystone energy habits powering all downstream focus."
+c_keystone_habits,c_p_pc_balance,reinforces,0.85,False,Keystone renewal habits preserve Production Capability (PC) so high output remains sustainable.
+c_tracking_awareness,c_weekly_review,operationalizes,0.86,True,A recurring weekly review institutionalizes measurement and prevents unconscious drift across commitments.
+c_daily_highlight,c_focusing_question,reinforces,0.92,True,Picking one Daily Highlight is the daily tactical expression of Keller's Focusing Question.
+c_daily_highlight,c_timeboxing_pacts,operationalizes,0.89,True,Timeboxing the Daily Highlight on your calendar turns intention into defended execution.
+c_quadrant_two,c_essentialism_tradeoffs,reinforces,0.91,True,"Investing in Quadrant II (important, not urgent) requires saying no to the urgent trivial many."
+c_quadrant_two,c_deep_work_residue,reinforces,0.87,True,Deep work is quintessentially Quadrant II—high long-term value that gets crowded out unless fiercely protected.
+c_checklists_do_confirm,c_trusted_external_system,reinforces,0.88,True,Both offload fallible working memory onto reliable external scaffolds so cognition focuses on judgment.
+c_hook_model,c_traction_vs_distraction,contrasts,0.92,True,"Eyal's own two books form a mirror pair: Hooked builds habit triggers, while Indistractable disarms them."
+c_manipulation_matrix,c_digital_declutter,reinforces,0.85,True,Digital minimalism systematically purges apps that fail the Manipulation Matrix ethical test.
+c_deep_work_residue,c_flow_channel,reinforces,0.93,False,Uninterrupted deep work clears attention residue so the mind can enter Csikszentmihalyi's flow channel.
+c_deep_work_residue,c_deliberate_practice,reinforces,0.91,True,"Deliberate practice requires intense, distraction-free deep concentration to rewire neural pathways."
+c_flow_channel,c_deliberate_practice,reinforces,0.89,True,Both operate at the productive edge just beyond current skill with clear goals and immediate feedback.
+c_flow_channel,c_autotelic_self,operationalizes,0.87,False,Designing challenge-skill balance turns everyday work into autotelic intrinsic engagement.
+c_digital_declutter,c_high_quality_leisure,operationalizes,0.89,False,"Sustaining a digital declutter requires filling the void with demanding, rewarding offline craft."
+c_traction_vs_distraction,c_observing_the_observer,reinforces,0.88,True,Surfing an internal discomfort trigger without acting on it applies de Mello's non-attached observation.
+c_traction_vs_distraction,c_stimulus_response_space,reinforces,0.89,True,Noticing an internal trigger and choosing traction operates inside Frankl's stimulus-response gap.
+c_shutdown_ritual,c_trusted_external_system,operationalizes,0.9,False,A trusted capture system makes the Zeigarnik-free evening shutdown ritual genuinely work.
+c_four_thieves,c_essentialist_buffers,reinforces,0.86,False,Defending core time blocks requires saying no gracefully and buffering against chaos.
+c_finitude_acceptance,c_essentialism_tradeoffs,reinforces,0.9,False,Accepting finite time makes rigorous trade-offs unavoidable rather than optional.
+c_growth_mindset,c_deliberate_practice,reinforces,0.93,False,Believing ability is malleable fuels the willingness to endure the discomfort of deliberate practice.
+c_growth_mindset,c_grit_formula,reinforces,0.9,False,"Growth mindset sustains long-term effort through setbacks, powering Duckworth's grit multiplier."
+c_growth_mindset,c_feedback_triggers,reinforces,0.87,True,A growth mindset calms identity triggers so tough feedback is received as coaching rather than threat.
+c_effort_as_path,c_pain_plus_reflection,reinforces,0.91,True,Treating setbacks as neutral diagnostic data powers Dalio's Pain + Reflection = Progress loop.
+c_forty_percent_rule,c_premeditatio_malorum,reinforces,0.86,True,Voluntary discomfort and callousing the mind both expand psychological resilience before real crises hit.
+c_perception_action_will,c_inner_citadel,reinforces,0.93,True,Holiday's Stoic triad directly operationalizes Marcus Aurelius' Inner Citadel under pressure.
+c_amor_fati,c_antifragility_barbell,reinforces,0.89,False,Amor Fati is the psychological counterpart to antifragility—using disorder as fuel for growth.
+c_purpose_over_passion,c_inner_citadel,reinforces,0.87,True,Quiet craftsmanship and objective humility protect leaders from the hubris that erodes the Inner Citadel.
+c_purpose_over_passion,c_dropping_attachments,reinforces,0.88,True,"Letting go of status attachment frees energy for pure, ego-free execution."
+c_alive_vs_dead_time,c_shortness_of_life,reinforces,0.86,True,Converting forced delays into 'alive time' honors Seneca's mandate never to squander finite hours.
+c_mental_representations,c_mental_model_latticework,reinforces,0.89,True,"Domain mental representations and cross-disciplinary mental models combine into rapid, accurate pattern recognition."
+c_tactical_empathy,c_ofnr_model,reinforces,0.92,False,Voss's labeling of unspoken emotions and Rosenberg's OFNR both de-escalate conflict by validating feelings and needs.
+c_tactical_empathy,c_three_conversations,operationalizes,0.89,False,Tactical empathy directly surfaces the hidden Feelings and Identity tracks in difficult conversations.
+c_calibrated_questions,c_principled_negotiation,reinforces,0.88,False,Calibrated 'How/What' questions uncover underlying interests and co-create objective solutions.
+c_batna,c_f_you_money,reinforces,0.91,True,Financial independence is the ultimate life BATNA—giving you credible walk-away leverage in career and deals.
+c_needs_vs_strategies,c_principled_negotiation,reinforces,0.94,False,Rosenberg's Needs vs. Strategies is the compassionate twin of Fisher & Ury's Interests vs. Positions.
+c_pool_shared_meaning,c_believability_meritocracy,reinforces,0.86,True,High-trust shared dialogue lets teams weigh ideas on merit rather than politics or volume.
+c_privileged_moment,c_seven_levers_influence,operationalizes,0.9,False,Pre-Suasion sets the attentional stage that amplifies Cialdini's seven compliance levers.
+c_unity_principle,c_commitment_consistency,reinforces,0.85,False,Shared identity (unity) deepens voluntary public commitments into enduring behavioral alignment.
+c_negative_visualization,c_dropping_attachments,reinforces,0.84,False,Both dissolve entitlement and hedonic clinging—restoring gratitude and emotional steadiness.
+c_life_prototyping,c_antifragility_barbell,reinforces,0.88,True,"Small, low-cost life prototypes create asymmetric optionality with capped downside and large learning upside."
+c_gravity_problems,c_dichotomy_of_control,reinforces,0.94,False,Burnett & Evans' 'gravity problems' is the design-thinking formulation of Epictetus' uncontrollable externals.
+c_happiness_skill,c_observing_the_observer,reinforces,0.9,False,Both treat inner peace as a trainable skill achieved by dropping conditioned mental commentary.

@@ -1,0 +1,15 @@
+{
+  "name": "Daily Book Concept Network",
+  "short_name": "Book Network",
+  "description": "A map of ideas from daily book summaries, with review cards.",
+  "start_url": "./#review",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3b1d47",
+  "theme_color": "#3b1d47",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

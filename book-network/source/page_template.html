@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Book Concept Network</title>
+<meta name="claude:search" content="Interactive map of ideas from daily book summaries and how they connect. Explore the map, trace a route between two ideas, see which ideas hold the network together, review ideas with spaced repetition cards, and browse the library of books, ideas and actions.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Elies Bazine">
+<!--fonts--><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,650&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Aubergine book cloth, white paper, one marigold ribbon for whatever is selected. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f3f6,#171219);--panel:light-dark(#fff,#211a25);--ink:light-dark(#21152a,#f1ebf4);--soft:light-dark(#665b6e,#b3a7ba);
+--line:light-dark(#ddd6e1,#3a3040);--cloth:light-dark(#3b1d47,#2c1735);--fill:light-dark(#ece7ef,#302636);--accent:#f5a800;--act:light-dark(#6a2c80,#d5a3e8);--on-act:light-dark(#fff,#24112c);
+--bar:light-dark(#7d4692,#b07cc4);--warn:light-dark(#b3261e,#ff8f85);
+--title:Literata,Georgia,serif;--ui:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--title);font-weight:650;line-height:1.2;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:var(--act)}[hidden]{display:none!important}
+.btn{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-weight:500;font-size:15px}
+.btn:hover{background:var(--fill)}.btn.main{background:var(--act);color:var(--on-act);border-color:transparent}.btn[aria-pressed=true]{background:var(--act);color:var(--on-act);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.soft{color:var(--soft)}.small{font-size:14px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}.dot.book{border-radius:2px}
+select,input[type=search]{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 10px;font-size:16px;width:100%}
+.scroll{overflow-x:auto}
+.view{flex:1;min-height:0;overflow-y:auto}
+.wrap{max-width:1160px;margin:0 auto;padding:28px 20px 64px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(pointer:coarse){.btn,select,input[type=search]{min-height:44px}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--cloth);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}
+header h1{font-size:20px}header .find{position:relative;flex:1 1 220px;max-width:380px;margin-left:auto}
+header input[type=search]{background:#ffffff1f;border-color:#ffffff40;color:#fff}header input::placeholder{color:#e2d5e8;opacity:1}
+nav{display:flex;gap:2px}nav button{background:none;border:0;border-bottom:3px solid transparent;color:#e2d5e8;padding:8px 11px;min-height:44px;font-weight:500}
+nav button[aria-selected=true]{color:#fff;border-color:var(--accent)}
+nav b{background:var(--accent);color:#21152a;border-radius:9px;padding:0 6px;font-size:13px;margin-left:5px;font-weight:600}
+#hits{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 6px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;max-height:340px;overflow:auto;box-shadow:0 14px 34px #0004}
+#hits button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:9px 12px;line-height:1.3}
+#hits button:hover,#hits button.on{background:var(--fill)}#hits small{display:block;color:var(--soft);font-size:13px}
+#hits p{padding:12px}
+@media(max-width:700px){header{padding:8px 12px 0;gap:4px 10px}header h1{font-size:18px;flex:1}header .find{order:2;flex:1 1 100%;max-width:none;margin:0}nav{order:3;width:100%;justify-content:space-between}nav button{padding:8px 6px;font-size:15px}}
+</style>
+<header>
+  <h1>Daily Book Concept Network</h1>
+  <nav role="tablist" aria-label="Views">
+    <button role="tab" data-tab="map" aria-controls="map">Map</button>
+    <button role="tab" data-tab="insights" aria-controls="insights">Insights</button>
+    <button role="tab" data-tab="review" aria-controls="review">Review<b id="dueBadge" hidden></b></button>
+    <button role="tab" data-tab="library" aria-controls="library">Library</button>
+  </nav>
+  <div class="find">
+    <input type="search" id="search" placeholder="Search books, authors, ideas" aria-label="Search books, authors and ideas" autocomplete="off">
+    <div id="hits" hidden></div>
+  </div>
+</header>
+
+<!-- ============================ Map ============================ -->
+<style>
+#map{display:flex;position:relative;overflow:hidden}
+#stage{flex:1;position:relative;background:var(--panel)}
+canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#side,#detail{overflow-y:auto;background:var(--bg);padding:16px}
+#side{width:262px;border-right:1px solid var(--line)}#side fieldset{border:0;padding:0;margin:0 0 20px}
+#side legend,#side label.t{font-weight:600;font-size:15px;padding:0;margin-bottom:6px;display:block}
+#cats button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:5px 6px;border-radius:6px;text-align:left;font-size:15px;min-height:32px}
+#cats button:hover{background:var(--fill)}#cats button[aria-pressed=false]{opacity:.42}#cats span:last-child{margin-left:auto;color:var(--soft)}
+#rels label{display:flex;gap:9px;align-items:center;padding:4px 0;font-size:15px}#rels svg{flex:none}#rels input{width:18px;height:18px;accent-color:var(--act)}
+#detail{width:360px;border-left:1px solid var(--line)}
+#detail h2{font-size:23px;margin:10px 0 4px}#detail h3{font-size:17px;margin:22px 0 8px}
+#detail .use{border-top:3px solid var(--accent);background:var(--panel);padding:12px 14px;margin-top:14px;border-radius:0 0 8px 8px}
+.lnk{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 4px;line-height:1.35}
+.lnk:hover{background:var(--fill)}.lnk strong{font-weight:600;display:flex;gap:8px;align-items:baseline}.lnk span.small{display:block;margin-top:3px}
+.rank{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:15px;margin:0}.rank dt{color:var(--soft)}.rank dd{margin:0;text-align:right}
+.mine{margin-top:16px}.mine label{font-weight:600;display:block;margin-bottom:6px}textarea{font:inherit;color:inherit;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:9px 11px;resize:vertical;font-size:16px;white-space:pre-wrap}
+#tools{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}#tools .btn{width:44px;height:44px;padding:0;font-size:20px}
+#status{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#status>*{pointer-events:auto}#banner{background:var(--ink);color:var(--bg);border-radius:8px;padding:7px 8px 7px 13px;font-size:15px;display:flex;gap:10px;align-items:center}
+#banner button{background:none;border:1px solid currentColor;border-radius:6px;padding:3px 9px;color:inherit;white-space:nowrap}
+#time{position:absolute;left:12px;right:70px;bottom:12px;max-width:560px;display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px 6px 6px}
+#time input{flex:1;accent-color:var(--act);min-width:60px}#time output{font-size:14px;line-height:1.3;white-space:pre;font-variant-numeric:tabular-nums}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:7px;font-size:14px;max-width:260px;line-height:1.35;z-index:5}
+.close{display:none}
+@media(max-width:1020px){#side{position:absolute;inset:0 auto 0 0;z-index:20;box-shadow:0 0 40px #0005;width:min(300px,88vw)}#side:not(.open){display:none}
+#detail{position:absolute;inset:auto 0 0 0;width:auto;max-height:62%;z-index:15;border:0;border-top:4px solid var(--accent);box-shadow:0 -10px 30px #0003}#detail:not(.open){display:none}.close{display:inline-block}}
+@media(min-width:1021px){#openSide{display:none}}
+</style>
+<main id="map" class="view" hidden>
+  <aside id="side" aria-label="Map options">
+    <button class="btn close" data-close="side" style="float:right">Close</button>
+    <fieldset><legend>Topics</legend><div id="cats"></div>
+      <button class="btn small" id="allCats" style="margin-top:6px">Show all topics</button></fieldset>
+    <fieldset><legend>Link types</legend><div id="rels"></div></fieldset>
+    <fieldset><label class="t" for="show">Show</label><select id="show">
+      <option value="all">Books and ideas</option><option value="ideas">Ideas only</option><option value="books">Books only</option><option value="bridges">Bridge ideas and neighbours</option></select></fieldset>
+    <fieldset><label class="t" for="depth">Around the selected item</label><select id="depth">
+      <option value="0">Show the whole map</option><option value="1">1 step away</option><option value="2">2 steps away</option><option value="3">3 steps away</option></select></fieldset>
+    <fieldset><label class="t" for="color">Colour by</label><select id="color"><option value="topic">Topic</option><option value="cluster">Cluster</option></select></fieldset>
+    <fieldset><label class="t" for="size">Size by</label><select id="size"></select></fieldset>
+    <fieldset><legend>Download</legend><div class="row" id="exports">
+      <button class="btn small" data-x="png">Image</button><button class="btn small" data-x="nodes">Nodes CSV</button><button class="btn small" data-x="edges">Links CSV</button><button class="btn small" data-x="json">JSON</button><button class="btn small" data-x="graphml">GraphML</button></div></fieldset>
+    <p class="small soft" id="credit" hidden>Made by <a href="https://ebazine.github.io/">Elies Bazine</a></p>
+  </aside>
+  <div id="stage">
+    <canvas id="cv" role="img" aria-label="Map of books and ideas. Use search or the Library view for a list version."></canvas>
+    <div id="status"><button class="btn" id="openSide">Options</button><div id="banner" hidden><span></span><button></button></div></div>
+    <div id="tip" hidden></div>
+    <div id="time"><button class="btn" id="play" aria-label="Play reading history">Play</button><input type="range" id="when" min="1" aria-label="Show the network as of a date"><output id="whenOut"></output></div>
+    <div id="tools"><button class="btn" id="zin" aria-label="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out">−</button><button class="btn" id="fit" aria-label="Fit to screen" title="Fit to screen"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg></button></div>
+  </div>
+  <aside id="detail" aria-label="Selected item" tabindex="-1"></aside>
+</main>
+
+<!-- ========================== Insights ========================= -->
+<style>
+#insights h2{font-size:clamp(28px,4.4vw,44px);max-width:21ch;line-height:1.08}
+#insights h3{font-size:22px;margin-bottom:4px}#insights section{margin-top:52px}#insights section>p{max-width:68ch;margin-bottom:16px}
+.figs{display:flex;flex-wrap:wrap;gap:14px 40px;margin-top:22px}.figs div{font-size:15px;color:var(--soft);max-width:180px;line-height:1.35}.figs b{display:block;font:650 32px/1.1 var(--title);color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:52px 48px}.two>section{margin-top:52px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) 1fr 3.6em;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:5px 4px;border-radius:6px;font-size:15px;line-height:1.25}
+button.bar:hover{background:var(--fill)}.bar i{display:block;height:14px;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.figs{display:grid;grid-template-columns:1fr 1fr;gap:18px}.bar{grid-template-columns:minmax(0,1fr) 34% 3em;gap:8px}}
+.sug{border-top:1px solid var(--line);padding:13px 0;display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:center}
+.sug button.i{border:0;background:none;padding:0;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+@media(max-width:620px){.sug{grid-template-columns:1fr}}
+#matrix{border-collapse:separate;border-spacing:2px;font-size:14px}#matrix th{font-weight:500;text-align:left;padding:4px 6px;white-space:nowrap}#matrix thead th{vertical-align:bottom;text-align:center;padding:4px 0}#matrix thead span{writing-mode:vertical-rl;transform:rotate(180deg)}
+#matrix td{padding:0}#matrix td button{width:44px;height:38px;border:0;border-radius:4px;font-variant-numeric:tabular-nums}#matrix td button:disabled{cursor:default;color:var(--soft)}
+#matrix .name{position:sticky;left:0;background:var(--bg);z-index:1}
+.clus{border-top:1px solid var(--line);padding:14px 0}.mix{display:flex;gap:2px;height:12px;margin:8px 0}.mix i{border-radius:2px}
+.cols{display:flex;align-items:flex-end;gap:3px;height:150px;border-bottom:1px solid var(--line)}.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:13px}.cols i{display:block;background:var(--bar);border-radius:4px 4px 0 0}
+.axis{display:flex;gap:3px;font-size:13px;color:var(--soft)}.axis span{flex:1;text-align:center;white-space:nowrap;overflow:visible}
+</style>
+<main id="insights" class="view" hidden><div class="wrap">
+  <h2 id="headline"></h2><div class="figs" id="figs"></div>
+  <section><h3>Ideas that carry the network</h3><p class="soft" id="rankNote"></p>
+    <div style="max-width:340px;margin-bottom:12px"><select id="rankBy" aria-label="Rank ideas by"></select></div><div id="ranking"></div></section>
+  <section><h3>Links you may have missed</h3><p class="soft" id="sugNote"></p><div id="sugs"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="moreSug">Show more</button><button class="btn main" id="copySug" hidden></button><button class="btn" id="undoSug" hidden>Bring back dismissed</button></div></section>
+  <section><h3>How topics connect</h3><p class="soft" id="matNote"></p>
+    <div class="row" style="margin-bottom:12px"><button class="btn" data-mat="found">Links found</button><button class="btn" data-mat="gap">Compared with chance</button></div>
+    <div class="scroll"><table id="matrix"></table></div></section>
+  <div class="two">
+    <section><h3>Weak points</h3><p class="soft">Items at the edge that hang on by a single idea, and books with no link to the rest. One more link each would fix these.</p><div id="weak"></div></section>
+    <section><h3>Reading pace</h3><p class="soft" id="paceNote"></p><div id="pace"></div></section>
+  </div>
+  <section><h3>Clusters across topics</h3><p class="soft" id="clusNote"></p><div class="two" id="clusters" style="gap:0 48px"></div></section>
+  <div class="two">
+    <section><h3>Types of link between ideas</h3><div id="relBars" style="margin-top:12px"></div></section>
+    <section><h3>Links per item</h3><p class="soft small">How many books and ideas have each number of links</p><div id="degBars" style="margin-top:12px"></div></section>
+  </div>
+</div></main>
+
+<!-- =========================== Review ========================== -->
+<style>
+#review .wrap{max-width:760px}#review section{margin-top:40px}#review section h2{font-size:22px;margin-bottom:10px}#days{display:flex;gap:4px;margin:20px 0 6px;max-width:420px}#days i{flex:1;height:22px;border-radius:4px;background:var(--fill)}#days i.on{background:var(--bar)}
+.opts{display:grid;gap:8px;margin-top:18px}.opts .btn{text-align:left;min-height:50px;line-height:1.3}.opts .btn:disabled{opacity:1}.opts .right{border:2px solid var(--act);font-weight:600}.opts .wrong{text-decoration:line-through;color:var(--soft)}
+#review h2{font-size:clamp(28px,4.4vw,40px)}
+#card{background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--act);border-radius:4px 4px 12px 12px;padding:clamp(20px,5vw,38px);margin:22px 0;min-height:290px;display:flex;flex-direction:column}
+#card h3{font-size:clamp(24px,4vw,32px);margin:14px 0 8px}#card .answer{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}#card .answer p+p{margin-top:12px}
+#card .foot{margin-top:auto;padding-top:24px}#card .foot .btn{flex:1 1 90px;min-height:50px}
+</style>
+<main id="review" class="view" hidden><div class="wrap">
+  <h2 id="revTitle"></h2><p class="soft" id="revNote" style="margin-top:8px"></p>
+  <div class="row" style="margin-top:16px"><button class="btn" data-mode="recall">Recall</button><button class="btn" data-mode="quiz">Quiz</button><select id="revCat" aria-label="Topic to review" style="max-width:260px"></select></div>
+  <div id="card"></div>
+  <section><h2>Something to try today</h2><div id="tryToday"></div></section>
+  <section><h2>Progress by topic</h2><div id="revBars"></div><div id="days"></div><p class="small soft" id="daysNote"></p></section>
+  <section><h2>Your data</h2><p class="soft" id="dataNote"></p><div class="row" style="margin-top:12px"><button class="btn" id="backup">Download backup</button><button class="btn" id="restore">Restore backup</button><button class="btn" id="erase">Erase progress</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div></section>
+</div></main>
+
+<!-- ========================== Library ========================== -->
+<style>
+#library h2{font-size:26px;margin:36px 0 4px;display:flex;gap:10px;align-items:center}#libBar select{width:auto;max-width:100%}
+.item{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:minmax(0,17em) 1fr;gap:6px 28px}
+.item h3{font-size:18px}.item h3 button{all:unset;cursor:pointer}.item h3 button:hover{text-decoration:underline}.item h3 button:focus-visible{outline:3px solid var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{border:0;background:var(--fill);border-radius:6px;padding:6px 10px;font-size:14px;text-align:left}.chips button:hover{outline:1px solid var(--act)}
+@media(max-width:720px){.item{grid-template-columns:1fr}}
+#ideas{border-collapse:collapse;width:100%;font-size:15px;margin-top:18px}#ideas th,#ideas td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}#ideas th:first-child,#ideas td:first-child{text-align:left;min-width:190px;padding-left:0}
+#ideas th button{border:0;background:none;font-weight:600;padding:4px 0;white-space:nowrap}#ideas td button{border:0;background:none;padding:0;text-align:left;font-weight:500}#ideas td button:hover{text-decoration:underline}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:9px;padding:10px 16px;z-index:60;max-width:88vw}
+</style>
+<main id="library" class="view" hidden><div class="wrap">
+  <div class="row" id="libBar"><button class="btn" data-lib="books">Books</button><button class="btn" data-lib="ideas">Ideas</button><button class="btn" data-lib="actions">Actions</button>
+    <select id="libCat" aria-label="Topic"></select><select id="libSort" aria-label="Sort books"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select>
+    <select id="libPick" aria-label="Filter"><option value="">Everything</option><option value="bridge">Bridge ideas</option><option value="saved">Saved</option><option value="noted">With my notes</option></select></div>
+  <div id="lib"></div>
+</div></main>
+<div id="toast" role="status" hidden></div>
+
+<script>/*__D3__*/</script>
+<script id="data" type="application/json">__GRAPH_JSON__</script>
+<script>
+{
+'use strict';
+/* ------------------------------------------------------------ data + helpers */
+const G=JSON.parse(document.getElementById('data').textContent), A=G.analytics, M=G.metadata, CATS=G.categories;
+const $=id=>document.getElementById(id), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const node=new Map(G.nodes.map(n=>[n.id,n])), cat=new Map(CATS.map(c=>[c.id,c]));
+const ideas=G.nodes.filter(n=>n.type==='concept'), books=G.nodes.filter(n=>n.type==='book');
+const byDate=[...books].sort((a,b)=>a.date.localeCompare(b.date));
+const ideasOf=new Map(books.map(b=>[b.id,ideas.filter(i=>i.book_id===b.id)]));
+const adj=new Map(G.nodes.map(n=>[n.id,[]]));
+for(const l of G.links){adj.get(l.source).push({to:l.target,l,out:true});adj.get(l.target).push({to:l.source,l,out:false})}
+const REL={introduces:{name:'Book introduces idea',dash:[]},reinforces:{name:'Reinforces',dash:[]},operationalizes:{name:'Puts into practice',dash:[7,4]},contrasts:{name:'Pulls against',dash:[2,4]}};
+const relText=(r,out)=>({introduces:out?'Introduces':'Introduced in',reinforces:'Reinforces',operationalizes:out?'Puts into practice':'Put into practice by',contrasts:'Pulls against'})[r];
+const METRIC={
+  betweenness:{name:'Stands between others',note:'How often an idea lies on the shortest route between two others (betweenness).',f:v=>(v*100).toFixed(1)+'%'},
+  pagerank:{name:'Linked to well-linked ideas',note:'Links count for more when they come from well-linked ideas (PageRank).',f:v=>(v*100).toFixed(2)+'%'},
+  degree:{name:'Number of links',note:'Direct links to ideas and books (degree).',f:v=>v},
+  closeness:{name:'Close to everything',note:'How few steps it takes to reach the rest of the network (closeness).',f:v=>v.toFixed(3)}};
+const max=Object.fromEntries(Object.keys(METRIC).map(k=>[k,Math.max(...G.nodes.map(n=>n[k]))]));
+const day=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+const catColor=id=>{const c=cat.get(id);return isDark()?c.color_dark:c.color};
+const dot=n=>`<span class="dot ${n.type==='book'?'book':''}" style="background:${catColor(n.category_id)}"></span>`;
+let toastT;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,2800)};
+const catOptions='<option value="0">All topics</option>'+CATS.map(c=>`<option value="${c.id}">${esc(c.short)}</option>`).join('');
+
+/* ---------------------------------------- saved progress: this browser + account
+   Each entry is {v: value, t: time saved}; the newest copy of an entry wins. */
+const Store={key:'book-network-v2',all:{},cloud:null,ready:false,
+  load(){try{this.all=JSON.parse(localStorage.getItem(this.key))||{}}catch{}},
+  get(k,d){return this.all[k]?this.all[k].v:d},
+  set(k,v){this.all[k]={v,t:Date.now()};this.local();this.push(k)},
+  local(){try{localStorage.setItem(this.key,JSON.stringify(this.all))}catch{}},
+  push(k){this.cloud?.doc(k).set(this.all[k]).catch(()=>{if(!this.warned){this.warned=true;toast('Saved on this device only')}})},
+  async connect(){
+    if(!self.claude?.use)return;
+    try{const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
+      const col=db.collection('data/users/'+await user.id());const snap=await col.get();const seen=new Set;
+      for(const d of snap.docs){const r=d.data();seen.add(d.id);if(r&&(!this.all[d.id]||r.t>this.all[d.id].t))this.all[d.id]={v:r.v,t:r.t}}
+      this.cloud=col;this.local();
+      for(const d of snap.docs)if(this.all[d.id].t>d.data().t)this.push(d.id);
+      for(const k in this.all)if(!seen.has(k))this.push(k);
+      badge();if(tab==='review'&&!shown&&!quiz?.picked)drawReview();if(tab==='insights')drawSugs();if(document.activeElement?.id!=='note')detail();
+    }catch{}
+  }};
+Store.load();
+
+/* ------------------------------------------------------------------ map state */
+const S={cats:new Set(CATS.map(c=>c.id)),rels:new Set(Object.keys(REL)),show:'all',depth:0,color:'topic',size:'degree',upto:books.length,sel:null,back:[],from:null,path:null,q:new Set,hover:null};
+let tab='', vis=new Set, links=[];
+const cv=$('cv'), ctx=cv.getContext('2d');let W=0,H=0,T=d3.zoomIdentity,laid=false,fitted=true;
+
+/* The layout runs once and is fixed. Filters hide items without moving the rest,
+   so every idea keeps its place on the map. */
+function layout(){
+  const r=cv.getBoundingClientRect(), wide=Math.max(.62,Math.min(1.7,r.width/r.height||1)), rx=430*Math.sqrt(wide), ry=430/Math.sqrt(wide);
+  const at=id=>{const a=CATS.findIndex(c=>c.id===id)/CATS.length*2*Math.PI-Math.PI/2;return[Math.cos(a)*rx,Math.sin(a)*ry]};
+  G.nodes.forEach((n,i)=>{const[x,y]=at(n.category_id);n.x=x+Math.cos(i*2.4)*60;n.y=y+Math.sin(i*2.4)*60});
+  d3.forceSimulation(G.nodes).force('link',d3.forceLink(G.links.map(l=>({...l}))).id(n=>n.id).distance(l=>l.relation==='introduces'?30:l.cross_category?120:60).strength(l=>l.relation==='introduces'?.8:l.cross_category?.06:.3))
+    .force('charge',d3.forceManyBody().strength(-150)).force('x',d3.forceX(n=>at(n.category_id)[0]).strength(.13)).force('y',d3.forceY(n=>at(n.category_id)[1]).strength(.13))
+    .force('hit',d3.forceCollide(17)).stop().tick(320);
+  laid=true;
+}
+const radius=n=>S.size==='degree'?(n.type==='book'?6.5:4.5+n.degree*1.1):4+11*Math.pow(n[S.size]/max[S.size],S.size==='closeness'?3:.6);
+/* Clusters outnumber distinguishable colours: the eight largest get one, the rest share grey. */
+const clusterColor=id=>id<=8?(isDark()?CATS[id-1].color_dark:CATS[id-1].color):(isDark()?'#85798c':'#9a8fa1');
+const fill=n=>S.color==='cluster'?clusterColor(n.community_id):catColor(n.category_id);
+
+/* Topic names need more contrast than dots do: shift the hue towards black or white until it reads. */
+const named={};function nameColor(id){const h=catColor(id);if(named[h])return named[h];let c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const dark=isDark(),lum=v=>{const[a,b,d]=v.map(x=>(x/=255)<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*a+.7152*b+.0722*d},bg=dark?.012:1,ok=()=>{const l=lum(c);return(Math.max(l,bg)+.05)/(Math.min(l,bg)+.05)>=4.5};
+  while(!ok())c=c.map(x=>dark?x+(255-x)*.08:x*.94);return named[h]=`rgb(${c.map(Math.round)})`}
+function around(id,steps){const seen=new Set([id]);let edge=[id];for(let i=0;i<steps;i++){const next=[];for(const u of edge)for(const e of adj.get(u))if(!seen.has(e.to)&&S.rels.has(e.l.relation)){seen.add(e.to);next.push(e.to)}edge=next}return seen}
+
+function filter(){
+  const cutoff=byDate[S.upto-1].date;
+  let ns=G.nodes.filter(n=>S.cats.has(n.category_id)&&n.date<=cutoff);
+  if(S.show==='ideas')ns=ns.filter(n=>n.type==='concept');
+  if(S.show==='books')ns=ns.filter(n=>n.type==='book');
+  if(S.show==='bridges'){const keep=new Set;for(const n of ns)if(n.is_bridge){keep.add(n.id);for(const e of adj.get(n.id))keep.add(e.to)}ns=ns.filter(n=>keep.has(n.id))}
+  if(S.depth&&S.sel&&S.show!=='books'){const a=around(S.sel,S.depth);ns=ns.filter(n=>a.has(n.id))}
+  vis=new Set(ns.map(n=>n.id));
+  if(S.path)S.path.forEach(p=>vis.add(p.id));
+  if(S.show==='books'){ // join books through their ideas
+    const pairs=new Map;
+    for(const l of G.links){if(l.relation==='introduces'||!S.rels.has(l.relation))continue;
+      const a=node.get(l.source).book_id,b=node.get(l.target).book_id;if(a===b||!vis.has(a)||!vis.has(b))continue;
+      const k=[a,b].sort().join('|');pairs.has(k)?pairs.get(k).n++:pairs.set(k,{source:a,target:b,relation:l.relation,n:1})}
+    links=[...pairs.values()];
+  }else links=G.links.filter(l=>S.rels.has(l.relation)&&vis.has(l.source)&&vis.has(l.target));
+  if(S.path)for(let i=1;i<S.path.length;i++)if(!links.includes(S.path[i].l))links.push(S.path[i].l);
+  $('whenOut').textContent=`${day(cutoff)}\n${plural(S.upto,'book')}`;$('when').value=S.upto;
+  banner();draw();
+}
+
+/* -------------------------------------------------------------- drawing the map */
+let look=null; // theme colours and fonts, read once per theme
+function readLook(){const p=$('tip'),css=getComputedStyle(p),col=v=>{p.style.color=`var(${v})`;const c=css.color;p.style.color='';return c};return{ink:col('--ink'),bg:col('--panel'),title:css.getPropertyValue('--title'),ui:css.getPropertyValue('--ui')}}
+let queued=false;const draw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;paint()})}};
+function paint(c=ctx,w=W,h=H,t=T,dpr=devicePixelRatio||1){
+  if(!laid)return;
+  const{ink,bg,title,ui}=look??=readLook(),accent='#f5a800',boxes=[];
+  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=bg;c.fillRect(0,0,w,h);
+  const P=n=>[t.applyX(n.x),t.applyY(n.y)], z=Math.max(.55,Math.min(1.7,Math.sqrt(t.k)));
+  const focus=S.hover||S.sel, pathIds=S.path&&new Set(S.path.map(p=>p.id)), pathLinks=S.path&&new Set(S.path.map(p=>p.l));
+  let lit=null;
+  if(pathIds)lit=pathIds;else if(S.q.size)lit=S.q;else if(focus&&vis.has(focus)){lit=new Set([focus]);for(const l of links){if(l.source===focus)lit.add(l.target);if(l.target===focus)lit.add(l.source)}}
+  for(const l of links){const a=node.get(l.source),b=node.get(l.target),on=pathLinks?pathLinks.has(l):lit&&focus&&!S.q.size&&(l.source===focus||l.target===focus);
+    c.globalAlpha=on?1:lit?.1:l.relation==='introduces'?.3:.42;c.strokeStyle=pathLinks&&on?accent:ink;c.lineWidth=(pathLinks&&on?4:on?1.8:l.relation==='introduces'?.8:1.1+(l.n>1?l.n*.8:0));
+    c.setLineDash(pathLinks&&on?[]:REL[l.relation].dash);c.beginPath();c.moveTo(...P(a));c.lineTo(...P(b));c.stroke()}
+  c.setLineDash([]);
+  const list=G.nodes.filter(n=>vis.has(n.id));
+  for(const n of list){const[x,y]=P(n);if(x<-30||y<-30||x>w+30||y>h+30)continue;const r=radius(n)*z,on=!lit||lit.has(n.id);
+    c.globalAlpha=on?1:.16;c.fillStyle=fill(n);c.strokeStyle=bg;c.lineWidth=1.5;c.beginPath();
+    n.type==='book'?c.rect(x-r*.9,y-r*.9,r*1.8,r*1.8):c.arc(x,y,r,0,7);c.fill();c.stroke();
+    if(n.id===S.sel||n.id===S.from||pathIds?.has(n.id)){c.strokeStyle=ink;c.lineWidth=5.5;c.beginPath();c.arc(x,y,r+5,0,7);c.stroke();c.strokeStyle=accent;c.lineWidth=3.2;c.stroke()}}
+  // topic names go in first and keep their space clear of labels
+  if(S.color==='topic'&&t.k<1.7){c.textAlign='center';c.textBaseline='middle';c.font=`650 ${Math.max(15,Math.min(30,w/36))}px ${title}`;
+    for(const k of CATS){const m=G.nodes.filter(n=>n.category_id===k.id&&vis.has(n.id));if(m.length<4)continue;
+      c.globalAlpha=lit?.3:1;c.fillStyle=nameColor(k.id);const x0=t.applyX(m.reduce((s,n)=>s+n.x,0)/m.length),y0=t.applyY(Math.min(...m.map(n=>n.y)))-15;const tw=c.measureText(k.tag).width/2+6;if(x0<-tw||x0>w+tw||y0<-10||y0>h)continue;const x=Math.max(tw,Math.min(w-tw,x0)),y=Math.max(16,y0);c.strokeStyle=bg;c.lineWidth=6;c.lineJoin='round';c.strokeText(k.tag,x,y);c.fillText(k.tag,x,y);if(!lit)boxes.push([x-tw,y-13,x+tw,y+13])}}
+  // labels: most important first, skipping any that would overlap
+  const rank=n=>(n.id===S.hover?900:0)+(n.id===S.sel||n.id===S.from?800:0)+(pathIds?.has(n.id)?600:0)+(lit?.has(n.id)?300:0)+n.degree*4+n.betweenness*60;
+  c.textAlign='center';c.textBaseline='alphabetic';
+  for(const n of [...list].sort((a,b)=>rank(b)-rank(a))){
+    const on=lit?.has(n.id);if(lit&&!on)break;if(!on&&t.k<1.25&&n.degree<(w<700?6:4))continue;
+    const[x,y0]=P(n);if(x<0||y0<0||x>w||y0>h)continue;
+    c.font=`${n.id===S.sel?600:500} 13px ${ui}`;let s=n.label.replace(/ \(.*\)$/,'');if(s.length>34)s=s.slice(0,32).trimEnd()+'…';
+    const tw=c.measureText(s).width,cx=Math.max(tw/2+4,Math.min(w-tw/2-4,x)),r=radius(n)*z;
+    for(const y of [y0-r-7,y0+r+16]){const b=[cx-tw/2-3,y-12,cx+tw/2+3,y+4];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;
+      boxes.push(b);c.globalAlpha=1;c.strokeStyle=bg;c.lineWidth=4;c.lineJoin='round';c.strokeText(s,cx,y);c.fillStyle=ink;c.fillText(s,cx,y);break}}
+  c.globalAlpha=1;
+}
+const zoom=d3.zoom().scaleExtent([.15,5]).filter(e=>!e.button&&!(e.type==='mousedown'&&pick(...d3.pointer(e,cv)))).on('zoom',e=>{T=e.transform;if(e.sourceEvent)fitted=false;draw()});
+const sel=d3.select(cv).call(zoom).on('dblclick.zoom',null);
+const go=(t,ms=450)=>calm||!ms?sel.call(zoom.transform,t):sel.transition().duration(ms).call(zoom.transform,t);
+function fit(ms){const ns=G.nodes.filter(n=>vis.has(n.id));if(!ns.length||!W)return;const x=ns.map(n=>n.x),y=ns.map(n=>n.y),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y);
+  const small=W<700,k=Math.min(2.2,(W-(small?36:90))/(x1-x0||1),(H-150)/(y1-y0||1));fitted=true;go(d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,(H-10)/2-(y0+y1)/2*k).scale(k),ms)}
+/* Bring an item and everything it links to into view, above the sheet on small screens. */
+function centre(id){const n=node.get(id),ns=[n,...adj.get(id).map(e=>node.get(e.to)).filter(m=>vis.has(m.id))],sheet=innerWidth<=1020,h=sheet?H*.38-34:H-70,top=sheet?44:10;
+  const x0=Math.min(...ns.map(m=>m.x)),x1=Math.max(...ns.map(m=>m.x)),y0=Math.min(...ns.map(m=>m.y)),y1=Math.max(...ns.map(m=>m.y));
+  const k=Math.max(.3,Math.min(1.7,(W-(sheet?90:170))/(x1-x0||1),(h-90)/(y1-y0||1)));fitted=false;go(d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,top+h/2+8-(y0+y1)/2*k).scale(k))}
+function pick(x,y){let best=null,bd=innerWidth<=1020?24:14;for(const id of vis){const n=node.get(id),d=Math.hypot(T.applyX(n.x)-x,T.applyY(n.y)-y);if(d<bd){bd=d;best=n}}return best}
+new ResizeObserver(()=>{const r=$('stage').getBoundingClientRect();if(!r.width)return;const dpr=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;if(!laid){layout();filter();S.sel?centre(S.sel):fit(0)}else if(fitted)fit(0);draw()}).observe($('stage'));
+
+let drag=null,moved=false;
+cv.addEventListener('pointerdown',e=>{moved=false;if(e.pointerType==='mouse'&&!e.button){const n=pick(e.offsetX,e.offsetY);if(n){drag=n;cv.setPointerCapture(e.pointerId)}}});
+cv.addEventListener('pointermove',e=>{
+  if(drag){if(Math.hypot(e.movementX,e.movementY)>0)moved=true;if(moved){[drag.x,drag.y]=T.invert([e.offsetX,e.offsetY]);$('tip').hidden=true;draw()}return}
+  if(e.pointerType!=='mouse'||e.buttons)return;const n=pick(e.offsetX,e.offsetY),id=n?.id||null;cv.style.cursor=n?'pointer':'grab';
+  if(id!==S.hover){S.hover=id;draw()}
+  const t=$('tip');t.hidden=!n;if(n){t.textContent=n.type==='book'?`${n.label}, ${n.author}`:`${n.label}, from ${n.book_title}`;t.style.left=Math.min(e.offsetX+14,W-265)+'px';t.style.top=Math.min(e.offsetY+16,H-70)+'px'}});
+cv.addEventListener('pointerleave',()=>{S.hover=null;$('tip').hidden=true;draw()});
+cv.addEventListener('pointerup',()=>{setTimeout(()=>drag=null)});
+cv.addEventListener('click',e=>{if(drag&&moved)return;const n=pick(e.offsetX,e.offsetY);if(n)choose(n.id,false);else if(!S.from)clearSel()});
+
+/* ------------------------------------------------------- selecting and routes */
+const slug=id=>id.replace(/_/g,'-');/* Each view and item gets its own history entry, so the browser's Back button works. */
+const setHash=h=>{if(location.hash==='#'+h)return;try{location.hash?history.pushState(null,'','#'+h):history.replaceState(null,'','#'+h)}catch{}};
+function choose(id,move=true,isBack=false){
+  const n=node.get(id);if(!n)return;
+  if(S.from&&id!==S.from&&!S.path){S.path=route(S.from,id);if(!S.path)toast('No route: these two are in separate parts of the network');else{S.sel=null;S.q=new Set;$('search').value='';$('toast').hidden=true;filter();detail();fit();return}}
+  if(S.path&&!S.path.some(p=>p.id===id)){S.path=null;S.from=null}
+  if(!isBack&&S.sel&&S.sel!==id)S.back.push(S.sel);
+  S.sel=id;S.q=new Set;$('search').value='';
+  // make sure the chosen item is not hidden by a filter
+  S.cats.add(n.category_id);if((S.show==='ideas'&&n.type==='book')||(S.show==='books'&&n.type==='concept')||(S.show==='bridges'&&!vis.has(id)))S.show=$('show').value='all';
+  if(n.date>byDate[S.upto-1].date)S.upto=books.length;
+  setHash(slug(id));open('map');drawCats();filter();detail();if(move&&laid)centre(id);
+}
+function clearSel(){S.sel=null;S.back=[];S.path=null;S.from=null;S.q=new Set;if(tab==='map')setHash('map');filter();detail()}
+/* Fewest steps first; between equally short routes, the one with the stronger links. */
+function route(a,b){const cost=new Map([[a,0]]),prev=new Map,done=new Set;
+  for(;;){let u=null,best=Infinity;for(const[k,v]of cost)if(!done.has(k)&&v<best){best=v;u=k}if(u===null)return null;if(u===b)break;done.add(u);
+    for(const e of adj.get(u)){const c=best+1+(1-e.l.weight)*.01;if(c<(cost.get(e.to)??Infinity)){cost.set(e.to,c);prev.set(e.to,{id:u,l:e.l})}}}
+  const out=[{id:b}];while(out[0].id!==a){const p=prev.get(out[0].id);out[0].l=p.l;out.unshift({id:p.id})}return out}
+
+function banner(){const b=$('banner'),[s,x]=b.children;let m='',lab='Clear',f=clearSel;
+  const gone=!vis.size;
+  if(gone){m='Nothing matches these options';lab='Reset';f=reset}
+  else if(S.from&&!S.path){m='Choose where the route ends';lab='Cancel';f=()=>{S.from=null;filter();detail()}}
+  else if(S.path)m=`${plural(S.path.length-1,'step')} from ${node.get(S.path[0].id).label.split(' (')[0]}`;
+  else if(S.q.size)m=plural(S.q.size,'match').replace('matchs','matches');
+  else if(S.cats.size<CATS.length&&S.cats.size<=2){m=[...S.cats].map(i=>cat.get(i).tag).join(' and ')+' only';lab='Show all';f=reset}
+  b.hidden=!m;s.textContent=m;x.textContent=lab;x.onclick=f}
+function reset(){S.cats=new Set(CATS.map(c=>c.id));S.rels=new Set(Object.keys(REL));S.show='all';S.depth=0;S.upto=books.length;for(const k of['show','depth'])$(k).value=S[k];drawCats();drawRels();filter();fit()}
+
+function detail(){
+  const d=$('detail');d.scrollTop=0;
+  if(S.path){d.classList.add('open');d.innerHTML=`<div class="row"><button class="btn close" data-close="detail">Close</button><button class="btn" data-do="clear">Clear route</button></div><h2>${plural(S.path.length-1,'step')} apart</h2><p class="soft">The shortest route, using the strongest links where there is a choice.</p>`+
+    S.path.map((p,i)=>{const n=node.get(p.id),out=p.l&&p.l.source===S.path[i-1].id;return(p.l?`<p class="small soft" style="padding:8px 0 10px 20px"><b>${esc(relText(p.l.relation,out))}.</b> ${esc(p.l.rationale)}</p>`:'')+`<button class="lnk" data-go="${n.id}"><strong>${dot(n)} ${esc(n.label)}</strong></button>`}).join('');return}
+  noteSave?.();const n=node.get(S.sel);d.classList.toggle('open',!!n);
+  if(!n){d.innerHTML=`<h2 style="margin-top:0">Pick an idea</h2><p class="soft">Click any item on the map to see what it means, how to use it and what it connects to.</p><h3>Good places to start</h3>`+[...ideas].sort((a,b)=>b.betweenness-a.betweenness).slice(0,6).map(i=>lnk(i,i.book_title)).join('');return}
+  const groups={};for(const e of adj.get(n.id))(groups[relText(e.l.relation,e.out)]??=[]).push(e);
+  const place=k=>1+ideas.filter(i=>i[k]>n[k]).length;
+  d.innerHTML=`<div class="row">${S.back.length?'<button class="btn" data-do="back">Back</button>':''}<button class="btn" data-do="route">Find a route</button><button class="btn" data-do="star" aria-pressed="${!!Store.get('f-'+slug(n.id))}">${Store.get('f-'+slug(n.id))?'Saved':'Save'}</button><button class="btn" data-do="copy">Copy link</button><button class="btn close" data-close="detail">Close</button></div>
+  <h2>${esc(n.label)}</h2><p class="soft">${n.type==='book'?`${esc(n.author)}, summarised ${day(n.date)}`:`From <a href="#${slug(n.book_id)}" data-go="${n.book_id}">${esc(n.book_title)}</a> by ${esc(n.author)}`}</p>
+  <p class="small row" style="margin:6px 0 12px">${dot({type:'book',category_id:n.category_id})} ${esc(n.category_short)}${n.is_bridge?'<span class="soft">Bridge idea</span>':''}</p>
+  <p>${esc(n.description)}</p>${n.operational_application?`<div class="use"><b>Put it to use</b><br>${esc(n.operational_application)}</div>`:''}
+  ${n.summary_url?`<p style="margin-top:14px"><a href="${esc(n.summary_url)}" target="_blank" rel="noopener">Open the summary in Google Docs</a></p>`:''}
+  <div class="mine"><label for="note">My note</label><textarea id="note" rows="3" maxlength="4000" placeholder="Where have I seen this? What will I try?">${esc(Store.get('n-'+slug(n.id))||'')}</textarea></div>
+  ${Object.entries(groups).map(([k,es])=>`<h3>${esc(k)}</h3>`+es.map(e=>lnk(node.get(e.to),e.l.relation==='introduces'?'':e.l.rationale)).join('')).join('')}
+  ${n.type==='book'?linkedBooks(n):''}
+  ${n.type==='concept'?`<h3>Place in the network</h3><dl class="rank">${Object.entries(METRIC).map(([k,m])=>`<dt>${m.name}</dt><dd>${m.f(n[k])}, no. ${place(k)} of ${ideas.length}</dd>`).join('')}<dt>Neighbours that link to each other</dt><dd>${Math.round(n.clustering*100)}%</dd></dl>`:''}
+  ${n.cut_off?`<p class="small soft" style="margin-top:10px">Without it, ${plural(n.cut_off,'item')} would lose touch with the network.</p>`:''}
+  <p class="small soft" style="margin-top:10px">Cluster ${n.community_id}: ${esc(n.community_label)}</p>`;
+}
+/* Other books this one reaches through its ideas, strongest connection first. */
+function linkedBooks(b){const m=new Map;for(const i of ideasOf.get(b.id))for(const e of adj.get(i.id)){const o=node.get(e.to);if(o.type==='book'||o.book_id===b.id)continue;const x=m.get(o.book_id)||{w:0,via:new Set};x.w+=e.l.weight;x.via.add(o.label.split(' (')[0]);m.set(o.book_id,x)}
+  return'<h3>Books it connects to</h3>'+([...m].sort((a,z)=>z[1].w-a[1].w).map(([id,x])=>lnk(node.get(id),'Through '+[...x.via].join(' and '))).join('')||'<p class="soft">None yet.</p>')}
+const lnk=(n,t)=>`<button class="lnk" data-go="${n.id}"><strong>${dot(n)} ${esc(n.label)}</strong>${t?`<span class="small soft">${esc(t)}</span>`:''}</button>`;
+
+/* --------------------------------------------------------------- map options */
+function drawCats(){$('cats').innerHTML=CATS.map(c=>`<button data-cat="${c.id}" aria-pressed="${S.cats.has(c.id)}"><span class="dot" style="background:${catColor(c.id)}"></span>${esc(c.short)}<span>${books.filter(b=>b.category_id===c.id).length}</span></button>`).join('')}
+function drawRels(){$('rels').innerHTML=Object.entries(REL).map(([k,r])=>`<label><input type="checkbox" value="${k}" ${S.rels.has(k)?'checked':''}><svg width="34" height="6"><line x1="0" y1="3" x2="34" y2="3" stroke="currentColor" stroke-width="${k==='introduces'?1:2}" stroke-dasharray="${r.dash}" opacity="${k==='introduces'?.5:1}"/></svg>${r.name}</label>`).join('')}
+$('cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;const id=+b.dataset.cat;
+  if(S.cats.size===CATS.length)S.cats=new Set([id]);else S.cats.has(id)?S.cats.delete(id):S.cats.add(id);if(!S.cats.size)S.cats=new Set(CATS.map(c=>c.id));drawCats();filter();fit()};
+$('allCats').onclick=()=>{S.cats=new Set(CATS.map(c=>c.id));drawCats();filter();fit()};
+$('rels').onchange=e=>{e.target.checked?S.rels.add(e.target.value):S.rels.delete(e.target.value);filter()};
+$('size').innerHTML=Object.entries(METRIC).map(([k,m])=>`<option value="${k}" ${k==='degree'?'selected':''}>${m.name}</option>`).join('');
+for(const k of['show','color','size'])$(k).onchange=e=>{S[k]=e.target.value;filter();if(k==='show')fit()};
+$('depth').onchange=e=>{S.depth=+e.target.value;if(S.depth&&!S.sel)toast('Choose an item on the map first');filter();fit()};
+$('fit').onclick=()=>fit();$('zin').onclick=()=>sel.call(zoom.scaleBy,1.5);$('zout').onclick=()=>sel.call(zoom.scaleBy,1/1.5);
+$('openSide').onclick=()=>$('side').classList.add('open');
+$('when').max=books.length;$('when').oninput=e=>{stop();S.upto=+e.target.value;filter()};
+let timer=null;const stop=()=>{clearInterval(timer);timer=null;$('play').textContent='Play'};
+$('play').onclick=()=>{if(timer)return stop();clearSel();if(S.upto>=books.length)S.upto=1;$('play').textContent='Pause';timer=setInterval(()=>{if(S.upto>=books.length)return stop();S.upto++;filter()},170)};
+$('detail').onclick=async e=>{const b=e.target.closest('[data-do]');if(!b)return;const k=b.dataset.do;
+  if(k==='clear'){clearSel();fit()}
+  if(k==='back')choose(S.back.pop(),true,true);
+  if(k==='route'){S.from=S.sel;$('detail').classList.remove('open');filter();toast('Now click an item on the map, or search for one')}
+  if(k==='star'){const f='f-'+slug(S.sel),on=!Store.get(f);Store.set(f,on);b.setAttribute('aria-pressed',on);b.textContent=on?'Saved':'Save'}
+  if(k==='copy')copy(location.href.split('#')[0]+'#'+slug(S.sel),'Link copied')};
+/* Notes save while typing, to the item they were typed on. */
+let noteT,noteSave=null;
+$('detail').addEventListener('input',e=>{if(e.target.id!=='note')return;const k='n-'+slug(S.sel),v=e.target.value;clearTimeout(noteT);noteSave=()=>{clearTimeout(noteT);noteSave=null;Store.set(k,v.trim()?v:'')};noteT=setTimeout(noteSave,500)});
+$('detail').addEventListener('focusout',()=>noteSave?.());addEventListener('pagehide',()=>noteSave?.());
+async function copy(text,msg){try{await navigator.clipboard.writeText(text)}catch{const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();if(!ok)return toast('Copying is blocked in this browser')}toast(msg)}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();choose(g.dataset.go);return $('detail').focus({preventScroll:true})}const c=e.target.closest('[data-close]');if(c)$(c.dataset.close).classList.remove('open');if(!e.target.closest('.find'))$('hits').hidden=true});
+
+/* -------------------------------------------------------------------- search */
+let hits=[],hi=0;
+const hay=new Map(G.nodes.map(n=>[n.id,`${n.label} ${n.author} ${n.book_title||''} ${n.category_name} ${n.description} ${n.operational_application}`.toLowerCase()]));
+function search(q){const ws=q.toLowerCase().split(/\s+/).filter(Boolean);if(!ws.length)return[];const score=n=>{const l=n.label.toLowerCase();return(l.startsWith(ws[0])?4:0)+(ws.every(w=>l.includes(w))?3:0)+(ws.every(w=>`${n.author} ${n.book_title||''}`.toLowerCase().includes(w))?1:0)+n.degree/50};
+  return G.nodes.filter(n=>ws.every(w=>hay.get(n.id).includes(w))).sort((a,b)=>score(b)-score(a))}
+function drawHits(){$('hits').hidden=!$('search').value.trim();$('hits').innerHTML=hits.slice(0,12).map((n,i)=>`<button data-go="${n.id}" class="${i===hi?'on':''}">${dot(n)}<span>${esc(n.label)}<small>${esc(n.type==='book'?n.author:n.book_title)}</small></span></button>`).join('')||'<p>No book or idea matches. Try fewer words.</p>'}
+$('search').oninput=e=>{hits=search(e.target.value);hi=0;drawHits();S.q=new Set(hits.map(n=>n.id));if(tab==='map')filter();if(tab==='library')drawLib()};
+$('search').onfocus=e=>{if(e.target.value)drawHits()};
+$('search').onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=Math.max(0,Math.min(Math.min(hits.length,12)-1,hi+(e.key==='ArrowDown'?1:-1)));drawHits();$('hits').querySelector('.on')?.scrollIntoView({block:'nearest'})}
+  if(e.key==='Enter'&&hits[hi]){$('hits').hidden=true;choose(hits[hi].id);e.target.blur()}if(e.key==='Escape'){e.target.value='';e.target.oninput(e);e.target.blur()}};
+$('hits').addEventListener('click',()=>{$('hits').hidden=true});
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='/'){e.preventDefault();$('search').focus()}
+  if(e.key==='Escape'&&tab==='map')clearSel();
+  if(tab==='review'&&mode==='quiz'&&!quiz.picked&&'1234'.includes(e.key))answer(quiz.opts[+e.key-1]);
+  if(tab==='review'&&current&&!e.ctrlKey&&!e.metaKey){if(!shown&&e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();reveal()}else if(shown&&'123'.includes(e.key))grade(+e.key-1)}});
+
+/* ------------------------------------------------------------------ insights */
+let sugN=6, mat='found';
+const bars=(rows,go)=>rows.map(r=>`<${go?`button data-go="${r.id}"`:'div'} class="bar"><span>${r.label}</span><span><i style="width:${r.v/Math.max(...rows.map(x=>x.v),1e-9)*100}%"></i></span><span>${r.t??r.v}</span></${go?'button':'div'}>`).join('');
+function drawInsights(){
+  const top=[...ideas].sort((a,b)=>b.betweenness-a.betweenness)[0], sem=G.links.filter(l=>l.relation!=='introduces');
+  $('headline').textContent=`${top.label.split(' (')[0]} is the busiest crossroads in this library`;
+  $('figs').innerHTML=[[books.length,`books since ${day(M.date_range.start)}`],[ideas.length,'ideas, two from each book'],[sem.length,'links between ideas'],[Math.round(A.cross_category_concept_edge_pct)+'%','of those links cross topics'],[A.avg_path_length.toFixed(1),`steps between two items on average, ${A.diameter} at most`]].map(([b,t])=>`<div><b>${b}</b>${t}</div>`).join('');
+  drawRank();drawSugs();drawMatrix();
+  const isl=A.islands.map(i=>i.map(id=>node.get(id))), edge=ideas.filter(n=>n.cut_off>=2).sort((a,b)=>b.cut_off-a.cut_off).slice(0,6), lone=ideas.filter(n=>n.degree===1);
+  $('weak').innerHTML=isl.map(g=>g.map(b=>lnk(b,g.length>1?`Linked only to ${g.filter(x=>x!==b).map(x=>x.label).join(', ')}`:'Not linked to any other book')).join('')).join('')+lone.map(n=>lnk(n,`Linked only to its own book, ${n.book_title}`)).join('')+edge.map(n=>lnk(n,`${plural(n.cut_off,'item')} would drop off without it`)).join('');
+  // pace: books per week, Monday to Sunday
+  const mon=s=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return d};const first=mon(byDate[0].date),last=mon(byDate.at(-1).date),wk=[];
+  for(let d=new Date(first);d<=last;d.setDate(d.getDate()+7))wk.push({d:new Date(d),n:0});byDate.forEach(b=>wk[Math.round((mon(b.date)-first)/6048e5)].n++);
+  let gap=0,ga;for(let i=1;i<byDate.length;i++){const g=Math.round((new Date(byDate[i].date)-new Date(byDate[i-1].date))/864e5);if(g>gap){gap=g;ga=byDate[i-1]}}
+  $('paceNote').textContent=`Books per week. ${(books.length/wk.length).toFixed(1)} on average; the longest pause was ${plural(gap,'day')}, after ${ga.label}.`;
+  const mx=Math.max(...wk.map(w=>w.n));$('pace').innerHTML=`<div class="cols">${wk.map(w=>`<div title="Week of ${w.d.toLocaleDateString('en-GB')}: ${w.n}">${w.n||''}<i style="height:${w.n/mx*80}%"></i></div>`).join('')}</div><div class="axis">${wk.map((w,i)=>`<span>${i===0||w.d.getMonth()!==wk[i-1].d.getMonth()?w.d.toLocaleDateString('en-GB',{month:'short'}):''}</span>`).join('')}</div>`;
+  $('clusNote').textContent=`Groups found from the links alone, without looking at topics. The split is ${A.modularity>.6?'clear':A.modularity>.3?'moderate':'weak'} (modularity ${A.modularity.toFixed(2)}, where above 0.3 is usually taken as real structure).`;
+  $('clusters').innerHTML=A.communities.map(c=>{const m=G.nodes.filter(n=>n.community_id===c.id),by=CATS.map(k=>[k,m.filter(n=>n.category_id===k.id).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+    return`<div class="clus"><b>${c.id}. ${esc(c.label)}</b><div class="mix">${by.map(([k,n])=>`<i style="flex:${n};background:${catColor(k.id)}" title="${esc(k.tag)}: ${n}"></i>`).join('')}</div><p class="small soft">${plural(c.size,'item')}: ${by.map(([k,n])=>`${k.tag} ${n}`).join(', ')}</p><div class="chips">${c.top_ideas.slice(0,4).map(i=>`<button data-go="${i}">${esc(node.get(i).label.split(' (')[0])}</button>`).join('')}</div></div>`}).join('');
+  $('relBars').innerHTML=bars(['reinforces','operationalizes','contrasts'].map(r=>({label:REL[r].name,v:sem.filter(l=>l.relation===r).length})));
+  const deg={};G.nodes.forEach(n=>deg[n.degree]=(deg[n.degree]||0)+1);$('degBars').innerHTML=bars(Object.entries(deg).map(([d,v])=>({label:plural(+d,'link'),v})));
+}
+$('rankBy').innerHTML=Object.entries(METRIC).map(([k,m])=>`<option value="${k}">${m.name}</option>`).join('');$('rankBy').onchange=()=>drawRank();
+function drawRank(){const k=$('rankBy').value;$('rankNote').textContent=METRIC[k].note;$('ranking').innerHTML=bars([...ideas].sort((a,b)=>b[k]-a[k]).slice(0,12).map(n=>({id:n.id,label:esc(n.label.split(' (')[0]),v:n[k],t:METRIC[k].f(n[k])})),true)}
+const sugKey=s=>`s-${slug(s.source)}--${slug(s.target)}`;
+function drawSugs(){const all=A.suggested_links.items,open=all.filter(s=>Store.get(sugKey(s))!=='no'),kept=all.filter(s=>Store.get(sugKey(s))==='yes');
+  $('sugNote').textContent=`Ideas from different books that are described in similar words but not linked. Treat these as prompts, not answers: in a check against the links already here, a real pair scored above an unlinked one ${Math.round(A.suggested_links.hit_rate*100)}% of the time, where 50% would be guessing.`;
+  $('sugs').innerHTML=open.slice(0,sugN).map(s=>{const a=node.get(s.source),b=node.get(s.target),yes=Store.get(sugKey(s))==='yes';return`<div class="sug"><div><button class="i" data-go="${a.id}">${esc(a.label)}</button> <span class="soft">(${esc(a.book_title)}) and</span> <button class="i" data-go="${b.id}">${esc(b.label)}</button> <span class="soft">(${esc(b.book_title)})</span><div class="small soft">Both mention: ${esc(s.shared_words.join(', '))}</div></div><div class="row"><button class="btn" data-sug="${all.indexOf(s)}" data-v="yes" aria-pressed="${yes}">${yes?'Kept':'Keep'}</button><button class="btn" data-sug="${all.indexOf(s)}" data-v="no">Dismiss</button></div></div>`}).join('')||'<p>You have been through every suggestion.</p>';
+  $('moreSug').hidden=open.length<=sugN;$('copySug').hidden=!kept.length||M.public;$('copySug').textContent=`Copy ${plural(kept.length,'kept link')} for library.json`;$('undoSug').hidden=open.length===all.length}
+$('sugs').onclick=e=>{const b=e.target.closest('[data-sug]');if(!b)return;const k=sugKey(A.suggested_links.items[+b.dataset.sug]);Store.set(k,b.dataset.v==='yes'&&Store.get(k)==='yes'?'':b.dataset.v);drawSugs()};
+$('moreSug').onclick=()=>{sugN+=6;drawSugs()};
+$('undoSug').onclick=()=>{for(const s of A.suggested_links.items)if(Store.get(sugKey(s))==='no')Store.set(sugKey(s),'');drawSugs()};
+$('copySug').onclick=()=>copy(A.suggested_links.items.filter(s=>Store.get(sugKey(s))==='yes').map(s=>'  '+JSON.stringify({source:s.source,target:s.target,relation:'reinforces',weight:.85,rationale:`Both draw on ${s.shared_words.join(', ')}.`})).join(',\n'),'Copied. Paste into "links" and rewrite the rationale');
+function drawMatrix(){
+  const F=A.category_matrix,E=A.category_matrix_expected,mx=Math.max(...F.flat()),gaps=[];
+  CATS.forEach((a,i)=>CATS.forEach((b,j)=>{if(j>i)gaps.push([E[i][j]-F[i][j],a,b,F[i][j],E[i][j]])}));gaps.sort((a,b)=>b[0]-a[0]);const g=gaps[0];
+  $('matNote').textContent=mat==='found'?`Number of links between ideas in each pair of topics. Choose a cell to see that pair on the map.`:`Links found minus the number you would expect if ideas were joined at random. Purple means more than chance, orange means fewer. The widest gap is ${g[1].tag} and ${g[2].tag}: ${g[3]||'no'} links, about ${Math.round(g[4])} expected.`;
+  $$('[data-mat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mat===mat));
+  const cell=(i,j)=>{const f=F[i][j],d=f-E[i][j],v=mat==='found'?f/mx:Math.min(1,Math.abs(d)/6),hue=mat==='found'||d>0?'var(--bar)':'#e07a1f',p=v?Math.round(10+v*75):0;
+    const txt=mat==='found'?(f||''):(Math.abs(d)<.5?'0':(d>0?'+':'−')+Math.abs(d).toFixed(0));
+    return`<td><button data-pair="${i},${j}" ${f?'':'disabled'} aria-label="${CATS[i].tag} and ${CATS[j].tag}: ${f} links, ${E[i][j]} expected" title="${CATS[i].tag} and ${CATS[j].tag}: ${f} links, ${E[i][j].toFixed(1)} expected" style="background:color-mix(in srgb,${hue} ${mat==='gap'&&Math.abs(d)<.5?0:p}%,var(--fill));color:${p>60&&mat==='found'&&!isDark()?'#fff':'var(--ink)'}">${txt}</button></td>`};
+  $('matrix').innerHTML=`<thead><tr><td class="name"></td>${CATS.map(c=>`<th><span>${c.tag}</span></th>`).join('')}</tr></thead><tbody>${CATS.map((c,i)=>`<tr><th class="name"><span class="dot" style="background:${catColor(c.id)}"></span> ${c.tag}</th>${CATS.map((_,j)=>cell(i,j)).join('')}</tr>`).join('')}</tbody>`}
+$$('[data-mat]').forEach(b=>b.onclick=()=>{mat=b.dataset.mat;drawMatrix()});
+$('matrix').onclick=e=>{const b=e.target.closest('[data-pair]');if(!b)return;const[i,j]=b.dataset.pair.split(',');S.cats=new Set([CATS[i].id,CATS[j].id]);S.show=$('show').value='ideas';S.depth=+($('depth').value=0);S.upto=books.length;clearSel();drawCats();open('map');filter();fit(0)};
+
+/* -------------------------------------------------- review: spaced repetition */
+const GAPS=[1,3,7,14,30,60]; // days until an idea returns, by how often it was known in a row
+let current=null,shown=false;
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const state=n=>Store.get(slug(n.id));
+const pool=()=>ideas.filter(n=>!+$('revCat').value||n.category_id===+$('revCat').value);
+const due=list=>list.filter(n=>{const s=state(n);return s&&s.due<=today()}).sort((a,b)=>state(a).due-state(b).due);
+const fresh=list=>list.filter(n=>!state(n)).sort((a,b)=>b.date.localeCompare(a.date));
+const doneToday=()=>ideas.filter(n=>state(n)?.last===today()).length;
+const badge=()=>{const n=due(ideas).length;$('dueBadge').hidden=!n;$('dueBadge').textContent=n};
+$('revCat').innerHTML=catOptions;$('revCat').onchange=()=>{shown=false;quiz=null;drawReview()};
+$$('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;shown=false;drawReview()});
+/* Quiz questions: name the idea from its meaning, its book, or an idea it links to. */
+let mode='recall',quiz=null,score=[0,0];
+const pickOne=l=>l[Math.floor(Math.random()*l.length)];
+function some(list,n){const l=[...list],out=[];while(l.length&&out.length<n)out.push(l.splice(Math.floor(Math.random()*l.length),1)[0]);return out}
+function ask(){const p=pool(),n=pickOne(p.filter(x=>x.id!==quiz?.n.id)),kind=pickOne(['meaning','meaning','book','link']),near=new Set(adj.get(n.id).map(e=>e.to));let right,wrong,q,name=x=>x.label;
+  const mates=l=>{const same=l.filter(x=>x.category_id===n.category_id),a=some(same,3);return a.length<3?[...a,...some(l.filter(x=>!same.includes(x)),3-a.length)]:a};
+  const linked=adj.get(n.id).filter(e=>node.get(e.to).type==='concept');
+  if(kind==='book'){right=node.get(n.book_id);wrong=mates(books.filter(b=>b!==right));q=`Which book introduces “${n.label}”?`}
+  else if(kind==='link'&&linked.length){right=node.get(pickOne(linked).to);wrong=mates(ideas.filter(i=>i!==n&&!near.has(i.id)));q=`Which idea is linked to “${n.label}”?`}
+  else{right=n;wrong=mates(ideas.filter(i=>i!==n));q=`Which idea is this? ${n.description}`}
+  const l=adj.get(n.id).find(e=>e.to===right.id)?.l;
+  quiz={n,q,right,opts:some([right,...wrong],4),why:right===n?n.operational_application:l?.rationale||'',picked:null}}
+function drawQuiz(){if(!quiz)ask();const{q,right,opts,picked,why}=quiz;
+  $('revTitle').textContent='Quiz';$('revNote').textContent=score[1]?`${score[0]} of ${score[1]} right so far.`:'Pick the right answer. The quiz does not change your review dates.';
+  $('card').innerHTML=`<p style="font-size:19px">${esc(q)}</p><div class="opts">${opts.map((o,i)=>`<button class="btn ${picked&&o===right?'right':picked===o?'wrong':''}" data-opt="${i}" ${picked?'disabled':''}>${esc(o.label)}</button>`).join('')}</div>${picked?`<div class="answer" role="status"><p><b>${picked===right?'Right.':`Not quite. It is ${esc(right.label)}.`}</b> ${esc(why)}</p></div><div class="foot row"><button class="btn main" id="nextQ">Next question</button><button class="btn" data-go="${right.id}">See it on the map</button></div>`:''}`}
+function answer(o){if(quiz.picked)return;quiz.picked=o;score[1]++;if(o===quiz.right)score[0]++;log();drawReview();$('nextQ').focus({preventScroll:true})}
+const log=()=>Store.set('d-'+today(),(Store.get('d-'+today())||0)+1);
+function drawExtras(){
+  const n=ideas[today()*53%ideas.length]; // steps through every idea before repeating
+  $('tryToday').innerHTML=`<p>${esc(n.operational_application)}</p>`+lnk(n,n.book_title);
+  const d=Array.from({length:14},(_,i)=>Store.get('d-'+(today()-13+i))||0),on=d.filter(Boolean).length;
+  $('days').innerHTML=d.map(x=>`<i class="${x?'on':''}" title="${plural(x,'card')}"></i>`).join('');$('daysNote').textContent=`Practised on ${on} of the last 14 days.`;
+  $('dataNote').textContent=Store.cloud?'Progress, saved items and notes are kept in your Claude account and on this device.':'Progress, saved items and notes are kept in this browser only. Download a backup to move them to another device.'}
+function drawReview(){
+  $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  if(mode==='quiz'){current=null;drawQuiz()}else drawRecall();
+  drawBars();drawExtras();badge()}
+function drawRecall(){
+  const p=pool(),d=due(p),f=fresh(p);current=d[0]||f[0]||null;
+  $('revTitle').textContent=d.length?`${plural(d.length,'idea')} due today`:f.length?(doneToday()?'Nothing due. Learn a new one?':'Recall an idea'):'All caught up';
+  $('revNote').textContent=`Say the idea in your own words, then check. Ideas you know come back later and later, up to ${GAPS.at(-1)} days. ${doneToday()?`${plural(doneToday(),'idea')} reviewed today.`:''}`;
+  if(!current){const next=p.map(state).filter(Boolean).sort((a,b)=>a.due-b.due)[0];$('card').innerHTML=`<h3>Nothing left to review here</h3><p class="soft">${next?`The next idea is due in ${plural(next.due-today(),'day')}.`:''} Choose another topic or come back then.</p>`}
+  else{const n=current,o=adj.get(n.id).filter(e=>e.l.relation!=='introduces').map(e=>node.get(e.to));
+    $('card').innerHTML=`<p class="small soft row">${dot({type:'book',category_id:n.category_id})} ${esc(n.category_short)}, ${state(n)?'review':'new'}</p><h3>${esc(n.label)}</h3>${shown?`<div class="answer"><p>${esc(n.description)}</p><p><b>Put it to use:</b> ${esc(n.operational_application)}</p><p class="small soft">${esc(n.book_title)} by ${esc(n.author)}.${n.summary_url?` <a href="${esc(n.summary_url)}" target="_blank" rel="noopener">Open the summary</a>`:''}</p>${Store.get('n-'+slug(n.id))?`<p><b>My note:</b> ${esc(Store.get('n-'+slug(n.id)))}</p>`:''}${o.length?`<div class="chips">${o.map(x=>`<button data-go="${x.id}">${esc(x.label.split(' (')[0])}</button>`).join('')}</div>`:''}</div>`:'<p class="soft">What does it mean, and where could you use it this week?</p>'}
+    <div class="foot row">${shown?`<button class="btn" data-g="0">Forgot</button><button class="btn" data-g="1">Partly</button><button class="btn main" data-g="2">Knew it</button>`:'<button class="btn main" id="reveal">Show answer</button>'}</div>`}}
+function drawBars(){$('revBars').innerHTML=CATS.map(c=>{const l=ideas.filter(n=>n.category_id===c.id),k=l.filter(n=>(state(n)?.box||0)>=3).length,s=l.filter(state).length;return`<div class="bar"><span>${esc(c.short)}</span><span style="background:var(--fill);border-radius:4px;display:flex"><i style="width:${k/l.length*100}%;min-width:0"></i><i style="width:${(s-k)/l.length*100}%;opacity:.45;min-width:0;height:14px"></i></span><span>${s}/${l.length}</span></div>`}).join('')+'<p class="small soft" style="margin-top:8px">Dark: known at least three times since last forgotten. Light: started.</p>'}
+const reveal=()=>{shown=true;drawReview()};
+function grade(g){const s=state(current)||{box:0},box=g===0?0:g===1?s.box:Math.min(GAPS.length,s.box+1);Store.set(slug(current.id),{box,last:today(),due:today()+(g===0?1:GAPS[g===1?Math.max(0,box-1):box-1])});log();shown=false;drawReview();$('reveal')?.focus({preventScroll:true})}
+$('card').onclick=e=>{if(e.target.id==='reveal')reveal();if(e.target.id==='nextQ'){quiz.picked&&ask();drawReview()}const o=e.target.closest('[data-opt]');if(o)answer(quiz.opts[+o.dataset.opt]);const b=e.target.closest('[data-g]');if(b)grade(+b.dataset.g)};
+
+/* ------------------------------------------------------------------- library */
+let lib='books',sortK='betweenness',sortUp=false;$('libCat').innerHTML=catOptions;
+function drawLib(){
+  const q=$('search').value.trim(),match=q?new Set(search(q).map(n=>n.id)):null,c=+$('libCat').value,cats=CATS.filter(k=>!c||k.id===c);
+  $$('[data-lib]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lib===lib));$('libSort').hidden=lib!=='books';const pick=$('libPick').value,has={'':()=>true,bridge:n=>n.is_bridge,saved:n=>Store.get('f-'+slug(n.id)),noted:n=>Store.get('n-'+slug(n.id))}[pick];
+  const ok=n=>(!c||n.category_id===c)&&(!match||match.has(n.id))&&has(n);let html='';
+  if(lib==='books'){const s=$('libSort').value,cmp=(a,b)=>s==='az'?a.label.localeCompare(b.label):s==='new'?b.date.localeCompare(a.date):a.date.localeCompare(b.date);
+    html=cats.map(k=>{const l=books.filter(b=>b.category_id===k.id&&(ok(b)||ideasOf.get(b.id).some(ok))).sort(cmp);return l.length?`<h2><span class="dot" style="background:${catColor(k.id)}"></span>${esc(k.short)}</h2>`+l.map(b=>`<article class="item"><div><h3><button data-go="${b.id}">${esc(b.label)}</button></h3><p class="small soft">${esc(b.author)}<br>${day(b.date)}${b.summary_url?`. <a href="${esc(b.summary_url)}" target="_blank" rel="noopener">Summary</a>`:''}</p></div><div><p>${esc(b.description)}</p><div class="chips">${ideasOf.get(b.id).map(i=>`<button data-go="${i.id}">${esc(i.label)}</button>`).join('')}</div></div></article>`).join(''):''}).join('')}
+  if(lib==='actions')html=cats.map(k=>{const l=ideas.filter(i=>i.category_id===k.id&&ok(i));return l.length?`<h2><span class="dot" style="background:${catColor(k.id)}"></span>${esc(k.short)}</h2>`+l.map(i=>`<article class="item"><div><h3><button data-go="${i.id}">${esc(i.label)}</button></h3><p class="small soft">${esc(i.book_title)}</p></div><p>${esc(i.operational_application)}</p></article>`).join(''):''}).join('');
+  if(lib==='ideas'){const cols=[['label','Idea'],['degree','Links'],['cross_category_links','Other topics'],['betweenness','Between'],['pagerank','PageRank'],['closeness','Close'],['clustering','Clustering']],l=ideas.filter(ok).sort((a,b)=>(sortK==='label'?b.label.localeCompare(a.label):b[sortK]-a[sortK])*(sortUp?-1:1));
+    html=l.length?`<div class="scroll"><table id="ideas"><thead><tr>${cols.map(([k,t])=>`<th aria-sort="${k===sortK?(sortUp?'ascending':'descending'):'none'}"><button data-sort="${k}">${t}${k===sortK?(sortUp?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>${l.map(n=>`<tr><td><button data-go="${n.id}">${dot(n)} ${esc(n.label)}</button><div class="small soft">${esc(n.book_title)}</div></td><td>${n.degree}</td><td>${n.cross_category_links}</td><td>${METRIC.betweenness.f(n.betweenness)}</td><td>${METRIC.pagerank.f(n.pagerank)}</td><td>${n.closeness.toFixed(3)}</td><td>${n.clustering.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  $('lib').innerHTML=html||`<p style="padding:40px 0" class="soft">${pick==='saved'?'Nothing saved in this list yet. Open an item and choose Save.':pick==='noted'?'No notes in this list yet. Open an item and write one.':'Nothing matches. Clear the search or choose another topic.'}</p>`}
+$$('[data-lib]').forEach(b=>b.onclick=()=>{lib=b.dataset.lib;drawLib()});for(const k of['libCat','libSort','libPick'])$(k).onchange=()=>drawLib();
+$('lib').addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;const k=b.dataset.sort;if(k===sortK)sortUp=!sortUp;else{sortK=k;sortUp=k==='label'}drawLib()});
+
+/* ------------------------------------------------------------ backup, restore */
+$('backup').onclick=()=>save(`book-network-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'book-network',saved:Store.all},null,1),'application/json');
+$('restore').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let n=0;
+  try{const d=JSON.parse(await f.text());if(d.app!=='book-network'||typeof d.saved!=='object')throw 0;
+    for(const[k,r]of Object.entries(d.saved))if(/^[a-z0-9-]{1,190}$/.test(k)&&r&&Number.isFinite(r.t)&&'v'in r&&(!Store.all[k]||r.t>Store.all[k].t)){Store.all[k]={v:r.v,t:r.t};Store.push(k);n++}
+    Store.local();toast(n?`Restored ${plural(n,'entry').replace('entrys','entries')}`:'Nothing newer in that backup')}catch{toast('That file is not a backup from this app')}
+  shown=false;drawReview()};
+let sure=0;$('erase').onclick=e=>{const b=e.target;if(!sure){b.textContent='Erase everything? Press again';sure=setTimeout(()=>{sure=0;b.textContent='Erase progress'},4000);return}
+  clearTimeout(sure);sure=0;b.textContent='Erase progress';for(const k in Store.all)Store.set(k,null);score=[0,0];shown=false;drawReview();toast('Erased')};
+
+/* ----------------------------------------------------------------- downloads */
+let saver=null;
+async function save(filename,data,type){
+  if(self.claude?.use){saver??=await claude.use('downloads').catch(()=>null);if(!saver)return toast('Downloads are not available here');try{await saver.save({filename,data});toast('Saved '+filename)}catch{toast('Download was not completed')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);toast('Saved '+filename)}
+const clean=n=>{const{x,y,vx,vy,index,...r}=n;return r};
+const NODE=['id','label','type','category_id','category_name','color','author','date','summary_url','concept_url','description','operational_application','degree','cross_category_links','is_bridge','pagerank','betweenness','closeness','clustering','cut_off','community_id','community_label'],EDGE=['source','target','relation','weight','cross_category','rationale'];
+const csv=(rows,f)=>'\ufeff'+[f.join(','),...rows.map(r=>f.map(k=>{const s=String(r[k]??'');return/[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}).join(','))].join('\r\n');
+function graphml(){const kind=v=>typeof v==='boolean'?'boolean':typeof v==='number'?(Number.isInteger(v)?'int':'double'):'string',dbl=new Set(['pagerank','betweenness','closeness','clustering','weight']);
+  const nf=NODE.slice(1),ef=EDGE.slice(2),key=(f,p,on,ex)=>f.map((k,i)=>`<key id="${p}${i}" for="${on}" attr.name="${k}" attr.type="${dbl.has(k)?'double':kind(ex[k])}"/>`),d=(f,p,o)=>f.map((k,i)=>`<data key="${p}${i}">${esc(o[k])}</data>`).join('');
+  return['<?xml version="1.0" encoding="UTF-8"?>','<graphml xmlns="http://graphml.graphdrawing.org/xmlns">',...key(nf,'d','node',G.nodes[0]),...key(ef,'e','edge',G.links[0]),'<graph id="DailyBookConceptNetwork" edgedefault="undirected">',...G.nodes.map(n=>`<node id="${n.id}">${d(nf,'d',n)}</node>`),...G.links.map((l,i)=>`<edge id="edge_${i}" source="${l.source}" target="${l.target}">${d(ef,'e',l)}</edge>`),'</graph></graphml>'].join('\n')}
+$('exports').onclick=async e=>{const k=e.target.dataset.x;if(!k)return;
+  if(k==='png'){const c=document.createElement('canvas');c.width=W*3;c.height=H*3;paint(c.getContext('2d'),W,H,T,3);save('concept_network.png',await new Promise(r=>c.toBlob(r)),'image/png')}
+  if(k==='nodes')save('concept_network_nodes.csv',csv(G.nodes,NODE),'text/csv');if(k==='edges')save('concept_network_edges.csv',csv(G.links,EDGE),'text/csv');
+  if(k==='json'){const ix=new Map(G.nodes.map((n,i)=>[n.id,i]));save('concept_network.json',JSON.stringify({directed:false,multigraph:false,...G,nodes:G.nodes.map(clean),pyg_edge_index:['source','target'].map(s=>G.links.map(l=>ix.get(l[s])))},null,1),'application/json')}
+  if(k==='graphml')save('concept_network.graphml',graphml(),'application/xml')};
+
+/* ---------------------------------------------------------------- navigation */
+const RENDER={map:()=>draw(),insights:drawInsights,review:drawReview,library:drawLib};
+function open(name){if(tab===name)return;tab=name;if(name!=='map')stop();
+  for(const v in RENDER)$(v).hidden=v!==name;$$('[data-tab]').forEach(b=>{const on=b.dataset.tab===name;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});RENDER[name]()}
+$$('[data-tab]').forEach(b=>b.onclick=()=>{if(tab===b.dataset.tab)return;setHash(b.dataset.tab==='map'&&S.sel?slug(S.sel):b.dataset.tab);open(b.dataset.tab)});
+document.querySelector('nav').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const t=$$('[data-tab]'),n=t[(t.findIndex(b=>b.dataset.tab===tab)+d+t.length)%t.length];n.click();n.focus()};
+const ids=new Map(G.nodes.map(n=>[slug(n.id),n.id]));
+function fromHash(){let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch{} // a damaged link opens the map
+  const id=ids.get(slug(h.replace(/^node=/,'')));if(id){if(id!==S.sel||tab!=='map')choose(id)}else{const v=Object.hasOwn(RENDER,h)?h:'map';if(v==='map'&&S.sel)clearSel();open(v)}}
+addEventListener('hashchange',fromHash);addEventListener('popstate',fromHash);
+const repaint=()=>{look=null;drawCats();draw();if(tab!=='map')RENDER[tab]()};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',repaint);
+const themeWatch=new MutationObserver(repaint);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.fonts?.ready.then(draw);
+drawCats();drawRels();detail();badge();S.upto=books.length;vis=new Set(node.keys());fromHash();if(laid)filter();Store.connect();
+if(M.public){$('credit').hidden=false;if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
