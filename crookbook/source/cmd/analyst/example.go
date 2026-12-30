@@ -26,7 +26,7 @@ func (s *state) example() error {
 	}
 	shell := first("vendor-staff")
 	set(shell, "confirmed", "The bank account on all seven invoices is the salary account of Claire Ingram, the finance officer. The company is not in the company register, and nobody at the address on file knows it.", "The director says that he did not know. Claire Ingram declined to answer.", "Seven invoices, bank confirmation of the account holder and an extract from the company register.", 34_260_000)
-	set(first("seq-invoice"), "confirmed", "The seven invoices carry the numbers 011 to 017 over six months. The supplier had no other customer.", "No comment.", "Exhibits to finding on the shared bank account.", 0)
+	set(first("seq-invoice"), "confirmed", "The seven invoices carry the numbers 011 to 017 over six months. The supplier had no other customer.", "No comment.", "Exhibits to finding on the shared bank account.", 34_260_000)
 	set(first("loans"), "confirmed", "The money went to the director's private account. There is no loan agreement and no board decision.", "The director says that the loan will be repaid by March.", "Bank payment order of 8 December 2025 and board minutes for 2025.", 24_000_000)
 	set(first("event-clone"), "followup", "Four of ten participants on the list for September say that they were not there. Six could not be reached.", "", "", 0)
 	set(first("statutory"), "followup", "", "The accountant says that the payments were postponed.", "", 0)
@@ -61,7 +61,7 @@ func (s *state) example() error {
 	s.c.Finance = exampleFinance()
 	s.c.Finance.Scheme = own
 	s.analyse()
-	return nil
+	return s.exampleVerify()
 }
 
 // exampleFinance fills in the financial review of the demo case up to the end

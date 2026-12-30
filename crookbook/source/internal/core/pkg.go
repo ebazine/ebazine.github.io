@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const Version = "3.3"
+const Version = "4.0"
 
 type Authorisation struct {
 	CaseRef      string `json:"case_ref"`

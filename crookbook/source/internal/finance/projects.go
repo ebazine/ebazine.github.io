@@ -435,3 +435,19 @@ func ReadBudget(sheets [][][]string, projects []string) (map[string][]Line, erro
 	}
 	return nil, fmt.Errorf("the headings Project, Budget line, Accounts and Budget were not found. Save the template first and fill it in")
 }
+
+// WholeName is the name of the only project when the entries carry no codes.
+const WholeName = whole
+
+// Spends gives what a line costs a project. See spends.
+func Spends(t T, l ledger.Line) Money { return spends(t, l) }
+
+// LineOf names the budget line that an account belongs to.
+func (s *Setup) LineOf(project, account string) string {
+	for _, l := range s.Projects[project].Lines {
+		if owns(l, account) {
+			return l.Name
+		}
+	}
+	return ""
+}

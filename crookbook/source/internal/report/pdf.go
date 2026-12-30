@@ -11,6 +11,7 @@ import (
 	"crookbook/internal/fraud"
 	"crookbook/internal/ledger"
 	"crookbook/internal/pdf"
+	"crookbook/internal/verify"
 )
 
 const (
@@ -32,7 +33,7 @@ const (
 
 // Kinds are the reports that can be saved.
 var Kinds = []struct{ ID, Name string }{
-	{"full", "Examination report"}, {"summary", "Summary for management"}, {"request", "Request for documents"}, {"evidence", "Evidence record"}, {"review", "Financial review"},
+	{"full", "Examination report"}, {"summary", "Summary for management"}, {"request", "Request for documents"}, {"evidence", "Evidence record"}, {"review", "Financial review"}, {"claim", "Costs not accepted"},
 }
 
 type doc struct {
@@ -86,7 +87,7 @@ func mark(d *pdf.Doc, x, y, k float64, book, spine, eye pdf.Color) {
 // Write saves one report as a PDF.
 func Write(w io.Writer, kind string, in Input) error {
 	var hide func(string) string
-	if in.Form.HideNames && kind != "request" {
+	if in.Form.HideNames && kind != "request" && kind != "claim" {
 		hide, _ = Codes(in)
 	}
 	now := time.Now()
@@ -98,7 +99,7 @@ func Write(w io.Writer, kind string, in Input) error {
 			}
 		}
 		d.Created = now
-		if kind != "request" && kind != "review" { // these go to the partner
+		if kind != "request" && kind != "review" && kind != "claim" { // these go to the partner
 			d.Tool = "Crookbook " + core.Version
 		}
 		d.Title, d.Author = x.name+": "+in.Partner, in.Examiner
@@ -124,6 +125,9 @@ func Write(w io.Writer, kind string, in Input) error {
 		case "review":
 			d.Subject = "Financial review"
 			err = x.review()
+		case "claim":
+			d.Subject = "Costs not accepted"
+			err = x.claim()
 		default:
 			return fmt.Errorf("unknown report")
 		}
@@ -152,7 +156,7 @@ func (x *doc) frame() {
 		}
 		if i > 1 {
 			x.Text(x.L, 38, pdf.Body, 8, cSoft, x.short(x.clean(x.in.Partner), 300))
-			if x.kind != "request" && f.Marking != "" {
+			if x.kind != "request" && x.kind != "claim" && f.Marking != "" {
 				x.Text(pdf.W-x.R-x.Width(pdf.Bold, 8, f.Marking), 38, pdf.Bold, 8, cSoft, f.Marking)
 			}
 			x.Line(x.L, 45, pdf.W-x.R, 45, .5, cRule)
@@ -182,16 +186,19 @@ func (x *doc) short(s string, w float64) string {
 
 func (x *doc) money(m ledger.Money) string { return x.in.Result.Config.Currency + " " + m.String() }
 
-// supported adds up what the examiner says the evidence supports.
+// supported adds up what the examiner says the evidence supports. An entry
+// that several findings name counts once.
 func (x *doc) supported(fs []fraud.Finding) (sum ledger.Money, without int) {
-	for _, f := range fs {
-		if a := x.in.Triage[f.ID].Amount; a > 0 {
-			sum += a
-		} else {
-			without++
-		}
+	ls := x.in.losses(fs)
+	sum, _ = verify.Total(x.in.Books, ls)
+	return sum, len(fs) - len(ls)
+}
+
+// once explains the total when findings concern the same entries.
+func (x *doc) once(fs []fraud.Finding) {
+	if _, sh := verify.Total(x.in.Books, x.in.losses(fs)); sh > 0 {
+		x.S("Some findings concern the same entries. The total counts each entry once, so it is " + x.money(sh) + " lower than the amounts of the findings added together.")
 	}
-	return
 }
 
 func (x *doc) cover() {
@@ -323,6 +330,7 @@ func (x *doc) opening(by map[string][]fraud.Finding) {
 	default:
 		x.S(n(c, "finding is", "findings are") + " supported by evidence. No amount has been stated.")
 	}
+	x.once(by["confirmed"])
 }
 
 func thousands(v int) string { return strings.TrimSuffix(ledger.Money(v*100).String(), ".00") }
@@ -558,6 +566,15 @@ func (x *doc) full(by map[string][]fraud.Finding) error {
 				x.S(n(rest, "less serious indicator is", "less serious indicators are") + " listed in the Excel workpapers.")
 			}
 		}
+	}
+	if in.verified() {
+		h("Donor reports, vouchers and bank", "s-ver")
+		x.checks()
+	}
+	if c := in.Claim(); len(c.ByDonor) > 0 {
+		h("Costs not accepted", "s-cla")
+		x.S(fmt.Sprintf("Costs of %s are not accepted. They come from findings that are supported by evidence, from vouchers that failed and from entries that the examiner added. Each entry counts once for each project, and a payment counts as the bill that it settles.", x.money(c.Total)))
+		x.claimTables(c)
 	}
 	if strings.TrimSpace(f.Reply) != "" {
 		h("The partner's comments", "s-rep")
@@ -845,6 +862,11 @@ func (x *doc) exhibitPages() error {
 	}
 	for _, c := range in.Result.Cases {
 		title[c.ID] = c.Title
+	}
+	for _, e := range in.Exhibits {
+		if v := in.VoucherTitle(e.Finding); v != "" {
+			title[e.Finding] = v
+		}
 	}
 	var rows [][][]pdf.Run
 	for _, e := range in.Exhibits {

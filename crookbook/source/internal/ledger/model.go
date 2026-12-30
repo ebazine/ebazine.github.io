@@ -2,6 +2,8 @@
 package ledger
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"regexp"
 	"slices"
@@ -65,6 +67,9 @@ type Txn struct {
 	Amount   Money     `json:"amount"`   // gross size
 	PaidOut  Money     `json:"paid_out"` // money that left bank or cash
 	Received Money     `json:"received"`
+
+	// Key stays the same when files are loaded again, unlike ID.
+	Key string `json:"key"`
 }
 
 func (t *Txn) T() string { return strings.ToLower(t.Type) }
@@ -146,6 +151,9 @@ type BankLine struct {
 	Text   string    `json:"text"`
 	Ref    string    `json:"ref"`
 	Row    int       `json:"row"`
+
+	File    string `json:"file"`
+	Balance *Money `json:"balance"` // as printed after this line, if it is
 }
 
 type Import struct {
@@ -163,6 +171,9 @@ type Books struct {
 	Bank    []BankLine `json:"bank"`
 	Types   map[string]string
 	Imports []Import `json:"imports"`
+
+	// The ledger account of each statement file, when the user has chosen one.
+	BankAccount map[string]string `json:"-"`
 
 	Book     *Book           `json:"-"` // set when a company file was read directly
 	Exported []*Txn          `json:"-"` // a journal export, to compare with the company file
@@ -292,6 +303,7 @@ func (b *Books) Finish() {
 		}
 		t.PaidOut, t.Received = max(out-in, 0), max(in-out, 0)
 	}
+	b.setKeys()
 	if b.Book == nil {
 		b.joinAudit()
 	}
@@ -302,6 +314,29 @@ func (b *Books) Finish() {
 			}
 		}
 	}
+}
+
+// setKeys names every entry by its content. Equal entries are numbered.
+func (b *Books) setKeys() {
+	n := map[string]int{}
+	for _, t := range b.Txns {
+		h := sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%s|%s|%d", t.Date.Format("20060102"), t.T(), t.Num, Norm(t.Name), t.Amount)))
+		k := hex.EncodeToString(h[:7])
+		if n[k]++; n[k] > 1 {
+			t.Key = fmt.Sprintf("%s-%d", k, n[k])
+		} else {
+			t.Key = k
+		}
+	}
+}
+
+// ByKey finds an entry again.
+func (b *Books) ByKey() map[string]*Txn {
+	m := make(map[string]*Txn, len(b.Txns))
+	for _, t := range b.Txns {
+		m[t.Key] = t
+	}
+	return m
 }
 
 func (b *Books) joinAudit() {

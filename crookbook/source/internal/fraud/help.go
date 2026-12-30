@@ -223,25 +223,37 @@ func mirrored(a, b T) bool {
 	return true
 }
 
-// matchBank pairs statement lines with ledger movements on the bank account
-// that fits best. Each side is used once, nearest date first, within 7 days.
-func (x *ctx) matchBank() (books []T, bank []ledger.BankLine, account string) {
-	from, to := x.b.Bank[0].Date, x.b.Bank[0].Date
-	for _, l := range x.b.Bank {
-		if l.Date.Before(from) {
-			from = l.Date
+// move is one movement on a bank account in the books.
+type move struct {
+	t    T
+	m    Money
+	used bool
+}
+
+// Pair is a line on the bank statement and the entry that it belongs to.
+type Pair struct {
+	Line ledger.BankLine
+	Txn  *ledger.Txn
+	Move ledger.Money // on the bank account
+}
+
+// Matched is the comparison of one bank account with its statements.
+type Matched struct {
+	Account string
+	Files   []string
+	From    time.Time
+	To      time.Time
+	Pairs   []Pair
+	Bank    []ledger.BankLine // on the statement only
+	Books   []Pair            // in the books only, from the first day of the statements
+}
+
+func movements(b *ledger.Books) map[string][]move {
+	acc := map[string][]move{}
+	for _, t := range b.Txns {
+		if t.Voided {
+			continue
 		}
-		if l.Date.After(to) {
-			to = l.Date
-		}
-	}
-	type mv struct {
-		t    T
-		m    Money
-		used bool
-	}
-	acc := map[string][]*mv{}
-	for _, t := range x.live() {
 		net := map[string]Money{}
 		for _, l := range t.Lines {
 			if l.Kind == "bank" {
@@ -250,52 +262,145 @@ func (x *ctx) matchBank() (books []T, bank []ledger.BankLine, account string) {
 		}
 		for a, m := range net {
 			if m != 0 {
-				acc[a] = append(acc[a], &mv{t: t, m: m})
+				acc[a] = append(acc[a], move{t: t, m: m})
 			}
 		}
 	}
-	best := -1
-	for _, a := range keys(acc) {
-		mvs := acc[a]
-		by := map[Money][]*mv{}
-		for _, v := range mvs {
-			by[v.m] = append(by[v.m], v)
-		}
-		var un []ledger.BankLine
-		var prs []pair
-		hit := 0
-		for _, l := range x.b.Bank {
-			var pick *mv
+	return acc
+}
+
+// match pairs lines with movements of the same amount within a week. Each side
+// is used once. The cheque number decides first, then the name on the
+// statement, then the nearest date, so that equal amounts are not mixed up.
+func match(lines []ledger.BankLine, moves []move) (mvs []move, prs []Pair, un []ledger.BankLine) {
+	mvs = slices.Clone(moves)
+	by := map[Money][]*move{}
+	for i := range mvs {
+		by[mvs[i].m] = append(by[mvs[i].m], &mvs[i])
+	}
+	hit := make([]*move, len(lines))
+	for pass := range 3 {
+		for i, l := range lines {
+			if hit[i] != nil {
+				continue
+			}
+			var pick *move
 			pd := 8.0
+			if pass == 0 {
+				pd = 184 // a cheque can be presented months later
+			}
 			for _, v := range by[l.Amount] {
-				// A cheque number decides between equal amounts.
-				if l.Ref != "" && v.t.Num == l.Ref && !v.used {
-					pick, pd = v, -1
+				d := l.Date.Sub(v.t.Date).Hours() / 24
+				if d = max(d, -d); v.used || d >= pd {
+					continue
 				}
-				if d := l.Date.Sub(v.t.Date).Hours() / 24; !v.used && max(d, -d) < pd {
-					pick, pd = v, max(d, -d)
+				switch pass {
+				case 0:
+					if l.Ref == "" || v.t.Num != l.Ref {
+						continue
+					}
+				case 1:
+					if n := ledger.Norm(v.t.Name); n == "" || !strings.Contains(ledger.Norm(l.Text), n) {
+						continue
+					}
 				}
+				pick, pd = v, d
 			}
 			if pick != nil {
-				pick.used = true
-				prs = append(prs, pair{l, pick.t})
-				hit++
-			} else {
-				un = append(un, l)
+				pick.used, hit[i] = true, pick
 			}
 		}
-		if hit > best {
-			best, account, bank, books = hit, a, un, nil
-			x.pairs = prs
-			for _, v := range mvs {
-				// The last week may clear on the next statement.
-				if !v.used && v.m < 0 && !v.t.Date.Before(from) && !v.t.Date.After(to.AddDate(0, 0, -7)) {
-					books = append(books, v.t)
+	}
+	for i, l := range lines {
+		if v := hit[i]; v != nil {
+			prs = append(prs, Pair{l, v.t, v.m})
+		} else {
+			un = append(un, l)
+		}
+	}
+	return
+}
+
+// Reconcile compares each bank account with the statements that belong to it.
+// A statement belongs to the account that the user chose, or else to the one
+// that most of its lines fit.
+func Reconcile(b *ledger.Books) (out []Matched) {
+	acc := movements(b)
+	names := keys(acc)
+	files, byFile := []string{}, map[string][]ledger.BankLine{}
+	for _, l := range b.Bank {
+		if byFile[l.File] == nil {
+			files = append(files, l.File)
+		}
+		byFile[l.File] = append(byFile[l.File], l)
+	}
+	at := map[string]int{}
+	for _, f := range files {
+		a := b.BankAccount[f]
+		if acc[a] == nil {
+			best := -1
+			for _, n := range names {
+				if _, p, _ := match(byFile[f], acc[n]); len(p) > best {
+					best, a = len(p), n
 				}
+			}
+		}
+		i, ok := at[a]
+		if !ok {
+			i = len(out)
+			at[a] = i
+			out = append(out, Matched{Account: a})
+		}
+		out[i].Files = append(out[i].Files, f)
+	}
+	for i := range out {
+		v := &out[i]
+		var lines []ledger.BankLine
+		for _, f := range v.Files {
+			lines = append(lines, byFile[f]...)
+		}
+		v.From, v.To = lines[0].Date, lines[0].Date
+		for _, l := range lines {
+			if l.Date.Before(v.From) {
+				v.From = l.Date
+			}
+			if l.Date.After(v.To) {
+				v.To = l.Date
+			}
+		}
+		var mvs []move
+		mvs, v.Pairs, v.Bank = match(lines, acc[v.Account])
+		for _, m := range mvs {
+			if !m.used && !m.t.Date.Before(v.From) {
+				v.Books = append(v.Books, Pair{Txn: m.t, Move: m.m})
 			}
 		}
 	}
 	return
+}
+
+// matchBank gives the payments that no statement shows, the statement lines
+// without an entry, and the names of the bank accounts.
+func (x *ctx) matchBank() (books []T, bank []ledger.BankLine, account string) {
+	if x.recon == nil {
+		x.recon = Reconcile(x.b)
+	}
+	var names []string
+	x.pairs = nil
+	for _, v := range x.recon {
+		names = append(names, v.Account)
+		bank = append(bank, v.Bank...)
+		for _, p := range v.Pairs {
+			x.pairs = append(x.pairs, pair{p.Line, p.Txn})
+		}
+		for _, p := range v.Books {
+			// The last week may clear on the next statement.
+			if p.Move < 0 && !p.Txn.Date.After(v.To.AddDate(0, 0, -7)) {
+				books = append(books, p.Txn)
+			}
+		}
+	}
+	return books, bank, strings.Join(names, ", ")
 }
 
 // feeOnly reports whether every cost line is a bank fee or similar.

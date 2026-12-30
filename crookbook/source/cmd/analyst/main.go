@@ -37,6 +37,7 @@ import (
 	"crookbook/internal/ledger"
 	"crookbook/internal/qbwread"
 	"crookbook/internal/report"
+	"crookbook/internal/verify"
 	"crookbook/internal/webui"
 )
 
@@ -69,6 +70,7 @@ type Case struct {
 	Issued   []report.Issued          `json:"issued"`
 	Sample   []int                    `json:"sample"` // ordinary entries in the request list
 	Finance  *finance.Setup           `json:"finance"`
+	Verify   *verify.Data             `json:"verify"`
 }
 
 type state struct {
@@ -81,6 +83,7 @@ type state struct {
 	res   *fraud.Result
 	fin   *finance.Result
 	key   []byte
+	up    *incoming // a donor report that is being added
 	stale bool
 	job   string
 	msg   string
@@ -179,6 +182,17 @@ func main() {
 	app.API("finance/template", open(s.apiTemplate))
 	app.API("finance/budget", open(s.apiBudget))
 	app.API("ratings", open(s.apiRatings))
+	app.API("verify", open(s.apiVerify))
+	app.API("verify/report/read", open(s.apiReportRead))
+	app.API("verify/report/lines", open(s.apiReportLines))
+	app.API("verify/report/save", open(s.apiReportSave))
+	app.API("verify/report/remove", open(s.apiReportRemove))
+	app.API("verify/sample/draw", open(s.apiSampleDraw))
+	app.API("verify/sample/test", open(s.apiSampleTest))
+	app.API("verify/sample/remove", open(s.apiSampleRemove))
+	app.API("verify/checks", open(s.apiSampleChecks))
+	app.API("verify/bank", open(s.apiBankSave))
+	app.API("verify/claim", open(s.apiClaimSave))
 	app.API("ratings/load", open(s.apiRatingsLoad))
 	app.API("card/online", s.apiCardOnline)
 	app.Raw("card", rawCard)
@@ -301,6 +315,10 @@ func (c *Case) fill() {
 		f := finance.DefaultSetup()
 		c.Finance = &f
 	}
+	if c.Verify == nil {
+		c.Verify = verify.New()
+	}
+	c.Verify.Fill()
 	if c.Form.Number == "" {
 		b := make([]byte, 2)
 		rand.Read(b)
@@ -367,6 +385,7 @@ func (s *state) apiOpen(r *http.Request) (any, error) {
 // reload reads every export in the case folder again.
 func (s *state) reload() {
 	s.books, s.bad = ledger.New(), nil
+	s.up = nil
 	if r := s.c.Book; r != nil {
 		zone := time.Duration(s.c.Config.UTCOffset * float64(time.Hour))
 		if err := s.books.LoadBook(filepath.Join(s.dir, "books", filepath.Base(r.Dir)), zone); err != nil {
@@ -390,6 +409,7 @@ func (s *state) reload() {
 		}
 	}
 	s.books.Finish()
+	s.books.BankAccount = s.accounts()
 }
 
 func (s *state) run() {
@@ -1096,6 +1116,7 @@ func (s *state) title(id string) string {
 		if b, ok := bestiary.Get(strings.TrimPrefix(id, "beast-")); ok && strings.HasPrefix(id, "beast-") && !fraud.Safeguarding(b.ID) {
 			return b.Name + ", " + b.Method
 		}
+		return s.input().VoucherTitle(id)
 	}
 	return ""
 }
@@ -1466,7 +1487,7 @@ func origin(b *BookRef) string {
 }
 
 func (s *state) input() report.Input {
-	in := report.Input{Case: s.c.Name, Partner: s.c.Partner, Examiner: s.c.Examiner, Demo: s.c.Demo, Seal: s.c.Seal, Checks: s.c.Checks, Manifest: s.c.Manifest, BookOrigin: origin(s.c.Book), Books: s.books, Result: s.res, Triage: s.c.Triage, Form: *s.c.Form, Exhibits: s.c.Exhibits, Open: s.openExhibit, Issued: s.c.Issued, Sample: s.c.Sample, Finance: s.fin, Setup: *s.c.Finance}
+	in := report.Input{Case: s.c.Name, Partner: s.c.Partner, Examiner: s.c.Examiner, Demo: s.c.Demo, Seal: s.c.Seal, Checks: s.c.Checks, Manifest: s.c.Manifest, BookOrigin: origin(s.c.Book), Books: s.books, Result: s.res, Triage: s.c.Triage, Form: *s.c.Form, Exhibits: s.c.Exhibits, Open: s.openExhibit, Issued: s.c.Issued, Sample: s.c.Sample, Finance: s.fin, Setup: *s.c.Finance, Verify: s.c.Verify}
 	in.Log, in.LogErr = core.ReadLog(filepath.Join(s.dir, logName))
 	if os.IsNotExist(in.LogErr) {
 		in.LogErr = nil
@@ -1504,6 +1525,9 @@ func (s *state) apiExport(r *http.Request) (any, error) {
 	case in.Kind == "figures":
 		name = "Financial figures"
 		err = report.Figures(&b, s.input())
+	case in.Kind == "claimbook":
+		name = "Costs not accepted"
+		err = report.ClaimBook(&b, s.input())
 	default:
 		err = report.Workpapers(&b, s.input())
 	}
@@ -1526,7 +1550,7 @@ func (s *state) apiExport(r *http.Request) (any, error) {
 		return nil, err
 	}
 	out := map[string]any{"dir": d, "file": file, "sha256": core.Sum(b.Bytes())}
-	if s.c.Form.HideNames && ext == ".pdf" && in.Kind != "request" {
+	if s.c.Form.HideNames && ext == ".pdf" && in.Kind != "request" && in.Kind != "claim" {
 		_, key := report.Codes(s.input())
 		t := "Key to the codes in " + s.c.Form.Number + ". Keep it apart from the report.\r\n\r\n"
 		for _, k := range key {

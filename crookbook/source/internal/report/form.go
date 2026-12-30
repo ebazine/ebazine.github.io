@@ -28,7 +28,8 @@ type Form struct {
 	Limits      string `json:"limits"`
 	RequestText string `json:"request_text"`
 	Due         string `json:"due"`
-	RequestAll  bool   `json:"request_all"` // also for findings without a status
+	RequestAll  bool   `json:"request_all"`      // also for findings without a status
+	RequestVou  bool   `json:"request_vouchers"` // vouchers that were not tested yet
 
 	Final     bool `json:"final"`
 	HideNames bool `json:"hide_names"`
@@ -42,7 +43,7 @@ type Form struct {
 }
 
 func DefaultForm() Form {
-	return Form{Marking: "Confidential", OpenHigh: true, Explained: true, Pictures: true, Txns: true, Map: true, Beasts: true}
+	return Form{RequestVou: true, Marking: "Confidential", OpenHigh: true, Explained: true, Pictures: true, Txns: true, Map: true, Beasts: true}
 }
 
 // Exhibit is a paper that supports or explains a finding.
@@ -193,6 +194,18 @@ func Gaps(in Input) (out []Gap) {
 	if b := in.Books.Book; b != nil && !b.Sound() {
 		add(false, "book", "", "The company file could not be read in full.")
 	}
+	if in.Verify != nil {
+		left := 0
+		for i := range in.Verify.Samples {
+			left += in.Verify.Samples[i].Result(in.Books).Left
+		}
+		if left > 0 {
+			add(false, "vouchers", "", n(left, "voucher has not been tested.", "vouchers have not been tested."))
+		}
+		if c := in.Claim(); c.Blank > 0 {
+			add(false, "claim", "", n(c.Blank, "cost that is not accepted has no reason.", "costs that are not accepted have no reason."))
+		}
+	}
 	if len(in.Books.Bank) == 0 {
 		add(false, "data", "", "No bank statement is loaded, so payments have not been compared with the bank.")
 	}
@@ -292,6 +305,17 @@ func Requested(in Input) []int {
 			if !seen[id] {
 				seen[id] = true
 				out = append(out, id)
+			}
+		}
+	}
+	if in.Form.RequestVou && in.Verify != nil {
+		by := in.Books.ByKey()
+		for _, s := range in.Verify.Samples {
+			for _, i := range s.Items {
+				if t := by[i.Key]; t != nil && !i.Done && !seen[t.ID] {
+					seen[t.ID] = true
+					out = append(out, t.ID)
+				}
 			}
 		}
 	}

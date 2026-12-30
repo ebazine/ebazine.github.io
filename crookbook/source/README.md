@@ -2,9 +2,9 @@
 
 **Review the finances of an organisation, and find, test and document fraud in QuickBooks. Built for people who follow up grants.**
 
-A crook, a book, and two eyes that look back at you. Crookbook holds a partner's books against 109 tests and against [The Bestiary](https://ebazine.github.io/bestiary/), 70 patterns of corruption in development cooperation that are drawn as animals.
+A crook, a book, and two eyes that look back at you. Crookbook holds a partner's books against 110 tests and against [The Bestiary](https://ebazine.github.io/bestiary/), 70 patterns of corruption in development cooperation that are drawn as animals.
 
-Author: Elies Bazine. Version 3.3. Website, download and guide: <https://ebazine.github.io/crookbook/>
+Author: Elies Bazine. Version 4.0. Website, download and guide: <https://ebazine.github.io/crookbook/>
 
 It was called LedgerTrace up to version 1.2 and Karvstock in version 2.0. Cases and evidence packages from then still open.
 
@@ -15,7 +15,7 @@ QuickBooks is a trademark of Intuit Inc. Crookbook is not affiliated with Intuit
 Two programs that share one engine:
 
 - **Records Collector** (`cmd/collector`) runs from a USB drive on Windows, macOS and Linux. It records consent, finds QuickBooks files, copies, hashes and seals them. The partner sees this program, so it carries no other name and no word about fraud.
-- **Crookbook** (`cmd/analyst`) checks a package, reads QuickBooks files and exports, runs 109 fraud and corruption tests, sorts them by type of fraud, joins the findings into case theories, and compares them with the Bestiary. It also analyses financial health, projects against budget, and how well the books are kept and the money is managed.
+- **Crookbook** (`cmd/analyst`) checks a package, reads QuickBooks files and exports, runs 110 fraud and corruption tests, sorts them by type of fraud, joins the findings into case theories, and compares them with the Bestiary. It also analyses financial health, projects against budget, and how well the books are kept and the money is managed. It checks the books against donor reports, a sample of vouchers and the bank statement, and adds up the costs that are not accepted.
 - **Reader** (`reader`) is a small Rust program that reads a company file with the qbw library. Crookbook starts it as a separate process and checks its hash first.
 
 The two Go programs use only the standard library. The reader uses qbw 202611.24.0 (MIT) and serde_json. The interface is a local page served on 127.0.0.1 with a session token.
@@ -26,8 +26,9 @@ The two Go programs use only the standard library. The reader uses qbw 202611.24
 | `internal/ledger` | Importers for Journal, General Ledger, Audit Trail, lists, IIF, bank feeds |
 | `internal/fraud` | Tests (`tests.go`, `tests_cso.go`, `tests_beasts.go`), scoring (`engine.go`), fraud map (`acfe.go`), case theories (`theory.go`) and the signs of each beast (`beasts.go`) |
 | `internal/finance` | Financial analysis: statements, ratios and forecast (`finance.go`), projects and budgets (`projects.go`), measures (`measures.go`, `score.go`), checklist (`checklist.go`) and the user's own rating system (`rating.go`). The program has no ratings of its own. The severity of findings is also the user's (`internal/fraud/grading.go`) |
+| `internal/verify` | Donor reports against the books (`donor.go`), voucher samples and error rates (`voucher.go`), bank reconciliation (`bank.go`) and costs not accepted (`claim.go`) |
 | `internal/bestiary` | Text and art of the 70 cards, taken from [ebazine/fraudsters](https://github.com/ebazine/fraudsters) |
-| `internal/report` | PDF reports (`pdf.go`), what is missing (`form.go`), the financial review (`review.go`) and Excel workpapers (`report.go`) |
+| `internal/report` | PDF reports (`pdf.go`), what is missing (`form.go`), the financial review (`review.go`), the checks and the claim (`verify.go`) and Excel workpapers (`report.go`) |
 | `internal/pdf` | PDF writer with embedded fonts, tables, pictures, links and attachments |
 | `internal/demo` | Invented books with planted problems |
 | `internal/webui` | Local window server |

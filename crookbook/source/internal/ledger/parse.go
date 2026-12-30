@@ -32,7 +32,7 @@ var headers = map[string][]string{
 	"debit":    {"debit", "debits", "withdrawal", "withdrawals", "paid out", "money out", "debit amount"},
 	"credit":   {"credit", "credits", "deposit", "deposits", "paid in", "money in", "credit amount"},
 	"amount":   {"amount", "home amount", "transaction amount"},
-	"balance":  {"balance", "running balance"},
+	"balance":  {"balance", "running balance", "closing balance", "ledger balance", "book balance", "solde"},
 	"entered":  {"entered/last modified", "last modified", "entered", "create date", "created", "date/time", "date changed", "time created"},
 	"user":     {"last modified by", "modified by", "created by", "user", "entered by", "last modified by user"},
 	"state":    {"state", "status", "event"},
@@ -205,13 +205,41 @@ func (b *Books) ReadFile(p string, dayFirst string) (Import, error) {
 func readCSV(s string) ([][]string, error) {
 	r := csv.NewReader(strings.NewReader(s))
 	r.FieldsPerRecord, r.LazyQuotes = -1, true
-	first, _, _ := strings.Cut(s, "\n")
+	first := ""
+	for l := range strings.Lines(s) { // a title can stand above the table
+		if strings.ContainsAny(l, ";,\t") {
+			first = l
+			break
+		}
+	}
 	if strings.Count(first, ";") > strings.Count(first, ",") {
 		r.Comma = ';'
 	} else if strings.Count(first, "\t") > strings.Count(first, ",") {
 		r.Comma = '\t'
 	}
-	return r.ReadAll()
+	// The reader skips empty lines. They are kept here, so that row numbers are
+	// the same as in Excel.
+	var out [][]string
+	for {
+		for rest := s[r.InputOffset():]; ; {
+			if strings.HasPrefix(rest, "\r\n") {
+				rest = rest[2:]
+			} else if strings.HasPrefix(rest, "\n") {
+				rest = rest[1:]
+			} else {
+				break
+			}
+			out = append(out, []string{})
+		}
+		row, err := r.Read()
+		if err == io.EOF {
+			return out, nil
+		}
+		if err != nil {
+			return out, err
+		}
+		out = append(out, row)
+	}
 }
 
 func fileHash(p string) string {
@@ -574,7 +602,11 @@ func (b *Books) readBank(im *Import, t table, dayFirst bool) {
 		if ref == "" {
 			ref = t.get(r, "num")
 		}
-		b.Bank = append(b.Bank, BankLine{Date: dt.Truncate(24 * time.Hour), Amount: amt, Text: strings.TrimSpace(t.get(r, "memo") + " " + t.get(r, "name")), Ref: ref, Row: t.at + i + 1})
+		l := BankLine{Date: dt.Truncate(24 * time.Hour), Amount: amt, Text: strings.TrimSpace(t.get(r, "memo") + " " + t.get(r, "name")), Ref: ref, Row: t.at + i + 1, File: im.File}
+		if m, ok := ParseMoney(t.get(r, "balance")); ok {
+			l.Balance = &m
+		}
+		b.Bank = append(b.Bank, l)
 		im.Rows++
 	}
 }
@@ -718,7 +750,7 @@ func (b *Books) readOFX(im Import, s string) (Import, error) {
 		if ref == "" {
 			ref = v["FITID"]
 		}
-		b.Bank = append(b.Bank, BankLine{Date: dt, Amount: a, Text: strings.TrimSpace(v["NAME"] + " " + v["MEMO"]), Ref: ref, Row: i + 1})
+		b.Bank = append(b.Bank, BankLine{Date: dt, Amount: a, Text: strings.TrimSpace(v["NAME"] + " " + v["MEMO"]), Ref: ref, Row: i + 1, File: im.File})
 		im.Rows++
 	}
 	if im.Rows == 0 {

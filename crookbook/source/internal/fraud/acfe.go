@@ -86,7 +86,7 @@ var Map = []Node{
 	{brCSO, "Costs that the grant does not allow", "Alcohol, fines, private costs or costs outside the period.", []string{"campaign", "legal-rise", "publicity-rise", "ineligible", "outside-period", "spend-spike"}, ""},
 	{brCSO, "Ghost beneficiaries", "Aid goes to people who do not exist.", []string{"phone-shared"}, "The people behind the names. Check distribution lists for repeated names, phones and thumbprints, and call a sample."},
 
-	{brHide, "Changed records", "Amounts, dates or payees are altered after entry.", []string{"changed-amount", "changed-payee", "changed-date", "late-edit", "export-match"}, "Altered paper. Compare with the supplier's own copy."},
+	{brHide, "Changed records", "Amounts, dates or payees are altered after entry.", []string{"changed-amount", "changed-payee", "changed-date", "late-edit", "export-match", "statement-math"}, "Altered paper. Compare with the supplier's own copy."},
 	{brHide, "Removed records", "Entries or whole files disappear.", []string{"deleted", "number-gap", "missing-file", "hidden-file"}, "A second set of books on another computer."},
 	{brHide, "Records made up afterwards", "Entries are created in a hurry, often before a visit.", []string{"visit-cleanup", "backdated", "odd-hours", "weekend"}, "Paper made up afterwards. Check file dates of the invoices."},
 	{brHide, "Journal entries as a cover", "Journals hide a hole in the bank or a project.", []string{"je-bank", "je-blank", "parked", "unbalanced", "reversal"}, ""},

@@ -12,6 +12,7 @@ import (
 	"crookbook/internal/finance"
 	"crookbook/internal/fraud"
 	"crookbook/internal/ledger"
+	"crookbook/internal/verify"
 )
 
 type Triage struct {
@@ -47,6 +48,7 @@ type Input struct {
 
 	Finance *finance.Result
 	Setup   finance.Setup
+	Verify  *verify.Data
 }
 
 var statusName = map[string]string{"": "Open", "open": "Open", "followup": "Follow up", "explained": "Explained", "confirmed": "Supported by evidence"}
@@ -208,12 +210,16 @@ func Workpapers(w io.Writer, in Input) error {
 		if b, ok := bestiary.Get(strings.TrimPrefix(e.Finding, "beast-")); ok {
 			to = b.Name + ", " + b.Method
 		}
+		if v := in.VoucherTitle(e.Finding); v != "" {
+			to = v
+		}
 		xs.Rows = append(xs.Rows, []any{e.No, e.Name, e.Caption, to, int(e.Size), e.SHA256, e.Added})
 	}
 	c := r.Config
 	im.Rows = append(im.Rows, []any{}, []any{"Settings used"}, []any{"Limits", fmt.Sprint(c.Limits)}, []any{"Cash limit", c.CashLimit}, []any{"Project period", c.ProjectStart + " to " + c.ProjectEnd}, []any{"Split window, days", c.SplitDays}, []any{"Duplicate window, days", c.DupDays}, []any{"Late entry, days", c.BackdateDays}, []any{"Advance overdue, days", c.AdvanceDays}, []any{"Office hours", fmt.Sprintf("%d to %d", c.OfficeFrom, c.OfficeTo)})
 	im.Rows = append(im.Rows, []any{"Donor payments entered", c.Disbursements}, []any{"Related parties entered", c.Watch}, []any{"Visit announced", c.Announced})
-	sh := []Sheet{sum, th, fi, xs, rq, be, mp, tx, te, im}
+	sh := append([]Sheet{sum, th, fi, xs, rq}, verifySheets(in)...)
+	sh = append(sh, be, mp, tx, te, im)
 	if in.Manifest != nil {
 		ev := Sheet{Name: "Evidence", Head: 1, Widths: []float64{9, 60, 26, 14, 68, 36, 22, 22}, Rows: [][]any{{"No.", "Original location", "Type", "Bytes", "SHA-256", "MD5", "Last changed (UTC)", "Collected (UTC)"}}}
 		for _, i := range in.Manifest.Items {

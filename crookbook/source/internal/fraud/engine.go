@@ -156,6 +156,8 @@ type ctx struct {
 	r        *Result
 	settle   []settled
 	pairs    []pair // bank lines and the entries they match
+	recon    []Matched
+	stmts    []Statement
 }
 
 type pair struct {

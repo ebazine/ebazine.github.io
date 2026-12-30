@@ -1494,3 +1494,24 @@ func nameAll(text, name string) bool {
 	}
 	return true
 }
+
+// Bills gives the bill that each payment settles.
+func Bills(b *ledger.Books) map[int]*ledger.Txn {
+	x := &ctx{b: b}
+	for _, t := range b.Txns {
+		if t.Voided || t.Amount == 0 {
+			continue
+		}
+		if t.IsPayment() {
+			x.pays = append(x.pays, t)
+		}
+		if t.IsCost() || t.IsBill() {
+			x.costs = append(x.costs, t)
+		}
+	}
+	m := map[int]*ledger.Txn{}
+	for _, s := range x.settlements() {
+		m[s.pay.ID] = s.bill
+	}
+	return m
+}

@@ -640,14 +640,14 @@ func (x *ctx) equipment() (asset, cost Money) {
 var last struct {
 	sync.Mutex
 	b       *ledger.Books
-	n       [2]int
+	n       string
 	l, m, a int
 }
 
 func bankMatch(b *ledger.Books) (lines, matched, notAtBank int) {
 	last.Lock()
 	defer last.Unlock()
-	if k := [2]int{len(b.Txns), len(b.Bank)}; last.b != b || last.n != k {
+	if k := fmt.Sprint(len(b.Txns), len(b.Bank), b.BankAccount); last.b != b || last.n != k {
 		last.l, last.m, last.a = fraud.BankMatch(b)
 		last.b, last.n = b, k
 	}

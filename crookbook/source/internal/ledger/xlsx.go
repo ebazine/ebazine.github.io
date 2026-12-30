@@ -163,6 +163,14 @@ func sheetRows(r io.Reader, shared []string) ([][]string, error) {
 			switch e.Name.Local {
 			case "row":
 				row = nil
+				// Excel leaves empty rows out of the file. Keep the numbers.
+				for _, a := range e.Attr {
+					if n, err := strconv.Atoi(a.Value); a.Name.Local == "r" && err == nil && n <= 1<<20 && n-len(rows) < 1e5 {
+						for len(rows) < n-1 {
+							rows = append(rows, []string{})
+						}
+					}
+				}
 			case "c":
 				typ = ""
 				next := col + 1

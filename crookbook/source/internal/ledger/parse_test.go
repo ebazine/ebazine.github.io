@@ -3,6 +3,7 @@ package ledger
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -98,5 +99,25 @@ func TestSupplierCalledTotalIsKept(t *testing.T) {
 	b.ReadFile(put(t, "vendors.csv", "Vendor,Phone\nKite Filling,0788\nShop,0789\n"), "")
 	if len(b.Parties) != 2 {
 		t.Error("supplier dropped", b.Parties)
+	}
+}
+
+// Row numbers in reports must be those that a reader sees in Excel.
+func TestEmptyRowsKeepTheirNumber(t *testing.T) {
+	dir := t.TempDir()
+	csv := "My bank; statement of account\r\n\r\n\r\nDate;Description;Debit;Credit;Balance\r\n01/02/2026;\"Fee\r\nof the month\";5,00;;95,00\r\n\r\n14/02/2026;In;;10,00;105,00\r\n"
+	if err := os.WriteFile(filepath.Join(dir, "Bank statement.csv"), []byte(csv), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b := New()
+	if _, err := b.ReadFile(filepath.Join(dir, "Bank statement.csv"), ""); err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Bank) != 2 || b.Bank[0].Row != 5 || b.Bank[1].Row != 7 || b.Bank[1].Balance == nil || *b.Bank[1].Balance != 10500 {
+		t.Fatalf("%+v", b.Bank)
+	}
+	rows, err := sheetRows(strings.NewReader(`<sheetData><row r="2"><c r="B2"><v>7</v></c></row><row r="5"><c r="A5"><v>8</v></c></row></sheetData>`), nil)
+	if err != nil || len(rows) != 5 || rows[1][1] != "7" || rows[4][0] != "8" {
+		t.Fatal(rows, err)
 	}
 }

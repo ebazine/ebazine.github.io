@@ -619,7 +619,22 @@ func Generate(dir string, plant bool) (Expect, error) {
 			}
 		}
 	}
-	if err := csvf("Bank Statement.csv", append(append(br, body...), bankExtra...)); err != nil {
+	body = append(body, bankExtra...)
+	key := func(r []string) string { return r[0][6:] + r[0][3:5] + r[0][:2] }
+	sort.SliceStable(body, func(i, j int) bool { return key(body[i]) < key(body[j]) })
+	br[0] = append(br[0], "Balance")
+	bal := 120e6
+	for i, r := range body {
+		v := func(s string) float64 { f, _ := strconv.ParseFloat(s, 64); return f }
+		bal += v(r[4]) - v(r[3])
+		// An edited statement: the bank paid more than the line now says.
+		if plant && i == len(body)*3/5 {
+			bal -= 1_860_000
+			exp["statement-math"] = "1,860,000"
+		}
+		body[i] = append(r, f2(bal))
+	}
+	if err := csvf("Bank Statement.csv", append(br, body...)); err != nil {
 		return nil, err
 	}
 	return exp, nil
