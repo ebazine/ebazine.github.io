@@ -57,7 +57,9 @@ func (s *state) example() error {
 	f.Work = "- Interview with the director on 3 August 2026\n- Visit to the address of Sandpath Business Solutions on 4 August 2026\n- Calls to ten participants of the September training"
 	f.Conclusion = "The evidence shows that RWF 34,260,000 was paid for services from a supplier that does not exist, to an account that belongs to the finance officer. A further RWF 24,000,000 was lent to the director without an agreement or a board decision.\nBoth amounts were charged against, or taken from, donor money. The loss is likely to be higher, since several findings are still being followed up."
 	f.Advice = "Stop further payments until the points below are settled; Head of partnerships; 15 August 2026\nReport the case through the fund's own channel for suspected corruption; Controller; At once\nAsk the partner to repay RWF 58,260,000; Head of partnerships; 30 September 2026\nRequire that two people approve every new supplier and every bank detail; Partner's board; 31 October 2026"
+	own := s.c.Finance.Scheme // the user may have a rating system for new cases
 	s.c.Finance = exampleFinance()
+	s.c.Finance.Scheme = own
 	s.analyse()
 	return nil
 }

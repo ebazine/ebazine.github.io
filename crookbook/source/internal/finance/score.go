@@ -14,24 +14,6 @@ import (
 	"crookbook/internal/ledger"
 )
 
-// The three areas that the books themselves can say something about.
-const (
-	aBooks = "Bookkeeping"
-	aMoney = "Financial management"
-	aOps   = "Operations"
-)
-
-var AreaNames = []string{aBooks, aMoney, aOps}
-
-type Area struct {
-	Name   string `json:"name"`
-	Rating string `json:"rating"`
-	Good   int    `json:"good"`
-	Fair   int    `json:"fair"`
-	Weak   int    `json:"weak"`
-	Other  int    `json:"other"`
-}
-
 var (
 	parkRe = regexp.MustCompile(`(?i)(ask my accountant|uncategori[sz]ed|suspense|unclassified|unknown|to be allocated|reconciliation discrepanc|opening bal(ance)? equity)`)
 	miscRe = regexp.MustCompile(`(?i)(miscell|sundry|other (cost|expense)|\bmisc\b|divers)`)
@@ -54,12 +36,8 @@ func median(v []float64) float64 {
 
 func (x *ctx) scores() []Rated {
 	out := []Rated{}
-	add := func(area, id, name, value, rating, how, good, why, improve, who string) {
-		out = append(out, Rated{id, area, name, value, rating, how, good, why, improve, who})
-	}
-	none := func(area, id, name, reason, why, improve, who string) {
-		add(area, id, name, "Not known", "unknown", reason, "", why, improve, who)
-	}
+	add := func(id string, v float64, how string) { out = append(out, got(id, v, how)) }
+	none := func(id, reason string) { out = append(out, missing(id, reason)) }
 	burn := float64(x.r.Burn)
 
 	// ---- one pass over the entries
@@ -198,7 +176,6 @@ func (x *ctx) scores() []Rated {
 	}
 
 	// ---- bookkeeping
-	acc := "Accountant"
 	if len(late) >= 20 {
 		m := median(late)
 		n30 := 0
@@ -207,49 +184,37 @@ func (x *ctx) scores() []Rated {
 				n30++
 			}
 		}
-		rt := below(m, 7, 30)
-		if rt == "good" && share(n30, len(late)) > 10 {
-			rt = "fair"
-		}
-		add(aBooks, "timely", "Entries are made on time", plural(int(m), "day", "days"), rt, fmt.Sprintf("Half of %d entries were made within %s of their date. %s took more than 30 days.", len(late), plural(int(m), "day", "days"), p0(share(n30, len(late)))), "Good up to 7 days, weak above 30", "Late books cannot be used to steer anything.", "Set a fixed day each week for entering papers, and close every month by the tenth.", acc)
+		add("timely", m, fmt.Sprintf("Half of %d entries were made within %s of their date. %s took more than 30 days.", len(late), plural(int(m), "day", "days"), p1(share(n30, len(late)))))
 	} else {
-		none(aBooks, "timely", "Entries are made on time", "The books do not say when entries were made. Load the audit trail or read the company file.", "Late books cannot be used to steer anything.", "Set a fixed day each week for entering papers.", acc)
+		none("timely", "The books do not say when entries were made. Load the audit trail or read the company file.")
 	}
-	if lines, ok, missing := bankMatch(x.b); lines > 0 {
-		v := share(ok, lines)
-		add(aBooks, "bank", "Books agree with the bank", p0(v), rate(v, 98, 90), fmt.Sprintf("%d of %d lines on the bank statement have an entry. The statement lacks %s that the books show.", ok, lines, plural(missing, "payment", "payments")), "Good from 98%, weak below 90%", "The bank statement is the best proof that the books are complete.", "Reconcile every account each month. Have someone else check and sign the reconciliation.", acc)
+	if lines, ok, notThere := bankMatch(x.b); lines > 0 {
+		add("bank", share(ok, lines), fmt.Sprintf("%d of %d lines on the bank statement have an entry. The statement lacks %s that the books show.", ok, lines, plural(notThere, "payment", "payments")))
 	} else if d, n := x.lastCleared(); n > 0 {
-		v := x.to.Sub(d).Hours() / 24
-		add(aBooks, "bank", "Bank accounts are reconciled", "Last on "+day(d), below(v, 45, 90), fmt.Sprintf("The newest entry that is marked as reconciled lies %.0f days before the end of the analysis.", v), "Good up to 45 days, weak above 90", "The bank statement is the best proof that the books are complete.", "Reconcile every account each month. Have someone else check and sign the reconciliation.", acc)
+		add("bank2", math.Floor(x.to.Sub(d).Hours()/24), fmt.Sprintf("The newest entry that is marked as reconciled is from %s.", day(d)))
 	} else {
-		none(aBooks, "bank", "Books agree with the bank", "Load the bank statement to find out.", "The bank statement is the best proof that the books are complete.", "Reconcile every account each month, and have it checked and signed.", acc)
+		none("bank", "Load the bank statement to find out.")
 	}
 	if costSum > 0 {
-		v := pct(float64(coded), float64(costSum))
 		h := fmt.Sprintf("%s of %s in costs carry a project or donor code.", x.money(coded), x.money(costSum))
 		if !useClass {
 			h = "No entry carries a project or donor code."
 		}
-		add(aBooks, "coded", "Costs are coded to a project", p0(v), rate(v, 98, 90), h, "Good from 98%, weak below 90%", "Without codes nobody can report to a donor from the books.", "Make the project code compulsory in QuickBooks, and correct the entries that lack one.", acc)
-		v = pct(float64(misc), float64(costSum))
-		add(aBooks, "misc", "Few costs end up under Other", p0(v), below(v, 3, 8), fmt.Sprintf("%s was booked to accounts such as other, sundry or miscellaneous.", x.money(misc)), "Good up to 3%, weak above 8%", "A large Other account hides what the money was used for.", "Look through the largest items and give them an account of their own.", acc)
-		v = pct(float64(parked), float64(costSum))
-		add(aBooks, "parked", "Suspense accounts are cleared", x.money(parked), below(v, 0, .5), "Balance on suspense, uncategorised and reconciliation difference accounts.", "Good at zero, weak above 0.5% of costs", "Amounts that wait for an explanation make every report uncertain.", "Clear these accounts before each month is closed.", acc)
+		add("coded", pct(float64(coded), float64(costSum)), h)
+		add("misc", pct(float64(misc), float64(costSum)), fmt.Sprintf("%s was booked to accounts such as other, sundry or miscellaneous.", x.money(misc)))
+		add("parked", pct(float64(parked), float64(costSum)), fmt.Sprintf("%s stands on suspense, uncategorised and reconciliation difference accounts.", x.money(parked)))
 	}
 	if costN > 0 {
-		v := share(texted, costN)
-		add(aBooks, "texts", "Entries say what was bought", p0(v), rate(v, 95, 80), fmt.Sprintf("%d of %d cost entries have a text.", texted, costN), "Good from 95%, weak below 80%", "A reader should understand an entry without the paper.", "Write what, for whom and which activity in every entry.", acc)
+		add("texts", share(texted, costN), fmt.Sprintf("%d of %d cost entries have a text.", texted, costN))
 	}
 	if needNum > 0 {
-		v := share(numbered, needNum)
-		add(aBooks, "numbers", "Invoices carry a number", p0(v), rate(v, 98, 90), fmt.Sprintf("%d of %d supplier invoices have a number.", numbered, needNum), "Good from 98%, weak below 90%", "The number is how an entry is found again, and how double payment is avoided.", "Enter the supplier's own invoice number each time.", acc)
+		add("numbers", share(numbered, needNum), fmt.Sprintf("%d of %d supplier invoices have a number.", numbered, needNum))
 	}
-	add(aBooks, "balanced", "Debits equal credits", plural(off, "entry differs", "entries differ"), below(float64(off), 0, 0), "Entries whose two sides are not equal.", "Good at none", "This cannot happen in QuickBooks itself. It points to a changed export or a damaged file.", "Export the journal again, or read the company file.", acc)
+	add("balanced", float64(off), "Entries whose two sides are not equal.")
 	if groups, changed, gone := x.versions(); groups > 0 {
-		v := share(changed+gone, groups)
-		add(aBooks, "changes", "Few entries need correction", fmt.Sprintf("%.1f of 100", v), below(v, 5, 15), fmt.Sprintf("%d entries were changed and %d deleted or voided, of %d.", changed, gone, groups), "Good up to 5 of 100, weak above 15", "Some corrections are normal. Many point to work done in haste or without checks.", "Correct mistakes with a new entry and a short reason. Do not delete.", acc)
+		add("changes", share(changed+gone, groups), fmt.Sprintf("%d entries were changed and %d deleted or voided, of %d.", changed, gone, groups))
 	} else {
-		none(aBooks, "changes", "Few entries need correction", "Load the audit trail to find out.", "Many corrections point to work done in haste or without checks.", "Correct mistakes with a new entry and a short reason.", acc)
+		none("changes", "Load the audit trail to find out.")
 	}
 	neg := 0
 	var where []string
@@ -264,9 +229,9 @@ func (x *ctx) scores() []Rated {
 		if neg > 0 {
 			h = "Below zero: " + strings.Join(where, "; ") + "."
 		}
-		add(aBooks, "negative", "No account falls below zero", plural(neg, "day", "days"), below(float64(neg), 0, 3), h, "Good at none, weak above 3 days with entries", "A cash box cannot hold less than nothing. Entries are missing, or in the wrong order.", "Count the cash each week and compare it with the books on the same day.", acc)
+		add("negative", float64(neg), h)
 	} else {
-		none(aBooks, "negative", "No account falls below zero", "The books hold no opening balances, so a balance below zero proves nothing.", "A cash box cannot hold less than nothing.", "Count the cash each week and compare it with the books.", acc)
+		none("negative", "The books hold no opening balances, so a balance below zero proves nothing.")
 	}
 	if vs := x.b.PartiesOf("vendor"); len(vs) > 0 && len(suppliers) > 0 {
 		ok := map[string]bool{}
@@ -281,22 +246,21 @@ func (x *ctx) scores() []Rated {
 				n++
 			}
 		}
-		v := share(n, len(suppliers))
-		add(aBooks, "suppliers", "Supplier records are complete", p0(v), rate(v, 90, 70), fmt.Sprintf("%d of %d suppliers with invoices have a tax number and an address or phone.", n, len(suppliers)), "Good from 90%, weak below 70%", "Complete records make it possible to check a supplier and to withhold the right tax.", "Ask every supplier for a registration form before the first payment.", acc)
+		add("suppliers", share(n, len(suppliers)), fmt.Sprintf("%d of %d suppliers with invoices have a tax number and an address or phone.", n, len(suppliers)))
 	} else {
-		none(aBooks, "suppliers", "Supplier records are complete", "Load the vendor contact list to find out.", "Complete records make it possible to check a supplier.", "Ask every supplier for a registration form before the first payment.", acc)
+		none("suppliers", "Load the vendor contact list to find out.")
 	}
 	if bk := x.b.Book; bk != nil {
 		if bk.Preferences.ClosingDate == nil || *bk.Preferences.ClosingDate == "" {
-			add(aBooks, "closed", "Old periods are closed", "Never closed", "weak", "The company file has no closing date.", "Good when closed within 60 days, weak when never closed", "Anyone can then change figures that have been reported.", "Set a closing date with a password after every report.", "Finance manager")
+			never := got("closed", 99999, "The company file has no closing date. This counts as longer ago than any limit.")
+			never.Value = "Never closed"
+			out = append(out, never)
 		} else if d, err := time.Parse("2006-01-02", *bk.Preferences.ClosingDate); err == nil {
-			v := x.to.Sub(d).Hours() / 24
-			add(aBooks, "closed", "Old periods are closed", "Closed to "+day(d), below(v, 60, 400), fmt.Sprintf("The closing date lies %.0f days before the end of the analysis.", max(v, 0)), "Good within 60 days, weak above 400", "Closed periods protect figures that have been reported.", "Move the closing date after every report.", "Finance manager")
+			add("closed", max(0, math.Floor(x.to.Sub(d).Hours()/24)), fmt.Sprintf("The closing date is %s.", day(d)))
 		}
 	}
 
 	// ---- financial management
-	fm := "Finance manager"
 	if userN >= 50 {
 		top, who := 0, ""
 		gen := 0
@@ -308,14 +272,13 @@ func (x *ctx) scores() []Rated {
 				gen += users[u]
 			}
 		}
-		v := share(top, userN)
 		h := fmt.Sprintf("%s made %d of %d entries. %s in all.", who, top, userN, plural(len(users), "login", "logins"))
 		if gen > 0 {
 			h += fmt.Sprintf(" %s made with a login that names nobody.", plural(gen, "entry was", "entries were"))
 		}
-		add(aMoney, "duties", "Work is shared between people", p0(v)+" by one person", below(v, 65, 90), h, "Good up to 65%, weak above 90%", "When one person enters and pays everything, nobody sees the mistakes.", "Let one person enter bills, another prepare payments and a third approve. In a small office, let a board member check each month.", "Director")
+		add("duties", share(top, userN), h)
 	} else {
-		none(aMoney, "duties", "Work is shared between people", "The books do not say who made the entries. Load the audit trail or read the company file.", "When one person does everything, nobody sees the mistakes.", "Separate entering, paying and approving.", "Director")
+		none("duties", "The books do not say who made the entries. Load the audit trail or read the company file.")
 	}
 	short := 0
 	var over []string
@@ -330,13 +293,13 @@ func (x *ctx) scores() []Rated {
 		if short > 0 {
 			h = "Charged more than the donor has paid: " + strings.Join(over, "; ") + "."
 		}
-		var deep float64
+		var deep Money
 		for _, p := range x.r.Projects {
-			if p.Grant && burn > 0 {
-				deep = max(deep, float64(-p.Balance)/burn)
+			if p.Grant && p.Received > 0 {
+				deep += max(0, -p.Balance)
 			}
 		}
-		add(aMoney, "grants", "Grants are kept apart", plural(short, "grant overdrawn", "grants overdrawn"), below(deep, 0, .5), h, "Good at none, weak above half a normal month", "One donor's money must not pay for another's project without approval.", "Keep a fund balance for each grant, and take it to the management meeting every month.", fm)
+		add("grants", pct(float64(deep), burn), h)
 	}
 	lines, bad, unb := 0, 0, 0
 	for _, p := range x.r.Projects {
@@ -344,31 +307,37 @@ func (x *ctx) scores() []Rated {
 			continue
 		}
 		for _, l := range p.Lines {
-			switch l.Rating {
-			case "over":
-				bad++
-			case "none":
+			if l.Unplanned {
 				unb++
 				continue
+			}
+			if l.Budget > 0 && pct(float64(l.Actual), float64(l.Budget)) > 100+x.s.Tolerance || l.Budget <= 0 && l.Actual > 0 {
+				bad++
 			}
 			lines++
 		}
 	}
 	if lines > 0 {
-		v := share(bad, lines)
-		add(aMoney, "budget", "Budgets are followed", fmt.Sprintf("%d of %d lines over", bad, lines), below(v, 5, 20), fmt.Sprintf("Budget lines that went more than %.0f%% over. %s no budget line.", x.s.Tolerance, plural(unb, "account in use has", "accounts in use have")), "Good up to 5% of the lines, weak above 20%", "Overspending that is seen early can be agreed with the donor.", "Compare budget and actual costs every month, and explain each large difference in writing.", "Budget holders")
+		h := fmt.Sprintf("%d of %d budget lines cost more than their budget", bad, lines)
+		if x.s.Tolerance > 0 {
+			h += fmt.Sprintf(" by more than %s", p1(x.s.Tolerance))
+		}
+		h += "."
+		if unb > 0 {
+			h += fmt.Sprintf(" %s no budget line.", plural(unb, "account in use has", "accounts in use have"))
+		}
+		add("budget", share(bad, lines), h)
 	} else {
-		none(aMoney, "budget", "Budgets are followed", "Add budgets on the Projects page to find out.", "Overspending that is seen early can be agreed with the donor.", "Compare budget and actual costs every month.", "Budget holders")
+		none("budget", "Add budgets on the Projects page to find out.")
 	}
 	if adv, old, names := x.advances(); adv > 0 || len(names) > 0 {
-		v := 100 * float64(old) / max(burn, 1)
 		h := fmt.Sprintf("Open advances are %s. Of these, %s is older than %d days", x.money(adv), x.money(old), x.advDays)
 		if len(names) > 0 {
 			h += ": " + strings.Join(names[:min(5, len(names))], ", ")
 		}
-		add(aMoney, "advances", "Advances are settled in time", x.money(old)+" overdue", below(v, 0, 10), h+".", "Good at none, weak above 10% of a normal month", "An open advance is a cost that nobody has reported yet, or money that should come back.", "Give no new advance before the last one is settled. Deduct old ones from salary, if the contract allows it.", fm)
+		add("advances", pct(float64(old), burn), h+".")
 	} else {
-		add(aMoney, "advances", "Advances are settled in time", "None open", "good", "No advance is open at the end of the analysis.", "Good at none, weak above 10% of a normal month", "An open advance is a cost that nobody has reported yet.", "Give no new advance before the last one is settled.", fm)
+		add("advances", 0, "No advance is open at the end of the analysis.")
 	}
 	if len(salaryM) >= 4 {
 		all, okT, okP := 0, 0, 0
@@ -394,7 +363,6 @@ func (x *ctx) scores() []Rated {
 			}
 		}
 		if all > 0 {
-			v := share(all-len(miss), all)
 			h := fmt.Sprintf("Of %d months with salaries, %d were followed by a tax payment and %d by a pension payment within 60 days. The books cannot show that the amounts were right.", all, okT, okP)
 			if len(miss) > 0 {
 				h += " Something is missing for " + strings.Join(miss[:min(8, len(miss))], ", ")
@@ -403,14 +371,13 @@ func (x *ctx) scores() []Rated {
 				}
 				h += "."
 			}
-			add(aMoney, "duties2", "Tax and pension follow salaries", p0(v)+" of months", rate(v, 95, 75), h, "Good from 95%, weak below 75%", "Unpaid tax and pension turn into fines, and staff lose their cover.", "Pay both on the day salaries are paid, and keep the receipts with the payroll.", fm)
+			add("duties2", share(all-len(miss), all), h)
 		}
 	} else {
-		none(aMoney, "duties2", "Tax and pension follow salaries", "Too few salary payments were recognised.", "Unpaid tax and pension turn into fines.", "Pay both on the day salaries are paid.", fm)
+		none("duties2", "Too few salary payments were recognised.")
 	}
 	if paySum > 0 {
-		v := pct(float64(cashPays), float64(paySum))
-		add(aMoney, "cashuse", "Little is paid in cash", p0(v), below(v, 5, 15), fmt.Sprintf("%s of %s was paid from cash accounts, salaries not counted.", x.money(cashPays), x.money(paySum)), "Good up to 5%, weak above 15%", "Bank transfers leave a trace. Cash does not, and it can be stolen.", "Pay by bank or mobile money, and keep a small fixed cash box.", fm)
+		add("cashuse", pct(float64(cashPays), float64(paySum)), fmt.Sprintf("%s of %s was paid from cash accounts, salaries not counted.", x.money(cashPays), x.money(paySum)))
 	}
 	var full []float64
 	for _, m := range x.r.Months {
@@ -421,8 +388,7 @@ func (x *ctx) scores() []Rated {
 	if len(full) >= 6 {
 		mid := median(slices.Clone(full))
 		if mid > 0 {
-			v := slices.Max(full) / mid
-			add(aMoney, "rhythm", "Spending is even over the year", fmt.Sprintf("%.1f times", v), below(v, 2.5, 4), "The most expensive month against a normal month.", "Good up to 2.5 times, weak above 4", "Peaks often come from late payments by donors, late planning or a rush to use the budget.", "Make a procurement and activity plan by quarter, and follow it up.", "Programme managers")
+			add("rhythm", slices.Max(full)/mid, fmt.Sprintf("The most expensive month cost %s, and a normal one %s.", x.money(Money(slices.Max(full))), x.money(Money(mid))))
 		}
 	}
 	// Days from invoice to payment, and what is still unpaid.
@@ -444,19 +410,13 @@ func (x *ctx) scores() []Rated {
 		_, old := x.unpaid()
 		owed := max(0, x.total(x.r.Debts, "Unpaid suppliers"))
 		old = min(old, owed)
-		v := pct(float64(old), float64(owed))
-		rt := below(m, 30, 60)
-		if rt == "good" && v > 20 && float64(old) > burn/10 {
-			rt = "fair"
-		}
-		add(aMoney, "paying", "Suppliers are paid on time", fmt.Sprintf("%.0f days", m), rt, fmt.Sprintf("Half of %d invoices were paid within %.0f days. %s is unpaid, of which %s for more than 90 days.", len(wait), m, x.money(owed), x.money(old)), "Good up to 30 days, weak above 60", "Suppliers who wait raise their prices, or stop delivering.", "Pay in fixed weekly or fortnightly runs, oldest invoices first.", fm)
+		add("paying", math.Round(m), fmt.Sprintf("Half of %d invoices were paid within %.0f days. %s is unpaid, of which %s for more than 90 days.", len(wait), m, x.money(owed), x.money(old)))
 	}
 
 	// ---- operations
-	od := "Operations manager"
 	months := max(1, x.to.Sub(x.from).Hours()/24/30.44)
 	if userN > 0 {
-		add(aOps, "load", "Workload in the books", fmt.Sprintf("%.0f entries a month", float64(len(x.tx))/months), "info", fmt.Sprintf("%d entries in %.0f months, by %s.", len(x.tx), months, plural(len(users), "login", "logins")), "Not rated", "Helps to judge whether the finance team has the right size.", "Compare with the hours that the finance team has.", "Director")
+		add("load", math.Round(float64(len(x.tx))/months), fmt.Sprintf("%d entries in %.0f months, by %s.", len(x.tx), months, plural(len(users), "login", "logins")))
 	}
 	if pays >= 30 {
 		var ds []float64
@@ -466,13 +426,13 @@ func (x *ctx) scores() []Rated {
 			}
 		}
 		m := median(ds)
-		add(aOps, "runs", "Payments are made in runs", fmt.Sprintf("%.0f days a month", m), below(m, 8, 15), "Days with payments from the bank in a normal month, salaries not counted.", "Good up to 8 days, weak above 15", "Fixed payment days save time, and give approvers a calm moment to look.", "Decide on one payment day a week.", od)
+		add("runs", m, "Days with payments from the bank in a normal month, salaries not counted.")
 		slices.Sort(sizes)
 		var small float64
 		for _, v := range sizes[:len(sizes)/2] {
 			small += v
 		}
-		add(aOps, "small", "Weight of small payments", p0(100*small/float64(paySum))+" of the value", "info", fmt.Sprintf("The smaller half of %d payments, each up to %s, makes up this share of the value.", pays, x.money(Money(sizes[len(sizes)/2]))), "Not rated", "Many small payments cost more to handle than they are worth.", "Use framework agreements and monthly invoices for things you buy often.", od)
+		add("small", 100*small/float64(paySum), fmt.Sprintf("The smaller half of %d payments, each up to %s, makes up this share of the value.", pays, x.money(Money(sizes[len(sizes)/2]))))
 	}
 	if n := len(bySupplier); n >= 5 {
 		var v []float64
@@ -486,15 +446,14 @@ func (x *ctx) scores() []Rated {
 		for _, f := range v[:min(5, n)] {
 			top += f
 		}
-		add(aOps, "base", "Dependence on few suppliers", p0(100*top/tot)+" to the largest five", below(100*top/tot, 60, 80), fmt.Sprintf("%d suppliers sent invoices.", n), "Good up to 60%, weak above 80%", "Few suppliers mean less competition and a larger risk if one fails.", "Invite new suppliers at least once a year for the largest categories.", od)
+		add("base", 100*top/tot, fmt.Sprintf("%d suppliers sent invoices.", n))
 	}
 	if v, n := x.payday(); n >= 6 {
-		add(aOps, "payday", "Salaries are paid regularly", fmt.Sprintf("%d late of %d", v, n), below(share(v, n), 0, 5), "Salary payments that came more than ten days too long after the last one to the same person.", "Good at none, weak above 5%", "Staff who are paid late leave, or are tempted.", "Keep one month of salaries in reserve.", "Director")
+		add("payday", share(v, n), fmt.Sprintf("%d of %d salary payments came more than ten days too long after the last one to the same person.", v, n))
 	}
 	fixedBuy, asCost := x.equipment()
 	if fixedBuy+asCost > 0 {
-		v := pct(float64(fixedBuy), float64(fixedBuy+asCost))
-		add(aOps, "assets", "Equipment is recorded as equipment", p0(v), rate(v, 90, 60), fmt.Sprintf("%s was booked as equipment. %s for laptops, phones, vehicles and similar items was booked as an ordinary cost.", x.money(fixedBuy), x.money(asCost)), "Good from 90%, weak below 60%", "What is not recorded as equipment does not reach the asset register.", "Set an amount above which items are equipment, and mark every item with a number.", od)
+		add("assets", pct(float64(fixedBuy), float64(fixedBuy+asCost)), fmt.Sprintf("%s was booked as equipment. %s for laptops, phones, vehicles and similar items was booked as an ordinary cost.", x.money(fixedBuy), x.money(asCost)))
 	}
 	return out
 }
@@ -674,55 +633,6 @@ func (x *ctx) equipment() (asset, cost Money) {
 		}
 	}
 	return
-}
-
-// areas sums up each area. The rule is printed in the report.
-func areas(r *Result) (out []Area) {
-	for _, n := range AreaNames {
-		a := Area{Name: n}
-		for _, s := range r.Scores {
-			if s.Area != n {
-				continue
-			}
-			switch s.Rating {
-			case "good":
-				a.Good++
-			case "fair":
-				a.Fair++
-			case "weak":
-				a.Weak++
-			default:
-				a.Other++
-			}
-		}
-		a.Rating = sumUp(a.Good, a.Fair, a.Weak)
-		out = append(out, a)
-	}
-	return
-}
-
-// sumUp needs three known measures. Good: at least two thirds are good and at
-// most one in eight is weak. Weak: a third or more are weak.
-func sumUp(good, fair, weak int) string {
-	n := good + fair + weak
-	switch {
-	case n < 3:
-		return "unknown"
-	case weak*3 >= n:
-		return "weak"
-	case good*3 >= n*2 && weak*8 <= n:
-		return "good"
-	}
-	return "fair"
-}
-
-// HealthRating sums up the measures of financial health by the same rule.
-func (r *Result) HealthRating() string {
-	n := map[string]int{}
-	for _, h := range r.Health {
-		n[h.Rating]++
-	}
-	return sumUp(n["good"], n["fair"], n["weak"])
 }
 
 // The comparison with the bank takes most of the time, and does not depend on

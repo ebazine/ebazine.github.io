@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 
 	"crookbook/internal/core"
@@ -25,12 +26,13 @@ func (s *state) apiFinance(*http.Request) (any, error) {
 	if s.fin == nil {
 		return nil, errors.New("load the books first")
 	}
-	return map[string]any{"result": s.fin, "setup": s.c.Finance, "groups": finance.Groups, "advice": s.fin.Advice(), "health": s.fin.HealthRating()}, nil
+	return map[string]any{"result": s.fin, "setup": s.c.Finance, "groups": finance.Groups, "advice": s.fin.Advice(s.c.Finance.Scheme), "measures": finance.Measures, "problems": s.problems(), "saved": s.saved()}, nil
 }
 
 func (s *state) apiFinanceSave(r *http.Request) (any, error) {
 	in := *s.c.Finance
-	in.Groups, in.Projects, in.Answers = nil, nil, nil // replaced as a whole
+	old := in
+	in.Groups, in.Projects, in.Answers, in.Scheme, in.Judged = nil, nil, nil, nil, nil // replaced as a whole
 	if err := webui.Body(r, &in); err != nil {
 		return nil, err
 	}
@@ -42,6 +44,12 @@ func (s *state) apiFinanceSave(r *http.Request) (any, error) {
 	}
 	if in.Answers == nil {
 		in.Answers = s.c.Finance.Answers
+	}
+	if in.Scheme == nil {
+		in.Scheme = old.Scheme
+	}
+	if in.Judged == nil {
+		in.Judged = old.Judged
 	}
 	for id, a := range in.Answers {
 		if !finance.Known(id) {
@@ -58,7 +66,16 @@ func (s *state) apiFinanceSave(r *http.Request) (any, error) {
 		return nil, err
 	}
 	s.c.Finance = &in
-	s.analyse()
+	// A change of ratings or texts alone needs no new look at the books.
+	a, b := in, old
+	for _, v := range []*finance.Setup{&a, &b} {
+		v.Scheme, v.Judged, v.Summary, v.Reply, v.Plan, v.Purpose = nil, nil, "", "", "", ""
+	}
+	if s.fin != nil && reflect.DeepEqual(a, b) {
+		s.fin.Apply(in.Scheme, in.Judged)
+	} else {
+		s.analyse()
+	}
 	s.log("Financial review edited", "")
 	if err := s.save(); err != nil {
 		return nil, err

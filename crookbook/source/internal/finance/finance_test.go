@@ -82,26 +82,26 @@ func TestASmallYearByHand(t *testing.T) {
 	if math.Abs(r.Burn.Float()-104.17) > .02 {
 		t.Error("a normal month costs", r.Burn)
 	}
-	for id, want := range map[string]string{"cash": "0.2 months weak", "current": "1.2 to 1 fair", "cover": "15% weak", "dependency": "91% of income weak", "own": "9% weak", "result": "Surplus of 3% good"} {
-		if h := get(r.Health, id); h.Value+" "+h.Rating != want {
-			t.Errorf("%s is %s %s, want %s. %s", id, h.Value, h.Rating, want, h.How)
+	for id, want := range map[string]string{"cash": "0.2 months", "current": "1.2 to 1", "cover": "15.4%", "dependency": "90.9%", "own": "9.1%", "result": "3%"} {
+		if h := get(r.Health, id); h.Value != want || h.Level != "" || h.Limits != "" {
+			t.Errorf("%s is %s %s, want %s. %s", id, h.Value, h.Level, want, h.How)
 		}
 	}
 	// Rent 240 and depreciation 30 of 1,280 are support.
-	if h := get(r.Health, "support"); h.Value != "21%" {
+	if h := get(r.Health, "support"); h.Value != "21.1%" {
 		t.Error("support", h.Value, h.How)
 	}
 	// Budget 1,240. Time: 364 of 545 days. Pace of the last six months:
 	// (5 x 80 + 130) / 6 = 88.33. Six months are left: about 1,070 + 525.
 	eq("budget", p.Budget, m(1240))
-	if math.Abs(p.Elapsed-66.8) > .2 || math.Abs(p.Used-86.3) > .1 || math.Abs(p.Pace.Float()-88.33) > .01 || math.Abs(p.Forecast.Float()-1595) > 8 || p.Rating != "weak" {
-		t.Errorf("elapsed %.1f used %.1f pace %s forecast %s %s %s", p.Elapsed, p.Used, p.Pace, p.Forecast, p.Rating, p.Verdict)
+	if math.Abs(p.Elapsed-66.8) > .2 || math.Abs(p.Used-86.3) > .1 || math.Abs(p.Pace.Float()-88.33) > .01 || math.Abs(p.Forecast.Float()-1595) > 8 || !strings.HasPrefix(p.Verdict, "At the present pace the project ends RWF 35") || !strings.HasSuffix(p.Verdict, " over budget.") {
+		t.Errorf("elapsed %.1f used %.1f pace %s forecast %s %s %s", p.Elapsed, p.Used, p.Pace, p.Forecast, "", p.Verdict)
 	}
 	got := map[string]string{}
 	for _, l := range p.Lines {
-		got[l.Name] = l.Rating + " " + l.Actual.String()
+		got[l.Name] = l.Note + " " + l.Actual.String()
 	}
-	for n, w := range map[string]string{"Pay": "ok 960", "Materials": "over 50", "Travel": "low 0", "1500 Equipment at cost": "none 60"} {
+	for n, w := range map[string]string{"Pay": "40 left 960", "Materials": "10 over 50", "Travel": "Nothing spent. Check that the right accounts are linked 0", "1500 Equipment at cost": "No budget line 60"} {
 		if got[n] != w {
 			t.Errorf("line %s is %q, want %q", n, got[n], w)
 		}
@@ -110,13 +110,13 @@ func TestASmallYearByHand(t *testing.T) {
 	if o := p.Results; o[0].Unit.String() != "21.40" || o[0].Plan.String() != "12.40" || o[0].Share != 50 || o[1].Unit != m(10) || o[1].Plan != m(4) {
 		t.Errorf("results %+v", o)
 	}
-	if a := get(r.Scores, "advances"); a.Rating != "weak" || !strings.Contains(a.How, "Anna") {
+	if a := get(r.Scores, "advances"); a.Value != "38.4%" || !strings.Contains(a.How, "Anna") {
 		t.Error("the open advance", a.Value, a.How)
 	}
-	if c := get(r.Scores, "coded"); c.Value != "81%" { // 1,010 of 1,250
+	if c := get(r.Scores, "coded"); c.Value != "80.8%" { // 1,010 of 1,250
 		t.Error("coded", c.Value, c.How)
 	}
-	if h := get(r.Scores, "duties2"); h.Value != "0% of months" {
+	if h := get(r.Scores, "duties2"); h.Value != "0%" {
 		t.Error("tax and pension", h.Value, h.How)
 	}
 }
@@ -165,10 +165,11 @@ func TestBooksWithoutCodes(t *testing.T) {
 	b.Txns = []*ledger.Txn{tx("Deposit", "D", d(1, 5), ln("Bank", "", 500), ln("Grant income", "", -500)), tx("Check", "S", d(2, 5), ln("Bank", "", -100), ln("Training", "", 100))}
 	b.Finish()
 	r := finance.Run(b, finance.DefaultSetup(), "USD", 60, "", "")
-	if len(r.Projects) != 1 || r.Projects[0].Grant || r.Projects[0].Spent.Float() != 100 || get(r.Scores, "coded").Rating != "weak" {
+	if len(r.Projects) != 1 || r.Projects[0].Grant || r.Projects[0].Spent.Float() != 100 || get(r.Scores, "coded").Value != "0%" {
 		t.Errorf("%+v", r.Projects)
 	}
 	r = finance.Run(ledger.New(), finance.DefaultSetup(), "USD", 60, "", "")
+	r.Apply(scheme(), nil)
 	if len(r.Check) != 6 || len(r.Health) != 0 {
 		t.Error("empty books")
 	}
@@ -193,22 +194,18 @@ func TestChecklist(t *testing.T) {
 	s := finance.DefaultSetup()
 	s.Answers = map[string]finance.Answer{"p1": {Is: "yes"}, "p2": {Is: "partly"}, "c1": {Is: "no"}, "s1": {Is: "na"}, "s2": {Is: "yes"}, "s3": {Is: "yes"}}
 	r := finance.Run(small(), s, "RWF", 60, "", "")
-	if c := r.Check[0]; c.Score != 75 || c.Rating != "fair" || c.Answered != 2 {
+	if c := r.Check[0]; *c.V != 75 || c.Level != "" || c.Answered != 2 {
 		t.Errorf("%+v", c)
 	}
-	if r.Check[3].Rating != "unknown" || r.Check[5].Rating != "good" {
-		t.Error(r.Check[3].Rating, r.Check[5].Rating)
+	if r.Check[1].V != nil || *r.Check[5].V != 100 {
+		t.Error("answers are counted wrongly")
 	}
-	found := false
-	for _, a := range r.Advice() {
-		found = found || a.ID == "c1" && a.Rating == "weak"
-	}
-	if !found {
-		t.Error("no advice for a missing control")
+	if a := r.Advice(nil); a[0].ID != "c1" || a[1].ID != "p2" || a[0].Value != "No" {
+		t.Errorf("%+v", a[:2])
 	}
 }
 
-// Good books must come out well, and the words must stay neutral.
+// The words must stay neutral, and nothing may be rated without a scheme.
 func TestDemoBooks(t *testing.T) {
 	for _, plant := range []bool{false, true} {
 		dir := t.TempDir()
@@ -224,17 +221,14 @@ func TestDemoBooks(t *testing.T) {
 		}
 		b.Finish()
 		r := finance.Run(b, finance.DefaultSetup(), "RWF", 60, "2025-01-01", "2026-05-31")
-		t.Log(plant, r.Areas)
-		if !plant && (r.Areas[0].Rating != "good" || r.Areas[1].Rating != "good") {
-			t.Error("honest books are rated", r.Areas)
+		if r.Any() {
+			t.Error("something is rated without a rating system")
 		}
-		weak := 0
 		for _, s := range append(r.Health, r.Scores...) {
-			if s.Rating == "weak" {
-				weak++
-				t.Log(plant, s.Name, s.Value)
+			if s.Level != "" || s.Limits != "" {
+				t.Error("rated:", s.ID)
 			}
-			low := strings.ToLower(s.Name + s.How + s.Why + s.Improve + s.Good)
+			low := strings.ToLower(s.Name + s.Value + s.How + s.Why + s.Improve)
 			for _, w := range []string{"fraud", "suspic", "corrupt", "crook", "steal"} {
 				if strings.Contains(low, w) {
 					t.Errorf("%s says %q", s.ID, w)
@@ -243,9 +237,6 @@ func TestDemoBooks(t *testing.T) {
 			if strings.Contains(low, "nan") && !strings.Contains(low, "finan") && !strings.Contains(low, "tenan") || strings.Contains(low, "%!") {
 				t.Error("broken text:", s.How)
 			}
-		}
-		if plant && weak < 6 {
-			t.Error("books full of problems have only", weak, "weak points")
 		}
 	}
 }

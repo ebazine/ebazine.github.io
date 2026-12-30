@@ -12,12 +12,15 @@ import (
 )
 
 type LineR struct {
-	Name     string   `json:"name"`
-	Budget   Money    `json:"budget"`
-	Actual   Money    `json:"actual"`
-	Accounts []string `json:"accounts"`
-	Rating   string   `json:"rating"` // over, fair, ok, low, none
-	Note     string   `json:"note"`
+	Name      string   `json:"name"`
+	Budget    Money    `json:"budget"`
+	Actual    Money    `json:"actual"`
+	Accounts  []string `json:"accounts"`
+	Unplanned bool     `json:"unplanned"` // an account in use that no budget line covers
+	Used      *float64 `json:"used"`      // percent of the line
+	Gap       *float64 `json:"gap"`       // percent used less percent of the time
+	Note      string   `json:"note"`
+	Level     string   `json:"level"`
 }
 type OutcomeR struct {
 	Outcome
@@ -38,9 +41,10 @@ type ProjectR struct {
 	Used     float64    `json:"used"`    // percent of the budget
 	Pace     Money      `json:"pace"`    // cost of a month lately
 	Forecast Money      `json:"forecast"`
-	Need     Money      `json:"need"` // cost of a month to use the budget in time
-	Rating   string     `json:"rating"`
-	Verdict  string     `json:"verdict"`
+	Need     Money      `json:"need"`    // cost of a month to use the budget in time
+	Verdict  string     `json:"verdict"` // facts, not a judgement
+	Measures []Rated    `json:"measures"`
+	Area     Area       `json:"area"`
 	Lines    []LineR    `json:"lines"`
 	Costs    []Item     `json:"costs"` // by group
 	Months   []Month    `json:"months"`
@@ -95,7 +99,7 @@ func (x *ctx) projects(start, end string) {
 
 func (x *ctx) project(name, start, end string) ProjectR {
 	s := x.s.Projects[name]
-	p := ProjectR{Name: name, Grant: name != whole && x.isGrant(name), Start: s.Start, End: s.End, Lines: []LineR{}, Costs: []Item{}, Results: []OutcomeR{}, Rating: "unknown"}
+	p := ProjectR{Name: name, Grant: name != whole && x.isGrant(name), Start: s.Start, End: s.End, Lines: []LineR{}, Costs: []Item{}, Results: []OutcomeR{}, Measures: []Rated{}}
 	if name == whole {
 		p.Grant = s.Kind == "grant"
 	}
@@ -171,13 +175,13 @@ func (x *ctx) project(name, start, end string) ProjectR {
 		}
 		p.Results = append(p.Results, v)
 	}
+	x.rateable(&p)
 	return p
 }
 
 // budget compares each budget line with the accounts that belong to it.
 func (x *ctx) budget(p *ProjectR, s Project, by map[string]Money) {
 	taken := map[string]bool{}
-	tol := x.s.Tolerance
 	for _, l := range s.Lines {
 		v := LineR{Name: l.Name, Budget: Money(math.Round(l.Amount * 100)), Accounts: []string{}}
 		for _, a := range keys(by) {
@@ -196,30 +200,31 @@ func (x *ctx) budget(p *ProjectR, s Project, by map[string]Money) {
 	} else {
 		for _, a := range keys(by) {
 			if !taken[a] && by[a].Round() != 0 {
-				p.Lines = append(p.Lines, LineR{Name: a, Actual: by[a], Accounts: []string{a}, Rating: "none"})
+				p.Lines = append(p.Lines, LineR{Name: a, Actual: by[a], Accounts: []string{a}, Unplanned: true, Note: "No budget line"})
 			}
 		}
 	}
 	el := x.elapsed(p)
 	for i := range p.Lines {
 		l := &p.Lines[i]
-		if l.Rating == "none" {
+		if l.Unplanned {
 			continue
 		}
-		u := pct(float64(l.Actual), float64(l.Budget))
+		if l.Budget > 0 {
+			u := round1(pct(float64(l.Actual), float64(l.Budget)))
+			l.Used = &u
+			if el > 0 {
+				g := round1(u - el)
+				l.Gap = &g
+			}
+		}
 		switch {
-		case l.Budget <= 0 && l.Actual > 0, u > 100+tol:
-			l.Rating, l.Note = "over", x.money(l.Actual-l.Budget)+" too much"
-		case u > 100:
-			l.Rating, l.Note = "fair", "Within the accepted limit"
+		case l.Actual > l.Budget:
+			l.Note = Whole(l.Actual-l.Budget).String() + " over"
 		case len(l.Accounts) == 0:
-			l.Rating, l.Note = "low", "Nothing spent. Check that the right accounts are linked"
-		case el >= 100 && u < 75:
-			l.Rating, l.Note = "low", fmt.Sprintf("%s was not used", x.money(l.Budget-l.Actual))
-		case el >= 25 && u < el-30:
-			l.Rating, l.Note = "low", "Far behind the plan"
+			l.Note = "Nothing spent. Check that the right accounts are linked"
 		default:
-			l.Rating = "ok"
+			l.Note = Whole(l.Budget-l.Actual).String() + " left"
 		}
 	}
 	p.Used = pct(float64(p.Spent), float64(p.Budget))
@@ -256,15 +261,18 @@ func (x *ctx) pace(p *ProjectR) {
 	if n > 0 {
 		p.Pace = sum / Money(n)
 	}
+	over := ""
+	if p.Balance < 0 && p.Grant {
+		over = fmt.Sprintf("It has used %s more than the donor has paid.", x.money(-p.Balance))
+	}
 	if err != nil || p.Start == "" || p.Budget <= 0 {
 		switch {
-		case p.Balance < 0 && p.Grant:
-			p.Rating, p.Verdict = "weak", fmt.Sprintf("Has used %s more than the donor has paid.", x.money(-p.Balance))
 		case p.Budget <= 0:
-			p.Verdict = "Add a budget to see whether the project is on course."
+			p.Verdict = "No budget has been entered."
 		default:
-			p.Verdict = "Add the start and end dates to see whether the project is on course."
+			p.Verdict = "The start or end date is missing."
 		}
+		p.Verdict = strings.TrimSpace(p.Verdict + " " + over)
 		return
 	}
 	left := max(0, end.Sub(x.to).Hours()/24/30.44)
@@ -272,32 +280,48 @@ func (x *ctx) pace(p *ProjectR) {
 	if left >= .5 && p.Budget > p.Spent {
 		p.Need = Money(float64(p.Budget-p.Spent) / left)
 	}
-	f := pct(float64(p.Forecast), float64(p.Budget))
-	switch {
-	case left == 0 && p.Used > 100+x.s.Tolerance:
-		p.Rating, p.Verdict = "weak", fmt.Sprintf("Ended %s over budget.", x.money(p.Spent-p.Budget))
-	case left == 0 && p.Used > 100:
-		p.Rating, p.Verdict = "fair", fmt.Sprintf("Ended slightly over budget, by %s.", x.money(p.Spent-p.Budget))
-	case left == 0 && p.Used >= 90:
-		p.Rating, p.Verdict = "good", "Ended with the budget used as planned."
-	case left == 0:
-		p.Rating, p.Verdict = "fair", fmt.Sprintf("Ended with %s of the budget unused.", x.money(p.Budget-p.Spent))
-	case f > 100+x.s.Tolerance:
-		p.Rating, p.Verdict = "weak", fmt.Sprintf("At the present pace the project ends %s over budget.", x.money(p.Forecast-p.Budget))
-	case f > 103:
-		p.Rating, p.Verdict = "fair", fmt.Sprintf("At the present pace the project ends slightly over budget, by %s.", x.money(p.Forecast-p.Budget))
-	case f >= 90:
-		p.Rating, p.Verdict = "good", "On course to use the budget by the end."
-	case f >= 75:
-		p.Rating, p.Verdict = "fair", fmt.Sprintf("At the present pace %s will be left unused.", x.money(p.Budget-p.Forecast))
-	default:
-		p.Rating, p.Verdict = "weak", fmt.Sprintf("Far behind plan. At the present pace %s will be left unused.", x.money(p.Budget-p.Forecast))
+	d := p.Forecast - p.Budget
+	when := "At the present pace the project ends"
+	if left == 0 {
+		when = "The project ended"
 	}
-	if p.Balance < 0 && p.Grant {
-		p.Verdict += fmt.Sprintf(" It has also used %s more than the donor has paid.", x.money(-p.Balance))
-		if p.Rating == "good" {
-			p.Rating = "fair"
+	switch {
+	case d.Abs() < 100:
+		p.Verdict = when + " on budget."
+	case d > 0:
+		p.Verdict = fmt.Sprintf("%s %s over budget.", when, x.money(d))
+	default:
+		p.Verdict = fmt.Sprintf("%s %s below budget.", when, x.money(-d))
+	}
+	p.Verdict = strings.TrimSpace(p.Verdict + " " + over)
+}
+
+// rateable gives the measures of a project that the user can set limits for.
+func (x *ctx) rateable(p *ProjectR) {
+	add := func(r Rated) { p.Measures = append(p.Measures, r) }
+	if p.Budget > 0 && p.Forecast > 0 {
+		h := fmt.Sprintf("%s at the end, against a budget of %s.", x.money(p.Forecast), x.money(p.Budget))
+		if p.Elapsed < 100 {
+			h = fmt.Sprintf("%s spent, and %s a month for the time that is left. The budget is %s.", x.money(p.Spent), x.money(p.Pace), x.money(p.Budget))
 		}
+		add(got("p_end", pct(float64(p.Forecast), float64(p.Budget)), h))
+	}
+	if p.Budget > 0 && p.Elapsed > 0 {
+		u, e := round1(p.Used), round1(p.Elapsed)
+		add(got("p_gap", u-e, fmt.Sprintf("%s of the budget is used, and %s of the time has passed.", p1(u), p1(e))))
+	}
+	if p.Grant && p.Received > 0 {
+		add(got("p_over", pct(float64(max(0, -p.Balance)), float64(p.Received)), fmt.Sprintf("%s was paid and %s spent.", x.money(p.Received), x.money(p.Spent))))
+	}
+	n, sum := 0, 0.0
+	for _, o := range p.Results {
+		if o.Target > 0 {
+			n++
+			sum += min(100, max(0, o.Share))
+		}
+	}
+	if n > 0 {
+		add(got("p_results", sum/float64(n), "Average of "+plural(n, "result", "results")+". Each counts for at most 100%."))
 	}
 }
 
@@ -313,7 +337,7 @@ func (r *Result) Template(b *ledger.Books, s Setup) (out []TemplateRow) {
 		if len(s.Projects[p.Name].Lines) > 0 {
 			for _, l := range p.Lines {
 				t := TemplateRow{p.Name, l.Name, strings.Join(l.Accounts, "; "), l.Budget, l.Actual}
-				if l.Rating == "none" {
+				if l.Unplanned {
 					t.Budget = nil
 				}
 				out = append(out, t)

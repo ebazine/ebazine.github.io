@@ -178,6 +178,8 @@ func main() {
 	app.API("finance/save", open(s.apiFinanceSave))
 	app.API("finance/template", open(s.apiTemplate))
 	app.API("finance/budget", open(s.apiBudget))
+	app.API("ratings", open(s.apiRatings))
+	app.API("ratings/load", open(s.apiRatingsLoad))
 	app.API("card/online", s.apiCardOnline)
 	app.Raw("card", rawCard)
 	app.Raw("exhibit", s.rawExhibit)
@@ -275,6 +277,13 @@ func (s *state) create(name, partner, examiner string) error {
 	s.dir, s.books, s.res, s.fin, s.bad, s.key, s.err, s.stale = d, ledger.New(), nil, nil, nil, nil, "", false
 	s.c = &Case{Name: name, Partner: partner, Examiner: examiner, Created: time.Now().Format(time.RFC3339), Config: fraud.DefaultConfig(), Triage: map[string]report.Triage{}}
 	s.c.fill()
+	for _, k := range s.saved() {
+		if k.New {
+			if v, err := s.scheme(k.Name); err == nil {
+				s.c.Finance.Scheme = v
+			}
+		}
+	}
 	s.log("Case created", join(name, partner))
 	return s.save()
 }

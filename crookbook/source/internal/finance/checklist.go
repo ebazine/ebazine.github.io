@@ -1,5 +1,7 @@
 package finance
 
+import "strings"
+
 // Answer is what the user found out about something that books cannot show.
 type Answer struct {
 	Is   string `json:"is"` // yes, partly, no, na
@@ -16,9 +18,12 @@ type Question struct {
 
 type Section struct {
 	Name      string     `json:"name"`
-	Rating    string     `json:"rating"`
+	Yes       int        `json:"yes"`
+	Partly    int        `json:"partly"`
+	No        int        `json:"no"`
 	Answered  int        `json:"answered"`
-	Score     float64    `json:"score"` // percent of what was answered
+	V         *float64   `json:"v"` // percent in place, of what was answered
+	Level     string     `json:"level"`
 	Questions []Question `json:"questions"`
 }
 
@@ -59,31 +64,20 @@ var questions = []Section{
 
 func (x *ctx) checklist() (out []Section) {
 	for _, s := range questions {
-		v := Section{Name: s.Name, Rating: "unknown", Questions: []Question{}}
-		pts, na := 0.0, 0
+		v := Section{Name: s.Name, Questions: []Question{}}
 		for _, q := range s.Questions {
 			q.Answer = x.s.Answers[q.ID]
 			switch q.Answer.Is {
 			case "yes":
-				pts++
-				v.Answered++
+				v.Yes++
 			case "partly":
-				pts += .5
-				v.Answered++
+				v.Partly++
 			case "no":
-				v.Answered++
-			case "na":
-				na++
+				v.No++
 			}
 			v.Questions = append(v.Questions, q)
 		}
-		if v.Answered > 0 {
-			v.Score = 100 * pts / float64(v.Answered)
-		}
-		// A verdict needs answers to at least half of the questions.
-		if n := len(s.Questions) - na; n > 0 && v.Answered*2 >= n && v.Answered >= 2 {
-			v.Rating = rate(v.Score, 80, 50)
-		}
+		v.Answered = v.Yes + v.Partly + v.No
 		out = append(out, v)
 	}
 	return
@@ -101,28 +95,51 @@ func Known(id string) bool {
 	return false
 }
 
-// Advice proposes one step for every weak point, the weak before the fair.
+// Advice is a step that the user can put into the plan. Answers of No and
+// Partly come first. With a rating system, only measures on levels that the
+// user marked as needing action give a step. Without one, all of them do.
 type Advice struct {
-	ID     string `json:"id"`
-	What   string `json:"what"`
-	Who    string `json:"who"`
-	From   string `json:"from"`
-	Rating string `json:"rating"`
+	ID    string `json:"id"`
+	What  string `json:"what"`
+	Who   string `json:"who"`
+	From  string `json:"from"`
+	Value string `json:"value"`
+	Level string `json:"level"`
 }
 
-func (r *Result) Advice() []Advice {
+func (r *Result) Advice(s *Scheme) []Advice {
 	out := []Advice{}
-	for _, want := range []string{"weak", "fair"} {
-		for _, s := range append(append([]Rated{}, r.Health...), r.Scores...) {
-			if s.Rating == want && s.Improve != "" {
-				out = append(out, Advice{s.ID, s.Improve, s.Who, s.Name, want})
-			}
-		}
+	for _, want := range []string{"no", "partly"} {
 		for _, c := range r.Check {
 			for _, q := range c.Questions {
-				if q.Answer.Is == "no" && want == "weak" || q.Answer.Is == "partly" && want == "fair" {
-					out = append(out, Advice{q.ID, q.Do + ".", "Director", q.Text, want})
+				if q.Answer.Is == want {
+					out = append(out, Advice{q.ID, q.Do + ".", "Director", q.Text, map[string]string{"no": "No", "partly": "Partly"}[want], ""})
 				}
+			}
+		}
+	}
+	ms := append(append([]Rated{}, r.Health...), r.Scores...)
+	for _, p := range r.Projects {
+		for _, m := range p.Measures {
+			m.Name = p.Name + ": " + m.Name
+			ms = append(ms, m)
+		}
+	}
+	if !s.Ready() {
+		for _, m := range ms {
+			if m.Improve != "" && m.V != nil && !strings.HasPrefix(m.ID, "p_") {
+				out = append(out, Advice{m.ID, m.Improve, m.Who, m.Name, m.Value, ""})
+			}
+		}
+		return out
+	}
+	for i := len(s.Levels) - 1; i >= 0; i-- {
+		if !s.Levels[i].Action {
+			continue
+		}
+		for _, m := range ms {
+			if m.Level == s.Levels[i].ID && m.Improve != "" {
+				out = append(out, Advice{m.ID, m.Improve, m.Who, m.Name, m.Value, m.Level})
 			}
 		}
 	}

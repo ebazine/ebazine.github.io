@@ -20,6 +20,7 @@ type Run struct {
 	Bold bool
 	C    Color // zero is the normal ink
 	To   string
+	Sw   *Color // a small square of this colour stands before the text
 }
 
 func T(s string) Run            { return Run{Text: s} }
@@ -49,6 +50,7 @@ type word struct {
 	to    string
 	w     float64
 	space bool // a space comes before it
+	sw    *Color
 }
 type row struct {
 	ws []word
@@ -72,6 +74,23 @@ func (f *Flow) wrap(rs []Run, size, width float64) (out []row) {
 			face = Bold
 		}
 		sp := f.Width(face, size, " ")
+		if r.Sw != nil {
+			// The square stays on the line of its first word.
+			first := size * 1.05
+			if fs := strings.Fields(f.clean(r.Text)); len(fs) > 0 {
+				first += f.Width(face, size, fs[0])
+			}
+			if len(cur.ws) > 0 && cur.w+sp+first > width {
+				flush()
+			}
+			q := word{w: size * 1.05, sw: r.Sw, space: pend && len(cur.ws) > 0}
+			cur.ws = append(cur.ws, q)
+			cur.w += q.w
+			if q.space {
+				cur.w += sp
+			}
+			pend = false
+		}
 		for li, ln := range strings.Split(strings.ReplaceAll(f.clean(r.Text), "\r", ""), "\n") {
 			if li > 0 {
 				flush()
@@ -97,12 +116,12 @@ func (f *Flow) wrap(rs []Run, size, width float64) (out []row) {
 					for n > 1 && f.Width(face, size, string(rr[:n])) > width {
 						n--
 					}
-					cur.ws = append(cur.ws, word{string(rr[:n]), face, r.C, r.To, f.Width(face, size, string(rr[:n])), false})
+					cur.ws = append(cur.ws, word{string(rr[:n]), face, r.C, r.To, f.Width(face, size, string(rr[:n])), false, nil})
 					flush()
 					w = string(rr[n:])
 					wd = f.Width(face, size, w)
 				}
-				cur.ws = append(cur.ws, word{w, face, r.C, r.To, wd, add > 0})
+				cur.ws = append(cur.ws, word{w, face, r.C, r.To, wd, add > 0, nil})
 				cur.w += add + wd
 				pend = i < len(fs)-1 || strings.HasSuffix(ln, " ")
 			}
@@ -120,9 +139,15 @@ func (f *Flow) line(x, base, size float64, r row, def Color) {
 		if w.space {
 			x += f.Width(w.face, size, " ")
 		}
+		if w.sw != nil {
+			f.Rect(x, base-size*.68, size*.7, size*.7, *w.sw)
+			x += w.w
+			i++
+			continue
+		}
 		s, wd := w.s, w.w
 		j := i + 1
-		for j < len(r.ws) && r.ws[j].face == w.face && r.ws[j].c == w.c && r.ws[j].to == w.to {
+		for j < len(r.ws) && r.ws[j].face == w.face && r.ws[j].c == w.c && r.ws[j].to == w.to && r.ws[j].sw == nil {
 			if r.ws[j].space {
 				s += " "
 				wd += f.Width(w.face, size, " ")

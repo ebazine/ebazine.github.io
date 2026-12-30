@@ -238,6 +238,28 @@ func TestFinancialReviewIsNeutral(t *testing.T) {
 	if low = strings.ToLower(txt); strings.Contains(low, "ingram") || strings.Contains(low, "norland") {
 		t.Error("a name is shown")
 	}
+	low = strings.ToLower(txt)
+	if !strings.Contains(low, "does not rate") {
+		t.Error("the review does not say that it rates nothing")
+	}
+	for _, w := range []string{" weak", " fair ", "on course", "far behind"} {
+		if strings.Contains(low, w) && w != " fair " {
+			t.Errorf("a built-in rating is left: %q", w)
+		}
+	}
+	six, one := 6.0, 1.0
+	s.Scheme = &finance.Scheme{Name: "UNIT-2027", Levels: []finance.Level{{ID: "a", Name: "SOLID", Color: "#112233"}, {ID: "b", Name: "WATCH", Color: "#445566"}, {ID: "c", Name: "ACT", Color: "#778899", Action: true}},
+		Rules: map[string]finance.Rule{"cash": {At: map[string]finance.Lim{"a": {From: &six}, "b": {From: &one}}, Note: "BOARD-RULE"}, "own": {At: map[string]finance.Lim{"a": {From: &six}}}}, Sum: finance.Sum{How: "lowest", Least: 1}}
+	s.Judged = map[string]finance.Verdict{"Bookkeeping": {Level: "b", Why: "SEEN-ON-SITE"}}
+	in.Setup = s
+	in.Finance.Apply(s.Scheme, s.Judged)
+	txt, _ = write(t, "review", in)
+	flat := strings.Join(strings.Fields(txt), " ")
+	for _, w := range []string{"UNIT-2027", "SOLID from 6 months, WATCH from 1 month, otherwise ACT", "BOARD-RULE", "The reviewer's own judgement: SEEN-ON-SITE", "Rated ACT", "lowest rating"} {
+		if !strings.Contains(strings.ReplaceAll(flat, " .", "."), w) {
+			t.Error("missing from the rated review:", w)
+		}
+	}
 	var b bytes.Buffer
 	if err := report.Figures(&b, in); err != nil || b.Len() < 5000 {
 		t.Error(err, b.Len())

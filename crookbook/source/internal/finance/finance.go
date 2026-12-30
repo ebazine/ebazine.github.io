@@ -24,7 +24,7 @@ type Setup struct {
 	AsOf      string             `json:"as_of"`      // last day of the analysis, empty for the last entry
 	Opening   float64            `json:"opening"`    // cash and bank before the first entry
 	YearStart int                `json:"year_start"` // first month of the financial year
-	Tolerance float64            `json:"tolerance"`  // accepted overspending of a budget line, percent
+	Tolerance float64            `json:"tolerance"`  // a line counts as over budget beyond this, percent
 	Groups    map[string]string  `json:"groups"`     // cost account to cost group
 	Projects  map[string]Project `json:"projects"`   // by class
 	Expected  string             `json:"expected"`   // money to come, one per line: date; amount; from
@@ -33,6 +33,8 @@ type Setup struct {
 	Reply     string             `json:"reply"`
 	Plan      string             `json:"plan"` // what; who; by when
 	Purpose   string             `json:"purpose"`
+	Scheme    *Scheme            `json:"scheme"` // the user's own rating system
+	Judged    map[string]Verdict `json:"judged"` // the user's own judgement, by area
 }
 
 type Project struct {
@@ -59,7 +61,7 @@ type Outcome struct {
 	Line    string  `json:"line"` // the budget line that paid for it, or empty for the whole project
 }
 
-func DefaultSetup() Setup { return Setup{YearStart: 1, Tolerance: 10} }
+func DefaultSetup() Setup { return Setup{YearStart: 1} }
 
 // Check reads what the user typed and names the first mistake.
 func (s *Setup) Check() error {
@@ -71,7 +73,7 @@ func (s *Setup) Check() error {
 		s.YearStart = 1
 	}
 	if s.Tolerance < 0 || s.Tolerance > 100 {
-		return fmt.Errorf("the accepted overspending is a percentage from 0 to 100")
+		return fmt.Errorf("this is a percentage from 0 to 100")
 	}
 	for k, p := range s.Projects {
 		if !day(p.Start) || !day(p.End) {
@@ -86,6 +88,16 @@ func (s *Setup) Check() error {
 	}
 	if _, bad := expected(s.Expected); bad != "" {
 		return fmt.Errorf("this expected payment could not be read: %s. Write date; amount; from whom, for example 2027-02-01; 25000000; Aurora Fund", bad)
+	}
+	if s.Scheme != nil {
+		if err := s.Scheme.Clean(); err != nil {
+			return err
+		}
+	}
+	for k, v := range s.Judged {
+		if v.Level == "" && strings.TrimSpace(v.Why) == "" {
+			delete(s.Judged, k)
+		}
 	}
 	return nil
 }
@@ -164,20 +176,6 @@ var (
 	ownRe    = regexp.MustCompile(`(?i)\b(core|general|unrestricted|own (funds?|income)|administration|admin|head ?office|overheads?|internal)\b`)
 	pettyRe  = regexp.MustCompile(`(?i)\b(petty|cash|caisse|kassa|imprest)\b`)
 )
-
-// Rated is one measure with a judgement that can be checked.
-type Rated struct {
-	ID      string `json:"id"`
-	Area    string `json:"area"`
-	Name    string `json:"name"`
-	Value   string `json:"value"`
-	Rating  string `json:"rating"` // good, fair, weak, info, unknown
-	How     string `json:"how"`    // the calculation, with its figures
-	Good    string `json:"good"`   // where the lines between ratings lie
-	Why     string `json:"why"`    // what it tells
-	Improve string `json:"improve"`
-	Who     string `json:"who"` // who normally does it
-}
 
 type Item struct {
 	Name   string `json:"name"`
@@ -288,24 +286,6 @@ func keys[V any](m map[string]V) []string {
 	sort.Strings(k)
 	return k
 }
-func rate(v float64, good, fair float64) string { // more is better
-	switch {
-	case v >= good:
-		return "good"
-	case v >= fair:
-		return "fair"
-	}
-	return "weak"
-}
-func below(v float64, good, fair float64) string { // less is better
-	switch {
-	case v <= good:
-		return "good"
-	case v <= fair:
-		return "fair"
-	}
-	return "weak"
-}
 
 // GroupOf sorts a cost account by its name, unless the user has chosen.
 func (s Setup) GroupOf(account string) string {
@@ -354,7 +334,8 @@ func Run(b *ledger.Books, s Setup, currency string, advanceDays int, start, end 
 		}
 	}
 	if len(x.tx) == 0 {
-		r.Check, r.Areas, r.Scores = x.checklist(), []Area{}, []Rated{}
+		r.Check, r.Scores = x.checklist(), []Rated{}
+		r.Apply(s.Scheme, s.Judged)
 		return r
 	}
 	// A balance that the user entered belongs to the busiest bank account.
@@ -380,7 +361,7 @@ func Run(b *ledger.Books, s Setup, currency string, advanceDays int, start, end 
 	x.health()
 	r.Scores = x.scores()
 	r.Check = x.checklist()
-	r.Areas = areas(r)
+	r.Apply(s.Scheme, s.Judged)
 	return r
 }
 
@@ -659,38 +640,26 @@ func (x *ctx) ahead() {
 
 func (x *ctx) health() {
 	r := x.r
-	add := func(id, name, value, rating, how, good, why, improve string) {
-		r.Health = append(r.Health, Rated{ID: id, Area: "health", Name: name, Value: value, Rating: rating, How: how, Good: good, Why: why, Improve: improve, Who: "Board and director"})
-	}
+	add := func(id string, v float64, how string) { r.Health = append(r.Health, got(id, v, how)) }
 	burn := float64(r.Burn)
 	cash := x.total(r.Assets, "Cash and bank")
-	monthsOf := func(m Money) float64 {
-		if burn <= 0 {
-			return 0
-		}
-		return float64(m) / burn
-	}
-	mo := func(v float64) string { return fmt.Sprintf("%.1f months", v) }
 	if burn > 0 {
-		v := monthsOf(cash)
-		add("cash", "How long the cash lasts", mo(v), rate(v, 3, 1), fmt.Sprintf("Cash and bank %s, divided by a normal month of %s.", x.money(cash), x.money(r.Burn)), "Good from 3 months, weak below 1", "Shows how long the organisation can go on if no new money comes in. Most of this cash can be tied to projects.", "Prepare a cash forecast every month, and ask donors to pay before the money is needed.")
+		add("cash", float64(cash)/burn, fmt.Sprintf("Cash and bank %s, divided by a normal month of %s.", x.money(cash), x.money(r.Burn)))
 		eq := max(0, x.total(r.Assets, "Equipment and buildings"))
 		lent := max(0, x.total(r.Assets, "Money lent to others"))
 		free := r.Net[1].Amount - eq - lent
-		v = monthsOf(free)
-		add("reserves", "Free reserves", mo(v), rate(v, 3, 1), fmt.Sprintf("Free funds %s, less equipment %s and money lent to others %s, divided by a normal month.", x.money(r.Net[1].Amount), x.money(eq), x.money(lent)), "Good from 3 months, weak below 1", "Money without conditions carries the organisation through a gap between grants. Many national organisations have little, because donors seldom pay for it.", "Agree on a reserve policy, and claim a fair share of core costs in every budget.")
+		add("reserves", float64(free)/burn, fmt.Sprintf("Free funds %s, less equipment %s and money lent to others %s, divided by a normal month.", x.money(r.Net[1].Amount), x.money(eq), x.money(lent)))
 	}
 	ca := r.TotalA - x.total(r.Assets, "Equipment and buildings", "Money lent to others")
 	if r.TotalD > 0 {
-		v := float64(ca) / float64(r.TotalD)
-		add("current", "Ability to pay debts", fmt.Sprintf("%.1f to 1", v), rate(v, 2, 1), fmt.Sprintf("Cash, advances and money owed to the organisation, %s, against debts of %s.", x.money(ca), x.money(r.TotalD)), "Good from 2 to 1, weak below 1", "Below 1, the organisation owes more than it can pay with what it has at hand.", "List every debt with its due date, and agree on a payment plan with the largest creditors.")
+		add("current", float64(ca)/float64(r.TotalD), fmt.Sprintf("Cash, advances and money owed to the organisation, %s, against debts of %s.", x.money(ca), x.money(r.TotalD)))
 	} else {
-		add("current", "Ability to pay debts", "No debts in the books", "unknown", "The books show no unpaid suppliers, loans or taxes.", "Good from 2 to 1, weak below 1", "No debts at all is unusual. Bills may be entered only when they are paid.", "Enter bills when they arrive, so that debts can be seen.")
+		m := missing("current", "The books show no unpaid suppliers, loans or taxes. Bills may be entered only when they are paid.")
+		m.Value = "No debts"
+		r.Health = append(r.Health, m)
 	}
-	tied := x.restricted()
-	if tied > 0 {
-		v := pct(float64(cash), float64(tied))
-		add("cover", "Unspent grants are in the bank", p0(max(v, 0)), rate(v, 100, 90), fmt.Sprintf("Cash and bank %s, against unspent grants of %s.", x.money(cash), x.money(tied)), "Good from 100%, weak below 90%", "Money that donors paid and that is not yet spent should be there. If not, it has paid for something else.", "Reconcile unspent grants with bank balances every month, and repay what one project has lent to another.")
+	if tied := x.restricted(); tied > 0 {
+		add("cover", pct(float64(cash), float64(tied)), fmt.Sprintf("Cash and bank %s, against unspent grants of %s.", x.money(cash), x.money(tied)))
 	}
 	var all, top, own Money
 	n := 0
@@ -708,11 +677,9 @@ func (x *ctx) health() {
 	}
 	if all > 0 {
 		if n > 0 {
-			v := pct(float64(top), float64(all))
-			add("dependency", "Largest donor", p0(v)+" of income", below(v, 40, 70), fmt.Sprintf("%s paid %s of %s in the last twelve months. %s in all.", name, x.money(top), x.money(all), plural(n, "donor", "donors")), "Good up to 40%, weak above 70%", "If one donor leaves, this share of the income goes with it.", "Set a target for new donors, and plan now for the end of the largest grant.")
+			add("dependency", pct(float64(top), float64(all)), fmt.Sprintf("%s paid %s of %s in the last twelve months. %s in all.", name, x.money(top), x.money(all), plural(n, "donor", "donors")))
 		}
-		v := pct(float64(own), float64(all))
-		add("own", "Income without conditions", p0(v), rate(v, 20, 10), fmt.Sprintf("Income that is not tied to a grant was %s of %s in the last twelve months.", x.money(own), x.money(all)), "Good from 20%, weak below 10%", "Free income pays for what no donor covers, and builds reserves.", "Look at membership fees, services and core support. Record this income apart from grants.")
+		add("own", pct(float64(own), float64(all)), fmt.Sprintf("Income that is not tied to a grant was %s of %s in the last twelve months.", x.money(own), x.money(all)))
 	}
 	// Result of the last whole year, or of the whole period.
 	for i := len(r.Years) - 1; i >= 0; i-- {
@@ -720,23 +687,15 @@ func (x *ctx) health() {
 		if !y.Whole && i > 0 {
 			continue
 		}
-		v := pct(float64(y.Net), float64(y.In))
 		if y.In > 0 {
-			rt := "weak"
-			if v >= 0 && v <= 25 {
-				rt = "good"
-			} else if v >= -10 {
-				rt = "fair"
+			part := ""
+			if !y.Whole {
+				part = " (part)"
 			}
-			word := "Surplus"
-			if y.Net < 0 {
-				word = "Deficit"
-			}
-			add("result", "Result "+y.Name, fmt.Sprintf("%s of %s", word, p0(math.Abs(v))), rt, fmt.Sprintf("Income %s, costs %s.", x.money(y.In), x.money(y.Out)), "Good from 0 to 25% of income, weak below -10%", "One deficit can be planned, when a grant is paid one year and used the next. Repeated deficits use up the organisation. A very large surplus often means that activities are behind.", "Explain the result to the board, project by project.")
+			add("result", pct(float64(y.Net), float64(y.In)), fmt.Sprintf("%s%s: income %s, costs %s. Below zero is a deficit.", y.Name, part, x.money(y.In), x.money(y.Out)))
 		}
 		break
 	}
-	// Structure of costs, without a verdict.
 	var sup, tot Money
 	for _, a := range r.Accounts {
 		tot += a.Amount
@@ -747,6 +706,6 @@ func (x *ctx) health() {
 		}
 	}
 	if tot > 0 {
-		add("support", "Costs of running the organisation", p0(pct(float64(sup), float64(tot))), "info", fmt.Sprintf("Office, audit, legal, bank and other support costs were %s of %s. Salaries of support staff are not included, since the books do not tell them apart.", x.money(sup), x.money(tot)), "Not rated", "A low share is not a virtue. Organisations that do not recover their real support costs grow weak in finance and control.", "Work out the real cost of support, and use it in budgets.")
+		add("support", pct(float64(sup), float64(tot)), fmt.Sprintf("Office, audit, legal, bank and other support costs were %s of %s. Salaries of support staff are not included, since the books do not tell them apart.", x.money(sup), x.money(tot)))
 	}
 }

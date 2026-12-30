@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,38 +17,32 @@ import (
 // The financial review is written to be shared with the partner. It says
 // nothing about fraud tests, theories or the name of the program.
 
-var rateName = map[string]string{"good": "Good", "fair": "Fair", "weak": "Weak", "info": "Not rated", "unknown": "Not known", "": ""}
-var rateColor = map[string]pdf.Color{"good": cOK, "fair": cMed, "weak": cHigh, "info": cSoft, "unknown": cSoft}
-var lineName = map[string]string{"ok": "On course", "over": "Over", "fair": "Slightly over", "low": "Low", "none": "No budget"}
-var lineColor = map[string]pdf.Color{"ok": cOK, "over": cHigh, "fair": cMed, "low": cMed, "none": cMed}
-
 const (
 	cBar  pdf.Color = 0x55606e
 	cBar2 pdf.Color = 0xb4bcc6
 )
 
-func rated(s string) pdf.Run { return pdf.Run{Text: rateName[s], Bold: true, C: rateColor[s]} }
+// rated writes a level of the user's own rating system.
+func (x *doc) rated(id string) []pdf.Run {
+	l, ok := x.in.Setup.Scheme.LevelOf(id)
+	if !ok {
+		return nil
+	}
+	var c pdf.Color
+	fmt.Sscanf(l.Color, "#%06x", &c)
+	return []pdf.Run{{Text: l.Name, Bold: true, Sw: &c}}
+}
+
+func (x *doc) level(id string) string {
+	l, _ := x.in.Setup.Scheme.LevelOf(id)
+	return l.Name
+}
 
 func month(s string) string {
 	if t, err := time.Parse("2006-01", s); err == nil {
 		return t.Format("January 2006")
 	}
 	return s
-}
-
-// count gives the known ratings of a list.
-func count(l []finance.Rated) (good, fair, weak int) {
-	for _, r := range l {
-		switch r.Rating {
-		case "good":
-			good++
-		case "fair":
-			fair++
-		case "weak":
-			weak++
-		}
-	}
-	return
 }
 
 func (x *doc) review() error {
@@ -81,44 +76,7 @@ func (x *doc) review() error {
 	if strings.TrimSpace(s.Summary) != "" {
 		x.Prose(s.Summary)
 	}
-	g, fa, w := count(r.Health)
-	rows := [][][]pdf.Run{{{pdf.B("Financial health")}, {rated(r.HealthRating())}, {pdf.T(fmt.Sprintf("%d good, %d fair, %d weak", g, fa, w))}}}
-	for _, a := range r.Areas {
-		rows = append(rows, [][]pdf.Run{{pdf.B(a.Name)}, {rated(a.Rating)}, {pdf.T(fmt.Sprintf("%d good, %d fair, %d weak", a.Good, a.Fair, a.Weak))}})
-	}
-	x.Table(9.2, []pdf.Col{{Head: "From the books", W: 44}, {Head: "Rating", W: 20}, {Head: "Measures", W: 36}}, rows)
-	rows = nil
-	for _, c := range r.Check {
-		if c.Answered > 0 {
-			rows = append(rows, [][]pdf.Run{{pdf.B(c.Name)}, {rated(c.Rating)}, {pdf.T(fmt.Sprintf("%d of %d questions answered, %.0f%% in place", c.Answered, len(c.Questions), c.Score))}})
-		}
-	}
-	if len(rows) > 0 {
-		x.Table(9.2, []pdf.Col{{Head: "From visits and interviews", W: 44}, {Head: "Rating", W: 20}, {Head: "Questions", W: 36}}, rows)
-	}
-	list := func(title, want string, max int) {
-		n := 0
-		for _, v := range append(append([]finance.Rated{}, r.Scores...), r.Health...) {
-			if v.Rating != want {
-				continue
-			}
-			if n == 0 {
-				x.H3(title)
-			}
-			if n++; n > max {
-				continue
-			}
-			x.Bullet(pdf.B(v.Name+": "), pdf.T(v.Value+"."))
-		}
-		if n > max {
-			x.Bullet(pdf.T(fmt.Sprintf("%d more in the sections below", n-max)))
-		}
-		if n > 0 {
-			x.Space(4)
-		}
-	}
-	list("What works well", "good", 6)
-	list("What needs attention first", "weak", 10)
+	x.overview(r)
 
 	x.H1("Financial health", "r2")
 	if r.Dry != "" {
@@ -157,7 +115,7 @@ func (x *doc) review() error {
 
 	x.Need(150)
 	x.H3("Assets and debts on " + date(r.To))
-	rows = nil
+	var rows [][][]pdf.Run
 	tot := func(n string, m ledger.Money) {
 		rows = append(rows, [][]pdf.Run{{pdf.B(n)}, {pdf.B(finance.Whole(m).String())}})
 	}
@@ -265,8 +223,7 @@ func (x *doc) review() error {
 		x.Prose(s.Reply)
 	}
 	x.H1("How to read this review", "r8")
-	x.Bullet(pdf.T("An area is good when at least two thirds of its known measures are good and at most one in eight is weak. It is weak when a third or more are weak. Fewer than three known measures give no rating."))
-	x.Bullet(pdf.T("The limits between good, fair and weak are rules of thumb. They stand beside each measure. A new or small organisation can have good reasons to differ."))
+	x.system(r)
 	x.Bullet(pdf.T("Project costs count equipment when it is bought, and leave out depreciation. Costs by year follow the books."))
 	x.Bullet(pdf.T("The forecast repeats the pace of recent months. It knows nothing of plans that are not entered."))
 	x.Bullet(pdf.T("This is a review of the books and of what was seen. It is not an audit."))
@@ -280,19 +237,34 @@ func (x *doc) review() error {
 // rates lists measures with their result, rating and calculation.
 func (x *doc) rates(l []finance.Rated) {
 	var rows [][][]pdf.Run
+	any := false
+	for _, v := range l {
+		any = any || v.Level != ""
+	}
 	for _, v := range l {
 		how := []pdf.Run{pdf.T(v.How)}
-		if v.Good != "" && v.Rating != "info" {
-			how = append(how, pdf.Run{Text: " " + v.Good + ".", C: cSoft})
+		if v.Limits != "" && v.V != nil {
+			how = append(how, pdf.Run{Text: " " + v.Limits + ".", C: cSoft})
 		}
-		rows = append(rows, [][]pdf.Run{{pdf.B(v.Name)}, {pdf.T(v.Value)}, {rated(v.Rating)}, how})
+		if any {
+			rows = append(rows, [][]pdf.Run{{pdf.B(v.Name)}, {pdf.T(v.Value)}, x.rated(v.Level), how})
+		} else {
+			rows = append(rows, [][]pdf.Run{{pdf.B(v.Name)}, {pdf.T(v.Value)}, how})
+		}
 	}
-	x.Table(8.6, []pdf.Col{{Head: "Measure", W: 25}, {Head: "Result", W: 17}, {Head: "Rating", W: 11}, {Head: "Calculation and limits", W: 47}}, rows)
+	if any {
+		x.Table(8.6, []pdf.Col{{Head: "Measure", W: 25}, {Head: "Result", W: 13}, {Head: "Rating", W: 16}, {Head: "Calculation and limits", W: 46}}, rows)
+		return
+	}
+	x.Table(8.6, []pdf.Col{{Head: "Measure", W: 30}, {Head: "Result", W: 15}, {Head: "Calculation", W: 55}}, rows)
 }
 
 func (x *doc) projectR(p finance.ProjectR) {
 	x.H2(p.Name, "")
-	x.Para(9.4, 0, 6, cInk, rated(p.Rating), pdf.T(". "+p.Verdict))
+	x.Para(9.4, 0, 6, cInk, pdf.T(p.Verdict))
+	if p.Area.Level != "" {
+		x.Para(9.4, 0, 6, cInk, append(x.rated(p.Area.Level), own(p.Area))...)
+	}
 	kv := [][2]string{}
 	if p.Start != "" && p.End != "" {
 		kv = append(kv, [2]string{"Period", fmt.Sprintf("%s to %s, %.0f%% of the time has passed", date(p.Start), date(p.End), p.Elapsed)})
@@ -322,8 +294,7 @@ func (x *doc) projectR(p finance.ProjectR) {
 			if l.Budget > 0 {
 				u = fmt.Sprintf("%.0f%%", 100*float64(l.Actual)/float64(l.Budget))
 			}
-			note := pdf.Run{Text: lineName[l.Rating], Bold: true, C: lineColor[l.Rating]}
-			rows = append(rows, [][]pdf.Run{{pdf.T(l.Name)}, {pdf.T(finance.Whole(l.Budget).String())}, {pdf.T(finance.Whole(l.Actual).String())}, {pdf.T(u)}, {note, pdf.T(dot(l.Note))}})
+			rows = append(rows, [][]pdf.Run{{pdf.T(l.Name)}, {pdf.T(finance.Whole(l.Budget).String())}, {pdf.T(finance.Whole(l.Actual).String())}, {pdf.T(u)}, x.lineNote(l)})
 		}
 		x.Table(8.6, []pdf.Col{{Head: "Budget line", W: 30}, {Head: "Budget", W: 16, Right: true}, {Head: "Spent", W: 16, Right: true}, {Head: "Used", W: 9, Right: true}, {Head: "", W: 29}}, rows)
 	} else {
@@ -332,6 +303,9 @@ func (x *doc) projectR(p finance.ProjectR) {
 			rows = append(rows, [][]pdf.Run{{pdf.T(c.Name)}, {pdf.T(finance.Whole(c.Amount).String())}, {pdf.T(fmt.Sprintf("%.0f%%", 100*float64(c.Amount)/math.Max(1, float64(p.Spent))))}})
 		}
 		x.Table(8.6, []pdf.Col{{Head: "Costs", W: 60}, {Head: x.in.Result.Config.Currency, W: 25, Right: true}, {Head: "Share", W: 15, Right: true}}, rows)
+	}
+	if slices.ContainsFunc(p.Measures, func(m finance.Rated) bool { return m.Level != "" }) {
+		x.rates(p.Measures)
 	}
 	if len(p.Results) > 0 {
 		var rows [][][]pdf.Run
@@ -345,12 +319,164 @@ func (x *doc) projectR(p finance.ProjectR) {
 func num(v float64) string {
 	return strings.TrimSuffix(ledger.Money(math.Round(v*100)).String(), ".00")
 }
-func dot(s string) string {
-	if s == "" {
-		return ""
+func (x *doc) lineNote(l finance.LineR) []pdf.Run {
+	if v := x.rated(l.Level); v != nil {
+		return append(v, pdf.T(". "+l.Note))
 	}
-	return ". " + s
+	return []pdf.Run{pdf.T(l.Note)}
 }
+
+// own says when a rating is the reviewer's judgement and not calculated.
+func own(a finance.Area) pdf.Run {
+	switch {
+	case !a.Own:
+		return pdf.T("")
+	case a.Why == "":
+		return pdf.T(". The reviewer's own judgement.")
+	}
+	return pdf.T(". The reviewer's own judgement: " + a.Why)
+}
+
+// overview opens the report: ratings when the user has a system, and the main
+// figures in any case.
+func (x *doc) overview(r *finance.Result) {
+	sch := x.in.Setup.Scheme
+	var rows [][][]pdf.Run
+	if r.Any() {
+		areas := append([]finance.Area{}, r.Areas...)
+		for _, p := range r.Projects {
+			a := p.Area
+			a.Name = "Project: " + a.Name
+			areas = append(areas, a)
+		}
+		// The organisation as a whole comes first.
+		slices.SortStableFunc(areas, func(a, b finance.Area) int {
+			k := func(a finance.Area) int {
+				if a.ID == "overall" {
+					return 0
+				}
+				return 1
+			}
+			return k(a) - k(b)
+		})
+		for _, a := range areas {
+			if a.Level == "" && (a.Rated == 0 || a.ID == "overall") {
+				continue
+			}
+			var c []string
+			for _, n := range a.Counts {
+				c = append(c, fmt.Sprintf("%d %s", n.N, x.level(n.Level)))
+			}
+			t := strings.Join(c, ", ")
+			for _, q := range r.Check {
+				if a.ID == "visit:"+q.Name {
+					t = answers(q)
+				}
+			}
+			if a.Own {
+				t = strings.TrimPrefix(t+own(a).Text, ". ")
+			}
+			rows = append(rows, [][]pdf.Run{{pdf.B(a.Name)}, x.rated(a.Level), {pdf.T(t)}})
+		}
+		x.Table(9.2, []pdf.Col{{Head: "Area", W: 34}, {Head: "Rating", W: 22}, {Head: "What it rests on", W: 44}}, rows)
+	}
+	for _, l := range sch.Actions() {
+		n := 0
+		var ms []finance.Rated
+		ms = append(append(ms, r.Scores...), r.Health...)
+		for _, p := range r.Projects {
+			for _, m := range p.Measures {
+				m.Name = p.Name + ", " + strings.ToLower(m.Name[:1]) + m.Name[1:]
+				ms = append(ms, m)
+			}
+		}
+		for _, v := range ms {
+			if v.Level != l.ID {
+				continue
+			}
+			if n++; n == 1 {
+				x.H3("Rated " + l.Name)
+			}
+			if n <= 12 {
+				x.Bullet(pdf.B(v.Name+": "), pdf.T(v.Value))
+			}
+		}
+		if n > 12 {
+			x.Bullet(pdf.T(fmt.Sprintf("%d more in the sections below", n-12)))
+		}
+		if n > 0 {
+			x.Space(4)
+		}
+	}
+	if r.Any() {
+		return
+	}
+	rows = nil
+	for _, v := range r.Health {
+		rows = append(rows, [][]pdf.Run{{pdf.T(v.Name)}, {pdf.B(v.Value)}})
+	}
+	for _, p := range r.Projects {
+		if p.Budget > 0 {
+			rows = append(rows, [][]pdf.Run{{pdf.T(p.Name + ", budget used")}, {pdf.B(fmt.Sprintf("%.0f%%", p.Used))}})
+		}
+	}
+	x.Table(9.2, []pdf.Col{{Head: "Main figures", W: 60}, {Head: "Result", W: 40}}, rows)
+	rows = nil
+	for _, c := range r.Check {
+		if c.Answered > 0 {
+			rows = append(rows, [][]pdf.Run{{pdf.T(c.Name)}, {pdf.T(answers(c))}})
+		}
+	}
+	if len(rows) > 0 {
+		x.Table(9.2, []pdf.Col{{Head: "Visits and interviews", W: 60}, {Head: "Answers", W: 40}}, rows)
+	}
+}
+
+func answers(c finance.Section) string {
+	return fmt.Sprintf("%d yes, %d partly, %d no, of %d questions", c.Yes, c.Partly, c.No, len(c.Questions))
+}
+
+// system explains whose limits were used and how areas are summed up.
+func (x *doc) system(r *finance.Result) {
+	s := x.in.Setup.Scheme
+	if !r.Any() {
+		x.Bullet(pdf.T("The review shows results and does not rate them."))
+		return
+	}
+	n := "a rating system"
+	if s.Name != "" {
+		n = "the rating system " + s.Name
+	}
+	t := []pdf.Run{pdf.T("The ratings follow " + n + ", which was set by the reviewer. The levels, from the best, are ")}
+	for i, l := range s.Levels {
+		if i > 0 {
+			t = append(t, pdf.T(", "))
+		}
+		t = append(t, x.rated(l.ID)...)
+	}
+	x.Bullet(append(t, pdf.T(". Limits stand beside each measure. A measure without a rating has no limits, or is not known."))...)
+	if w := s.SumWords(); w != "" {
+		x.Bullet(pdf.T(w))
+	}
+	for _, m := range finance.Measures {
+		if v := s.Rules[m.ID].Note; v != "" && s.Words(m.ID) != "" {
+			x.Bullet(pdf.T("Limits for "), pdf.B(m.Name), pdf.T(": "+v))
+		}
+	}
+	if w := s.Words("visit"); w != "" {
+		x.Bullet(pdf.T(fmt.Sprintf("Visits and interviews: %s. Partly counts as %s%% of a Yes.", w, finance.Num(s.Partly))))
+	}
+	for _, id := range []string{"l_used", "l_gap"} {
+		if w := s.Words(id); w != "" {
+			for _, m := range finance.Measures {
+				if m.ID == id {
+					x.Bullet(pdf.T(m.Name + ": " + w + "."))
+				}
+			}
+		}
+	}
+}
+
 func zero(m ledger.Money) string {
 	if m == 0 {
 		return ""
@@ -370,7 +496,7 @@ func (x *doc) answers(r *finance.Result) {
 	for _, c := range r.Check {
 		var rows [][][]pdf.Run
 		for _, q := range c.Questions {
-			a := map[string]pdf.Run{"yes": {Text: "Yes", Bold: true, C: cOK}, "partly": {Text: "Partly", Bold: true, C: cMed}, "no": {Text: "No", Bold: true, C: cHigh}, "na": {Text: "Not relevant", C: cSoft}}
+			a := map[string]pdf.Run{"yes": pdf.B("Yes"), "partly": pdf.B("Partly"), "no": pdf.B("No"), "na": {Text: "Not relevant", C: cSoft}}
 			v, ok := a[q.Answer.Is]
 			if !ok && q.Answer.Note == "" {
 				continue
@@ -532,24 +658,31 @@ func Figures(w io.Writer, in Input) error {
 			ms.Rows = append(ms.Rows, []any{a.Month, nil, nil, nil, a.Cash, a.Expected})
 		}
 	}
+	lv := func(id string) string { l, _ := in.Setup.Scheme.LevelOf(id); return l.Name }
 	mea := func(name string, l []finance.Rated) Sheet {
-		s := Sheet{Name: name, Head: 1, Filter: true, Widths: []float64{24, 38, 24, 12, 70, 44, 60, 60}, Rows: [][]any{{"Area", "Measure", "Result", "Rating", "Calculation", "Limits", "Why it matters", "What to do"}}}
+		s := Sheet{Name: name, Head: 1, Filter: true, Widths: []float64{24, 38, 14, 20, 16, 70, 50, 60, 60}, Rows: [][]any{{"Area", "Measure", "Result", "Unit", "Rating", "Calculation", "Limits", "Why it matters", "Possible step"}}}
 		for _, v := range l {
-			a := v.Area
-			if a == "health" {
-				a = "Financial health"
+			var n any = v.Value
+			u := ""
+			if v.V != nil && v.Value == finance.WithUnit(*v.V, v.Unit) {
+				n, u = *v.V, v.Unit
 			}
-			s.Rows = append(s.Rows, []any{a, v.Name, v.Value, rateName[v.Rating], v.How, v.Good, v.Why, v.Improve})
+			s.Rows = append(s.Rows, []any{v.Area, v.Name, n, u, lv(v.Level), v.How, v.Limits, v.Why, v.Improve})
 		}
 		return s
 	}
 	pr := Sheet{Name: "Projects", Head: 1, Widths: []float64{26, 18, 18, 18, 18, 10, 10, 18, 18, 12, 60}, Rows: [][]any{{"Project", "Received", "Spent", "Unspent", "Budget", "Budget used, %", "Time passed, %", "Cost a month", "Forecast", "Rating", "Comment"}}}
-	bu := Sheet{Name: "Budget and actual", Head: 1, Filter: true, Widths: []float64{26, 40, 18, 18, 18, 14, 50, 54}, Rows: [][]any{{"Project", "Budget line", "Budget", "Spent", "Left", "Status", "Comment", "Accounts"}}}
+	bu := Sheet{Name: "Budget and actual", Head: 1, Filter: true, Widths: []float64{26, 40, 18, 18, 18, 14, 50, 54}, Rows: [][]any{{"Project", "Budget line", "Budget", "Spent", "Left", "Rating", "Comment", "Accounts"}}}
 	re := Sheet{Name: "Results", Head: 1, Widths: []float64{26, 44, 12, 12, 10, 20, 20}, Rows: [][]any{{"Project", "Result", "Target", "Reached", "Share, %", "Planned cost of each", "Actual cost of each"}}}
+	var pm []finance.Rated
 	for _, p := range r.Projects {
-		pr.Rows = append(pr.Rows, []any{p.Name, p.Received, p.Spent, p.Balance, p.Budget, math.Round(p.Used), math.Round(p.Elapsed), p.Pace, p.Forecast, rateName[p.Rating], p.Verdict})
+		pr.Rows = append(pr.Rows, []any{p.Name, p.Received, p.Spent, p.Balance, p.Budget, math.Round(p.Used), math.Round(p.Elapsed), p.Pace, p.Forecast, lv(p.Area.Level), p.Verdict})
+		for _, m := range p.Measures {
+			m.Area = p.Name
+			pm = append(pm, m)
+		}
 		for _, l := range p.Lines {
-			bu.Rows = append(bu.Rows, []any{p.Name, l.Name, l.Budget, l.Actual, l.Budget - l.Actual, lineName[l.Rating], l.Note, strings.Join(l.Accounts, "; ")})
+			bu.Rows = append(bu.Rows, []any{p.Name, l.Name, l.Budget, l.Actual, l.Budget - l.Actual, lv(l.Level), l.Note, strings.Join(l.Accounts, "; ")})
 		}
 		for _, o := range p.Results {
 			re.Rows = append(re.Rows, []any{p.Name, o.What, o.Target, o.Reached, math.Round(o.Share), o.Plan, o.Unit})
@@ -572,5 +705,36 @@ func Figures(w io.Writer, in Input) error {
 		}
 		ac.Rows = append(ac.Rows, []any{a.Name, n, a.Amount})
 	}
-	return WriteXLSX(w, in.Examiner, []Sheet{mea("Financial health", r.Health), mea("Books and management", r.Scores), pos, ys, ms, pr, bu, re, ch, ac})
+	return WriteXLSX(w, in.Examiner, []Sheet{mea("Financial health", r.Health), mea("Books and management", r.Scores), pos, ys, ms, pr, mea("Project measures", pm), bu, re, ch, ac, system(in)})
+}
+
+// system lists the user's rating system, so that the limits can be checked.
+func system(in Input) Sheet {
+	s := in.Setup.Scheme
+	o := Sheet{Name: "Rating system", Widths: []float64{40, 34, 80, 60}, Rows: [][]any{{Title("Rating system")}}}
+	if !s.Ready() {
+		o.Rows = append(o.Rows, []any{"No rating system is set for this case."})
+		return o
+	}
+	o.Rows = append(o.Rows, []any{"Name", s.Name})
+	for i, l := range s.Levels {
+		v, _ := s.LevelOf(l.ID)
+		o.Rows = append(o.Rows, []any{fmt.Sprintf("Level %d", i+1), v.Name})
+	}
+	o.Rows = append(o.Rows, []any{"Areas", "", s.SumWords()}, []any{}, []any{"Measure", "Area", "Limits", "Where the limit comes from"})
+	for _, m := range finance.Measures {
+		if w := s.Words(m.ID); w != "" {
+			o.Rows = append(o.Rows, []any{m.Name, m.Area, w, s.Rules[m.ID].Note})
+		}
+	}
+	o.Rows = append(o.Rows, []any{}, []any{"Area", "Rating", "The reviewer's reason for another rating"})
+	as := append([]finance.Area{}, in.Finance.Areas...)
+	for _, p := range in.Finance.Projects {
+		as = append(as, p.Area)
+	}
+	for _, a := range as {
+		l, _ := s.LevelOf(a.Level)
+		o.Rows = append(o.Rows, []any{a.Name, l.Name, a.Why})
+	}
+	return o
 }
