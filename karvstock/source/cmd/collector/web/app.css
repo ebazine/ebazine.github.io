@@ -1,0 +1,10 @@
+.shell{display:grid;grid-template-columns:236px 1fr;min-height:100%}aside{background:var(--deep);color:#efe6f3;padding:26px 20px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;height:100vh}
+ol{list-style:none;margin:0;padding:0;counter-reset:s}ol li{counter-increment:s}ol button{width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;color:var(--pale);padding:9px 10px;border-radius:0;font-weight:500}ol button::before{content:counter(s);display:inline-block;width:22px}
+ol button:hover:not(:disabled){background:var(--deep2)}ol li.on button{color:#fff;border-left-color:var(--hazel);font-weight:650;opacity:1}ol li.done button{color:#efe6f3}
+#case{font-size:13px;color:var(--pale);overflow-wrap:anywhere}#case b{display:block;color:#fff}aside #quit{margin-top:auto;color:#e2d5e9;border-color:#7d6489}aside #quit:hover:not(:disabled){background:var(--deep2)}
+main{padding:34px 40px 60px;max-width:1240px;min-width:0}.sheet{background:var(--sheet);border:1px solid var(--rule);padding:22px 24px;max-width:900px;margin-top:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;align-items:end}.wide{grid-column:1/-1}.sigwrap{margin:20px 0}.sigwrap canvas{display:block;width:100%;max-width:720px;height:150px;background:#fff;border:1px solid var(--field);touch-action:none;cursor:crosshair}
+#drives label{padding:8px 0;border-bottom:1px solid #e3dae8}#scanbox{max-width:900px;margin-top:16px}.bar{margin:16px 0 10px}.files{max-height:62vh}
+.seal{background:var(--sheet);border:1px solid var(--rule);border-top:18px solid var(--hazel);padding:22px 26px;max-width:760px}.seal .code{font:600 21px/1.7 Consolas,Menlo,"DejaVu Sans Mono",monospace;letter-spacing:.02em;margin:8px 0 14px}
+.st-ok{color:var(--ok);font-weight:600}.st-bad{color:var(--bad)}dl{display:grid;grid-template-columns:170px 1fr;gap:4px 14px;margin:0 0 16px}dt{color:var(--soft)}dd{margin:0}
+@media(max-width:820px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;gap:12px}main{padding:20px 16px}.grid{grid-template-columns:1fr}}
