@@ -220,6 +220,19 @@ dialog { border: 1px solid var(--rule); border-radius: 14px; padding: 26px 28px;
 /* tiles on the testing page */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 0 0 18px } .tile { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 16px; display: grid } .tile .v { font: 700 28px/1.1 var(--head) } .tile .l { font-size: 14px; color: var(--soft) } .tile.bad .v { color: var(--bad) } .tile.warn .v { color: var(--warn) }
 
+/* ── paper form ────────────────────────────────────── */
+.checks-col.two { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) }
+input.file { flex: 1 1 320px; padding: 7px }
+.crop { position: relative; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--rule); width: 100% } .crop img { position: absolute; max-width: none }
+.doubt { padding: 16px 0; border-bottom: 1px solid var(--rule-2) } .doubt:last-child { border-bottom: 0; padding-bottom: 0 } .doubt .choice { margin-top: 10px }
+.hand { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--rule-2) } .hand:last-child { border-bottom: 0; padding-bottom: 0 }
+.sheet { position: relative; border: 1px solid var(--rule) } .sheet img { display: block; width: 100% }
+.sheet button { position: absolute; padding: 0; background: none; border: 0; border-radius: 3px } .sheet button:hover { background: rgba(30, 90, 160, .2) }
+.sheet button[aria-pressed='true'] { background: rgba(30, 140, 80, .28); box-shadow: 0 0 0 2px #1d7a48 } .sheet button.q { background: rgba(210, 150, 40, .3); box-shadow: 0 0 0 2px #b77a1c }
+.unread { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px } .unread li { display: flex; gap: 14px; align-items: flex-start } .unread img { width: 74px; border: 1px solid var(--rule) }
+.finish { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 28px }
+.hero p.aside { font-size: 15px; margin: 18px 0 0 }
+
 /* ── home ──────────────────────────────────────────── */
 .home { max-width: 860px }
 .hero { padding: 34px 0 30px } .hero h1 { font-size: 54px } .hero p { font-size: 20px; color: var(--soft); margin: 12px 0 24px; max-width: 52ch }

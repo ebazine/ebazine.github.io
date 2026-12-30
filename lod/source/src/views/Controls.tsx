@@ -52,6 +52,7 @@ function Topics({ c, ev, go }: ViewProps) {
     {start && <section className="next"><div><span className="k">{scope.length - todo.length} of {scope.length} answered</span><h2>{keyTodo.length ? 'Start with the key controls' : 'The key controls are done'}</h2>
       <p>{keyTodo.length ? `${keyTodo.length} left. One key control that fails decides its whole topic, so you learn the most here.` : `${todo.length} standard controls left.`}</p></div>
       <Btn kind="accent" onClick={() => go('controls', start.ctrl.id, keyTodo.length ? 'key' : undefined)}>Rate the next one →</Btn></section>}
+    <p className="small soft">Prefer pen and paper? <button className="link" onClick={() => go('paper')}>Print the questions, or upload a form you have filled in</button>.</p>
     <div className="row toolbar"><Seg aria="Show" value={show} allowClear={false} onChange={v => { setShow(String(v)); setQ(''); }} options={[{ value: 'topics', label: 'By topic' }, { value: 'key', label: `Key controls (${key.length})` }, { value: 'todo', label: `To do (${todo.length})` }, { value: 'weak', label: 'Weak' }]} />
       <input type="search" placeholder="Search controls" value={q} onChange={e => setQ(e.target.value)} aria-label="Search controls" /></div>
     {list ? !list.length ? <Empty title={q ? 'Nothing matches your search' : show === 'todo' ? 'Nothing left to do here' : 'No weak controls'} /> :

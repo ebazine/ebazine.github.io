@@ -1,0 +1,1 @@
+var e=(e,t)=>(t===void 0?e:`${e}=${t}`).replace(/\./g,`_`);export{e as t};

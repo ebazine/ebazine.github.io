@@ -18,6 +18,10 @@ A personal project by Elies Bazine. It does not represent my employer. It is not
 
 The Overview always names the one thing to do next.
 
+## Paper form
+
+The questions can be printed, answered with a pen, scanned and read back (`Paper form`). Crosses are read automatically; handwriting is shown beside a field to type in; text typed into the PDF is read exactly. Everything happens in the browser. See `docs/DESIGN.md`.
+
 ## What it does
 
 - **Basic requirements gate.** A failed requirement means rejection, whatever else is found.

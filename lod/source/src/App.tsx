@@ -14,6 +14,7 @@ import { Context, Engagement, Evidence, Gate } from './views/prepare';
 import { Audits, Budget, Checks, CorruptionMap, Delivery, Finance, Forwarding, Testing } from './views/assess';
 import { Conclusions, Disbursement, Exceptions, Findings, Outputs, Risks } from './views/conclude';
 import { Report } from './views/Report';
+import { Paper, PaperPage } from './views/Paper';
 import { Library, Method, Trail } from './views/admin';
 
 export interface ViewProps {
@@ -31,7 +32,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Testing', C: Testing },
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
-  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail },
+  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper },
 };
 const toneOfVerdict = (t: string) => t === 'good' || t === 'bad' || t === 'warn' ? t : 'neutral';
 
@@ -55,6 +56,7 @@ export default function App() {
   const [route, id, view = 'overview', sub, mode] = useHash();
   if (!s.ready) return <Empty title="Opening…" />;
   if (route === 'library') return <><header className="top"><a className="brand" href="#/"><PlumbMark size={26} /><b>LOD</b></a><span className="grow" /><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header><main className="page wide"><Library /></main></>;
+  if (route === 'paper') return <><header className="top"><a className="brand" href="#/"><PlumbMark size={26} /><b>LOD</b></a><span className="grow" /><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header><main className="page"><a className="link back" href="#/">← All assessments</a><PaperPage /></main></>;
   const c = route === 'c' ? s.cases[id] : undefined;
   if (!c) return <Home theme={theme} toggle={toggle} />;
   return <CaseShell key={c.id} c={c} view={VIEWS[view] ? view : 'overview'} sub={sub} mode={mode} theme={theme} toggle={toggle} />;
@@ -88,6 +90,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
       <button aria-current={view === 'evidence' ? 'page' : undefined} onClick={() => go('evidence')}>Documents</button>
       <Menu label="More">
         <button onClick={() => setExp(true)}>Save a copy to a file</button>
+        <button onClick={() => go('paper')}>Paper form</button>
         <button onClick={() => nav('library')}>Control library</button>
         <a href="guide.html">Guide</a>
         <button onClick={() => go('method')}>Method settings</button>
@@ -154,7 +157,8 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
     <main className="page home">
       <div className="hero"><h1>Can this partner handle the money?</h1>
         <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
-        <div className="row"><Btn kind="primary" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div></div>
+        <div className="row"><Btn kind="primary" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div>
+        <p className="small aside">Prefer pen and paper? <a href="#/paper">Print the questions, or upload a form you have filled in</a>.</p></div>
       {s.storageError && <div className="notice bad">{s.storageError}</div>}
       {cases.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">

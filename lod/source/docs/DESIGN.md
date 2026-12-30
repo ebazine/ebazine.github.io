@@ -43,6 +43,18 @@ Version 2.0 replaced a sidebar with 21 equal entries by a guided process. The de
 
 Documents, the control library, method settings and the audit trail sit in the top bar, because they serve every step.
 
+## Paper form
+
+`src/form` prints the questions and reads them back, without any network connection.
+
+- `layout.ts` — a page is a pure function of its descriptor (which kind of page, which controls). The descriptor is printed as a 64-cell code with a checksum, a signature of the page's questions and positions, and a tag for the assessment it was printed for. The reader decodes it and lays the same page out again, so pages can come in any order, and an outdated page is refused rather than misread. **Moving a box or rewording a control makes printed copies of that page unreadable;** a test pins the signature so that this never happens unnoticed.
+- `pdf.ts` — draws the pages and adds form fields, so that the file can also be filled in on screen (pdf-lib).
+- `files.ts` — opens PDF files and pictures (pdf.js, in its variant without WebAssembly; the decoders in `public/pdf` are for scanners that use JBIG2 or JPEG 2000).
+- `read.ts` — finds the corner marks, straightens the page, looks for each box near its expected place and measures the ink. A cross counts; a filled box beside a cross is a correction; anything else that is unclear goes to the person.
+- `apply.ts` — puts the answers into the case. Empty answers never erase anything.
+
+Handwriting is deliberately not recognised: results in the browser are poor, and a wrong word in a control assessment is worse than a missing one.
+
 ## Engine
 
 The engine (`src/engine`) has no UI code and is tested on its own.
