@@ -221,6 +221,25 @@ func sheetRows(r io.Reader, shared []string) ([][]string, error) {
 	}
 }
 
+// Sheets reads a workbook as Rows does, with the name of each sheet.
+func Sheets(p string) ([]string, [][][]string, error) {
+	switch strings.ToLower(filepath.Ext(p)) {
+	case ".xlsx", ".xlsm":
+		sh, err := readXLSX(p)
+		if err != nil {
+			return nil, nil, err
+		}
+		var names []string
+		var rows [][][]string
+		for _, s := range sh {
+			names, rows = append(names, s.name), append(rows, s.rows)
+		}
+		return names, rows, nil
+	}
+	rows, err := Rows(p)
+	return []string{strings.TrimSuffix(filepath.Base(p), filepath.Ext(p))}, rows, err
+}
+
 // Rows reads every sheet of a workbook, or a delimited text file, as text.
 func Rows(p string) ([][][]string, error) {
 	switch strings.ToLower(filepath.Ext(p)) {

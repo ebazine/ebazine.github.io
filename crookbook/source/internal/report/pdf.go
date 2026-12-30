@@ -568,12 +568,12 @@ func (x *doc) full(by map[string][]fraud.Finding) error {
 		}
 	}
 	if in.verified() {
-		h("Donor reports, vouchers and bank", "s-ver")
+		h("Donor reports, vouchers, bank and payroll", "s-ver")
 		x.checks()
 	}
 	if c := in.Claim(); len(c.ByDonor) > 0 {
 		h("Costs not accepted", "s-cla")
-		x.S(fmt.Sprintf("Costs of %s are not accepted. They come from findings that are supported by evidence, from vouchers that failed and from entries that the examiner added. Each entry counts once for each project, and a payment counts as the bill that it settles.", x.money(c.Total)))
+		x.S(fmt.Sprintf("Costs of %s are not accepted. They come from findings that are supported by evidence, from vouchers that failed, from salary beyond the time records and from entries that the examiner added. Each entry counts once for each project, and a payment counts as the bill that it settles.", x.money(c.Total)))
 		x.claimTables(c)
 	}
 	if strings.TrimSpace(f.Reply) != "" {

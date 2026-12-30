@@ -11,7 +11,10 @@ import (
 )
 
 // Reasons are neutral, because the list goes to the partner.
-var Reasons = []string{"No or incomplete supporting documents", "Not allowed by the agreement", "Outside the project period", "Charged more than once", "Goods or services not received", "Price not reasonable", "Not approved according to the rules", "Charged to the wrong project or account", "Money not returned or accounted for", "Other"}
+var Reasons = []string{"No or incomplete supporting documents", "Not allowed by the agreement", "Outside the project period", "Charged more than once", "Goods or services not received", "Price not reasonable", "Not approved according to the rules", "Charged to the wrong project or account", "Money not returned or accounted for", NoTimeReason, "Other"}
+
+// NoTimeReason is the reason for salary beyond the time records.
+const NoTimeReason = "Salary not supported by time records"
 
 // Edit is what the user changed on a row.
 type Edit struct {
@@ -139,6 +142,34 @@ func (d *Data) ClaimOf(b *ledger.Books, ls []Loss, s *finance.Setup, currency st
 			for _, r := range rows {
 				if r.Key == it.Key && r.Reason == "" {
 					r.Reason = reasonOf(why)
+				}
+			}
+		}
+	}
+	if d.Payroll != nil && len(d.Payroll.Reject) > 0 {
+		for _, c := range d.Payroll.Of(b).Charges {
+			if !c.Rejected || c.Over <= 0 {
+				continue
+			}
+			left, base := c.Over, c.Charged
+			for _, id := range c.Txns {
+				t := b.Txns[id-1]
+				var on Money
+				for _, p := range parts(t, cl) {
+					if p.project == c.Project {
+						on += p.amount
+					}
+				}
+				if base <= 0 {
+					break
+				}
+				m := Money(math.Round(float64(left) * float64(on) / float64(base)))
+				left, base = left-m, base-on
+				put(t, c.Project, m, "Time records: "+c.Name+", "+c.Month, false, false)
+				for _, r := range rows {
+					if r.Key == t.Key && r.Project == c.Project && r.Reason == "" {
+						r.Reason = NoTimeReason
+					}
 				}
 			}
 		}

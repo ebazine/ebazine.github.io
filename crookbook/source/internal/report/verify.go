@@ -99,7 +99,7 @@ func amt(m *ledger.Money) string {
 }
 
 func (in Input) verified() bool {
-	return in.Verify != nil && (len(in.Verify.Reports) > 0 || len(in.Verify.Samples) > 0 || len(in.Books.Bank) > 0)
+	return in.Verify != nil && (len(in.Verify.Reports) > 0 || len(in.Verify.Samples) > 0 || len(in.Books.Bank) > 0 || in.payroll())
 }
 
 // checks writes about the donor reports, the vouchers and the bank.
@@ -143,6 +143,9 @@ func (x *doc) checks() {
 	}
 	for _, b := range in.Bank() {
 		x.bank(b)
+	}
+	if in.payroll() {
+		x.payroll()
 	}
 }
 
@@ -482,6 +485,9 @@ func verifySheets(in Input) (out []Sheet) {
 				}
 			}
 			out = append(out, m, o)
+		}
+		if in.payroll() {
+			out = append(out, paySheets(in)...)
 		}
 	}
 	if len(in.Claim().Rows) > 0 {

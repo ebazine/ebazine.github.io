@@ -111,6 +111,9 @@ func (s *state) exampleVerify() error {
 		}
 	}
 	d.Samples = append(d.Samples, one, two)
+	if err := s.examplePayroll(); err != nil {
+		return err
+	}
 	d.Rates[donor] = verify.Rate{Currency: "SEK", Rate: 145}
 	for _, v := range s.input().Claim().Rows {
 		switch {

@@ -82,3 +82,5 @@ kbd{font:600 12px/1 Archivo,sans-serif;border:1px solid var(--field);border-bott
 .meth{border:0;padding:0;margin:0;display:grid;gap:10px}.meth legend{font-weight:620;padding:0;margin-bottom:8px}.meth input[type=radio]{width:18px;height:18px;margin:3px 0 0;flex:none;accent-color:var(--act)}
 .clm .out td{opacity:.5}.clm .out td:first-child{opacity:1}.rt{display:flex;gap:6px;align-items:center;margin-top:4px}.rt input{padding:4px 7px;font-size:13.5px}.rt input:first-child{width:58px}.rt input:last-child{width:86px}input.no{border-color:var(--bad);outline:1px solid var(--bad)}
 nav h2{font-size:12.5px;margin:8px 20px 1px}nav button{padding:2px 20px;font-size:14.5px}aside{gap:12px;padding-top:18px}
+.pvw thead select{width:auto;max-width:170px;padding:4px 6px;font-size:13px}.pvw thead select.set{border-color:var(--ink);font-weight:640}.sub>td{background:var(--tint);padding:10px}.tabs small{color:var(--soft);margin-left:4px}
+#ps label{display:grid;gap:4px}.pay table.small{width:auto}

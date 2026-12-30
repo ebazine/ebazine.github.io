@@ -240,6 +240,18 @@ func Codes(in Input) (func(string) string, [][2]string) {
 				add(t.Name, "Employee")
 			}
 		}
+		if in.Verify != nil && in.Verify.Payroll != nil {
+			for _, f := range in.Verify.Payroll.Files {
+				for _, l := range f.Rows {
+					add(l.Name, "Employee")
+				}
+			}
+			for _, f := range in.Verify.Payroll.Times {
+				for _, l := range f.Rows {
+					add(l.Name, "Employee")
+				}
+			}
+		}
 		for _, t := range in.Books.Txns {
 			add(t.User, "User")
 		}

@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -14,19 +13,18 @@ import (
 	"strings"
 	"time"
 
-	"crookbook/internal/core"
 	"crookbook/internal/finance"
-	"crookbook/internal/ledger"
 	"crookbook/internal/report"
 	"crookbook/internal/verify"
 	"crookbook/internal/webui"
 )
 
-// incoming is a donor report that was read but not saved yet.
+// incoming is a table that was read but not saved yet.
 type incoming struct {
-	name, sha string
-	raw       []byte
-	sheets    [][][]string
+	kind, name, sha string
+	raw             []byte
+	names           []string // of the sheets
+	sheets          [][][]string
 }
 
 func newID() string {
@@ -61,46 +59,12 @@ func (s *state) apiVerify(*http.Request) (any, error) {
 
 // apiReportRead takes a file and guesses where its lines stand.
 func (s *state) apiReportRead(r *http.Request) (any, error) {
-	if r.Method != http.MethodPost {
-		return nil, errors.New("this action needs a POST request")
-	}
-	if s.res == nil {
-		return nil, errors.New("load the books first")
-	}
-	name := core.SafeName(r.URL.Query().Get("name"))
-	b, err := io.ReadAll(io.LimitReader(r.Body, 64<<20))
+	out, err := s.receive(r, "donor")
 	if err != nil {
 		return nil, err
 	}
-	t, err := os.CreateTemp(s.dir, "donor-*"+strings.ToLower(filepath.Ext(name)))
-	if err != nil {
-		return nil, err
-	}
-	defer os.Remove(t.Name())
-	_, err = t.Write(b)
-	if e := t.Close(); err == nil {
-		err = e
-	}
-	if err != nil {
-		return nil, err
-	}
-	sheets, err := ledger.Rows(t.Name())
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
-	}
-	s.up = &incoming{name, core.Sum(b), b, sheets}
-	l, gerr := verify.Guess(sheets)
-	out := map[string]any{"file": name, "layout": l, "guessed": gerr == nil}
-	// The page shows the top of each sheet.
-	var top [][][]string
-	for _, sh := range sheets {
-		rows := [][]string{}
-		for _, row := range sh[:min(len(sh), 60)] {
-			rows = append(rows, slices.Clone(row[:min(len(row), 20)]))
-		}
-		top = append(top, rows)
-	}
-	out["sheets"] = top
+	l, gerr := verify.Guess(s.up.sheets)
+	out["layout"], out["guessed"] = l, gerr == nil
 	return out, nil
 }
 
@@ -113,7 +77,7 @@ func (s *state) apiReportLines(r *http.Request) (any, error) {
 	if err := webui.Body(r, &in); err != nil {
 		return nil, err
 	}
-	if s.up == nil {
+	if s.up == nil || s.up.kind != "donor" {
 		return nil, errors.New("choose the file again")
 	}
 	ls := verify.Pick(s.up.sheets, in.Layout)
@@ -140,16 +104,11 @@ func (s *state) apiReportSave(r *http.Request) (any, error) {
 		s.log("Donor report edited", in.Name)
 	} else {
 		in.ID, in.File, in.SHA256 = newID(), "", ""
-		if s.up != nil {
-			dir := filepath.Join(s.dir, "donor-reports")
-			if err := os.MkdirAll(dir, 0o700); err != nil {
+		if s.up != nil && s.up.kind == "donor" {
+			var err error
+			if in.File, in.SHA256, err = s.keep("donor-reports", in.ID); err != nil {
 				return nil, err
 			}
-			f := in.ID + "_" + s.up.name
-			if err := os.WriteFile(filepath.Join(dir, f), s.up.raw, 0o600); err != nil {
-				return nil, err
-			}
-			in.File, in.SHA256, s.up = f, s.up.sha, nil
 		}
 		d.Reports = append(d.Reports, in)
 		s.log("Donor report added", strings.TrimSpace(in.Name+" "+in.SHA256))

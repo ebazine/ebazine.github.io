@@ -32,6 +32,7 @@ type Data struct {
 	Claim      map[string]Edit      `json:"claim"`      // changes to rows of the claim
 	Added      []string             `json:"added"`      // entries that the user added to the claim
 	Rates      map[string]Rate      `json:"rates"`      // the donor's currency, by project
+	Payroll    *Payroll             `json:"payroll"`
 }
 
 func New() *Data {
@@ -57,6 +58,10 @@ func (d *Data) Fill() {
 	if d.Rates == nil {
 		d.Rates = map[string]Rate{}
 	}
+	if d.Payroll == nil {
+		d.Payroll = &Payroll{}
+	}
+	d.Payroll.fill()
 }
 
 func money(v float64) Money { return Money(math.Round(v * 100)) }

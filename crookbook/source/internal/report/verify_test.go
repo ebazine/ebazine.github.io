@@ -122,3 +122,41 @@ func TestClaimIsNeutral(t *testing.T) {
 		t.Error("an empty list is not named")
 	}
 }
+
+func TestPayrollInTheReport(t *testing.T) {
+	in := input(t)
+	d := verify.New()
+	in.Verify = d
+	who := ""
+	for _, x := range in.Books.Txns {
+		if x.Type == "Paycheck" && x.Date.Format("2006-01") == "2026-01" {
+			who = x.Name
+			break
+		}
+	}
+	d.Payroll.Files = []verify.PayFile{{ID: "p", Name: "REGISTER", Layout: verify.Columns{Cols: map[string][]int{"gross": {1}, "net": {2}}}, Rows: []verify.PayLine{{Name: "Quentin Unlisted", Month: "2026-01", Gross: 100_000_00, Net: 80_000_00, Sheet: "S", Row: 5}}}}
+	d.Payroll.Times = []verify.TimeFile{{ID: "t", Name: "TIMEFILE", Kind: "time", Unit: "percent", Rows: []verify.TimeLine{{Name: who, Month: "2026-01", Project: "Harbour Foundation", Value: 130}}}}
+	r := d.Payroll.Of(in.Books)
+	for _, c := range r.Charges {
+		if c.Name == who {
+			d.Payroll.Reject[c.Key] = true
+		}
+	}
+	raw, _ := write(t, "full", in)
+	s := flatten(raw)
+	for _, w := range []string{"Quentin", "no payment in the", "TIMEFILE", "130%", "Harbour Foundation", "Not accepted", "Salary beyond the time records", "Costs not accepted"} {
+		if !strings.Contains(s, w) {
+			t.Error("the report lacks", w)
+		}
+	}
+	var b bytes.Buffer
+	if err := report.Workpapers(&b, in); err != nil {
+		t.Fatal(err)
+	}
+	// A person who stands only on the register gets a code too.
+	in.Form.HideNames = true
+	raw, _ = write(t, "full", in)
+	if strings.Contains(raw, "Quentin") || strings.Contains(raw, "Unlisted") {
+		t.Error("a name from the register shows although names are hidden")
+	}
+}
