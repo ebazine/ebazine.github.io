@@ -2,6 +2,8 @@
 // The reader decodes it, lays the page out again and knows where every box is. Units: PDF points, origin at the top left of A4.
 import { applies, controlState } from '../engine/assess';
 import { CONTEXT_FACTORS, ELIGIBILITY, ENG_TYPES, engType, FIN_INPUTS, GATE, MUSTS, SIMPLIFIED_GROUNDS } from '../engine/defaults';
+import { DEEP, DEEP_AREA, deepInScope, deepState, LEVELS, VERDICTS } from '../engine/deep';
+import { evaluate } from '../engine/decide';
 import { CONTROL, CONTROLS, DOMAIN } from '../engine/library';
 import type { Case } from '../engine/types';
 import { WIDTHS } from './metrics';
@@ -14,7 +16,9 @@ export const MARK = 18, BOX = 11, DOCS = 12;
 export const CODE = { x: 169.5, y: 24, cell: 4, h: 10, bits: 64 };
 
 export const KINDS = ['cover', 'basics', 'docs', 'gate', 'context', 'controls', 'budget', 'finance'] as const;
-export type Kind = (typeof KINDS)[number];
+/** In-depth pages came later and have no number of their own: they travel as a controls page whose first control is 127. */
+export type Kind = (typeof KINDS)[number] | 'deep';
+const DEEP_MARK = 127;
 export interface Desc { kind: Kind; ids: string[] }
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -89,6 +93,42 @@ function control(p: Pen, id: string, first: boolean) {
   p.y += 33;
 }
 
+/** What fits on a page of in-depth questions. The first page also holds the levels. */
+const TAIL = 34;
+function deep(p: Pen, id: string, no: number) {
+  const a = DEEP_AREA[id], X = [0, 1, 2, 3].map(i => R - 150 + i * 42), high = (q: (typeof a.qs)[number]) => wrap(q.q, 8.8, 330, true).length * 10.6 + wrap(`Good answer: ${q.look}`, 7.4, 330).length * 9 + 25;
+  const top = () => {
+    p.band(DOMAIN[a.domain].name); p.para(a.title + (no > 1 ? ' (continued)' : ''), 14, { bold: true, gap: 3 });
+    if (no === 1) {
+      p.para(a.why, 8.6, { gap: 2 }); p.para(`Talk to: ${a.who}`, 7.4, { tone: 'soft', gap: 0 }); p.para(`Ask to see: ${a.see}`, 7.4, { tone: 'soft', gap: 5 });
+      p.text('Which level fits?', L, p.y + 8, 8.3, { bold: true }); p.y += 12; const g = p.group(`d:${id}:level`, `${a.title}: level`);
+      a.levels.forEach((l, i) => { const ls = wrap(`${LEVELS[i]}. ${l}`, 8, W - 36); p.text(String(i + 1), L + 2, p.y + 9, 9, { bold: true }); p.box(g, String(i + 1), `${i + 1}, ${LEVELS[i]}`, L + 14, p.y, false); ls.forEach((x, k) => p.text(x, L + 32, p.y + 8.8 + k * 9.4, 8)); p.y += Math.max(14.5, ls.length * 9.4 + 4); });
+      p.y += 5;
+    }
+    VERDICTS.forEach((v, i) => { const s = v.value === 'na' ? 'Not rel.' : v.label; p.text(s, X[i] + BOX / 2 - width(s, 7.2, true) / 2, p.y + 7, 7.2, { bold: true }); }); p.y += 10;
+  };
+  // Walk through the pages before this one to find the first question.
+  let at = 0; for (let n = 1; n < no; n++) at = deepBreaks(id)[n - 1];
+  top(); const end = deepBreaks(id)[no - 1] ?? a.qs.length;
+  a.qs.slice(at, end).forEach((q, i) => {
+    const y = p.y, g = p.group(`d:${id}:${q.key}`, q.q); p.ink.push({ t: 'line', x: L, y, w: W }); p.text(String(at + i + 1), L, y + 11, 8.8, { bold: true });
+    VERDICTS.forEach((v, k) => p.box(g, v.value, v.label, X[k], y + 5, false)); p.y += 2;
+    p.para(q.q, 8.8, { x: L + 16, max: 330, bold: true, gap: 0 }); p.para(`Good answer: ${q.look}`, 7.4, { x: L + 16, max: 330, tone: 'soft', gap: 2 });
+    p.write(`d:${id}:${q.key}:note`, `Notes: ${q.q}`, { x: L + 16, y: p.y, w: W - 16, h: 15 }); p.y = Math.max(p.y + 19, y + high(q) - 2);
+  });
+  if (end === a.qs.length) { p.y += 2; p.text('Summary', L, p.y + 10, 8.3, { bold: true }); p.write(`d:${id}:sum`, `${a.title}: summary`, { x: L + 54, y: p.y, w: W - 54, h: 26 }, 'long'); p.y += 30; }
+}
+const breaks = new Map<string, number[]>();
+/** The number of questions passed at the end of each page but the last. */
+function deepBreaks(id: string): number[] {
+  const old = breaks.get(id); if (old) return old; const a = DEEP_AREA[id], out: number[] = [];
+  const h = (q: (typeof a.qs)[number]) => wrap(q.q, 8.8, 330, true).length * 11 + wrap(`Good answer: ${q.look}`, 7.4, 330).length * 9.25 + 23.1;
+  let y = TOP + 20 + 20.5 + 10 + wrap(a.why, 8.6, W).length * 10.75 + 2 + (wrap(`Talk to: ${a.who}`, 7.4, W).length + wrap(`Ask to see: ${a.see}`, 7.4, W).length) * 9.25 + 5 + 17 + a.levels.reduce((n, l, i) => n + Math.max(14.5, wrap(`${LEVELS[i]}. ${l}`, 8, W - 36).length * 9.4 + 4), 0);
+  a.qs.forEach((q, i) => { if (y + h(q) > BOTTOM - (i === a.qs.length - 1 ? TAIL : 0)) { out.push(i); y = TOP + 51; } y += h(q); });
+  breaks.set(id, out); return out;
+}
+export const deepPages = (id: string): Desc[] => Array.from({ length: deepBreaks(id).length + 1 }, (_, i) => ({ kind: 'deep' as const, ids: [id, String(i + 1)] }));
+
 const yes = [['yes', 'Yes'], ['no', 'No']] as const;
 const BUILD: Record<Kind, (p: Pen, ids: string[]) => void> = {
   cover(p) {
@@ -140,6 +180,7 @@ const BUILD: Record<Kind, (p: Pen, ids: string[]) => void> = {
     });
   },
   controls(p, ids) { ids.forEach((id, i) => { if (i) { p.y -= 2; } control(p, id, !i || CONTROL[id].domain !== CONTROL[ids[i - 1]].domain); }); },
+  deep(p, [id, no]) { deep(p, id, Number(no)); },
   budget(p) {
     p.para('Budget', 18, { bold: true, gap: 8 }); p.band('Is any of this in the budget?');
     p.text('Amount', L + 330, p.y + 6, 7.5, { bold: true }); p.text('Budget line', L + 418, p.y + 6, 7.5, { bold: true }); p.y += 11;
@@ -162,7 +203,7 @@ export function layout(desc: Desc): Layout {
 
 /** Changes when a page's questions or positions change, so an outdated printout is refused rather than misread. */
 export function signature(l: Layout): number {
-  const s = JSON.stringify([l.groups.map(g => [g.id, g.options.map(o => [o.value, Math.round(o.x * 2), Math.round(o.y * 2)])]), l.writes.map(w => [w.id, Math.round(w.rect.x), Math.round(w.rect.y)]), l.desc.ids.map(id => [CONTROL[id].question, CONTROL[id].levels])]);
+  const s = JSON.stringify([l.groups.map(g => [g.id, g.options.map(o => [o.value, Math.round(o.x * 2), Math.round(o.y * 2)])]), l.writes.map(w => [w.id, Math.round(w.rect.x), Math.round(w.rect.y)]), l.desc.kind === 'deep' ? DEEP_AREA[l.desc.ids[0]].levels : l.desc.ids.map(id => [CONTROL[id].question, CONTROL[id].levels])]);
   return hash(s) & 0xfff;
 }
 export function hash(s: string): number { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h ^ (h >>> 15)) >>> 0; }
@@ -173,8 +214,9 @@ function crc16(bits: number[]) { let c = 0xffff; for (const b of bits) { const x
 const push = (a: number[], v: number, n: number) => { for (let i = n - 1; i >= 0; i--) a.push((v >>> i) & 1); };
 const take = (a: number[], at: number, n: number) => a.slice(at, at + n).reduce((s, b) => s * 2 + b, 0);
 export function encode(d: Desc, tag: number): number[] {
-  const b: number[] = []; push(b, KINDS.indexOf(d.kind), 3);
-  for (let i = 0; i < 3; i++) push(b, d.ids[i] ? CONTROLS.findIndex(c => c.id === d.ids[i]) + 1 : 0, 7);
+  const b: number[] = [], far = d.kind === 'deep'; push(b, KINDS.indexOf(d.kind === 'deep' ? 'controls' : d.kind), 3);
+  if (far) { push(b, DEEP_MARK, 7); push(b, DEEP.findIndex(a => a.id === d.ids[0]) * 8 + Number(d.ids[1]), 14); }
+  else for (let i = 0; i < 3; i++) push(b, d.ids[i] ? CONTROLS.findIndex(c => c.id === d.ids[i]) + 1 : 0, 7);
   push(b, signature(layout(d)), 12); push(b, tag, 12); push(b, crc16(b), 16); return b;
 }
 export type Decoded = { desc: Desc; tag: number } | 'outdated' | null;
@@ -182,8 +224,10 @@ export function decode(b: number[]): Decoded {
   if (b.length !== CODE.bits || crc16(b.slice(0, 48)) !== take(b, 48, 16)) return null;
   const kind = KINDS[take(b, 0, 3)], idx = [3, 10, 17].map(i => take(b, i, 7)).filter(Boolean);
   if ((kind === 'controls') !== idx.length > 0) return null;
-  if (idx.some(i => !CONTROLS[i - 1])) return 'outdated';
-  const desc = { kind, ids: idx.map(i => CONTROLS[i - 1].id) };
+  let far: Desc | undefined;
+  if (kind === 'controls' && idx[0] === DEEP_MARK) { const n = take(b, 10, 14), a = DEEP[n >> 3]; far = a && deepPages(a.id)[(n & 7) - 1]; if (!far) return 'outdated'; }
+  else if (idx.some(i => !CONTROLS[i - 1])) return 'outdated';
+  const desc: Desc = far ?? { kind, ids: idx.map(i => CONTROLS[i - 1].id) };
   return signature(layout(desc)) === take(b, 24, 12) ? { desc, tag: take(b, 36, 12) } : 'outdated';
 }
 
@@ -196,7 +240,7 @@ export function controlPages(ids: string[]): Desc[] {
 
 export type Part = Exclude<Kind, 'cover' | 'docs'>;
 /** The pages to print: for one assessment only its own questions, without a case all of them. */
-export function formPages(parts: Part[], c?: Case, skipAnswered = false): Desc[] {
+export function formPages(parts: Part[], c?: Case, skipAnswered = false, topics: string[] = []): Desc[] {
   const page = (kind: Kind): Desc => ({ kind, ids: [] }), has = (p: Part) => parts.includes(p), out = [page('cover')];
   if (has('basics')) out.push(page('basics'));
   if (has('gate') && (!c || !c.engagement.type || engType(c.engagement.type)?.appraisal)) out.push(page('gate'));
@@ -205,6 +249,7 @@ export function formPages(parts: Part[], c?: Case, skipAnswered = false): Desc[]
     const ids = CONTROLS.filter(x => !c || !c.engagement.type || applies(x, c)).filter(x => !(c && skipAnswered) || ['unaddressed', 'out'].includes(controlState(x, c).status)).map(x => x.id);
     const pages = controlPages(ids); if (pages.length) out.push(page('docs'), ...pages);
   }
+  if (has('deep')) { const ev = c?.engagement.type ? evaluate(c) : null; for (const a of DEEP) if (topics.includes(a.domain) && (!ev || deepInScope(ev, a)) && !(c && skipAnswered && deepState(c, a).answered >= a.qs.length)) out.push(...deepPages(a.id)); }
   if (has('budget')) out.push(page('budget')); if (has('finance')) out.push(page('finance'));
   return out;
 }

@@ -42,4 +42,4 @@ export async function makeForm(pages: Desc[], c?: Case): Promise<Uint8Array> {
   return doc.save({ updateFieldAppearances: false });
 }
 
-export const makeCaseForm = (parts: Part[], c?: Case, skipAnswered = false) => makeForm(formPages(parts, c, skipAnswered), c);
+export const makeCaseForm = (parts: Part[], c?: Case, skipAnswered = false, topics: string[] = []) => makeForm(formPages(parts, c, skipAnswered, topics), c);

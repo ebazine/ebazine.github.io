@@ -33,6 +33,8 @@ export interface Rating {
   scopeReason: string;
 }
 
+export interface DeepAnswer { v: '' | 'good' | 'part' | 'weak' | 'na'; note: string }
+export interface DeepRecord { level: number | null; previous?: number | null; note: string; a: Record<string, DeepAnswer> }
 export interface Doc { id: string; title: string; type: string; date: string; source: string; received: string; classification: string; note: string }
 
 export type GateStatus = '' | 'yes' | 'no' | 'pending' | 'na';
@@ -95,6 +97,8 @@ export interface Case {
   context: { scores: Record<string, { score: number | null; unknown: boolean; note: string }>; override: { level: string; reason: string } };
   evidence: Doc[];
   ratings: Record<string, Rating>;
+  /** In-depth questions. Left out until used, so that the fingerprint of older final cases still holds. */
+  deep?: Record<string, DeepRecord>;
   forwarding: Recipient[];
   audits: { years: AuditYear[]; observations: Observation[] };
   budget: { items: Record<string, { found: string; amount: number | null; ref: string; action: string }>; costs: Record<string, number | null>; musts: Record<string, string> };

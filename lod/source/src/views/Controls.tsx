@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ViewProps } from '../App';
 import { applies, CONCLUSION_LABEL, emptyRating, isExtendedDepth, moduleOn, type CtrlState } from '../engine/assess';
 import { engType } from '../engine/defaults';
+import { deepFor, deepState, LEVELS } from '../engine/deep';
 import { BEAST, DOMAIN, DOMAINS } from '../engine/library';
 import type { Method, Rating } from '../engine/types';
 import { Area, Btn, Choice, EditBtn, Empty, Field, Meter, More, nextId, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
@@ -159,6 +160,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
         <h3>Ask for</h3><ul>{ctrl.evidence.split(/;\s*/).filter(Boolean).map((x, i) => <li key={i}>{x.replace(/^./, y => y.toUpperCase())}</li>)}</ul>
         <h3>Test</h3><p>{ctrl.test}</p>
         {ctrl.redFlags && <><h3>Watch out for</h3><p>{ctrl.redFlags}</p></>}
+        {deepFor(ctrl.id).length > 0 && <><h3>Dig deeper</h3><ul className="digs">{deepFor(ctrl.id).map(a => { const d = deepState(c, a); return <li key={a.id}><button className="link" onClick={() => go('deep', a.id)}>{a.title}</button> <span className="small soft">{d.level ? `level ${d.level}, ${LEVELS[d.level - 1].toLowerCase()}${d.weak ? `, ${d.weak} weak` : ''}` : d.answered ? `${d.answered} of ${d.total} answered` : `${d.total} questions`}</span></li>; })}</ul></>}
         {link && <p><a href={link[0]} target="_blank" rel="noreferrer">{link[1]} ↗</a></p>}
         <More label="Where this rule comes from"><dl className="src"><dt>Authority</dt><dd>{ctrl.authority}</dd><dt>Source</dt><dd>{ctrl.source}</dd><dt>COSO 2013</dt><dd>{ctrl.coso || '–'}</dd><dt>Other frameworks</dt><dd>{ctrl.frameworks || '–'}</dd>{ctrl.country && <><dt>Country</dt><dd>{ctrl.country}</dd></>}<dt>Who leads</dt><dd>{ctrl.lead}</dd><dt>Typical donor response</dt><dd>{ctrl.response || '–'}</dd></dl></More>
         {ctrl.beasts.length > 0 && <More label="Frauds that thrive here"><div className="beasts">{ctrl.beasts.map(id => { const b = BEAST[id]; return b && <a key={id} className="beast" style={{ ['--c' as string]: b.colour }} href="https://ebazine.github.io/bestiary/" target="_blank" rel="noreferrer">

@@ -1,0 +1,153 @@
+## dataown | Overview and legal basis | D.01
+why You can only protect information you know you have.
+small A list: what, why, where, who, how long.
+who Person responsible for data; programme lead; HR lead
+see Data list; consent texts; law and registration; agreements with suppliers
+1 No overview.
+2 Known that a law exists, but nothing done.
+3 A list shows what data is held, why, where, who has access and how long. The law is followed.
+4 Risks are assessed before new collection. Suppliers are bound by agreement.
+5 As little as possible is collected, and people can see and correct their data.
+red "We collect everything, it may be useful"; identity cards in a messaging group
+? What personal data do you have? >> List for staff, participants, donors
+? Why is each item needed? >> Purpose stated
+? On what legal ground? >> Consent, agreement or law
+? What are people told? >> Clear language
+? Who is responsible? >> Named
+? Is registration with the authority needed? >> Checked, done
+? Which suppliers handle data? >> Agreements
+? Is data sent abroad? >> Known, allowed
+? When is it deleted? >> Date, done
+? How do you handle a request to see or remove data? >> Within set time
+
+## sensitive | Data on participants | D.06 D.01
+why A list in the wrong hands can cost someone their life or safety.
+small Use codes instead of names, and lock the key away.
+who Data collector; focal point; participant
+see Forms; phones; lists; photos; sharing with authorities
+1 Lists lie open.
+2 Password on some files. Lists are shared by e-mail.
+3 Sensitive data is limited, coded, locked and shared only when needed.
+4 Field equipment is encrypted, and authorities' requests follow a procedure.
+5 The design makes harm unlikely, even if data is lost.
+red Health or refugee status in open sheets; photos with full names; data given to an official orally
+? Which data could harm someone if it leaked? >> Known
+? How is it collected in the field? >> Private, encrypted
+? How is consent given by those who cannot read? >> Orally, witnessed
+? Who can see names? >> Few
+? How is data shared with donors? >> Without names
+? What do you do if an authority demands a list? >> Law, management, note
+? How are pictures handled? >> Consent, no exact place
+? How are paper forms moved and destroyed? >> Locked, shredded
+? What happens if a phone is lost? >> Remote deletion
+? Do participants know how to complain? >> Yes
+
+## accessrights | Access to systems | D.02 F.18
+why Most intrusions use a real person's password.
+small Own login for each and two-step login on e-mail and bank.
+who IT lead; three users; HR lead
+see User lists; administrators; leavers; two-step login; test on one computer
+1 Shared passwords.
+2 Own accounts, but too wide rights and old users.
+3 Each has an own account by role, with two-step login on important systems. Leavers are removed.
+4 Rights are reviewed at least yearly. Administrator accounts are few and separate.
+5 Odd logins are noticed and acted on.
+red Password on a note; director's assistant knows all codes; outside technician has full access
+? Who has access to accounts, e-mail, files and bank? >> List
+? Who gives rights, and who approves? >> Manager and IT
+? Do you use two-step login? >> E-mail, bank, accounts
+? How are passwords kept? >> Password manager
+? Who is administrator? >> At least two, few
+? When were rights last reviewed? >> Within a year
+? Are there accounts for former staff? >> None
+? What can the outside technician see? >> Limited, agreement
+? Do you see who has logged in? >> Log, read
+? What if the IT lead leaves today? >> Access secured
+
+## devices | Computers, phones and network | D.02 D.05
+why An old laptop is an open window.
+small Update automatically, encrypt, lock the screen.
+who IT lead; field officer
+see Five computers; list; updates; protection; wireless network; private phones
+1 Own equipment without rules.
+2 Some protection, not updated.
+3 Equipment is listed, updated, protected and encrypted. Rules for private equipment.
+4 Managed centrally, and lost items can be erased.
+5 Security is tested by outsiders.
+red Unlicensed programs; same network for guests; USB sticks passed around
+? Which equipment do you have, and who uses it? >> List
+? Is it updated? Look now. >> Yes
+? Are disks encrypted? >> Yes, above all in the field
+? Which programs are unlicensed? >> None
+? May private phones be used for work? >> Rule, protection
+? How is the network protected? >> Password, guests apart
+? Which cloud services are used? >> Approved ones
+? Which messaging apps are used for what? >> Not sensitive data
+? What do you do when something is stolen? >> Report, block, erase
+? What AI tools do staff use, and with what data? >> Rule; no personal data
+
+## backup | Backup and continuity | D.03
+why Everyone has a backup until the day it is needed.
+small Two copies, one away from the office, tested twice a year.
+who IT lead; accountant
+see Settings; last restore; place; plan for interruption
+1 None.
+2 Copies on a disk beside the computer.
+3 Automatic copies away from the office, tested.
+4 A plan says what is restored first and how work goes on meanwhile.
+5 Exercises are held, and time to restore is known.
+red Copy never tested; only one person knows the password; copy connected all the time
+? What is copied, how often and where? >> All important, daily, elsewhere
+? When did you last restore a file? >> Within half a year
+? Is there a copy that cannot be changed? >> Protects against ransom
+? Who can restore? >> Two persons
+? How long can you manage without accounts? >> Known, planned
+? How do you pay salaries if the system is down? >> Plan
+? Are phones and field data copied? >> Yes
+? What happens in a fire? >> Work goes on elsewhere
+? What happens if the internet is shut down? >> Alternative
+? What did the last interruption teach you? >> Example
+
+## incident | Incidents and leaks | D.04
+why The harm grows for every hour nobody says anything.
+small A number to call and a list of five steps.
+who IT lead; director; a staff member
+see Incident log; plan; time limits in law and agreements
+1 Not discovered or not told.
+2 Handled when it happens, without notes.
+3 A plan tells who does what, whom to tell and when. Events are logged.
+4 Exercises are held. Those affected are told.
+5 Learning is shared, and blame is avoided.
+red "We changed the password" and nothing more; donors not told
+? Which incidents did you have in two years? >> Log
+? What do staff do if they clicked on something wrong? >> Say so at once
+? Who leads the work? >> Named, deputy
+? Who must be told, and how quickly? >> Authority, donor, persons; by law and agreement
+? How is proof kept? >> Do not erase
+? How are those affected helped? >> Informed, advice
+? Whom do you call for outside help? >> Known
+? When did you last practise? >> Yearly
+? What was improved? >> Example
+? Were money or accounts affected? >> Bank contacted
+
+## phish | Deception and awareness | D.05 F.17
+why The most common way in is a friendly message.
+small Show three false messages at a staff meeting.
+who Payment officer; assistant; new staff
+see Training; test messages; settings for e-mail; example of attempts
+1 Never discussed.
+2 Warnings after something happened.
+3 All are trained, know the signs and whom to ask. Payments are confirmed by other means.
+4 Tests are made, and attempts reported. E-mail is protected against false senders.
+5 Staff warn each other and partners.
+red Staff are ashamed to say they were tricked; director demands exceptions
+? What does a false message look like? >> Hurry, secret, new account
+? What do you do when the director asks for money by message? >> Call
+? Have you been deceived? >> Told openly
+? How often are staff trained? >> Yearly, and new staff
+? Are test messages sent? >> Result used for learning
+? Is your domain protected against false senders? >> IT can show it
+? How do you handle calls "from the bank"? >> Call back
+? Can voices and pictures be faked? >> Known; confirm otherwise
+? How do you warn partners? >> Quickly
+? Who gets reports of attempts? >> Named

@@ -3,7 +3,8 @@ import { nav, type ViewProps } from '../App';
 import { applyForm, current, problem, type Answers } from '../form/apply';
 import type { Scan } from '../form/files';
 import { caseTag, formPages, KINDS, PAGE, type Group, type Layout, type Part, type Rect, type Write } from '../form/layout';
-import { CONTROLS } from '../engine/library';
+import { DEEP, DEEP_AREA } from '../engine/deep';
+import { CONTROLS, DOMAINS } from '../engine/library';
 import { newCase } from '../engine/newCase';
 import { steps } from '../engine/steps';
 import { evaluate } from '../engine/decide';
@@ -11,11 +12,11 @@ import type { Case } from '../engine/types';
 import { download, putCase, updateCase, useStore } from '../store';
 import { Btn, Check, Field, Fold, Meter, More, Panel, Pill, Seg } from '../ui/kit';
 
-const PARTS: { id: Part; label: string }[] = [{ id: 'basics', label: 'The basics' }, { id: 'gate', label: 'Basic requirements (appraisals)' }, { id: 'context', label: 'Context risk' }, { id: 'controls', label: 'Controls' }, { id: 'budget', label: 'Budget' }, { id: 'finance', label: 'Financial health' }];
+const PARTS: { id: Part; label: string }[] = [{ id: 'basics', label: 'The basics' }, { id: 'gate', label: 'Basic requirements (appraisals)' }, { id: 'context', label: 'Context risk' }, { id: 'controls', label: 'Controls' }, { id: 'deep', label: 'In-depth questions (many pages)' }, { id: 'budget', label: 'Budget' }, { id: 'finance', label: 'Financial health' }];
 const TITLE: Record<string, string> = { cover: 'Cover', basics: 'The basics', docs: 'Documents', gate: 'Basic requirements', context: 'Context risk', budget: 'Budget', finance: 'Financial health' };
-const pageTitle = (l: Layout) => l.desc.kind === 'controls' ? `Controls ${l.desc.ids.join(', ')}` : TITLE[l.desc.kind];
+const pageTitle = (l: Layout) => l.desc.kind === 'deep' ? `${DEEP_AREA[l.desc.ids[0]].title}, page ${l.desc.ids[1]}` : l.desc.kind === 'controls' ? `Controls ${l.desc.ids.join(', ')}` : TITLE[l.desc.kind];
 const pageKey = (l: Layout) => l.desc.kind + l.desc.ids.join();
-const rank = (l: Layout) => KINDS.indexOf(l.desc.kind) * 1000 + (l.desc.ids[0] ? CONTROLS.findIndex(x => x.id === l.desc.ids[0]) : 0);
+const rank = (l: Layout) => l.desc.kind === 'deep' ? 5500 + DEEP.findIndex(a => a.id === l.desc.ids[0]) / 10 + Number(l.desc.ids[1]) / 100 : KINDS.indexOf(l.desc.kind) * 1000 + (l.desc.ids[0] ? CONTROLS.findIndex(x => x.id === l.desc.ids[0]) : 0);
 
 /** What has been read and corrected so far. It lives only in memory, so that a look at another page does not lose it. */
 interface Draft { owner: string; scans: Scan[]; fixed: Record<string, string[]>; typed: Record<string, string>; foreign: boolean; keep: boolean }
@@ -38,14 +39,15 @@ function Sheet({ c, done }: { c?: Case; done: () => void }) {
 // ── Print ─────────────────────────────────────────────────────────────
 function Print({ c }: { c?: Case }) {
   const open = useMemo(() => { if (!c) return null; const st = steps(c, evaluate(c)); return st[0].status === 'done' ? ['controls'] : null; }, [c]);
-  const [parts, setParts] = useState<Part[]>((open as Part[]) ?? PARTS.map(p => p.id)), [skip, setSkip] = useState(!!c), [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const n = useMemo(() => formPages(parts, c, skip).length, [parts, c, skip]);
-  const make = async () => { setBusy(true); setErr(''); try { const { makeCaseForm } = await import('../form/pdf'); const b = await makeCaseForm(parts, c, skip); download(new Blob([b as BlobPart], { type: 'application/pdf' }), `Lod_paper_form${c ? '_' + (c.partner.acronym || c.partner.name).replace(/[^\w-]+/g, '_').slice(0, 40) : ''}.pdf`); } catch { setErr('The PDF could not be made. Reload the page and try again.'); } setBusy(false); };
+  const [parts, setParts] = useState<Part[]>((open as Part[]) ?? PARTS.map(p => p.id).filter(x => x !== 'deep')), [topics, setTopics] = useState<string[]>([]), [skip, setSkip] = useState(!!c), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const n = useMemo(() => formPages(parts, c, skip, topics).length, [parts, c, skip, topics]);
+  const make = async () => { setBusy(true); setErr(''); try { const { makeCaseForm } = await import('../form/pdf'); const b = await makeCaseForm(parts, c, skip, topics); download(new Blob([b as BlobPart], { type: 'application/pdf' }), `Lod_paper_form${c ? '_' + (c.partner.acronym || c.partner.name).replace(/[^\w-]+/g, '_').slice(0, 40) : ''}.pdf`); } catch { setErr('The PDF could not be made. Reload the page and try again.'); } setBusy(false); };
   return <Panel title="1. Print">
     <p className="soft">{c ? 'Only the questions that belong to this assessment.' : 'All questions, for any partner. Start or open an assessment first if you want only the questions it needs.'}</p>
     <div className="checks-col two">{PARTS.map(p => <Check key={p.id} checked={parts.includes(p.id)} onChange={v => setParts(PARTS.map(x => x.id).filter(x => x === p.id ? v : parts.includes(x)))} label={p.label} />)}</div>
-    {c && parts.includes('controls') && <div className="gap"><Check checked={skip} onChange={setSkip} label="Leave out controls that already have an answer" /></div>}
-    <div className="row gap"><Btn kind="primary" disabled={busy || !parts.length} onClick={make}>{busy ? 'Making the PDF…' : 'Download the PDF'}</Btn><span className="small soft">{n} {n === 1 ? 'page' : 'pages'}, A4</span></div>
+    {parts.includes('deep') && <div className="gap"><p className="small"><b>In-depth questions for which topics?</b></p><div className="checks-col two">{DOMAINS.map(d => <Check key={d.code} checked={topics.includes(d.code)} onChange={v => setTopics(DOMAINS.map(x => x.code).filter(x => x === d.code ? v : topics.includes(x)))} label={d.name} />)}</div></div>}
+    {c && (parts.includes('controls') || parts.includes('deep')) && <div className="gap"><Check checked={skip} onChange={setSkip} label="Leave out what is already answered" /></div>}
+    <div className="row gap"><Btn kind="primary" disabled={busy || !parts.length || (parts.includes('deep') && !topics.length && parts.length === 1)} onClick={make}>{busy ? 'Making the PDF…' : 'Download the PDF'}</Btn><span className="small soft">{n} {n === 1 ? 'page' : 'pages'}, A4</span></div>
     {err && <div className="notice bad gap" role="alert">{err}</div>}
   </Panel>;
 }

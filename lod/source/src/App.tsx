@@ -9,6 +9,7 @@ import type { Case } from './engine/types';
 import { clearUndo, deleteCase, download, exportCase, fileName, load, putCase, readFile, undoLast, updateCase, useStore } from './store';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Pill, PlumbMark, Text } from './ui/kit';
 import { Controls } from './views/Controls';
+import { Deep } from './views/Deep';
 import { Overview } from './views/Overview';
 import { Context, Engagement, Evidence, Gate } from './views/prepare';
 import { Audits, Budget, Checks, CorruptionMap, Delivery, Finance, Forwarding, Testing } from './views/assess';
@@ -27,7 +28,7 @@ export interface ViewProps {
 const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Element }> = {
   overview: { label: 'Overview', C: Overview },
   engagement: { label: 'The basics', C: Engagement }, gate: { label: 'Basic requirements', C: Gate }, context: { label: 'Context risk', C: Context },
-  controls: { label: 'Rate controls', C: Controls },
+  controls: { label: 'Rate controls', C: Controls }, deep: { label: 'Dig deeper', C: Deep },
   checks: { label: 'Extra checks', C: Checks }, forwarding: { label: 'Forwarding of funds', C: Forwarding }, audits: { label: 'Audits', C: Audits }, budget: { label: 'Budget', C: Budget },
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Testing', C: Testing },
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
@@ -110,7 +111,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
       {tool && <button className="link back" onClick={() => go('checks')}>← Extra checks</button>}
       {!step && view !== 'overview' && <button className="link back" onClick={() => history.back()}>← Back</button>}
       <V c={c} ev={ev} up={up} go={go} sub={sub} mode={mode} />
-      {after && !(view === 'controls' && sub) && <div className="onward noprint"><Btn kind="primary" onClick={() => go(after.view)}>Continue to {after.label.toLowerCase()} →</Btn></div>}
+      {after && !((view === 'controls' || view === 'deep') && sub) && <div className="onward noprint"><Btn kind="primary" onClick={() => go(after.view)}>Continue to {after.label.toLowerCase()} →</Btn></div>}
       {tool && <div className="onward noprint"><Btn onClick={() => go('checks')}>Done, back to extra checks</Btn></div>}
     </main>
     <Toast />
@@ -141,6 +142,7 @@ function ExportDialog({ c, open, onClose }: { c: Case; open: boolean; onClose: (
 function followOn(c: Case, ev: Evaluation) {
   const n = structuredClone(c); n.id = newCase().id; n.status = 'draft'; n.finalised = null; n.createdAt = n.updatedAt = new Date().toISOString();
   for (const [k, r] of Object.entries(n.ratings)) { const prev = ev.states.find(x => x.ctrl.id === k)?.effective ?? null; n.ratings[k] = { ...r, previous: prev, design: null, oe: null, evidence: '', refs: [], observation: '', testRef: '', self: null, scopeReason: '' }; }
+  if (n.deep) for (const [k, r] of Object.entries(n.deep)) n.deep[k] = { level: null, previous: r.level, note: '', a: {} };
   n.engagement.type = ''; n.log = [{ at: n.createdAt, who: n.engagement.controller, what: `Started from ${c.partner.acronym || c.partner.name} ${c.engagement.date}; previous ratings carried over` }];
   putCase(n); nav('c', n.id, 'engagement');
 }

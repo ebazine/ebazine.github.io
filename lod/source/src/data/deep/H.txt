@@ -1,0 +1,428 @@
+## need | Deciding to hire | H.01 O.08
+why A post that nobody can justify is the first step towards favours, idle staff and costs the budget cannot carry.
+small The director may decide alone, but the reason and the funding should be written down before anyone is approached.
+who Director; HR lead; the manager who asked for the latest post; finance lead
+see Approved organogram; staffing plan; last three requests to recruit; budget lines for the posts
+1 Posts appear when the director or a donor wants them. Nobody can show a request or a budget line.
+2 Managers ask by word of mouth. Funding is checked afterwards, and the organogram is out of date.
+3 A written request with reason and funding source is approved before recruitment starts. The organogram is current.
+4 A yearly staffing plan follows the strategy and budget. HR and finance both sign each request, and internal options are considered first.
+5 The board reviews workforce needs, skills gaps and succession each year. Past plans are compared with what was needed.
+red The person was working before the request was signed; a new post fits one known individual; two people do the same job under different donors
+? Who can ask for a new post, and in what form? >> A written request from the line manager, not a call from the director
+? How is the need explained: what work is not being done today, and why? >> A concrete gap linked to the work plan, not only "the donor budget allows it"
+? What alternatives were considered, such as moving tasks, training a colleague or a short contract? >> At least one real alternative weighed
+? Who confirms that the budget covers the full cost for the whole contract period? >> Finance signs, and includes taxes, insurance and notice period
+? How is the post placed in the organogram, and who will supervise it? >> The post and its line manager are shown before advertising
+? Who approves the final decision, and is it the same person who asked? >> A second person approves; the board approves senior posts
+? How is the type of contract chosen: staff, short-term, consultant or volunteer? >> The choice follows the nature of the work, not a wish to avoid tax or benefits
+? When a project ends, what happens to the posts it paid for? >> A plan for ending or absorbing posts, known to the staff
+? How often were posts filled outside the plan in the last two years, and why? >> Few, each with a written reason
+? How long are key posts left vacant, and who covers them? >> A named person covers, without breaking segregation of duties
+
+## tor | Terms of reference | H.01 O.08
+why The terms of reference decide who can apply and what the person can later be held to. A weak or tailored text undermines everything that follows.
+small One or two pages are enough, if they state duties, requirements and who the person reports to.
+who HR lead; two recent hiring managers; a staff member in a similar post; a recently hired person
+see Terms of reference for the last five recruitments; the template; e-mails or minutes showing who commented; the matching advertisements
+1 No terms of reference, or a text written after the person was chosen.
+2 Old texts are copied from earlier posts. Requirements are vague, and only one person has seen them.
+3 Every post has terms of reference with duties, requirements, reporting line and duration. The manager drafts and HR checks.
+4 The manager, HR and close colleagues all contribute. Requirements are tied to duties and separated into required and desirable. Finance confirms the grade.
+5 Texts are reviewed against real performance after each recruitment, checked for bias, and kept current for every post in the organisation.
+red Requirements that only one person can meet; a degree or number of years with no link to the work; the text changed after applications came in; the candidate's own CV is echoed in it
+? Is there a terms of reference for every recruitment, also short contracts and replacements? >> Yes, dated before the advertisement
+? Who writes the first draft? >> The manager who knows the work, not the preferred candidate
+? How is HR involved: do they draft, advise or only file it? >> HR checks form, grade, law and neutral wording
+? How are colleagues who will work with the person consulted? >> At least one person beside the manager has commented
+? Who approves the final text, and is the approval dated? >> A signature or e-mail before publication
+? How are the needs turned into requirements? >> Each requirement can be traced to a duty
+? How are required and desirable qualifications kept apart? >> Two separate lists; the required list is short
+? Do the terms state supervisor, duty station, contract length, grade and probation? >> All five are present
+? Are responsibilities for budget, assets, staff and safeguarding spelled out? >> Named where they apply
+? How do you make sure that the text does not favour one person or group? >> HR or a panel member challenges unusual requirements
+? When were the terms last updated for posts that are filled again? >> Reviewed each time, not copied
+? If the text was changed after publication, what was done? >> The post was advertised again or all applicants were informed
+
+## advert | Advertising the post | H.01
+why Where and how long a post is advertised decides whether outsiders have a real chance.
+small Free channels are fine: a public notice board, the website, a local job site. What matters is that strangers can see it.
+who HR lead; communications staff; a recent hire who came from outside
+see The last five advertisements with date and place; screenshots or invoices; the rule on minimum time; list of applications with dates received
+1 Posts are not advertised. People are asked directly.
+2 Some posts are shared in messaging groups or for a few days only. No copy is kept.
+3 All posts are published openly for a set minimum time, with a copy on file. Exceptions are approved in writing.
+4 Channels are chosen for each post so that qualified women, minorities and people outside the capital are reached. Late applications are treated alike.
+5 The organisation tracks where applicants and hires come from, and changes its channels and wording accordingly.
+red Closing date only days after publishing; advertised on a holiday or in one paper no one reads; one applicant; most applications came after a personal message
+? Where are vacancies published? >> At least one open channel that outsiders use
+? How long is the advertisement open, and who may shorten it? >> Usually two weeks or more; shorter only with a written reason
+? How are the needs described in the advertisement compared with the terms of reference? >> Same duties and requirements, nothing added or lost
+? Does it state the closing date, how to apply, contract type and duty station? >> All present and clear
+? Is the salary or grade shown, and if not, why? >> Shown, or the policy explains why not
+? How do you reach people who do not use the internet or live far away? >> A concrete channel for the post in question
+? Does it state the commitment to safeguarding, background checks and equal opportunity? >> A standard line, also explained at interview
+? Does it say that no one has to pay to apply or be hired? >> Yes, with a contact for complaints
+? When is internal recruitment allowed, and how do all staff learn of it? >> A rule, and a notice to all staff
+? How are applications received and logged? >> One address seen by two people, with date and time
+? What happens when too few qualified people apply? >> Extended or advertised again, not quietly given to a friend
+? How many applied to the last five posts, and what share were women? >> Known figures and a reaction to them
+
+## shortlist | Shortlisting | H.01 O.07
+why Shortlisting is where an unwanted candidate can be removed without anyone noticing.
+small Two people scoring on one page is enough.
+who HR lead; two members of recent panels
+see Long lists and shortlists with scores for three recruitments; conflict of interest declarations; the rejected applications
+1 One person picks from the pile. No list exists.
+2 A shortlist exists, but no criteria or reasons.
+3 At least two people score all applications against the published requirements, and the score sheets are kept.
+4 Scoring is done separately before it is compared. Panel members declare ties to applicants. Reasons are noted for each rejection.
+5 Samples are reviewed afterwards by someone outside the panel, and patterns by sex, origin or relation are examined.
+red Shortlisted person lacks a required qualification; criteria that were not in the advertisement; score sheets in one handwriting; an application dated after closing
+? Who takes part in the shortlisting, and who chose them? >> At least two people, including someone outside the unit
+? What criteria are used, and were they in the advertisement? >> Exactly those published
+? Do panel members score on their own first? >> Separate signed sheets, then a joint list
+? How are ties to applicants declared, and what happens then? >> Written declaration before seeing names in detail; the person steps aside
+? What is done when a relative or friend of staff applies? >> Declared, handled by others and noted
+? How are applications that miss a required qualification treated? >> All alike, with no quiet exceptions
+? Is there a complete list of all who applied? >> The number matches the mailbox or register
+? How are reasons for rejection recorded? >> A short factual reason for each person
+? How are recommendations from the board, officials or donors handled? >> Recorded and given no weight
+? Are the applicants who were not chosen told? >> Yes, within a reasonable time
+
+## interview | Interviews and tests | H.01 T.03
+why Unstructured interviews reward confidence and connections more than ability.
+small Same questions for all and two interviewers. A practical task costs nothing.
+who HR lead; panel members; two persons hired in the last year
+see Question sets; score sheets; test papers with marks; panel composition; notes from three recruitments
+1 A conversation with the director, or no interview at all.
+2 An interview is held, but the questions vary and no notes are kept.
+3 A panel asks all candidates the same questions, scores the answers and keeps the sheets.
+4 Interviews are combined with a practical test marked without names. The panel has both sexes, and someone with technical knowledge.
+5 Panel members are trained. The method is checked against how well hires perform later.
+red All scores identical; the winner changed after a discussion that nobody recorded; test questions known beforehand; no women on any panel
+? Who sits on the panel, and how is it put together? >> Three or more with different roles; women and men
+? Are the questions agreed before the interviews, and linked to the terms of reference? >> A written set with what a good answer contains
+? Do all candidates get the same questions and the same time? >> Yes; follow-up questions are noted
+? Is there a practical test, and who writes and marks it? >> Fits the job; marked without names
+? How are questions and tests kept secret until used? >> Few people have access; the text changes between rounds
+? What is asked about values, integrity and safeguarding? >> At least one real situation to respond to
+? How does each panel member score? >> Alone, in ink or a locked file, before discussion
+? What happens when panel members disagree? >> Reasons are written down, not averaged away
+? How are candidates with disabilities or far away given a fair chance? >> Asked beforehand and adjusted for
+? What notes are kept, where and for how long? >> With HR, access limited, set retention time
+? What would a candidate you rejected say about the process? >> The answer matches what the files show
+
+## select | Selection and approval | H.01 O.05
+why The final decision shows whether the process counted or was a formality.
+small The board chair can approve when the director led the panel.
+who Director; board chair; HR lead
+see Selection reports; approvals; offer letters; one case where the first choice was not appointed
+1 The director decides, whatever the panel found.
+2 The panel recommends, but reasons for departures are not written.
+3 A signed report ranks the candidates, and someone outside the panel approves before an offer is made.
+4 Departures need written reasons and a higher approval. Offers follow the salary scale. Unsuccessful candidates can complain.
+5 The board receives yearly figures on recruitments, exceptions and complaints, and acts on them.
+red The offer is dated before the interview; the second-ranked person was hired without a reason; salary above the scale; the approver is related to the candidate
+? Who writes the selection report, and what does it contain? >> Ranking, scores, reasons and reservations
+? Who approves, and could that person refuse? >> Someone outside the panel; an example of a refusal
+? Has the director or board ever overruled a panel, and how was it recorded? >> Rare, reasoned and in writing
+? Who approves the appointment of senior staff? >> The board
+? How is the starting salary set? >> From the scale, by rule, not by negotiation alone
+? At what point are checks completed: before the offer or after the person starts? >> Before the start, or the offer is conditional
+? How can a candidate complain, and to whom? >> A person outside the panel; explained in the letter
+? How are relatives in the same reporting line handled? >> Not permitted, or approved by the board with safeguards
+? Is the whole file kept together, so that an outsider can follow it? >> From request to contract, in one place
+? How many hires in the last two years did not follow this process? >> A number, with reasons
+
+## checks | Background and reference checks | H.01 T.03 C.07
+why Most people who steal or abuse in this sector have done so before. A phone call often reveals it.
+small Two reference calls and a look at original certificates are within anyone's reach.
+who HR lead; safeguarding focal point; two managers of new staff
+see Reference notes for the last five hires; copies of certificates with proof of verification; police clearances; screening results
+1 No checks. "We know the person."
+2 References are asked for but seldom contacted. Certificates are copied, not verified.
+3 Identity, certificates and at least two references are checked and noted before the start.
+4 The checks follow the risk of the post: criminal record, sanctions and misconduct in earlier posts for finance, leadership and contact with children.
+5 The organisation takes part in misconduct disclosure schemes, repeats checks for risk posts and answers other employers honestly.
+red References written by friends; the last employer is missing; identical wording in letters; gaps in the CV that nobody asked about
+? Which checks are made for which posts? >> A list by risk, not the same for all
+? Who contacts the references, and how do they know that the number is genuine? >> HR calls through the employer's own switchboard or official e-mail
+? Is the latest employer always contacted? >> Yes, or the reason is noted
+? What are references asked about integrity, sexual misconduct and reason for leaving? >> Direct questions with written answers
+? How are diplomas and licences verified? >> With the issuing body for key posts
+? How are gaps and short employments followed up? >> Asked at interview and noted
+? Is a criminal record certificate required, and for whom? >> For finance and contact with children at least; recent
+? Are new staff checked against sanctions lists? >> At entry; result saved with date
+? What was done the last time a check raised doubts? >> A real case with a reasoned decision
+? Are consultants, volunteers and interns checked in the same way? >> By risk, not by contract type
+? How do you answer when another employer asks about a former staff member with a misconduct case? >> Truthfully within the law, not with silence
+
+## contract | Employment contracts | H.02 R.03 R.04
+why The contract decides what the staff member is owed and what the donor pays for. Wrong classification creates tax debts and claims.
+small A standard contract checked once by a lawyer is enough.
+who HR lead; finance lead; two staff members with different contract types
+see Contract template; ten contracts across types; staff list by contract type; labour law advice
+1 Staff work without contracts, or with expired ones.
+2 Contracts exist, but they differ, lack annexes or are signed late.
+3 All staff have a signed contract before starting, with duties, pay, hours and notice.
+4 A standard template follows the law. End dates are tracked, and the choice between staff and consultant is documented.
+5 Contracts are reviewed when the law changes, and staff understand their terms and can get advice.
+red Consultants with office, supervisor and fixed hours for years; two contracts for one person; signature after the first salary; two versions with different pay
+? Does everyone have a signed contract, and when was it signed in relation to the first day? >> All; before the start
+? What does the contract say about duties, hours, pay, benefits, probation and notice? >> All present and as the law requires
+? How do you decide whether someone is an employee or a consultant? >> Written criteria on control, hours and equipment
+? How many consultants have worked longer than a year? >> Few, with a reason
+? Who follows end dates, and how early are staff told about renewal? >> A list, and notice well before the end
+? How are changes in pay, duties or duty station made? >> A signed amendment, approved by the right person
+? Are the code of conduct and the safeguarding and anti-corruption policies part of the contract? >> Annexed and signed
+? How do contracts reflect funding from several donors? >> Work shares stated; one contract per person
+? Do staff have their own copy, in a language they read? >> Ask two of them
+? Has the organisation had labour disputes or claims in three years, and what did they cost? >> Openly told, with lessons learned
+
+## onboard | Onboarding | H.01 H.10 T.04 C.01
+why The first weeks decide whether a new person learns the rules or the shortcuts.
+small A one-page checklist and a named colleague go a long way.
+who Two people hired in the last twelve months, alone; their managers; HR lead
+see Onboarding checklist, signed; induction programme; signed policies; probation reviews; IT access requests
+1 The new person arrives, gets a desk and asks around. Rules are learned by mistake.
+2 The manager gives an introduction if there is time. Policies are sent by e-mail, and nobody checks that they were read.
+3 A checklist covers contract, policies, equipment, access and introduction to the team. It is signed within the first weeks.
+4 The programme fits the role: finance staff are trained in the manual before they approve anything. Goals are set, progress is reviewed at one and three months, and a colleague is assigned as support.
+5 New staff evaluate their introduction, results are used to improve it, and the probation decision rests on documented performance.
+red New staff handled money before reading the manual; policies all signed on the same day long after the start; a new person cannot say where to report abuse; probation passed by default
+? What happens on the first day and in the first week? >> A plan that existed before the person came
+? Who is responsible for the introduction: HR, the manager or both? >> Clear split; the manager owns the content of the job
+? Which policies are explained in person, and which are only handed over? >> Conduct, corruption, safeguarding and finance rules are discussed
+? How do you check that the person has understood? >> A test, a conversation or a case, not only a signature
+? When does a new person get access to systems, bank or cash? >> After training and written approval, limited to the role
+? How is knowledge handed over from the person who left? >> Overlap or written handover notes
+? Are goals agreed for the probation period? >> Written in the first month
+? How often does the manager meet the new person during probation, and is it noted? >> At least twice, with notes
+? Who decides that probation is passed, and has anyone failed it? >> An active, dated decision
+? How are field staff, volunteers and consultants introduced? >> Same essentials, adapted to them
+? How do new board members and directors get their introduction? >> A programme on duties, finances and risks
+? What did the last two new staff say was missing? >> They were asked, and something changed
+
+## salary | Salary scales and benefits | H.05 B.05
+why Pay without a scale is open to favouritism, and donors only pay what follows the partner's own rules.
+small Five or six grades on one page, approved by the board.
+who HR lead; finance lead; board treasurer; staff representative
+see Approved scale with date; latest payroll; board minutes on pay; benefits policy; pay comparison
+1 No scale. The director sets each salary.
+2 A scale exists, but it is old, unapproved or not followed.
+3 The board has approved a scale with grades. Salaries follow it, and exceptions are few and written down.
+4 Posts are graded by set criteria. The scale is reviewed against similar employers. Benefits are the same whoever pays.
+5 Pay gaps between women and men are analysed and dealt with. Total cost of pay is planned for several years.
+red Same post, different pay by donor; raise just before a new donor budget; bonus or thirteenth month charged without a rule; director's salary unknown to the board
+? When was the salary scale approved, and by whom? >> The board, within the last few years
+? How is a post placed in a grade? >> By duties, with written criteria
+? How are steps and raises decided? >> By rule; the same for all
+? Who decides the director's pay and benefits? >> The board, without the director present
+? Are there staff paid outside the scale, and why? >> A short list with approval
+? Do all donors pay the same salary for the same post? >> Yes; no top-ups
+? Which allowances and benefits exist, and where are they written? >> A complete list in the policy
+? How are bonuses, gifts, loans and salary advances handled? >> Clear limits; never charged to the donor unless allowed
+? When did you last compare with other employers? >> A real comparison, not a guess
+? How large is the pay gap between women and men in similar posts? >> A known figure
+
+## payroll | Payroll | H.03 H.07 R.03 R.04
+why Salaries are often the largest cost, and ghost employees and changed bank details the simplest fraud.
+small If one person prepares payroll, another must check names and amounts against contracts every month.
+who Person who prepares payroll; approver; HR lead; three staff members about their payslips
+see Three months of payroll with approvals; contracts; bank transfer lists; tax and social security returns; list of joiners and leavers
+1 One person prepares and pays. No one compares with contracts.
+2 Payroll is approved, but only the total. Changes are not explained.
+3 HR supplies the changes, finance calculates and a third person approves. Payment, payroll and tax returns agree.
+4 A monthly list of changes is reviewed line by line. Bank details are confirmed directly with the staff member. Deductions are paid on time.
+5 Payroll data is analysed regularly for duplicates, and someone independent verifies that staff exist.
+red Two staff share a bank account or phone number; pay after the leaving date; round amounts in cash; the preparer's own salary rose
+? Who prepares, checks, approves and pays the payroll? >> Four steps, at least three persons
+? How does payroll learn about new staff, leavers and changes? >> A signed form from HR, not a phone call
+? What does the approver actually compare? >> Changes since last month, against documents
+? How is a change of bank account confirmed? >> With the person, face to face or on a known number
+? How are staff paid, and who is paid in cash or mobile money? >> By bank to an account in the person's own name
+? How are tax, social security and other deductions calculated and paid? >> Returns agree with payroll; paid on time
+? When were staff last checked in person against the payroll? >> Within a year, by someone outside payroll and HR
+? How are overtime, arrears and final pay approved? >> In advance or by calculation signed by HR
+? Do all staff get a payslip, and do they understand it? >> Ask three persons
+? How is payroll divided between donors? >> By actual time, not by available budget
+? Who can see payroll data? >> Named persons only; password protected
+? What errors were found in the last year, and who found them? >> Some errors found by the control, not by staff
+
+## time | Timesheets | H.04 F.09
+why Timesheets are the proof for salary charged to a donor. Filled in afterwards, they prove nothing.
+small A monthly sheet with hours per project and two signatures.
+who Three staff members paid by several donors; their managers; project accountant
+see Timesheets for three staff over three months; travel reports; leave records; ledger entries for the same months
+1 No timesheets. Salary is charged as budgeted.
+2 Sheets are filled in at year end or all show the budgeted percentage.
+3 All staff on projects report actual time monthly. The manager signs, and finance charges accordingly.
+4 Time is compared with leave, travel and total hours for all donors. Differences from the budget are discussed.
+5 Time data is used to plan work and price new projects.
+red The same percentage every month; time reported during leave; sheets signed on the same day; more than full time in total
+? Who fills in timesheets, how often and in what form? >> Everyone paid by projects, at least monthly, by themselves
+? Do they show actual time, for all work and all donors? >> Total adds up to the full working time
+? How is a normal day recorded, in the person's own words? >> The description matches the sheet
+? What does the manager check before signing? >> Activities, leave and travel, not only the sum
+? How does finance use them to charge salaries? >> Actual hours; corrections are booked
+? What is done when the time worked differs from the budget? >> The charge follows the time; the donor is asked if needed
+? How is time for management, support and fundraising recorded? >> On separate codes, not hidden in projects
+? Are timesheets compared with leave and travel records? >> A regular sample
+? How are late sheets handled? >> Reminder, and salary cost is not charged until received
+? How are corrections made after signing? >> Visible, dated and signed again
+
+## perf | Performance management | H.09 O.08
+why Without honest feedback, poor work and misconduct go on until they become a donor's problem.
+small One documented conversation a year, and a clear goal for each person.
+who HR lead; two managers; three staff members at different levels
+see Five appraisals; the form; a plan for improvement; list of appraisals done and missing; the director's own appraisal
+1 No appraisals. Problems are talked about in the corridor.
+2 Forms are filled in when a donor asks. Everyone gets the same good mark.
+3 Yearly appraisals with goals are done for most staff and signed by both.
+4 Goals follow the work plan. Feedback is given through the year. Poor performance leads to a plan with dates.
+5 Managers are assessed on how they lead. Views are gathered from several sides, and results feed training, pay and succession.
+red Only top marks; the director has never been appraised; contract ended for poor performance with only good appraisals on file
+? How often is each person's work reviewed, and what share was done last year? >> Yearly; above nine in ten
+? Where do the goals come from? >> The work plan and the terms of reference
+? What did the last appraisal lead to? >> A concrete change, training or decision
+? How is poor performance handled? >> Early talk, written plan, support, follow-up
+? Who appraises the director? >> The board, in writing
+? How do staff give feedback to their managers? >> A safe way that is used
+? Are behaviour and values assessed, not only results? >> Yes, with examples
+? What can someone do who disagrees with an appraisal? >> Comment in writing and turn to a second person
+? How are appraisals linked to pay, promotion and renewal? >> A known rule
+? Are managers trained in giving feedback? >> Yes, within the last years
+
+## develop | Training and development | H.10 F.16
+why Rules only work if people know how to apply them.
+small A list of who needs what, and use of free courses.
+who HR lead; two staff members; finance lead
+see Training plan and budget; attendance lists; evaluations; overview of mandatory courses
+1 No plan. Training happens when an invitation comes.
+2 Courses are chosen by status or per diem. No follow-up.
+3 A yearly plan builds on needs from appraisals. Mandatory courses are tracked.
+4 Learning is applied and shared afterwards. Access is fair between sexes, levels and offices.
+5 The organisation measures whether skills improved and grows its own future leaders.
+red The same people always travel; allowances larger than the course cost; no one in finance trained for years
+? How are training needs identified? >> Appraisals, audit findings and new requirements
+? Which courses are mandatory, and how many have done them? >> Conduct, safeguarding, corruption, security; a list with dates
+? How are participants chosen? >> By need, with approval
+? What must a person do after a course? >> Report, share or change something
+? What is the training budget, and how much was used? >> Known and mostly used
+? How are finance and procurement staff kept up to date? >> Yearly, including donor rules
+? What do women, field staff and junior staff get compared with others? >> Figures by group
+? How is on-the-job learning organised? >> Mentoring, shadowing, planned rotation
+? What did last year's training change? >> One or two real examples
+? Are staff bound to stay or repay after costly courses? >> Clear and lawful terms
+
+## leave | Leave and attendance | H.08 F.03
+why Unrecorded leave becomes a debt. A person who never takes leave may be hiding something.
+small One shared sheet, updated monthly.
+who HR lead; person who records leave; finance lead about their last holiday
+see Leave register; ten requests; balances at year end; accounts for accrued leave
+1 Leave is agreed orally and not recorded.
+2 A register exists, but balances are wrong or unknown.
+3 Leave is requested, approved and recorded. Balances are correct and known to staff.
+4 Managers plan leave so that controls hold. Finance staff take at least one or two weeks in a row, with someone else doing their work.
+5 Patterns of absence are analysed and acted upon, and leave debt is budgeted.
+red The cashier has not taken leave for years; large payouts for unused leave; leave taken but shown as work on a timesheet
+? How is leave requested and approved? >> In writing before it is taken
+? Who keeps the register, and who checks it? >> HR; managers confirm yearly
+? Who does the finance lead's or cashier's work during leave? >> A named person with proper rights
+? When did each finance staff member last take two weeks in a row? >> Within the last year
+? How are sick leave and parental leave handled? >> As the law says, with certificates kept private
+? How is attendance recorded, also in the field and at home? >> A method that suits the work
+? How many days are staff owed in total, and what is the value? >> Known and in the accounts
+? When may leave be paid out in money? >> Only when employment ends, or by rule
+? How is unexplained absence dealt with? >> Same day contact, note, deduction by rule
+? Is leave compared with timesheets and travel? >> A regular sample
+
+## files | Personnel files and data | H.06 D.01
+why Complete files protect both sides in a dispute, and prove what the donor paid for.
+small A locked cabinet and an index sheet in each file.
+who HR lead; IT lead
+see Ten files picked by you; index; access list; retention rule; list of staff from HR and from payroll
+1 Files are missing or spread out.
+2 Files exist, but contents vary. Anyone can open the cabinet.
+3 Each person has a file with the same contents, locked away. HR and payroll lists agree.
+4 Files are checked yearly. Sensitive papers such as medical and misconduct matters are kept apart.
+5 A secure system tracks changes and deletion. Staff can see their own data.
+red Papers added just before your visit; HR and payroll do not list the same people; misconduct cases mentioned but not on file
+? What must a personnel file contain? >> A list that each file follows
+? How many of ten files you pick are complete? >> Nine or more
+? Who can open the files? >> Named persons; log or key list
+? Where are medical, disciplinary and safeguarding papers kept? >> Apart, with tighter access
+? How often are HR and payroll lists compared? >> Monthly or quarterly, signed
+? How do staff update address, family and bank details? >> A form, confirmed with the person
+? How long are files kept after someone leaves, and how are they destroyed? >> A rule that is followed
+? Are recruitment papers kept, also for those not hired? >> For a set time, then deleted
+? What would be lost if HR's computer broke today? >> Nothing; a backup is tested
+? Can staff see their own file? >> Yes, and they know it
+
+## griev | Grievances and discipline | H.09 C.04
+why Staff who trust the system report early. Where they do not, problems reach the donor or the press first.
+small A named board member can take cases that involve the director.
+who HR lead; staff representative; two staff members alone; board member
+see Procedure; register of cases; two closed cases; warnings; exit interviews
+1 No procedure. The director settles matters, or they are ignored.
+2 A procedure exists on paper, but staff do not know it.
+3 Staff know how to complain. Cases are recorded, heard by someone neutral and closed in reasonable time.
+4 Penalties are the same whatever the rank. Appeals go to another person. Cases against the director go to the board.
+5 Patterns are reported to the board without names, and the workplace climate is measured and improved.
+red "We have never had a complaint"; junior staff dismissed, senior staff transferred; the person who complained has left
+? How does a staff member raise a problem with the manager? >> A route around the manager
+? What cases were raised in the last two years? >> A register, with some cases
+? Who examines a complaint, and how is that person kept neutral? >> No tie to either side
+? What are the steps before dismissal? >> Hearing, warning, chance to improve, as the law says
+? Is the person accused heard, and may someone come along? >> Always, and noted
+? How are complaints against the director or a board member handled? >> By the board or someone outside
+? How do you protect the person who complained? >> Concrete steps and follow-up after some months
+? Were penalties the same for similar acts at different levels? >> Compare two cases
+? How is harassment, including sexual harassment, handled? >> A separate, safe route with trained people
+? What do staff say if you ask who they would turn to? >> A name, without hesitation
+? What did the last cases change in the way you work? >> At least one example
+
+## care | Duty of care and safety | H.10
+why The employer answers for staff who travel, meet violence or work under pressure.
+small Emergency contacts, insurance and a travel routine cover most of it.
+who Security focal point; two field staff; HR lead
+see Security plan; insurance; incident log; travel approvals; training list
+1 No plan. Staff look after themselves.
+2 Some advice is given, but insurance and routines have gaps.
+3 Risks are assessed for each site. All staff are insured, briefed and can be reached.
+4 Incidents are logged and lead to changes. Stress, harassment and the safety of women are part of the plan.
+5 The board follows safety, drills are held, and support after serious events is available to all, also local staff and volunteers.
+red Insurance covers only head office; no one knows where field staff are today; an accident nobody reported
+? Which risks do staff face at each site, and when was this last assessed? >> Within a year, with field staff involved
+? Who is insured, for what, and are volunteers included? >> All who work for you, health, accident and travel
+? How is travel approved and followed? >> Someone knows where people are and reacts if they do not call
+? What does a staff member do after an accident at night? >> A number that works; try it
+? What incidents happened last year, and what changed? >> A log with measures
+? What is done about stress and burnout? >> Workload is discussed; help is offered
+? How are the risks for women, minorities and staff with disabilities handled? >> Asked and planned for
+? Is security equipment in place and used, such as helmets, belts and first aid? >> Look in the vehicle
+? Can staff refuse a journey they find dangerous? >> Yes, without consequences
+? Who decides to stop work or evacuate? >> A named person on site and at head office
+
+## exit | Leaving the organisation | H.06 D.02 L.01
+why People who leave take knowledge with them, and sometimes access and equipment.
+small A checklist with keys, computer, bank rights, advances and handover.
+who HR lead; IT lead; finance lead; if possible a former staff member
+see Exit checklists for the last five leavers; bank mandate; user lists; final pay calculations; exit interviews
+1 People just stop coming. Access and equipment are not followed up.
+2 Some items are returned, but it depends on the manager.
+3 A signed checklist covers equipment, advances, access, bank rights and handover before final pay.
+4 Access ends on the last day. Exit interviews are held by someone neutral, and answers are used.
+5 Turnover is analysed by unit, sex and reason, and the board discusses it.
+red A former staff member is still a bank signatory; user accounts active months later; several left the same unit in a year
+? What must be done before a person's last day? >> A checklist signed by HR, IT, finance and the manager
+? When is access to e-mail, accounts and the bank removed? >> Same day; check two leavers
+? How are advances and equipment settled? >> Before final pay
+? How is final pay calculated and checked? >> By HR and finance; leave and notice included
+? How is work handed over? >> Written notes, overlap where possible
+? Is there an exit interview, and who holds it? >> Not the direct manager
+? How many left in the last two years, and why? >> Figures and honest reasons
+? Were any asked to leave because of misconduct, and what was recorded? >> The true reason is on file
+? Are donors told when key persons leave? >> As the agreement requires
+? What do former staff say about the organisation? >> Ask one, if you can

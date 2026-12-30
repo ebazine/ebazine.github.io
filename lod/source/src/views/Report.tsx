@@ -2,6 +2,7 @@ import type { ViewProps } from '../App';
 import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
 import { dueOf, findingActions, followUpIntensity, kpis, outputs, summary, topRisks, VERDICT } from '../engine/decide';
 import { ACTION_TYPES, engType } from '../engine/defaults';
+import { DEEP, deepState, LEVELS, weakPoints } from '../engine/deep';
 import { DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
 import { Btn, fmtN, pct } from '../ui/kit';
@@ -11,6 +12,7 @@ export function Report({ c, ev }: ViewProps) {
   const ccy = c.contribution.currency || '';
   const limits = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided' || s.status === 'na');
   const overrides = ev.domains.filter(d => d.overridden);
+  const dug = DEEP.map(a => ({ a, s: deepState(c, a) })).filter(x => x.s.started);
   const tl = Object.fromEntries(ACTION_TYPES.map(t => [t.id, t.label]));
   return <>
     <div className="row noprint" style={{ marginBottom: 14 }}><Btn kind="primary" onClick={() => print()}>Print or save as PDF</Btn><span className="soft small">Uses your browser's print dialog. Choose "Save as PDF" to keep a file.</span></div>
@@ -51,6 +53,11 @@ export function Report({ c, ev }: ViewProps) {
       <p>{ev.exceptions.length} red flag(s) raised by the checks, each with a recorded decision{ev.exceptions.some(e => !(c.exceptions[e.id]?.disposition)) ? ' (some still open)' : ''}.</p>
       <h2>9. Evidence relied on</h2>
       <table><tbody>{c.evidence.map(d => <tr key={d.id}><td>{d.id}</td><td>{d.title}</td><td>{d.date}</td><td>{d.source}</td><td>{d.classification}</td></tr>)}</tbody></table>
+      {dug.length > 0 && <><h2>Annex. Practice in depth</h2>
+        <p>{dug.length} of {DEEP.length} areas were examined with in-depth questions. The levels run from 1, missing, to 5, leading. They support the control ratings and do not replace them.</p>
+        <table><thead><tr><th>Area</th><th>Level</th><th>Answered</th><th>Strong / partly / weak</th><th>Summary and weak points</th></tr></thead><tbody>
+          {dug.map(({ a, s }) => <tr key={a.id}><td>{DOMAIN[a.domain].name}: {a.title}</td><td>{s.level ? `${s.level} ${LEVELS[s.level - 1]}` : '–'}{s.previous ? ` (last time ${s.previous})` : ''}</td><td>{s.answered}/{s.total}</td><td>{s.good} / {s.part} / {s.weak}</td><td>{s.note}{weakPoints(c, a).map((x, i) => <div key={i}>• {x}</div>)}</td></tr>)}
+        </tbody></table></>}
       <h2>Annex. Control ratings</h2>
       <table><thead><tr><th>ID</th><th>Control</th><th>Design</th><th>Operation</th><th>Evidence</th><th>Effective</th></tr></thead><tbody>
         {ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return <tr key={s.ctrl.id}><td>{s.ctrl.id}{s.ctrl.tier === 'floor' ? ' ★' : s.ctrl.tier === 'critical' ? ' ◆' : ''}</td><td>{s.ctrl.title}</td><td>{r?.design ?? '–'}</td><td>{r?.oe === 'nt' ? 'n/t' : r?.oe ?? '–'}</td><td>{s.evidenceUsed || '–'}</td><td>{s.effective ?? (s.status === 'unaddressed' ? 'open' : s.status)}</td></tr>; })}

@@ -1,0 +1,197 @@
+## risks | Risk analysis | M.01
+why Those who have thought about what can go wrong discover it earlier.
+small Ten risks on a page, looked at each quarter.
+who Management team; project manager; finance lead
+see Risk register with dates; method; minutes where it was discussed
+1 Risks are discussed when they have happened.
+2 A register exists because the donor asked. It is never opened.
+3 Main risks are described, assessed and given an owner and measure, and are updated.
+4 Staff at all levels contribute. The board follows the largest.
+5 Risk steers decisions and budget, and limits for acceptable risk are set.
+red Only outside risks such as weather; no mention of corruption; the same text every year
+? Which are your three greatest risks? Ask two managers. >> Same answer
+? How were they found? >> Talks with field staff and target groups too
+? How do you judge likelihood and effect? >> A simple common scale
+? Does it include corruption, abuse, safety and staff? >> All four
+? Who owns each risk? >> A person, not "management"
+? When was the register last changed? >> Within three months
+? Which risk is new, and which is gone? >> It lives
+? What does the board see? >> The largest, quarterly
+? Which risk do you accept, and why? >> A conscious decision
+? What did you miss last year? >> An honest example
+
+## treat | Handling risk in practice | M.01 O.03
+why A measure nobody carries out does not lower any risk.
+small One person ticks off the measures each month.
+who Three risk owners; finance lead
+see Five measures with proof; budget for them; events in the last year
+1 No measures.
+2 Measures are general, such as "training".
+3 Each measure has an owner, a date and proof.
+4 Effect is checked, and plans exist for the worst events.
+5 Near misses are reported and learned from.
+red Measures that are ordinary work; all marked "ongoing"; measures without cost
+? Take a risk. What have you done about it? >> A concrete act with proof
+? What did it cost, and where is it in the budget? >> Included
+? How do you know that it helped? >> A sign that is measured
+? What is the plan if the largest risk happens? >> Written, known
+? Who may stop an activity when risk rises? >> Named
+? What happened last year that you had foreseen? >> The plan worked, or was changed
+? How are near misses reported? >> Easily, without blame
+? When do you tell the donor? >> Stated limit
+? How are recipients' risks handled? >> Included
+? What still worries you? >> Openly said
+
+## context | Conflict and context | M.02 V.04
+why Money always changes who has power locally.
+small A yearly talk with people from different groups.
+who Field staff; local leaders; women and minorities among participants
+see Analysis with date; changes made; staff composition; choice of places
+1 No analysis.
+2 A description of the country, without what it means for the work.
+3 An analysis shows actors, tensions and how the project can harm or help.
+4 It is updated with local voices and has changed the work.
+5 The organisation helps lower tension and shares its knowledge.
+red All staff from one group; villages chosen by an official; "there is no conflict here"
+? Who gains and who loses from your work? >> Both sides named
+? Which tensions exist in the area? >> Concrete
+? How might you make them worse? >> Honest examples
+? How were places and participants chosen? >> Open criteria
+? Who tried to influence you? >> Named, handled
+? How is your staff composed compared with the area? >> Thought through
+? How do people see your organisation? >> Asked
+? What did you change because of the analysis? >> An example
+? How do you follow changes? >> Regular talks
+? What do you do if the situation turns violent? >> A plan
+
+## results | Goals and measurement | M.03
+why Without a starting point no change can be shown.
+small Five measures you can really collect.
+who Programme lead; M&E officer; field officer
+see Results framework; baseline; definitions; monitoring plan
+1 Only activities are counted.
+2 Goals exist, but are vague or without baseline.
+3 Clear chain from activity to effect, with measures, baseline, targets and responsibility.
+4 The logic is tested and adjusted. Data is split by sex, age and other groups.
+5 Effects that were not intended are sought, and others learn from the evidence.
+red Targets already met at the start; measures nobody can define; baseline made at the end
+? What change do you want to see, in one sentence? >> The same from several persons
+? How should your activities lead to it? >> A believable chain, with assumptions
+? Which measures do you use, and how are they defined? >> Written, same for all
+? What was the situation before you began? >> Measured, dated
+? How were targets set? >> From baseline and resources
+? How is data divided by sex, age and disability? >> Where relevant
+? Who collects what, when and how? >> A plan
+? What does the measurement cost? >> In the budget
+? Which assumptions turned out wrong? >> At least one
+? How would you know that the change came from you? >> A thoughtful, modest answer
+
+## data | Data quality | M.03 V.02
+why Reported results are as easy to invent as receipts.
+small Two persons check ten names each month.
+who Data collectors; M&E officer; five participants
+see Attendance lists; database; follow one figure back to its source; checks
+1 Figures are estimated.
+2 Lists are collected, but not checked.
+3 Sources exist for all figures, and samples are checked.
+4 Calls and visits confirm. Double counting is removed. Errors are corrected openly.
+5 Data is collected digitally with place and time, and outsiders check quality.
+red Signatures in the same hand; exactly 50 participants each time; results without field visits
+? Where does this figure in the report come from? >> Traced to lists
+? How do you avoid counting the same person twice? >> Method explained
+? Who checks lists, and how many? >> A set sample
+? Call five participants. Were they there? >> Yes
+? How are collectors trained? >> Together, tested
+? What do you do with missing data? >> Stated, not filled in
+? Who may change data? >> Few; trace left
+? What errors were found? >> Examples
+? Is there pressure to show good figures? >> Bad results may be reported
+? How is personal data protected? >> Consent, locked, deleted
+
+## learn | Learning and adjustment | M.04
+why Reports that no one uses are a cost, not knowledge.
+small One hour each quarter: what worked, what did not, what do we change?
+who Programme team; director; participants
+see Notes from reviews; evaluations with responses; changed plans
+1 The same is done again whatever the result.
+2 Lessons are written in reports, but do not change anything.
+3 Regular reviews lead to noted decisions.
+4 Evaluations are planned, independent and followed up. Failures are discussed.
+5 The organisation tries new ways on a small scale and shares what it learns.
+red Only successes; evaluator chosen by the project manager; recommendations without answer
+? What did not work last year? >> Said straight out
+? What did you change because of it? >> Visible in the plan
+? How often does the team look at data together? >> Quarterly
+? Who attends: finance, field, participants? >> More than programme
+? When were you last evaluated, and by whom? >> Independent
+? Which recommendations did you reject, and why? >> Reasons
+? How are lessons kept when staff leave? >> Written, easy to find
+? How do you learn from other organisations? >> Contacts used
+? Did the donor agree to changes? >> Asked beforehand
+? What would you test with a little free money? >> An idea with a reason
+
+## voice | Feedback and complaints from people | M.05 T.05 C.03
+why People you work for know first if something is wrong.
+small A phone number, a meeting without staff leaders and a book for replies.
+who Five participants alone, women and men; feedback officer
+see Channels in the field; register; replies; posters in the local language
+1 No way to complain.
+2 A box nobody opens.
+3 Several known channels. Cases are recorded, answered and followed up.
+4 People have helped choose the channels. Sensitive cases go a separate, safe way.
+5 Feedback changes the work, and people are told what changed.
+red No complaints at all; complaints go to the person accused; people are afraid to lose support
+? How can people here complain? Ask them, not staff. >> They know a way
+? Do they know what they have a right to, and that it is free? >> Yes
+? Which channels suit those who cannot read? >> Speech, meetings
+? How many complaints came last half year, and about what? >> Register with types
+? How fast are they answered? >> Set time, kept
+? How are complaints about staff handled? >> Outside the line
+? How is the person who complains protected? >> No name spread
+? What changed because of complaints? >> Example, told back
+? Do women, children and people with disabilities use the channels? >> Known; adjusted
+? What do people say about your staff? >> Listen alone
+
+## actions | Following up findings | M.06 A.03
+why The same remark year after year shows that no one owns it.
+small One list for all remarks, whatever the source.
+who The person who keeps the list; two owners
+see List with source, owner, date and proof; five closed points examined
+1 Remarks are forgotten.
+2 Lists exist per donor or audit, but none is complete.
+3 All remarks from audits, visits and complaints are in one list with owner and date.
+4 Closed only when someone else has seen the proof. The board gets overdue points.
+5 Causes are dealt with, and repetition is rare.
+red Closed without proof; new date each month; owner has left
+? Where are all remarks gathered? >> One list
+? Who decides owner and date? >> Management, agreed
+? How many are overdue? >> Few, known
+? Take a closed one. How do you know that it is solved? >> Proof, tested
+? Who may close it? >> Not the owner
+? What was the cause, not only the fault? >> Analysed
+? Which came back? >> Known, new measure
+? What does the board see? >> Overdue and serious ones
+? How are donors told? >> Regularly
+? What would you like help with? >> Honest need
+
+## internal | Internal audit and own checks | M.07 O.03
+why Someone inside should look with an outsider's eyes.
+small A board member or a colleague from another organisation can check twice a year.
+who Internal auditor or person who checks; board; those examined
+see Plan; reports; whom they are sent to; follow-up
+1 None.
+2 Checks are made now and then by someone who also does the work.
+3 A person outside finance carries out a yearly plan and reports to the board.
+4 The plan follows risk, covers field offices and recipients, and is followed up.
+5 Independent quality review, and advice that is asked for.
+red Reports only to the director; no critical remarks; post vacant for long
+? Who checks, and to whom do they report? >> The board
+? How is it decided what to examine? >> By risk
+? What was examined last year? >> A list with reports
+? May they see everything? >> Yes, unhindered
+? What was the most serious finding? >> Real, handled
+? Has a report been stopped or changed? >> No
+? What training does the person have? >> Fits the task
+? How are field offices and recipients checked? >> By visit
+? How does it fit with the external audit? >> Shared, not doubled
+? What do those examined think? >> Useful, fair

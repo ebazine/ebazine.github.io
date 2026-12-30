@@ -1,0 +1,175 @@
+## make | How the budget is made | B.01 V.01
+why A budget built on guesses gives either waste or shortage.
+small Quantity times price for each line.
+who Programme lead; finance lead; field officer
+see Budget with calculations; quotations; notes; earlier outcome
+1 The budget is the sum the donor said was possible.
+2 Lines are rounded without calculation.
+3 Each line has number, unit, price and note, and is tied to activities.
+4 Field and finance made it together. Prices are proven, and earlier outcome is used.
+5 Different options are compared for cost and effect.
+red Large lump sums; the same line in two places; costs without activity; budget and work plan do not match
+? Who made the budget, and in what order? >> Activities first, then money
+? How was this price found? Pick three lines. >> Quotation, salary scale or outcome
+? Which lines are lump sums, and why? >> Few, explained
+? How does each cost link to an activity? >> Clear
+? How are price rises and currency handled? >> Stated assumption
+? What was the outcome in the last similar project? >> Used
+? Can the accounts follow the budget's structure? >> Same lines
+? Are all donors' shares shown? >> Full picture
+? What was cut when the money was not enough? >> By priority
+? Who approved it? >> Management, before sending
+
+## unit | Prices and reasonableness | B.07 V.03
+why Prices in budgets often grow when someone else pays.
+small A price list updated each year.
+who Buyer; field officer; hotel or shop
+see Price list; ten budget prices against the market; other donors' budgets
+1 Prices are invented.
+2 Taken from old budgets.
+3 Based on current quotations or a price list.
+4 Compared between projects and donors. Large differences are explained.
+5 Prices are lowered through planning and joint purchases.
+red Fuel, rooms or printing above the market; same workshop costs twice as much for another donor
+? How did you get the prices for the five largest lines? >> Proof
+? What does a workshop day cost per person? >> Compared with others
+? How do prices compare with other donors' budgets? >> Same
+? What do you pay in the field compared with the capital? >> Real difference
+? Are discounts and tax-free prices used? >> Yes
+? How are vehicles and fuel calculated? >> Kilometres and use
+? Who questions prices inside the organisation? >> Finance
+? Which costs could be avoided? >> Open thinking
+? Are quantities reasonable? >> Fits number of people
+? When was the price list updated? >> Within a year
+
+## staffcost | Staff costs in the budget | B.05 H.05
+why It is easy to put the same person in several budgets.
+small One table with all staff and all donors.
+who HR lead; finance lead
+see Table of staff by donor; salary scale; contracts; budget
+1 Posts are listed without name, share or level.
+2 Shares are set to fill the budget.
+3 Salary follows the scale, and shares are realistic and add up to at most 100 per cent.
+4 Social costs, raises and leave are included. Support staff are explained.
+5 The need for staff is weighed against results.
+red Person at 140 per cent; new higher salaries in our budget; "coordinator" in every project
+? Who will be paid, for what and how much of their time? >> A table
+? Do shares for all donors add up? >> At most 100 per cent
+? Do salaries follow the scale? >> Yes, also here
+? How are social costs and tax calculated? >> By law
+? How much of the budget is staff, and why? >> Explained by the kind of work
+? Which posts exist only for this project? >> Known, planned end
+? How are raises planned? >> By rule
+? Do volunteers or officials get paid? >> Allowed by the donor
+? What if a person leaves? >> Replacement planned
+? How is actual time followed? >> Timesheets
+
+## overhead | Overhead and shared costs | B.04 F.09
+why Shared costs are real, but must not be paid twice.
+small A simple share, calculated from last year's accounts.
+who Finance lead; treasurer
+see Calculation; accounts; what is included; the donor's rule
+1 A percentage without explanation.
+2 A percentage is explained, but the same costs are also direct lines.
+3 It is calculated from real costs and follows the donor's rule, with no overlap.
+4 All donors carry their share. The board follows the level.
+5 The cost of management is known and discussed openly.
+red Rent both as a line and in overhead; overhead becomes savings; higher share for us than for others
+? What does overhead contain? >> A list
+? How was the percentage calculated? >> From accounts
+? Which of these are also direct lines? >> None
+? What do other donors pay? >> The same or explained
+? How is it used? >> For what it was meant
+? Does it fall when the budget grows? >> Discussed
+? Do recipients get a share? >> Fair
+? What does running the organisation really cost? >> Known
+? Who pays what donors refuse? >> Own funds
+? What does the auditor say? >> Examined
+
+## travel | Travel, allowances and events | B.05 F.10
+why Allowances can become a second salary and steer which activities are chosen.
+small Follow the state's or the donor's table and pay for real nights only.
+who Field officer; participants; finance
+see Policy; five travel claims; three workshops with lists, bills and programme
+1 Allowances are paid by agreement.
+2 A table exists, but meals and lodging are paid twice.
+3 Approved table within the donor's rules, with deductions and proof of travel.
+4 Need for travel and events is questioned. Payment goes to the provider.
+5 Digital and local options are normal, and cost per result is known.
+red Workshops at resorts on Fridays; same participants each time; sitting fees for ordinary work
+? Which allowances are paid, and who set the levels? >> The board, within the donor's rules
+? Are sitting fees paid? >> Not where the donor forbids them
+? What is deducted when meals or lodging are provided? >> Always
+? How is a journey approved and proven? >> Before; report, ticket, stamp
+? Who travels most, and why? >> By task
+? How are participants chosen? >> By purpose
+? How do you prove that the event took place? >> List, photos, bill, calls
+? What does an event cost per person? >> Known
+? Do several donors pay for the same journey? >> No
+? Which meeting could have been held differently? >> Reflection
+
+## controlcost | Money for control | B.06
+why Control that is not in the budget will not be done.
+small Audit, visits and one training a year.
+who Finance lead; M&E officer
+see Budget lines for audit, monitoring, safeguarding, security and evaluation
+1 No lines.
+2 Audit is included, the rest is missing.
+3 Audit, monitoring, evaluation, safeguarding and complaints have money.
+4 Size follows risk, also for recipients.
+5 The benefit is followed, and money can be moved when risk changes.
+red Audit fee far too low; monitoring money used for other things
+? What is set aside for audit each year and at the end? >> Enough, all years
+? What does monitoring cost, including visits? >> Realistic
+? Where is money for safeguarding and complaints? >> A line
+? Is accessibility budgeted? >> Yes, for real needs
+? How are recipients' audits paid? >> Included
+? Is there money for investigations? >> A plan
+? Who pays for IT security? >> Shared fairly
+? What was the outcome last year? >> Used as meant
+? What was cut first? >> Not control
+? What would you add if risk rose? >> Thought through
+
+## move | Reallocation | B.08 F.07
+why Small moves without permission become large questions in the audit.
+small Ask by e-mail, wait for the answer, keep it.
+who Grant manager; project manager
+see Agreement rule; moves in the last year; approvals
+1 Money is moved as needed.
+2 The donor is told in the final report.
+3 The rule is known, and approval is obtained before the limit is passed.
+4 Moves are planned at follow-up, with effect on results.
+5 Few moves, because planning is good.
+red New budget line without permission; money moved to salaries; approval dated afterwards
+? What may you move without asking? >> Knows the limit
+? Which moves were made last year? >> List, sums
+? Which were approved, when? >> Before
+? Why were they needed? >> Changed reality
+? How did they affect results? >> Discussed
+? Who decides internally? >> Finance and programme
+? How is it shown in the report? >> Original and new budget
+? Have salaries or overhead risen through moves? >> No, or approved
+? What happens to savings? >> The donor decides
+? Do recipients know their rule? >> Yes
+
+## income | Income and sustainability | B.02 B.03 B.09 F.14
+why Dependence on one donor gives weak bargaining power and sudden collapse.
+small Know what is certain for the next year.
+who Director; treasurer; finance lead
+see List of all income; agreements with end dates; forecast; plan for other income; capacity to use money
+1 Income is not fully known or not told.
+2 Known, but dependent on one donor without plan.
+3 All sources are shown. A plan exists for money ending, and growth fits capacity.
+4 Several sources, some free money and a policy on reserves.
+5 The organisation chooses its donors and can carry on with its core.
+red A donor you hear about by chance; budget doubles in a year; own income without accounts
+? Which income do you have, all included? >> Complete list
+? How large is the largest donor's share? >> Known, trend
+? What is certain for next year? >> Signed agreements
+? What happens the day we stop? >> Realistic plan
+? How much did you use of last year's budget? >> Known, reasons
+? How will you manage larger sums? >> Staff, systems
+? Which own income do you have, and how is it controlled? >> In the books
+? Have you been refused by a donor? Why? >> Openly told
+? What does your reserve look like, and how did it arise? >> Free money
+? What would you save if you had to cut a third? >> Priorities

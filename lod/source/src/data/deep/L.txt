@@ -1,0 +1,131 @@
+## register | Asset register | L.01
+why What is not listed cannot be missed.
+small A sheet with number, item, place, person and donor.
+who Logistics; accountant; users
+see Register; purchase ledger; labels; ten items in both directions
+1 No register.
+2 A list exists, but new and lost items are missing.
+3 All items above a limit are listed with number, donor, place, user, price and condition.
+4 The register agrees with the ledger, and moves are recorded.
+5 Life, repairs and replacement are planned from it.
+red Same serial number twice; "at repair" for years; phones and computers missing
+? Which items must be listed? >> Limit, plus attractive ones
+? When is a new item entered? >> At arrival, before use
+? Does it agree with the ledger? >> Compared yearly
+? Find these five items on the list. >> In place
+? Find these five things on the shelf in the list. >> Listed
+? Who is responsible for each item? >> Signed
+? How are the donor's items marked? >> Label, own code
+? How are moves between offices recorded? >> Form, both sign
+? What is said about condition? >> Current
+? Who may change the register? >> Not the storekeeper alone
+
+## count | Counting assets | L.01
+why The count matters only if someone else does it.
+small Once a year with a board member.
+who Those who counted; accountant
+see Last count; differences; measures; count now by sample
+1 Never counted.
+2 The list is copied and signed.
+3 Counted yearly by someone other than the user, and differences are explained.
+4 Surprise samples. Losses lead to investigation.
+5 Losses are rare, and patterns are known.
+red No differences ever; missing item "written off" after your question
+? When was the last count, and by whom? >> Within a year
+? Which differences were found? >> Some, explained
+? What was done about them? >> Decision, responsibility
+? How are field offices counted? >> By visit
+? How are thefts reported? >> Police, insurance, donor
+? Who approves write-offs? >> Above user's level
+? Have staff paid for lost items? >> By rule
+? Are items at recipients counted? >> Yes
+? Are private things used in the office marked? >> Clear
+? Let us count this room. >> Agrees
+
+## vehicles | Vehicles and drivers | L.02
+why Vehicles are the most visible and most misused resource.
+small A logbook in each vehicle, read once a month.
+who Drivers alone; logistics; field officer
+see Logbooks; fuel; meter now; insurance; repairs; private use
+1 No one follows the use.
+2 Logbooks are filled in afterwards.
+3 Trips are approved, logbook complete, and private use follows a rule.
+4 Kilometres, fuel and tasks are compared monthly.
+5 Costs steer choice of vehicle, sharing and replacement.
+red Meter does not match; trips on Sundays; vehicle at a leader's home; repairs always at one garage
+? Who approves a trip, and how? >> In advance, purpose
+? Compare the meter with the logbook now. >> Equal
+? Where do vehicles stand at night? >> Office or approved place
+? What are the rules for private use? >> Written, paid for
+? Who may drive? >> Licence, training
+? How are accidents handled? >> Report, police, insurance
+? How are repairs ordered and checked? >> Offers, old parts returned
+? Do several projects share, and how is cost divided? >> By kilometres
+? Are vehicles serviced and safe? >> Belts, first aid, tyres
+? What does a kilometre cost? >> Known
+
+## fuel | Fuel and generators | L.02
+why Fuel is as good as cash.
+small Buy at one station on account and write number plate and meter.
+who Driver; station; logistics; guard
+see Fuel receipts for a month; consumption per vehicle; cards; generator log
+1 Paid in cash without follow-up.
+2 Receipts are collected, but consumption is not calculated.
+3 Fuel is bought by card or account and compared with distance monthly.
+4 Deviations are investigated and stock is measured.
+5 Data gives alerts, and use falls.
+red Full tank twice in a day; more litres than the tank holds; fuel on days without trips
+? How is fuel paid? >> Account or card per vehicle
+? What does each vehicle use per 100 km? >> Known, normal
+? Who compares fuel with logbooks? >> Monthly, not the driver
+? Is there fuel in storage, and how is it measured? >> Log, control
+? How long did the generator run? >> Log fits litres
+? Which deviation did you last examine? >> Example
+? Who holds cards and codes? >> One per vehicle
+? Do you get statements from the station? >> Straight to finance
+? Do others get fuel, such as officials? >> Rule, register
+? How can you use less? >> Planning
+
+## stores | Stores | V.05 L.01
+why Goods disappear one box at a time.
+small A stock card at each shelf.
+who Storekeeper; one who counts; one who collects goods
+see Stock cards; count of three goods; receipts and issues; expiry dates; the building
+1 No records.
+2 Records exist, but do not match.
+3 All in and out is signed, counted monthly and kept safely.
+4 Receiving, issuing and counting are divided. First in, first out.
+5 Stock levels are planned, and losses are few and known.
+red Storekeeper counts alone; expired goods; donor's goods in the market
+? Choose three goods and count. >> Equal to the card
+? Who may issue goods, and on what? >> Approved request
+? Who holds the keys? >> Two persons, log
+? How often is it counted, and by whom? >> Monthly, someone else
+? How are losses and damage handled? >> Report, approval
+? How are expiry dates followed? >> List, oldest first
+? Are goods protected from water, animals, heat and theft? >> Look
+? How are goods from different donors kept apart? >> Marked
+? How are expired goods destroyed? >> Approved, witnessed
+? What did the last difference depend on? >> Known
+
+## enddisposal | Insurance and disposal | L.03
+why At the end of a project, things become valuable to some.
+small Ask the donor in writing before giving anything away.
+who Logistics; finance; board
+see Insurance policies; sales and gifts; the donor's approval; money received
+1 Not insured. Things disappear.
+2 Vehicles are insured. Disposal is decided informally.
+3 Values are insured, and sales or gifts are approved by the donor where needed and documented.
+4 Sales are open, staff have no advantage, and money returns to the project.
+5 Handover is planned from the start with those who will maintain it.
+red Sold to staff at a low price; laptop "broken" but used at home; recipient cannot afford maintenance
+? What is insured, for what value? >> List, valid
+? What damage occurred, and was it paid? >> Followed up
+? How is an item taken out of use? >> Assessment, approval
+? How are things sold? >> Openly, highest offer
+? Have staff bought anything? >> Same terms as others
+? What does the agreement say about ownership at the end? >> Known
+? Where did the money from sales go? >> Project or donor
+? How is data removed from computers and phones? >> Before leaving
+? How is broken electronics handled? >> Safely, by law
+? Who will maintain what is handed over? >> Agreed, paid

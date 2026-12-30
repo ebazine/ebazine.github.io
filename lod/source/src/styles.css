@@ -233,6 +233,12 @@ input.file { flex: 1 1 320px; padding: 7px }
 .finish { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 28px }
 .hero p.aside { font-size: 15px; margin: 18px 0 0 }
 
+/* ── in-depth questions ───────────────────────────── */
+.mature { display: grid; gap: 6px } .mature button { display: flex; gap: 12px; align-items: flex-start; text-align: left; background: var(--sheet); border: 1px solid var(--rule); border-radius: 9px; padding: 11px 13px; line-height: 1.4 }
+.mature button:hover:not(:disabled) { border-color: var(--brass) } .mature button[aria-pressed='true'] { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); background: var(--brass-wash) } .mature b { display: block }
+.deepq { margin: 0; padding: 0 0 0 26px } .deepq li { padding: 14px 0; border-bottom: 1px solid var(--rule-2) } .deepq li:last-child { border-bottom: 0 } .deepq li::marker { color: var(--soft) } .deepq p { margin: 0 0 6px } .deepq textarea { margin-top: 8px; min-height: 42px }
+.use { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 0 } .use > .link { text-align: left } .digs li { margin-bottom: 4px } .digs .link { text-align: left }
+
 /* ── audit upload ──────────────────────────────────── */
 .read h4 { margin: 26px 0 6px; font-size: 17px }
 .from { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4px 20px; align-items: end; padding: 9px 0; border-bottom: 1px solid var(--rule-2); flex: 1; min-width: 0 } .from .field { margin: 0 } .from p { margin: 6px 0 0 }
