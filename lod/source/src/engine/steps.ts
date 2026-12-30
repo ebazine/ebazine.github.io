@@ -23,7 +23,7 @@ export function tools(c: Case): Tool[] {
   const t = engType(c.engagement.type), m = c.engagement.modules;
   const all: Tool[] = [
     { view: 'forwarding', label: 'Forwarding of funds', about: 'Who receives the money after the partner, and is each of them checked?', fits: m.forwarding === 'yes' || c.forwarding.length > 0 },
-    { view: 'audits', label: 'Audits', about: 'What did the last two audits and management letters say, and does anything come back?', fits: true },
+    { view: 'audits', label: 'Audits', about: 'What did the last two audits and management letters say, and does anything come back? Upload the reports and Lod fills in what it finds.', fits: true },
     { view: 'budget', label: 'Budget', about: 'Are there costs the donor does not fund, or lines that are missing?', fits: !!t?.appraisal },
     { view: 'finance', label: 'Financial health', about: 'Can the partner pay its bills over the coming months?', fits: t?.id === 'full' || t?.id === 'auditreview' || t?.id === 'followup' },
     { view: 'testing', label: 'Testing', about: 'Test payments, procurement files, payroll, cash and assets.', fits: t?.id === 'followup' || t?.id === 'completion' || c.testing.txns.length + c.testing.proc.length > 0 },

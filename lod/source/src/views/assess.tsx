@@ -10,6 +10,7 @@ import { tools } from '../engine/steps';
 import type { Case, Recipient, Txn } from '../engine/types';
 import { Area, EditBtn, Empty, Field, Fold, fmtN, More, Num, Panel, pct, Pill, Rate, Seg, Select, Text } from '../ui/kit';
 import { BeastImg } from './Controls';
+import { AuditUpload } from './AuditUpload';
 
 const YN = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 const yn = (v: string, set: (v: string) => void, aria: string) => <Seg aria={aria} value={v} onChange={x => set((x ?? '') as string)} options={YN} />;
@@ -68,8 +69,9 @@ export function Audits({ c, up }: ViewProps) {
   return <>
     <h1>Audits</h1>
     <p className="lead">Read the last two audits together with their management letters. Lod points out when the same kind of problem comes back. You decide whether it really is the same.</p>
+    <AuditUpload key={c.id} c={c} up={up} />
     <div className="spread sec"><h2>Audit reports</h2><EditBtn onClick={() => up(x => { x.audits.years.push({ id: uid('y'), fy: null, period: '', firm: '', signer: '', yearsSigned: null, standard: '', opinion: '', letter: '', response: '', received: '', due: '' }); })}>Add an audit</EditBtn></div>
-    {!c.audits.years.length && <Empty title="No audits yet">Start with the most recent year.</Empty>}
+    {!c.audits.years.length && <Empty title="No audits yet">Upload a report above, or add one by hand. Start with the most recent year.</Empty>}
     {c.audits.years.map((y, i) => <Fold key={y.id} start={!y.fy} head={<><b>{y.fy ? `Audit ${y.fy}` : 'New audit'}</b>{y.opinion && <Pill tone={y.opinion === 'Unmodified' ? 'good' : y.opinion === 'Not yet issued' ? 'neutral' : 'bad'}>{y.opinion}</Pill>}{(y.yearsSigned ?? 0) > 7 && <Pill tone="warn">Same auditor for more than 7 years</Pill>}<span className="small soft">{y.firm}</span></>}>
       <div className="grid2"><Field label="Year"><Num value={y.fy} onChange={ys(i, 'fy')} /></Field><Field label="Auditor's opinion"><Select value={y.opinion} onChange={ys(i, 'opinion')} options={['Unmodified', 'Qualified', 'Adverse', 'Disclaimer', 'Not yet issued']} /></Field></div>
       <div className="qrow"><span>Is there a management letter?</span>{yn(y.letter, ys(i, 'letter'), 'Management letter')}</div><div className="qrow"><span>Did management respond to it?</span>{yn(y.response, ys(i, 'response'), 'Management response')}</div>

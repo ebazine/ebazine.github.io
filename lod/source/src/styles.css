@@ -233,6 +233,13 @@ input.file { flex: 1 1 320px; padding: 7px }
 .finish { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-top: 28px }
 .hero p.aside { font-size: 15px; margin: 18px 0 0 }
 
+/* ── audit upload ──────────────────────────────────── */
+.read h4 { margin: 26px 0 6px; font-size: 17px }
+.from { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4px 20px; align-items: end; padding: 9px 0; border-bottom: 1px solid var(--rule-2); flex: 1; min-width: 0 } .from .field { margin: 0 } .from p { margin: 6px 0 0 }
+.source { color: var(--soft); font-size: 13.5px; overflow-wrap: anywhere }
+.pickline { display: flex; gap: 12px; align-items: flex-start } .pickline > input { margin-top: 20px; width: 18px; height: 18px; flex: none } .pickline > .fold { flex: 1; min-width: 0 } .pickline.off > .fold, .pickline.off > .from { opacity: .6 }
+@media (max-width: 620px) { .from { grid-template-columns: minmax(0, 1fr) } }
+
 /* ── home ──────────────────────────────────────────── */
 .home { max-width: 860px }
 .hero { padding: 34px 0 30px } .hero h1 { font-size: 54px } .hero p { font-size: 20px; color: var(--soft); margin: 12px 0 24px; max-width: 52ch }

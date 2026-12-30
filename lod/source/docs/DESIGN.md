@@ -55,6 +55,17 @@ Documents, the control library, method settings and the audit trail sit in the t
 
 Handwriting is deliberately not recognised: results in the browser are poor, and a wrong word in a control assessment is worse than a missing one.
 
+## Audit reports
+
+`src/audit` reads audit reports and management letters, without any network connection beyond Lod's own files.
+
+- `open.ts`: the text of a PDF comes from pdf.js. A page without text is a scan: its ruled lines are removed and the text is recognised with Tesseract, whose files lie in `public/ocr` and are loaded only when needed (about 7 MB). The recognition runs in a worker loaded from that folder, so the page's own content policy stays as strict as before.
+- `lines.ts`: puts words back into lines, keeps the gaps between columns, and drops running headers.
+- `extract.ts`: fixed rules, no language model. Every answer carries its page, the words it rests on, and whether it is sure. Nothing is guessed: what is not found stays empty.
+- `apply.ts`: merges what the user accepted. Existing answers are never erased, and the same observation is never added twice.
+
+`tests/reports` holds twelve invented reports in different layouts, as pdf.js reads them. When a real layout fails, add an invented report with the same layout there first.
+
 ## Engine
 
 The engine (`src/engine`) has no UI code and is tested on its own.
