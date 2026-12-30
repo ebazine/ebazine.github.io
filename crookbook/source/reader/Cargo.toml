@@ -1,0 +1,19 @@
+[package]
+name = "qbwread"
+version = "1.1.0"
+edition = "2024"
+authors = ["Elies Bazine"]
+description = "Reads a QuickBooks company file for Crookbook"
+publish = false
+
+[dependencies]
+qbw = "=202611.24.0"
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+strip = true
+panic = "unwind"
+
+[lints.rust]
+unsafe_code = "forbid"

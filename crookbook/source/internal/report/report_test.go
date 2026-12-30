@@ -1,0 +1,208 @@
+package report_test
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"crookbook/internal/core"
+	"crookbook/internal/demo"
+	"crookbook/internal/fraud"
+	"crookbook/internal/ledger"
+	"crookbook/internal/report"
+)
+
+func input(t *testing.T) report.Input {
+	dir := t.TempDir()
+	if _, err := demo.Generate(dir, true); err != nil {
+		t.Fatal(err)
+	}
+	b := ledger.New()
+	fs, _ := os.ReadDir(dir)
+	for _, f := range fs {
+		if _, err := b.ReadFile(filepath.Join(dir, f.Name()), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.Finish()
+	c := fraud.DefaultConfig()
+	c.Limits, c.CashLimit, c.ProjectStart, c.ProjectEnd = []float64{5e6}, 500e3, "2025-01-01", "2026-05-31"
+	n := demo.Notes(true)
+	c.Disbursements, c.Watch, c.Announced = n.Sent, n.Watch, n.Announced
+	in := report.Input{Case: "Test", Partner: "Tamarind", Examiner: "Åsa Őrsi", Demo: true, Books: b, Result: fraud.Run(b, c, nil), Triage: map[string]report.Triage{}, Form: report.DefaultForm()}
+	in.Form.Number = "CB-1"
+	return in
+}
+
+func write(t *testing.T, kind string, in report.Input) (string, []byte) {
+	var b bytes.Buffer
+	if err := report.Write(&b, kind, in); err != nil {
+		t.Fatal(kind, err)
+	}
+	if _, err := exec.LookPath("pdftotext"); err != nil {
+		t.Skip("pdftotext is not installed")
+	}
+	c := exec.Command("pdftotext", "-layout", "-", "-")
+	c.Stdin = bytes.NewReader(b.Bytes())
+	out, err := c.CombinedOutput()
+	if err != nil {
+		t.Fatal(kind, err, string(out))
+	}
+	return string(out), b.Bytes()
+}
+
+func first(in report.Input, test string) fraud.Finding {
+	for _, f := range in.Result.Findings {
+		if f.Test == test {
+			return f
+		}
+	}
+	panic(test)
+}
+
+func TestReportsHoldWhatTheExaminerWrote(t *testing.T) {
+	in := input(t)
+	a, b := first(in, "loans"), first(in, "cheque-gap")
+	in.Triage[a.ID] = report.Triage{Status: "confirmed", Note: "NOTE-ONE", Reply: "REPLY-ONE", Papers: "PAPER-ONE", Amount: 24_000_000_00}
+	in.Triage[b.ID] = report.Triage{Status: "explained", Note: "NOTE-TWO"}
+	in.Form.Conclusion, in.Form.Mandate, in.Form.Advice = "CONCLUSION-X", "MANDATE-X", "ADVICE-X; WHO-X; 1 May"
+	s, _ := write(t, "full", in)
+	for _, w := range []string{"NOTE-ONE", "REPLY-ONE", "PAPER-ONE", "NOTE-TWO", "CONCLUSION-X", "MANDATE-X", "ADVICE-X", "WHO-X", "24,000,000", "Åsa Őrsi", "Draft. Not for distribution", "Appendix D"} {
+		if !strings.Contains(s, w) {
+			t.Error("the report lacks", w)
+		}
+	}
+	in.Form.Final = true
+	if s, _ = write(t, "full", in); strings.Contains(s, "Draft. Not for distribution") {
+		t.Error("a final report is marked as a draft")
+	}
+	if !strings.Contains(s, "Open points when this report was saved") {
+		t.Error("a final report hides what is missing")
+	}
+	s, _ = write(t, "summary", in)
+	if !strings.Contains(s, "CONCLUSION-X") || !strings.Contains(s, "24,000,000") {
+		t.Error("the summary lacks the conclusion or the amount")
+	}
+}
+
+func TestHiddenNamesDoNotLeak(t *testing.T) {
+	in := input(t)
+	for i, f := range in.Result.Findings {
+		in.Triage[f.ID] = report.Triage{Status: []string{"confirmed", "followup", "explained"}[i%3], Note: "Seen with CLAIRE INGRAM and Munro, David.", Papers: "x"}
+	}
+	for _, c := range in.Result.Cases {
+		in.Triage[c.ID] = report.Triage{Status: "followup"}
+	}
+	in.Form.HideNames = true
+	in.Exhibits = []report.Exhibit{{No: 1, Finding: in.Result.Findings[0].ID, Name: "a.jpg", File: "a.jpg", SHA256: core.Sum(demo.Exhibits()[0].Data)}}
+	in.Open = func(string) ([]byte, error) { return demo.Exhibits()[0].Data, nil }
+	_, key := report.Codes(in)
+	if len(key) < 9 {
+		t.Fatal("too few names", key)
+	}
+	for _, k := range []string{"full", "summary", "evidence"} {
+		s, raw := write(t, k, in)
+		flat := strings.ToLower(strings.Join(strings.Fields(s), " "))
+		for _, n := range key {
+			if strings.Contains(flat, strings.ToLower(n[0])) {
+				t.Errorf("%s shows %s", k, n[0])
+			}
+		}
+		if bytes.Contains(raw, demo.Exhibits()[0].Data) {
+			t.Error("a picture with names is in the report")
+		}
+	}
+}
+
+func TestTheRequestDoesNotTellTheReason(t *testing.T) {
+	in := input(t)
+	f := first(in, "vendor-staff")
+	in.Triage[f.ID] = report.Triage{Status: "followup", Note: "SECRET"}
+	in.Sample = []int{5, 9, 40}
+	s, raw := write(t, "request", in)
+	if bytes.Contains(raw, []byte(hex16("Crookbook"))) {
+		t.Error("the file properties of the request name the program")
+	}
+	low := strings.ToLower(s)
+	for _, w := range []string{"fraud", "suspic", "indicator", "secret", "finding", "theor", "shell", "corrupt", "draft", "confidential", "crookbook", "bestiary", "beast", "cuckoo"} {
+		if strings.Contains(low, w) {
+			t.Errorf("the request says %q", w)
+		}
+	}
+	if got, want := len(report.Requested(in)), len(f.Txns)+3; got != want {
+		t.Errorf("%d entries, want %d", got, want)
+	}
+}
+
+func TestAChangedExhibitStopsTheReport(t *testing.T) {
+	in := input(t)
+	in.Exhibits = []report.Exhibit{{No: 1, Finding: in.Result.Findings[0].ID, Name: "a.jpg", File: "a.jpg", SHA256: core.Sum([]byte("other"))}}
+	in.Open = func(string) ([]byte, error) { return demo.Exhibits()[0].Data, nil }
+	var b bytes.Buffer
+	if err := report.Write(&b, "full", in); err == nil || !strings.Contains(err.Error(), "changed") {
+		t.Error("a changed exhibit was printed", err)
+	}
+}
+
+func TestGapsAreFound(t *testing.T) {
+	in := input(t)
+	f := first(in, "loans")
+	in.Triage[f.ID] = report.Triage{Status: "confirmed"}
+	must := 0
+	for _, g := range report.Gaps(in) {
+		if g.Must {
+			must++
+		}
+	}
+	if must != 6 { // no paper, no note, open high findings, mandate, scope, conclusion
+		t.Errorf("%d gaps: %+v", must, report.Gaps(in))
+	}
+}
+
+func TestOddTextDoesNotBreakTheLayout(t *testing.T) {
+	in := input(t)
+	f := first(in, "loans")
+	in.Triage[f.ID] = report.Triage{Status: "confirmed", Note: strings.Repeat("x", 4000) + "\n\n- list\n漢字 العربية 😀 \x00\t<b>&amp;", Papers: strings.Repeat("Long text about papers. ", 900)}
+	_, b := write(t, "full", in)
+	if _, err := exec.LookPath("qpdf"); err == nil {
+		p := filepath.Join(t.TempDir(), "a.pdf")
+		os.WriteFile(p, b, 0o600)
+		if out, err := exec.Command("qpdf", "--check", p).CombinedOutput(); err != nil {
+			t.Error(string(out))
+		}
+	}
+}
+
+func hex16(s string) string {
+	o := ""
+	for _, r := range s {
+		o += fmt.Sprintf("%04X", r)
+	}
+	return o
+}
+
+func TestBeastsInTheReport(t *testing.T) {
+	in := input(t)
+	in.Triage[report.BeastID("gatekeeper-badger")] = report.Triage{Status: "followup", Note: "Two visits were moved."}
+	in.Triage[report.BeastID("anglerfish")] = report.Triage{Status: "confirmed", Note: "SECRET ABUSE NOTE"}
+	s, raw := write(t, "full", in)
+	for _, w := range []string{"Patterns from the Bestiary", "Gatekeeper Badger. Access Denial", "Two visits were moved.", "Nesting Cuckoo"} {
+		if !strings.Contains(s, w) {
+			t.Error("missing:", w)
+		}
+	}
+	if strings.Contains(s, "SECRET ABUSE NOTE") || strings.Contains(s, "Anglerfish") {
+		t.Error("a safeguarding card is in the report")
+	}
+	if !bytes.Contains(raw, []byte(hex16("Crookbook"))) {
+		t.Error("the check on file properties no longer works")
+	}
+	in.Form.Beasts = false
+	if s, _ := write(t, "full", in); strings.Contains(s, "Bestiary") {
+		t.Error("the Bestiary cannot be left out")
+	}
+}
