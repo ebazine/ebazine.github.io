@@ -336,3 +336,13 @@ func (x *ctx) cleared() map[string]time.Time {
 	}
 	return last
 }
+
+// BankMatch compares the bank statement with the books: how many lines there
+// are, how many of them have an entry, and how many payments the bank lacks.
+func BankMatch(b *ledger.Books) (lines, matched, notAtBank int) {
+	if len(b.Bank) == 0 || len(b.Txns) == 0 {
+		return
+	}
+	books, bank, _ := (&ctx{b: b}).matchBank()
+	return len(b.Bank), len(b.Bank) - len(bank), len(books)
+}

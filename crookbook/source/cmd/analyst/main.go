@@ -32,6 +32,7 @@ import (
 	"crookbook/internal/bestiary"
 	"crookbook/internal/core"
 	"crookbook/internal/demo"
+	"crookbook/internal/finance"
 	"crookbook/internal/fraud"
 	"crookbook/internal/ledger"
 	"crookbook/internal/qbwread"
@@ -67,6 +68,7 @@ type Case struct {
 	Exhibits []report.Exhibit         `json:"exhibits"`
 	Issued   []report.Issued          `json:"issued"`
 	Sample   []int                    `json:"sample"` // ordinary entries in the request list
+	Finance  *finance.Setup           `json:"finance"`
 }
 
 type state struct {
@@ -77,6 +79,7 @@ type state struct {
 	books *ledger.Books
 	bad   []ledger.Import // files that could not be read
 	res   *fraud.Result
+	fin   *finance.Result
 	key   []byte
 	stale bool
 	job   string
@@ -171,6 +174,10 @@ func main() {
 	app.API("exhibit/edit", open(s.apiExhibitEdit))
 	app.API("exhibit/remove", open(s.apiExhibitRemove))
 	app.API("beasts", open(s.apiBeasts))
+	app.API("finance", open(s.apiFinance))
+	app.API("finance/save", open(s.apiFinanceSave))
+	app.API("finance/template", open(s.apiTemplate))
+	app.API("finance/budget", open(s.apiBudget))
 	app.API("card/online", s.apiCardOnline)
 	app.Raw("card", rawCard)
 	app.Raw("exhibit", s.rawExhibit)
@@ -265,7 +272,7 @@ func (s *state) create(name, partner, examiner string) error {
 			return err
 		}
 	}
-	s.dir, s.books, s.res, s.bad, s.key, s.err, s.stale = d, ledger.New(), nil, nil, nil, "", false
+	s.dir, s.books, s.res, s.fin, s.bad, s.key, s.err, s.stale = d, ledger.New(), nil, nil, nil, nil, "", false
 	s.c = &Case{Name: name, Partner: partner, Examiner: examiner, Created: time.Now().Format(time.RFC3339), Config: fraud.DefaultConfig(), Triage: map[string]report.Triage{}}
 	s.c.fill()
 	s.log("Case created", join(name, partner))
@@ -280,6 +287,10 @@ func (c *Case) fill() {
 	if c.Form == nil {
 		f := report.DefaultForm()
 		c.Form = &f
+	}
+	if c.Finance == nil {
+		f := finance.DefaultSetup()
+		c.Finance = &f
 	}
 	if c.Form.Number == "" {
 		b := make([]byte, 2)
@@ -336,7 +347,7 @@ func (s *state) apiOpen(r *http.Request) (any, error) {
 		return nil, errors.New("the case file is damaged")
 	}
 	c.fill()
-	s.dir, s.c, s.res, s.key, s.err = d, c, nil, nil, ""
+	s.dir, s.c, s.res, s.fin, s.key, s.err = d, c, nil, nil, nil, ""
 	s.reload()
 	if len(s.books.Imports) > 0 {
 		s.run()
@@ -375,6 +386,7 @@ func (s *state) reload() {
 func (s *state) run() {
 	s.res = fraud.Run(s.books, s.c.Config, s.c.Manifest)
 	s.stale = false
+	s.analyse()
 }
 
 func (s *state) apiDemo(r *http.Request) (any, error) {
@@ -1423,7 +1435,7 @@ func origin(b *BookRef) string {
 }
 
 func (s *state) input() report.Input {
-	in := report.Input{Case: s.c.Name, Partner: s.c.Partner, Examiner: s.c.Examiner, Demo: s.c.Demo, Seal: s.c.Seal, Checks: s.c.Checks, Manifest: s.c.Manifest, BookOrigin: origin(s.c.Book), Books: s.books, Result: s.res, Triage: s.c.Triage, Form: *s.c.Form, Exhibits: s.c.Exhibits, Open: s.openExhibit, Issued: s.c.Issued, Sample: s.c.Sample}
+	in := report.Input{Case: s.c.Name, Partner: s.c.Partner, Examiner: s.c.Examiner, Demo: s.c.Demo, Seal: s.c.Seal, Checks: s.c.Checks, Manifest: s.c.Manifest, BookOrigin: origin(s.c.Book), Books: s.books, Result: s.res, Triage: s.c.Triage, Form: *s.c.Form, Exhibits: s.c.Exhibits, Open: s.openExhibit, Issued: s.c.Issued, Sample: s.c.Sample, Finance: s.fin, Setup: *s.c.Finance}
 	in.Log, in.LogErr = core.ReadLog(filepath.Join(s.dir, logName))
 	if os.IsNotExist(in.LogErr) {
 		in.LogErr = nil
@@ -1455,9 +1467,13 @@ func (s *state) apiExport(r *http.Request) (any, error) {
 	}
 	var b bytes.Buffer
 	var err error
-	if ext == ".pdf" {
+	switch {
+	case ext == ".pdf":
 		err = report.Write(&b, in.Kind, s.input())
-	} else {
+	case in.Kind == "figures":
+		name = "Financial figures"
+		err = report.Figures(&b, s.input())
+	default:
 		err = report.Workpapers(&b, s.input())
 	}
 	if err != nil {

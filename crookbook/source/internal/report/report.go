@@ -9,6 +9,7 @@ import (
 
 	"crookbook/internal/bestiary"
 	"crookbook/internal/core"
+	"crookbook/internal/finance"
 	"crookbook/internal/fraud"
 	"crookbook/internal/ledger"
 )
@@ -39,6 +40,9 @@ type Input struct {
 	LogErr   error
 	Issued   []Issued
 	Sample   []int // ordinary transactions mixed into the request list
+
+	Finance *finance.Result
+	Setup   finance.Setup
 }
 
 var statusName = map[string]string{"": "Open", "open": "Open", "followup": "Follow up", "explained": "Explained", "confirmed": "Supported by evidence"}

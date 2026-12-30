@@ -180,6 +180,7 @@ var (
 	incomeRe  = regexp.MustCompile(`(?i)\b(income|revenue|sales|grants? (received|income)|donations? received|contributions? received)\b`)
 	equityRe  = regexp.MustCompile(`(?i)(equity|retained earnings|fund balance|opening balance|net assets)`)
 	liabRe    = regexp.MustCompile(`(?i)(payable|liabilit|accru|loan|paye|rssb|withholding|deferred|unearned)`)
+	lentRe    = regexp.MustCompile(`(?i)(loans? (to|receivable)|due from|lent to)`)
 	assetRe   = regexp.MustCompile(`(?i)(advance|prepaid|receivable|deposits? paid|fixed asset|accumulated|inventory|staff loan|equipment at cost|vehicles? at cost)`)
 )
 
@@ -217,6 +218,8 @@ func (b *Books) kindOf(acc string) string {
 		return "ap"
 	case arRe.MatchString(acc):
 		return "ar"
+	case lentRe.MatchString(acc):
+		return "asset"
 	case equityRe.MatchString(acc) && !regexp.MustCompile(`(?i)equity bank`).MatchString(acc):
 		return "equity"
 	case (bankRe.MatchString(acc) || regexp.MustCompile(`(?i)equity bank`).MatchString(acc)) && !notBankRe.MatchString(acc):

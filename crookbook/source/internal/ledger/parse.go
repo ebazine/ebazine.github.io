@@ -131,16 +131,7 @@ func (b *Books) ReadFile(p string, dayFirst string) (Import, error) {
 		if err != nil {
 			return im, err
 		}
-		s := text(raw)
-		r := csv.NewReader(strings.NewReader(s))
-		r.FieldsPerRecord, r.LazyQuotes = -1, true
-		first, _, _ := strings.Cut(s, "\n")
-		if strings.Count(first, ";") > strings.Count(first, ",") {
-			r.Comma = ';'
-		} else if strings.Count(first, "\t") > strings.Count(first, ",") {
-			r.Comma = '\t'
-		}
-		if rows, err = r.ReadAll(); err != nil {
+		if rows, err = readCSV(text(raw)); err != nil {
 			return im, err
 		}
 	case ".xls":
@@ -209,6 +200,18 @@ func (b *Books) ReadFile(p string, dayFirst string) (Import, error) {
 	}
 	b.Imports = append(b.Imports, im)
 	return im, nil
+}
+
+func readCSV(s string) ([][]string, error) {
+	r := csv.NewReader(strings.NewReader(s))
+	r.FieldsPerRecord, r.LazyQuotes = -1, true
+	first, _, _ := strings.Cut(s, "\n")
+	if strings.Count(first, ";") > strings.Count(first, ",") {
+		r.Comma = ';'
+	} else if strings.Count(first, "\t") > strings.Count(first, ",") {
+		r.Comma = '\t'
+	}
+	return r.ReadAll()
 }
 
 func fileHash(p string) string {

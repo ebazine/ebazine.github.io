@@ -2,6 +2,7 @@ package main
 
 import (
 	"crookbook/internal/demo"
+	"crookbook/internal/finance"
 	"crookbook/internal/ledger"
 	"crookbook/internal/report"
 	"time"
@@ -56,5 +57,38 @@ func (s *state) example() error {
 	f.Work = "- Interview with the director on 3 August 2026\n- Visit to the address of Sandpath Business Solutions on 4 August 2026\n- Calls to ten participants of the September training"
 	f.Conclusion = "The evidence shows that RWF 34,260,000 was paid for services from a supplier that does not exist, to an account that belongs to the finance officer. A further RWF 24,000,000 was lent to the director without an agreement or a board decision.\nBoth amounts were charged against, or taken from, donor money. The loss is likely to be higher, since several findings are still being followed up."
 	f.Advice = "Stop further payments until the points below are settled; Head of partnerships; 15 August 2026\nReport the case through the fund's own channel for suspected corruption; Controller; At once\nAsk the partner to repay RWF 58,260,000; Head of partnerships; 30 September 2026\nRequire that two people approve every new supplier and every bank detail; Partner's board; 31 October 2026"
+	s.c.Finance = exampleFinance()
+	s.analyse()
 	return nil
+}
+
+// exampleFinance fills in the financial review of the demo case up to the end
+// of March 2026, two months before its projects end.
+func exampleFinance() *finance.Setup {
+	f := finance.DefaultSetup()
+	l := func(name string, amt float64, acc ...string) finance.Line {
+		return finance.Line{Name: name, Amount: amt, Accounts: acc}
+	}
+	pay := []string{"6000 · Salaries", "6010 · Payroll Taxes", "6020 · Pension Contributions"}
+	travel := []string{"6200 · Transport", "6250 · Fuel", "6350 · Travel and Per Diem", "6370 · Flights", "6560 · Vehicle Repairs"}
+	office := []string{"6500 · Communication", "6550 · Courier", "6600 · Security", "6610 · Cleaning", "6620 · Office Rent", "6900 · Bank Charges", "6970 · Exchange Differences"}
+	f.AsOf, f.Opening = "2026-03-31", 120e6
+	f.Expected = "2026-04-07; 58000000; Aurora Fund\n2026-07-06; 45000000; Meridian Fund"
+	f.Projects = map[string]finance.Project{
+		"Aurora Fund": {Start: "2025-01-01", End: "2026-05-31", Lines: []finance.Line{l("Staff", 62e6, pay...), l("Workshops and training", 38e6, "6300 · Workshops and Training"), l("Cash transfers", 25e6, "6980 · Cash Transfers"), l("Travel", 25e6, travel...), l("Consultants", 64e6, "6700 · Consultancy"), l("Supplies and printing", 26e6, "6100 · Office Supplies", "6400 · Printing"), l("Office", 20e6, office...), l("Audit and legal", 8e6, "6710 · Audit", "6720 · Legal Fees"), l("Equipment", 12e6, "1500 · Office Equipment")},
+			Results: []finance.Outcome{{What: "Young people trained", Target: 1200, Reached: 860, Line: "Workshops and training"}, {What: "Small businesses started", Target: 150, Reached: 64}}},
+		"Meridian Fund": {Start: "2025-01-01", End: "2026-05-31", Lines: []finance.Line{l("Staff", 68e6, pay...), l("Workshops and training", 36e6, "6300 · Workshops and Training"), l("Travel", 27e6, travel...), l("Consultants", 52e6, "6700 · Consultancy"), l("Supplies and printing", 40e6, "6100 · Office Supplies", "6400 · Printing"), l("Office", 18e6, office...), l("Publicity", 5e6, "6730 · Publicity"), l("Equipment", 9e6, "1500 · Office Equipment")},
+			Results: []finance.Outcome{{What: "Households visited", Target: 900, Reached: 810}}},
+	}
+	f.Answers = map[string]finance.Answer{
+		"p1": {Is: "no", Note: "Only project budgets. The director says that a joint budget has been discussed."}, "p2": {Is: "partly", Note: "One of two programme officers knew the budget."}, "p3": {Is: "no"},
+		"a1": {Is: "partly", Note: "Manual from 2019. It does not cover mobile payments."}, "a2": {Is: "yes", Note: "Nine of ten vouchers were found within half an hour."}, "a3": {Is: "no", Note: "The accountant prepares and signs them."}, "a4": {Is: "yes", Note: "Weekly copy at the auditor's office."},
+		"c1": {Is: "yes", Note: "Bank mandate seen. Director and board chair."}, "c2": {Is: "partly"}, "c4": {Is: "no", Note: "The list was last checked in 2023."},
+		"g1": {Is: "yes"}, "g2": {Is: "no", Note: "More was spent on consultants without asking the donors."}, "g3": {Is: "partly", Note: "Timesheets exist, but all show the same split."},
+		"s2": {Is: "no"}, "s3": {Is: "yes", Note: "The treasurer is an accountant."},
+	}
+	f.Purpose = "The review looks at the organisation's finances up to the end of March 2026, before the last two months of both projects."
+	f.Summary = "The daily bookkeeping works: entries are made on time and agree with the bank. The weak point is how the money is steered. One grant has been spent faster than the donor paid, consultants cost far more than planned, and nobody sees this in a monthly report.\nThe organisation can solve this with a few firm routines, listed in the plan."
+	f.Plan = "Send managers a monthly report with budget against actual costs; Finance manager; 30 April 2026\nAgree with both donors on the overspending for consultants; Director; 15 April 2026\nReconcile unspent grants with bank balances every month; Finance manager; From April 2026\nCheck all equipment against the register; Operations manager; 31 May 2026"
+	return &f
 }

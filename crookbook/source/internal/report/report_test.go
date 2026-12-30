@@ -11,6 +11,7 @@ import (
 
 	"crookbook/internal/core"
 	"crookbook/internal/demo"
+	"crookbook/internal/finance"
 	"crookbook/internal/fraud"
 	"crookbook/internal/ledger"
 	"crookbook/internal/report"
@@ -204,5 +205,45 @@ func TestBeastsInTheReport(t *testing.T) {
 	in.Form.Beasts = false
 	if s, _ := write(t, "full", in); strings.Contains(s, "Bestiary") {
 		t.Error("the Bestiary cannot be left out")
+	}
+}
+
+func TestFinancialReviewIsNeutral(t *testing.T) {
+	in := input(t)
+	s := finance.DefaultSetup()
+	s.Summary, s.Plan = "SUMMARY-77", "Do this; Director; June"
+	s.Answers = map[string]finance.Answer{"p1": {Is: "no", Note: "Seen by CLAIRE INGRAM"}}
+	in.Setup = s
+	in.Finance = finance.Run(in.Books, s, "RWF", 60, "2025-01-01", "2026-05-31")
+	for _, f := range in.Result.Findings {
+		in.Triage[f.ID] = report.Triage{Status: "confirmed", Note: "SECRET"}
+	}
+	txt, raw := write(t, "review", in)
+	low := strings.ToLower(txt)
+	for _, w := range []string{"fraud", "suspic", "corrupt", "crook", "bestiary", "beast", "secret", "theory", "ghost", "%!", "nan "} {
+		if strings.Contains(low, w) {
+			t.Errorf("the review says %q", w)
+		}
+	}
+	if bytes.Contains(raw, []byte(hex16("Crookbook"))) {
+		t.Error("the file properties name the program")
+	}
+	for _, w := range []string{"SUMMARY-77", "Do this", "CLAIRE INGRAM", "Aurora Fund", "Free reserves", "Bookkeeping"} {
+		if !strings.Contains(txt, w) {
+			t.Error("missing:", w)
+		}
+	}
+	in.Form.HideNames = true
+	txt, _ = write(t, "review", in)
+	if low = strings.ToLower(txt); strings.Contains(low, "ingram") || strings.Contains(low, "norland") {
+		t.Error("a name is shown")
+	}
+	var b bytes.Buffer
+	if err := report.Figures(&b, in); err != nil || b.Len() < 5000 {
+		t.Error(err, b.Len())
+	}
+	in.Finance = finance.Run(ledger.New(), s, "RWF", 60, "", "")
+	if report.Write(&b, "review", in) == nil {
+		t.Error("a review of nothing is written")
 	}
 }

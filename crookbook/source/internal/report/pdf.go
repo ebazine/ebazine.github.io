@@ -35,7 +35,7 @@ var sevColor = map[string]pdf.Color{"high": cHigh, "medium": cMed, "low": cLow}
 
 // Kinds are the reports that can be saved.
 var Kinds = []struct{ ID, Name string }{
-	{"full", "Examination report"}, {"summary", "Summary for management"}, {"request", "Request for documents"}, {"evidence", "Evidence record"},
+	{"full", "Examination report"}, {"summary", "Summary for management"}, {"request", "Request for documents"}, {"evidence", "Evidence record"}, {"review", "Financial review"},
 }
 
 type doc struct {
@@ -101,7 +101,7 @@ func Write(w io.Writer, kind string, in Input) error {
 			}
 		}
 		d.Created = now
-		if kind != "request" { // the letter goes to the partner
+		if kind != "request" && kind != "review" { // these go to the partner
 			d.Tool = "Crookbook " + core.Version
 		}
 		d.Title, d.Author = x.name+": "+in.Partner, in.Examiner
@@ -124,6 +124,9 @@ func Write(w io.Writer, kind string, in Input) error {
 		case "evidence":
 			d.Subject = "Evidence record"
 			x.evidenceRecord()
+		case "review":
+			d.Subject = "Financial review"
+			err = x.review()
 		default:
 			return fmt.Errorf("unknown report")
 		}
@@ -143,7 +146,7 @@ func (x *doc) frame() {
 		if !f.Final && x.kind != "request" {
 			x.Big("DRAFT", 150, cDeep)
 		}
-		if i == 1 && x.kind == "full" {
+		if i == 1 && (x.kind == "full" || x.kind == "review") {
 			continue
 		}
 		left := f.Number

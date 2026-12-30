@@ -5,7 +5,9 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -209,4 +211,28 @@ func sheetRows(r io.Reader, shared []string) ([][]string, error) {
 			}
 		}
 	}
+}
+
+// Rows reads every sheet of a workbook, or a delimited text file, as text.
+func Rows(p string) ([][][]string, error) {
+	switch strings.ToLower(filepath.Ext(p)) {
+	case ".xlsx", ".xlsm":
+		sh, err := readXLSX(p)
+		if err != nil {
+			return nil, err
+		}
+		var out [][][]string
+		for _, s := range sh {
+			out = append(out, s.rows)
+		}
+		return out, nil
+	case ".csv", ".txt", ".tsv":
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return nil, err
+		}
+		r, err := readCSV(text(raw))
+		return [][][]string{r}, err
+	}
+	return nil, errors.New("use an .xlsx or .csv file")
 }
