@@ -90,7 +90,7 @@ type Sign struct {
 	Text     string   `json:"text"`
 	Core     bool     `json:"core"`
 	Status   string   `json:"status"` // seen, clear, untested
-	Severity string   `json:"severity"`
+	Signal   string   `json:"signal"`
 	Findings []string `json:"findings"`
 }
 
@@ -171,15 +171,15 @@ func Tracks(r *Result, b *ledger.Books, explained func(id string) bool) (out []T
 				for _, f := range by[id] {
 					v.Status = "seen"
 					v.Findings = append(v.Findings, f.ID)
-					if rank[f.Severity] > best {
-						best, v.Severity = rank[f.Severity], f.Severity
+					if rank[f.Signal] > best {
+						best, v.Signal = rank[f.Signal], f.Signal
 					}
 					for _, n := range who(b, f) {
 						k := ledger.Norm(n)
 						if subs[k] == nil {
 							subs[k] = &sub{name: n}
 						}
-						names[k] = max(names[k], rank[f.Severity])
+						names[k] = max(names[k], rank[f.Signal])
 					}
 				}
 			}

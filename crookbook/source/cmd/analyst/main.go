@@ -396,6 +396,7 @@ func (s *state) run() {
 	s.res = fraud.Run(s.books, s.c.Config, s.c.Manifest)
 	s.stale = false
 	s.analyse()
+	s.grade()
 }
 
 func (s *state) apiDemo(r *http.Request) (any, error) {
@@ -1036,7 +1037,7 @@ func (s *state) apiPayees(*http.Request) (any, error) {
 		First    string       `json:"first"`
 		Last     string       `json:"last"`
 		Findings int          `json:"findings"`
-		High     int          `json:"high"`
+		Serious  int          `json:"serious"`
 	}
 	kind := map[string]string{}
 	for _, x := range s.books.Parties {
@@ -1060,8 +1061,8 @@ func (s *state) apiPayees(*http.Request) (any, error) {
 			for _, n := range f.Names {
 				if x := m[ledger.Norm(n)]; x != nil {
 					x.Findings++
-					if f.Severity == "high" {
-						x.High++
+					if s.res.Serious(f) {
+						x.Serious++
 					}
 				}
 			}
@@ -1072,8 +1073,8 @@ func (s *state) apiPayees(*http.Request) (any, error) {
 		out = append(out, x)
 	}
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].High != out[j].High {
-			return out[i].High > out[j].High
+		if out[i].Serious != out[j].Serious {
+			return out[i].Serious > out[j].Serious
 		}
 		return out[i].Total > out[j].Total
 	})
@@ -1109,6 +1110,8 @@ func (s *state) apiTriage(r *http.Request) (any, error) {
 		Reply  *string  `json:"reply"`
 		Papers *string  `json:"papers"`
 		Amount *string  `json:"amount"`
+		Level  *string  `json:"level"`
+		Why    *string  `json:"level_why"`
 	}
 	if err := webui.Body(r, &in); err != nil {
 		return nil, err
@@ -1124,7 +1127,12 @@ func (s *state) apiTriage(r *http.Request) (any, error) {
 		}
 		amt = m
 	}
-	out := map[string]report.Triage{}
+	if in.Level != nil && *in.Level != "" {
+		if _, ok := s.grading().LevelOf(*in.Level); !ok {
+			return nil, errors.New("choose one of your own levels")
+		}
+	}
+	out, sev := map[string]report.Triage{}, false
 	for _, id := range in.IDs {
 		if s.title(id) == "" {
 			return nil, errors.New("that finding is no longer raised")
@@ -1140,7 +1148,7 @@ func (s *state) apiTriage(r *http.Request) (any, error) {
 		for _, x := range []struct {
 			to   *string
 			from *string
-		}{{&t.Note, in.Note}, {&t.Reply, in.Reply}, {&t.Papers, in.Papers}} {
+		}{{&t.Note, in.Note}, {&t.Reply, in.Reply}, {&t.Papers, in.Papers}, {&t.Level, in.Level}, {&t.LevelWhy, in.Why}} {
 			if x.from != nil {
 				*x.to = strings.TrimSpace(*x.from)
 			}
@@ -1154,12 +1162,26 @@ func (s *state) apiTriage(r *http.Request) (any, error) {
 		}
 		t.At = time.Now().Format(time.RFC3339)
 		s.c.Triage[id], out[id] = t, t
+		if t.Level != was.Level || t.LevelWhy != was.LevelWhy {
+			sev = true
+			l, _ := s.grading().LevelOf(t.Level)
+			if l.Name == "" {
+				l.Name = "by the rules"
+			}
+			s.log("Severity set by the examiner", strings.TrimSuffix(s.title(id)+": "+l.Name+". "+t.LevelWhy, ". "))
+			if t.Status == was.Status && t.Note == was.Note && t.Reply == was.Reply && t.Papers == was.Papers && t.Amount == was.Amount {
+				continue
+			}
+		}
 		switch {
 		case t.Status != was.Status:
 			s.log("Status changed", s.title(id)+": "+statusName[was.Status]+" to "+statusName[t.Status])
 		default:
 			s.log("Assessment edited", s.title(id))
 		}
+	}
+	if sev {
+		s.grade()
 	}
 	return out, s.save()
 }

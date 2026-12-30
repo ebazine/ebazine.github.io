@@ -21,6 +21,10 @@ type Triage struct {
 	Papers string       `json:"papers"` // originals that were seen
 	Amount ledger.Money `json:"amount"` // what the evidence supports
 	At     string       `json:"at"`
+
+	// The examiner's own severity for this finding, and the reason.
+	Level    string `json:"level,omitempty"`
+	LevelWhy string `json:"level_why,omitempty"`
 }
 
 type Input struct {
@@ -46,10 +50,8 @@ type Input struct {
 }
 
 var statusName = map[string]string{"": "Open", "open": "Open", "followup": "Follow up", "explained": "Explained", "confirmed": "Supported by evidence"}
-var sevName = map[string]string{"high": "High", "medium": "Medium", "low": "Low"}
 var strengthName = map[string]string{"strong": "Strong", "moderate": "Moderate", "weak": "Weak"}
 var mapName = map[string]string{"found": "Indicators", "clear": "Nothing found", "untested": "Not tested", "outside": "Not visible in books"}
-var levelName = map[string]string{"strong": "Strong indicators", "some": "Some indicators", "none": "No indicators found", "untested": "Not tested"}
 
 func (in Input) test(id string) fraud.Test {
 	for _, t := range in.Result.Tests {
@@ -87,18 +89,18 @@ func (in Input) origin(file string) string {
 
 func Workpapers(w io.Writer, in Input) error {
 	r := in.Result
-	sum := Sheet{Name: "Summary", Widths: []float64{34, 24, 10, 10, 10, 12, 12, 20}, Rows: [][]any{
+	sum := Sheet{Name: "Summary", Widths: []float64{34, 24, 12, 40, 12, 12, 24}, Rows: [][]any{
 		{Title("Fraud and corruption indicators")}, {"Case", in.Case}, {"Partner", in.Partner}, {"Examiner", in.Examiner},
 		{"Period covered", r.From + " to " + r.To}, {"Transactions read", r.Txns}, {"Run", r.RunUTC}, {},
 		{"Indicators show where to ask questions. They are not proof of fraud."}, {},
-		{"Area", "Result", "High", "Medium", "Low", "Tests run", "Not run", "Amount involved"}}}
+		{"Area", "Result", "Findings", "Severity", "Tests run", "Not run", "Entries behind the findings"}}}
 	if in.Demo {
 		sum.Rows[0][0] = Title("Fraud and corruption indicators (invented demo data)")
 	}
 	for _, s := range r.Schemes {
-		sum.Rows = append(sum.Rows, []any{s.Name, levelName[s.Level], s.High, s.Medium, s.Low, s.Run, s.Skipped, s.Amount})
+		sum.Rows = append(sum.Rows, []any{s.Name, mapName[s.Status], s.Findings, r.Grading.CountText(s.Counts), s.Run, s.Skipped, s.Amount})
 	}
-	fi := Sheet{Name: "Findings", Head: 1, Filter: true, Widths: []float64{8, 10, 30, 32, 52, 60, 18, 24, 20, 40, 40, 36, 12, 18, 44, 44}, Rows: [][]any{{"No.", "Severity", "Area", "Test", "Finding", "Detail", "Amount", "Transactions", "Status", "Examiner's note", "Partner's reply", "Papers seen", "Exhibits", "Amount supported", "Common harmless reason", "What to ask for"}}}
+	fi := Sheet{Name: "Findings", Head: 1, Filter: true, Widths: []float64{8, 14, 40, 30, 32, 52, 60, 18, 24, 20, 40, 40, 36, 12, 18, 44, 44}, Rows: [][]any{{"No.", "Severity", "Reason for the severity", "Area", "Test", "Finding", "Detail", "Amount", "Transactions", "Status", "Examiner's note", "Partner's reply", "Papers seen", "Exhibits", "Amount supported", "Common harmless reason", "What to ask for"}}}
 	no := numbers(in)
 	for _, f := range r.Findings {
 		t, tr := in.test(f.Test), in.Triage[f.ID]
@@ -114,13 +116,13 @@ func Workpapers(w io.Writer, in Input) error {
 		if tr.Amount > 0 {
 			amt = tr.Amount
 		}
-		fi.Rows = append(fi.Rows, []any{no[f.ID], sevName[f.Severity], in.scheme(t.Scheme), t.Name, f.Title, f.Detail, f.Amount, strings.Join(ids, ", "), statusName[tr.Status], tr.Note, tr.Reply, tr.Papers, exNos(in.exhibits(f.ID)), amt, t.Innocent, t.Next})
+		fi.Rows = append(fi.Rows, []any{no[f.ID], in.sevName(f), basis(f), in.scheme(t.Scheme), t.Name, f.Title, f.Detail, f.Amount, strings.Join(ids, ", "), statusName[tr.Status], tr.Note, tr.Reply, tr.Papers, exNos(in.exhibits(f.ID)), amt, t.Innocent, t.Next})
 	}
 	risk := map[int]fraud.TxnRisk{}
 	for _, x := range r.Risks {
 		risk[x.ID] = x
 	}
-	tx := Sheet{Name: "Transactions", Head: 1, Filter: true, Widths: []float64{8, 18, 12, 14, 32, 40, 18, 36, 16, 12, 18, 10, 40, 30, 9}, Rows: [][]any{{"ID", "Type", "Date", "Number", "Name", "Memo", "Amount", "Accounts", "Class", "Entered", "Entered by", "Risk points", "Flagged by", "Source file", "Row"}}}
+	tx := Sheet{Name: "Transactions", Head: 1, Filter: true, Widths: []float64{8, 18, 12, 14, 32, 40, 18, 36, 16, 12, 18, 10, 40, 30, 9}, Rows: [][]any{{"ID", "Type", "Date", "Number", "Name", "Memo", "Amount", "Accounts", "Class", "Entered", "Entered by", "Tests that point at it", "Flagged by", "Source file", "Row"}}}
 	for _, t := range in.Books.Txns {
 		var acc, cl []string
 		for _, l := range t.Lines {
@@ -173,13 +175,13 @@ func Workpapers(w io.Writer, in Input) error {
 		t := in.Books.Txns[id-1]
 		rq.Rows = append(rq.Rows, []any{t.Date, t.Type, t.Num, t.Name, t.Amount, papers(t), "", ""})
 	}
-	mp := Sheet{Name: "Fraud map", Head: 1, Filter: true, Widths: []float64{34, 36, 50, 20, 8, 9, 8, 11, 60, 56}, Rows: [][]any{{"Group", "Type of fraud", "Meaning", "Result", "High", "Medium", "Low", "Tests run", "Tests", "What books cannot show"}}}
+	mp := Sheet{Name: "Fraud map", Head: 1, Filter: true, Widths: []float64{34, 36, 50, 20, 10, 36, 11, 60, 56}, Rows: [][]any{{"Group", "Type of fraud", "Meaning", "Result", "Findings", "Severity", "Tests run", "Tests", "What books cannot show"}}}
 	for _, m := range r.Map {
 		var ts []string
 		for _, id := range m.Tests {
 			ts = append(ts, in.test(id).Name)
 		}
-		mp.Rows = append(mp.Rows, []any{m.Branch, m.Name, m.What, mapName[m.Status], m.High, m.Medium, m.Low, fmt.Sprintf("%d of %d", m.Run, len(m.Tests)), strings.Join(ts, "\n"), m.Blind})
+		mp.Rows = append(mp.Rows, []any{m.Branch, m.Name, m.What, mapName[m.Status], m.Findings, r.Grading.CountText(m.Counts), fmt.Sprintf("%d of %d", m.Run, len(m.Tests)), strings.Join(ts, "\n"), m.Blind})
 	}
 	be := Sheet{Name: "Bestiary", Head: 1, Filter: true, Widths: []float64{9, 26, 32, 24, 24, 60, 52, 20, 44, 60}, Rows: [][]any{{"Card", "Beast", "Method", "Tracks in these books", "Seen", "Signs", "Card's first test", "Status", "Examiner's note", "What to look for"}}}
 	for _, t := range in.Tracks() {
@@ -227,7 +229,7 @@ func Workpapers(w io.Writer, in Input) error {
 		}
 		sh = append(sh, ev)
 	}
-	return WriteXLSX(w, in.Examiner, sh)
+	return WriteXLSX(w, in.Examiner, append(sh, severity(in)))
 }
 
 func exNos(es []Exhibit) string {
@@ -266,4 +268,55 @@ func numbers(in Input) map[string]int {
 		}
 	}
 	return no
+}
+
+func (in Input) sevName(f fraud.Finding) string {
+	l, ok := in.Result.Grading.LevelOf(f.Level)
+	if !ok && in.Result.Grading.Ready() {
+		return "Not rated"
+	}
+	return l.Name
+}
+
+// basis says where the severity of a finding comes from.
+func basis(f fraud.Finding) string {
+	switch {
+	case f.Own && f.Basis == "":
+		return "Set by the examiner, without a reason"
+	case f.Own:
+		return "Set by the examiner: " + f.Basis
+	}
+	return f.Basis
+}
+
+// severity lists the user's rules, so that a reader can check them.
+func severity(in Input) Sheet {
+	g := in.Result.Grading
+	o := Sheet{Name: "Severity", Widths: []float64{40, 46, 70, 60}, Rows: [][]any{{Title("Severity of findings")}}}
+	if !g.Ready() {
+		o.Rows = append(o.Rows, []any{"No severity is set in this case. Findings are listed by amount."})
+		return o
+	}
+	for i, l := range g.Levels {
+		v, _ := g.LevelOf(l.ID)
+		t := ""
+		if l.Serious {
+			t = "Serious"
+		}
+		o.Rows = append(o.Rows, []any{fmt.Sprintf("Level %d", i+1), v.Name, t})
+	}
+	o.Rows = append(o.Rows, []any{}, []any{"Area", "Test", "Rule", "Where the rule comes from"})
+	for _, t := range in.Result.Tests {
+		r, from := g.RuleOf(t.ID)
+		w := g.Words(r)
+		if p := g.Problem(r, in.Result.Config.Currency); p != "" {
+			w = "Not used. " + p
+		}
+		note := r.Note
+		if note == "" {
+			note = map[string]string{"test": "Rule for this test", "area": "Rule for the area", "all": "Rule for all tests"}[from]
+		}
+		o.Rows = append(o.Rows, []any{in.scheme(t.Scheme), t.Name, w, note})
+	}
+	return o
 }

@@ -77,10 +77,10 @@ func TestPlantedProblemsAreFound(t *testing.T) {
 func TestCleanBooksStayQuiet(t *testing.T) {
 	r, _ := load(t, false)
 	for _, f := range r.Findings {
-		if f.Severity == "high" {
+		if f.Signal == "high" {
 			t.Errorf("false alarm: %s: %s | %s", f.Test, f.Title, f.Detail)
 		} else {
-			t.Logf("%s %s: %s", f.Severity, f.Test, f.Title)
+			t.Logf("%s %s: %s", f.Signal, f.Test, f.Title)
 		}
 	}
 	t.Logf("%d txns, %d findings, MAD %.4f", r.Txns, len(r.Findings), r.MAD)
@@ -133,8 +133,8 @@ func TestEmptyBooks(t *testing.T) {
 		}
 	}
 	for _, s := range r.Schemes {
-		if s.Level != "untested" {
-			t.Errorf("%s rated %s with no data", s.ID, s.Level)
+		if s.Status != "untested" {
+			t.Errorf("%s is %s with no data", s.ID, s.Status)
 		}
 	}
 }

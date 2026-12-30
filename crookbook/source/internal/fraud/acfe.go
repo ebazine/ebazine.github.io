@@ -16,12 +16,12 @@ type Node struct {
 
 type NodeResult struct {
 	Node
-	Status  string `json:"status"` // found, clear, untested, outside
-	High    int    `json:"high"`
-	Medium  int    `json:"medium"`
-	Low     int    `json:"low"`
-	Run     int    `json:"run"`
-	Skipped int    `json:"skipped"`
+	Status   string  `json:"status"` // found, clear, untested, outside
+	Findings int     `json:"findings"`
+	Serious  int     `json:"serious"`
+	Counts   []Count `json:"counts"`
+	Run      int     `json:"run"`
+	Skipped  int     `json:"skipped"`
 }
 
 const (
@@ -98,20 +98,9 @@ func coverage(r *Result) (out []NodeResult) {
 	for _, t := range r.Tests {
 		st[t.ID] = t
 	}
-	type n struct{ h, m, l int }
-	c := map[string]*n{}
+	c := map[string]int{}
 	for _, f := range r.Findings {
-		if c[f.Test] == nil {
-			c[f.Test] = &n{}
-		}
-		switch f.Severity {
-		case "high":
-			c[f.Test].h++
-		case "medium":
-			c[f.Test].m++
-		default:
-			c[f.Test].l++
-		}
+		c[f.Test]++
 	}
 	for _, m := range Map {
 		x := NodeResult{Node: m}
@@ -124,14 +113,12 @@ func coverage(r *Result) (out []NodeResult) {
 				continue
 			}
 			x.Run++
-			if v := c[id]; v != nil {
-				x.High, x.Medium, x.Low = x.High+v.h, x.Medium+v.m, x.Low+v.l
-			}
+			x.Findings += c[id]
 		}
 		switch {
 		case len(m.Tests) == 0:
 			x.Status = "outside"
-		case x.High+x.Medium+x.Low > 0:
+		case x.Findings > 0:
 			x.Status = "found"
 		case x.Run == 0:
 			x.Status = "untested"

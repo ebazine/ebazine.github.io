@@ -4,7 +4,7 @@
 
 A crook, a book, and two eyes that look back at you. Crookbook holds a partner's books against 109 tests and against [The Bestiary](https://ebazine.github.io/bestiary/), 70 patterns of corruption in development cooperation that are drawn as animals.
 
-Author: Elies Bazine. Version 3.2. Website, download and guide: <https://ebazine.github.io/crookbook/>
+Author: Elies Bazine. Version 3.3. Website, download and guide: <https://ebazine.github.io/crookbook/>
 
 It was called LedgerTrace up to version 1.2 and Karvstock in version 2.0. Cases and evidence packages from then still open.
 
@@ -25,7 +25,7 @@ The two Go programs use only the standard library. The reader uses qbw 202611.24
 | `internal/core` | File identification, search, hashing, AES-256-GCM encryption, custody log, seal |
 | `internal/ledger` | Importers for Journal, General Ledger, Audit Trail, lists, IIF, bank feeds |
 | `internal/fraud` | Tests (`tests.go`, `tests_cso.go`, `tests_beasts.go`), scoring (`engine.go`), fraud map (`acfe.go`), case theories (`theory.go`) and the signs of each beast (`beasts.go`) |
-| `internal/finance` | Financial analysis: statements, ratios and forecast (`finance.go`), projects and budgets (`projects.go`), measures (`measures.go`, `score.go`), checklist (`checklist.go`) and the user's own rating system (`rating.go`). The program has no ratings of its own |
+| `internal/finance` | Financial analysis: statements, ratios and forecast (`finance.go`), projects and budgets (`projects.go`), measures (`measures.go`, `score.go`), checklist (`checklist.go`) and the user's own rating system (`rating.go`). The program has no ratings of its own. The severity of findings is also the user's (`internal/fraud/grading.go`) |
 | `internal/bestiary` | Text and art of the 70 cards, taken from [ebazine/fraudsters](https://github.com/ebazine/fraudsters) |
 | `internal/report` | PDF reports (`pdf.go`), what is missing (`form.go`), the financial review (`review.go`) and Excel workpapers (`report.go`) |
 | `internal/pdf` | PDF writer with embedded fonts, tables, pictures, links and attachments |

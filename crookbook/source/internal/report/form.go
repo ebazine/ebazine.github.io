@@ -32,7 +32,7 @@ type Form struct {
 
 	Final     bool `json:"final"`
 	HideNames bool `json:"hide_names"`
-	OpenHigh  bool `json:"open_high"` // list high findings that nobody has assessed
+	OpenHigh  bool `json:"open_high"` // list serious findings that nobody has assessed
 	Explained bool `json:"explained"`
 	Pictures  bool `json:"pictures"`
 	Attach    bool `json:"attach"`
@@ -104,18 +104,21 @@ func Gaps(in Input) (out []Gap) {
 	if in.Result == nil {
 		return
 	}
-	var open, bare, unproven, noReply, follow, th, waved int
+	var open, bare, unproven, noReply, follow, th, waved, moved int
 	for _, f := range in.Result.Findings {
 		t := in.Triage[f.ID]
+		if f.Own && f.Basis == "" {
+			moved++
+		}
 		switch in.status(f.ID) {
 		case "open":
-			if f.Severity == "high" {
+			if in.Result.Serious(f) {
 				open++
 			}
 		case "followup":
 			follow++
 		case "explained":
-			if f.Severity != "low" && strings.TrimSpace(t.Note) == "" {
+			if in.Result.Serious(f) && strings.TrimSpace(t.Note) == "" {
 				waved++
 			}
 		case "confirmed":
@@ -150,11 +153,18 @@ func Gaps(in Input) (out []Gap) {
 	if bare > 0 {
 		add(true, "findings", `{"st":"confirmed"}`, n(bare, "supported finding has no note on what you found.", "supported findings have no note on what you found."))
 	}
+	if moved > 0 {
+		add(false, "findings", `{"sev":"own"}`, n(moved, "finding has a severity of your own without a reason.", "findings have a severity of your own without a reason."))
+	}
 	if waved > 0 {
 		add(true, "findings", `{"st":"explained"}`, n(waved, "finding is marked as explained without saying why.", "findings are marked as explained without saying why."))
 	}
 	if open > 0 {
-		add(true, "findings", `{"sev":"high","st":"open"}`, n(open, "high finding has not been assessed.", "high findings have not been assessed."))
+		if in.Result.Grading.Ready() {
+			add(true, "findings", `{"sev":"serious","st":"open"}`, n(open, "serious finding has not been assessed.", "serious findings have not been assessed."))
+		} else {
+			add(open == len(in.Result.Findings), "findings", `{"st":"open"}`, n(open, "finding has not been assessed.", "findings have not been assessed."))
+		}
 	}
 	f := in.Form
 	for _, x := range []struct{ v, t string }{{in.Examiner, "The examiner's name is missing."}, {f.Mandate, "Say who asked for the examination and on what basis."}, {f.Scope, "Describe what was examined and what was left out."}, {f.Conclusion, "Write a conclusion."}} {
@@ -275,7 +285,7 @@ func Requested(in Input) []int {
 	var out []int
 	for _, f := range in.Result.Findings {
 		st := in.status(f.ID)
-		if st == "explained" || len(f.Txns) > 25 || st == "open" && (!in.Form.RequestAll || f.Severity == "low") {
+		if st == "explained" || len(f.Txns) > 25 || st == "open" && (!in.Form.RequestAll || !in.Result.Serious(f)) {
 			continue
 		}
 		for _, id := range f.Txns {

@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"crookbook/internal/fraud"
 )
 
 // Scheme is a rating system that the user makes. The program has none of its
@@ -16,6 +18,8 @@ type Scheme struct {
 	Rules  map[string]Rule `json:"rules"`  // by measure
 	Sum    Sum             `json:"sum"`
 	Partly float64         `json:"partly"` // what the answer Partly counts, percent of a Yes
+
+	Findings *fraud.Grading `json:"findings,omitempty"` // severity of fraud findings
 }
 
 type Level struct {
@@ -133,7 +137,7 @@ func (s *Scheme) Clean() error {
 	if bad(s.Partly) || s.Partly < 0 || s.Partly > 100 {
 		s.Partly = 50
 	}
-	return nil
+	return s.Findings.Clean()
 }
 
 func bad(v float64) bool { return math.IsNaN(v) || math.IsInf(v, 0) }

@@ -305,9 +305,9 @@ func (x *ctx) cases(r *Result) []Case {
 					}
 					ids = append(ids, f.ID)
 					hit[f.Test] = true
-					best = max(best, sev[f.Severity])
+					best = max(best, sev[f.Signal])
 					core = core || slices.Contains(th.Core, f.Test)
-					alone = alone || f.Severity == "high" && slices.Contains(th.Alone, f.Test)
+					alone = alone || f.Signal == "high" && slices.Contains(th.Alone, f.Test)
 					for _, t := range f.Txns {
 						if !seen[t] {
 							seen[t] = true

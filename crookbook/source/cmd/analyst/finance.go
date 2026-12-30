@@ -76,7 +76,15 @@ func (s *state) apiFinanceSave(r *http.Request) (any, error) {
 	} else {
 		s.analyse()
 	}
-	s.log("Financial review edited", "")
+	if v := findingsOf(in.Scheme); v != nil && v.Currency == "" {
+		v.Currency = s.c.Config.Currency
+	}
+	if !reflect.DeepEqual(findingsOf(in.Scheme), findingsOf(old.Scheme)) {
+		s.grade()
+		s.log("Rules for severity edited", "")
+	} else {
+		s.log("Financial review edited", "")
+	}
 	if err := s.save(); err != nil {
 		return nil, err
 	}

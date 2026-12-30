@@ -159,8 +159,17 @@ func TestGapsAreFound(t *testing.T) {
 			must++
 		}
 	}
-	if must != 6 { // no paper, no note, open high findings, mandate, scope, conclusion
+	if must != 5 { // no paper, no note, mandate, scope, conclusion
 		t.Errorf("%d gaps: %+v", must, report.Gaps(in))
+	}
+	// Nothing assessed at all is a gap that must be closed.
+	in.Triage = map[string]report.Triage{}
+	ok := false
+	for _, g := range report.Gaps(in) {
+		ok = ok || g.Must && strings.Contains(g.Text, "not been assessed")
+	}
+	if !ok {
+		t.Error("a report without any assessment is not stopped")
 	}
 }
 
@@ -267,5 +276,57 @@ func TestFinancialReviewIsNeutral(t *testing.T) {
 	in.Finance = finance.Run(ledger.New(), s, "RWF", 60, "", "")
 	if report.Write(&b, "review", in) == nil {
 		t.Error("a review of nothing is written")
+	}
+}
+
+func TestSeverityInReports(t *testing.T) {
+	in := input(t)
+	in.Form.Final = false
+	flat := func(kind string) string {
+		s, _ := write(t, kind, in)
+		return strings.Join(strings.Fields(s), " ")
+	}
+	txt := flat("full")
+	for _, w := range []string{"high, medium", "High indicator", "Medium indicator"} {
+		if strings.Contains(txt, w) {
+			t.Errorf("a built-in severity is left: %q", w)
+		}
+	}
+	if !strings.Contains(txt, "No severity was set") {
+		t.Error("the report does not say that there is no severity")
+	}
+	g := &fraud.Grading{Currency: "RWF", Levels: []fraud.Grade{{ID: "a", Name: "GRAVE", Color: "#112233", Serious: true}, {ID: "b", Name: "SLIGHT", Color: "#445566"}},
+		All: fraud.GradeRule{How: "amount", At: map[string]float64{"a": 5e6}}, Tests: map[string]fraud.GradeRule{"seq-invoice": {How: "level", Level: "a"}}}
+	id := in.Result.Findings[0].ID
+	in.Result.Grade(g, func(x string) fraud.Own {
+		if x == id {
+			return fraud.Own{Level: "b", Why: "SEEN-BY-ME"}
+		}
+		return fraud.Own{}
+	})
+	in.Triage[id] = report.Triage{Status: "confirmed", Note: "x", Level: "b", LevelWhy: "SEEN-BY-ME"}
+	txt = flat("full")
+	for _, w := range []string{"GRAVE", "SLIGHT", "GRAVE from RWF 5,000,000, otherwise SLIGHT", "1 test has another rule", "1 finding has a severity", "SEEN-BY-ME"} {
+		if !strings.Contains(txt, w) {
+			t.Error("missing:", w)
+		}
+	}
+	must := false
+	for _, x := range report.Gaps(in) {
+		must = must || x.Must && strings.Contains(x.Text, "serious finding")
+	}
+	if !must {
+		t.Error("open serious findings are not listed as missing")
+	}
+	// The partner must not see any of it.
+	in.Form.RequestAll = true
+	for _, k := range []string{"request"} {
+		if s := flat(k); strings.Contains(s, "GRAVE") || strings.Contains(s, "SLIGHT") || strings.Contains(s, "SEEN-BY-ME") {
+			t.Error("the document request shows the severity")
+		}
+	}
+	var b bytes.Buffer
+	if err := report.Workpapers(&b, in); err != nil || b.Len() < 9000 {
+		t.Error(err, b.Len())
 	}
 }

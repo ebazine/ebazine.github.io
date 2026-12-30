@@ -53,7 +53,7 @@ func (x *doc) beasts(h func(string, string)) error {
 		return nil
 	}
 	h("Patterns from the Bestiary", "s-bea")
-	x.S("The Bestiary by Elies Bazine describes 70 patterns of corruption in development cooperation, each drawn as an animal. A card names a method and never a person. Tracks are clear when a typical sign is rated high and a second sign points the same way. For patterns that work through one supplier or person, both signs must be about the same name. Numbers refer to findings. Those without a section of their own are in the Excel workpapers.")
+	x.S("The Bestiary by Elies Bazine describes 70 patterns of corruption in development cooperation, each drawn as an animal. A card names a method and never a person. Tracks are clear when a typical sign shows clearly and a second sign points the same way. How clearly a sign shows depends on the test, and not on the severity of the finding. For patterns that work through one supplier or person, both signs must be about the same name. Numbers refer to findings. Those without a section of their own are in the Excel workpapers.")
 	for _, t := range show {
 		b, _ := bestiary.Get(t.ID)
 		fam := bestiary.FamilyOf(b.Family)

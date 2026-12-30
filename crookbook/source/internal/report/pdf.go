@@ -24,14 +24,11 @@ const (
 	cFill   pdf.Color = 0xf3f3f5
 	cHigh   pdf.Color = 0xa61f2b
 	cMed    pdf.Color = 0x8a5200
-	cLow    pdf.Color = 0x44607e
 	cOK     pdf.Color = 0x1f6b45
 	cHiFill pdf.Color = 0xfbebec
 	cYeFill pdf.Color = 0xfcf4e1
 	cGrFill pdf.Color = 0xeaf5ee
 )
-
-var sevColor = map[string]pdf.Color{"high": cHigh, "medium": cMed, "low": cLow}
 
 // Kinds are the reports that can be saved.
 var Kinds = []struct{ ID, Name string }{
@@ -248,14 +245,36 @@ func join(v ...string) string {
 
 // figures shows the state of the findings as a small table.
 func (x *doc) figures(by map[string][]fraud.Finding) {
-	cnt := func(k, sev string) (c int) {
+	g := x.in.Result.Grading
+	cnt := func(k, lv string) (c int) {
 		for _, f := range by[k] {
-			if f.Severity == sev {
+			if f.Level == lv {
 				c++
 			}
 		}
 		return
 	}
+	var lv []string // the levels, and one for findings without
+	cols := []pdf.Col{{Head: "Findings", W: 30}}
+	if g.Ready() {
+		for _, l := range g.Levels {
+			lv = append(lv, l.ID)
+		}
+		for k := range by {
+			if cnt(k, "") > 0 {
+				lv = append(lv, "")
+				break
+			}
+		}
+		for _, id := range lv {
+			h := "Not rated"
+			if l, ok := g.LevelOf(id); ok {
+				h = l.Name
+			}
+			cols = append(cols, pdf.Col{Head: h, W: 38 / float64(len(lv)), Right: true})
+		}
+	}
+	cols = append(cols, pdf.Col{Head: "All", W: 8, Right: true}, pdf.Col{Head: "Amount supported", W: 24, Right: true})
 	var rows [][][]pdf.Run
 	for _, k := range []string{"confirmed", "followup", "explained", "open"} {
 		amt := ""
@@ -268,9 +287,20 @@ func (x *doc) figures(by map[string][]fraud.Finding) {
 		if k == "open" {
 			nm = "Not assessed"
 		}
-		rows = append(rows, [][]pdf.Run{{pdf.B(nm)}, {pdf.T(fmt.Sprint(cnt(k, "high")))}, {pdf.T(fmt.Sprint(cnt(k, "medium")))}, {pdf.T(fmt.Sprint(cnt(k, "low")))}, {pdf.T(fmt.Sprint(len(by[k])))}, {pdf.T(amt)}})
+		row := [][]pdf.Run{{pdf.B(nm)}}
+		for _, id := range lv {
+			row = append(row, []pdf.Run{pdf.T(fmt.Sprint(cnt(k, id)))})
+		}
+		rows = append(rows, append(row, []pdf.Run{pdf.T(fmt.Sprint(len(by[k])))}, []pdf.Run{pdf.T(amt)}))
 	}
-	x.Table(9, []pdf.Col{{Head: "Findings", W: 30}, {Head: "High", W: 10, Right: true}, {Head: "Medium", W: 12, Right: true}, {Head: "Low", W: 10, Right: true}, {Head: "All", W: 10, Right: true}, {Head: "Amount supported", W: 28, Right: true}}, rows)
+	x.Table(9, cols, rows)
+}
+
+func sevHead(r *fraud.Result) string {
+	if r.Grading.Ready() {
+		return "Severity"
+	}
+	return ""
 }
 
 func (x *doc) opening(by map[string][]fraud.Finding) {
@@ -297,17 +327,69 @@ func (x *doc) opening(by map[string][]fraud.Finding) {
 
 func thousands(v int) string { return strings.TrimSuffix(ledger.Money(v*100).String(), ".00") }
 
-func (x *doc) sev(s string) pdf.Run { return pdf.Run{Text: sevName[s], Bold: true, C: sevColor[s]} }
+// sev writes the severity of a finding, if the user has set any.
+func (x *doc) sev(f fraud.Finding) []pdf.Run {
+	l, ok := x.in.Result.Grading.LevelOf(f.Level)
+	if !ok {
+		return []pdf.Run{pdf.T(x.in.sevName(f))}
+	}
+	var c pdf.Color
+	fmt.Sscanf(l.Color, "#%06x", &c)
+	return []pdf.Run{{Text: l.Name, Bold: true, Sw: &c}}
+}
+
+// severity explains whose levels and rules were used.
+func (x *doc) severity() {
+	r := x.in.Result
+	g := r.Grading
+	if !g.Ready() {
+		x.S("No severity was set for the findings.")
+		return
+	}
+	t := []pdf.Run{pdf.T("The severity of findings follows levels and rules that the examiner set. The levels, from the most serious, are ")}
+	for i, l := range g.Levels {
+		if i > 0 {
+			t = append(t, pdf.T(", "))
+		}
+		t = append(t, x.sev(fraud.Finding{Level: l.ID})...)
+	}
+	x.P(append(t, pdf.T("."))...)
+	own, moved := 0, 0
+	for _, v := range r.Tests {
+		if _, from := g.RuleOf(v.ID); from != "all" {
+			own++
+		}
+	}
+	for _, f := range r.Findings {
+		if f.Own {
+			moved++
+		}
+	}
+	x.S("The rule for all tests is: " + g.Words(g.All) + ".")
+	if own > 0 {
+		x.S(n(own, "test has", "tests have") + " another rule. All rules are listed in the Excel workpapers.")
+	}
+	if moved > 0 {
+		x.S(n(moved, "finding has", "findings have") + " a severity that the examiner set by judgement.")
+	}
+}
 
 // finding writes one finding with everything that supports it.
 func (x *doc) finding(f fraud.Finding, full bool) {
 	t, tr := x.in.test(f.Test), x.in.Triage[f.ID]
 	x.H2(fmt.Sprintf("Finding %d. %s", x.no[f.ID], f.Title), "f"+f.ID)
-	line := []pdf.Run{x.sev(f.Severity), pdf.T(" indicator. " + x.in.scheme(t.Scheme) + ", test \"" + t.Name + "\"")}
+	var line []pdf.Run
+	if x.in.Result.Grading.Ready() {
+		line = append(x.sev(f), pdf.T(". "))
+	}
+	line = append(line, pdf.T(x.in.scheme(t.Scheme)+", test \""+t.Name+"\""))
 	if f.Amount > 0 {
 		line = append(line, pdf.T(", "+x.money(f.Amount)))
 	}
 	x.Para(9, 0, 4, cSoft, append(line, pdf.T("."))...)
+	if f.Own {
+		x.Para(9, 0, 4, cSoft, pdf.T("Severity "+strings.ToLower(basis(f)[:1])+basis(f)[1:]+"."))
+	}
 	x.S(f.Detail)
 	if !full {
 		return
@@ -379,10 +461,10 @@ func (x *doc) full(by map[string][]fraud.Finding) error {
 			if v := in.Triage[k.ID].Amount; v > 0 {
 				a = v.String()
 			}
-			rows = append(rows, [][]pdf.Run{{{Text: fmt.Sprint(x.no[k.ID]), To: "f" + k.ID}}, {pdf.T(k.Title)}, {x.sev(k.Severity)}, {pdf.T(a)}, {pdf.T(fmt.Sprint(x.PageOf("f" + k.ID)))}})
+			rows = append(rows, [][]pdf.Run{{{Text: fmt.Sprint(x.no[k.ID]), To: "f" + k.ID}}, {pdf.T(k.Title)}, x.sev(k), {pdf.T(a)}, {pdf.T(fmt.Sprint(x.PageOf("f" + k.ID)))}})
 		}
 		x.H3("Supported by evidence")
-		x.Table(9, []pdf.Col{{Head: "No.", W: 7}, {Head: "Finding", W: 55}, {Head: "Severity", W: 12}, {Head: r.Config.Currency, W: 17, Right: true}, {Head: "Page", W: 9, Right: true}}, rows)
+		x.Table(9, []pdf.Col{{Head: "No.", W: 7}, {Head: "Finding", W: 49}, {Head: sevHead(r), W: 18}, {Head: r.Config.Currency, W: 17, Right: true}, {Head: "Page", W: 9, Right: true}}, rows)
 	}
 	var must, should []Gap
 	for _, g := range Gaps(in) {
@@ -440,15 +522,15 @@ func (x *doc) full(by map[string][]fraud.Finding) error {
 			if nt == "" {
 				nt = "No explanation was written down."
 			}
-			rows = append(rows, [][]pdf.Run{{pdf.T(fmt.Sprint(x.no[k.ID]))}, {pdf.T(k.Title)}, {x.sev(k.Severity)}, {pdf.T(nt)}})
+			rows = append(rows, [][]pdf.Run{{pdf.T(fmt.Sprint(x.no[k.ID]))}, {pdf.T(k.Title)}, x.sev(k), {pdf.T(nt)}})
 		}
-		x.Table(9, []pdf.Col{{Head: "No.", W: 7}, {Head: "Finding", W: 40}, {Head: "Severity", W: 12}, {Head: "Explanation", W: 41}}, rows)
+		x.Table(9, []pdf.Col{{Head: "No.", W: 7}, {Head: "Finding", W: 37}, {Head: sevHead(r), W: 17}, {Head: "Explanation", W: 39}}, rows)
 	}
 	if f.OpenHigh {
 		var hi []fraud.Finding
 		rest := 0
 		for _, k := range by["open"] {
-			if k.Severity == "high" {
+			if r.Serious(k) {
 				hi = append(hi, k)
 			} else {
 				rest++
@@ -457,11 +539,23 @@ func (x *doc) full(by map[string][]fraud.Finding) error {
 		if len(hi)+rest > 0 {
 			h("Not assessed", "s-open")
 			if len(hi) > 0 {
-				x.S("The program raised these high indicators, but the examiner has not assessed them. They are questions, not results.")
-				x.short3(hi)
+				x.S("The program raised these indicators, but the examiner has not assessed them. They are questions, not results.")
+				if len(hi) <= 25 {
+					x.short3(hi)
+				} else {
+					var rows [][][]pdf.Run
+					for _, k := range hi {
+						a := ""
+						if k.Amount > 0 {
+							a = k.Amount.String()
+						}
+						rows = append(rows, [][]pdf.Run{{pdf.T(fmt.Sprint(x.no[k.ID]))}, {pdf.T(k.Title)}, x.sev(k), {pdf.T(a)}})
+					}
+					x.Table(9, []pdf.Col{{Head: "No.", W: 7}, {Head: "Finding", W: 58}, {Head: sevHead(r), W: 17}, {Head: r.Config.Currency, W: 18, Right: true}}, rows)
+				}
 			}
 			if rest > 0 {
-				x.S(n(rest, "medium or low indicator is", "medium and low indicators are") + " listed in the Excel workpapers.")
+				x.S(n(rest, "less serious indicator is", "less serious indicators are") + " listed in the Excel workpapers.")
 			}
 		}
 	}
@@ -569,11 +663,12 @@ func (x *doc) method() {
 			run++
 		}
 	}
-	x.S(fmt.Sprintf("Crookbook %s ran %d tests. Each looks for a known sign of fraud and rates what it finds as high, medium or low. The examiner then assessed the findings against papers, replies and other evidence, and gave each a status.", core.Version, run))
+	x.S(fmt.Sprintf("Crookbook %s ran %d tests. Each looks for a known sign of fraud and lists what it finds. The examiner then assessed the findings against papers, replies and other evidence, and gave each a status.", core.Version, run))
 	x.Bullet(pdf.B("Supported by evidence: "), pdf.T("papers or other evidence confirm the finding."))
 	x.Bullet(pdf.B("Follow up: "), pdf.T("more evidence is needed."))
 	x.Bullet(pdf.B("Explained: "), pdf.T("there is a harmless reason that the examiner accepts."))
 	x.Bullet(pdf.B("Not assessed: "), pdf.T("the examiner has not looked at it yet."))
+	x.severity()
 	x.Space(4)
 }
 
@@ -951,7 +1046,7 @@ func (x *doc) request() {
 	}
 	ids := Requested(in)
 	if len(ids) == 0 {
-		x.Note(cEmber, cYeFill, pdf.T("No entries are selected. Give findings the status Follow up, or choose to include all high and medium findings."))
+		x.Note(cEmber, cYeFill, pdf.T("No entries are selected. Give findings the status Follow up, or choose to include findings that you have not assessed."))
 	}
 	var rows [][][]pdf.Run
 	for i, id := range ids {

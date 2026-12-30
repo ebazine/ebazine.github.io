@@ -45,14 +45,20 @@ func DefaultConfig() Config {
 }
 
 type Finding struct {
-	ID       string   `json:"id"`
-	Test     string   `json:"test"`
-	Severity string   `json:"severity"` // high, medium, low
-	Title    string   `json:"title"`
-	Detail   string   `json:"detail"`
-	Amount   Money    `json:"amount"`
-	Txns     []int    `json:"txns"`
-	Names    []string `json:"names"`
+	ID     string   `json:"id"`
+	Test   string   `json:"test"`
+	Signal string   `json:"signal"` // how clearly the sign shows: high, medium, low
+	Title  string   `json:"title"`
+	Detail string   `json:"detail"`
+	Amount Money    `json:"amount"`
+	Txns   []int    `json:"txns"`
+	Names  []string `json:"names"`
+
+	// Severity comes from the user. Empty means that there is none.
+	Level string `json:"level"`
+	Calc  string `json:"calc"`  // what the user's rules give
+	Basis string `json:"basis"` // the rule in words, or the user's reason
+	Own   bool   `json:"own"`   // set by the user for this finding
 }
 
 type Test struct {
@@ -75,15 +81,15 @@ type TestResult struct {
 }
 
 type SchemeResult struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Level   string `json:"level"` // strong, some, none, untested
-	High    int    `json:"high"`
-	Medium  int    `json:"medium"`
-	Low     int    `json:"low"`
-	Run     int    `json:"run"`
-	Skipped int    `json:"skipped"`
-	Amount  Money  `json:"amount"`
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	Status   string  `json:"status"` // found, clear, untested
+	Findings int     `json:"findings"`
+	Serious  int     `json:"serious"`
+	Counts   []Count `json:"counts"`
+	Run      int     `json:"run"`
+	Skipped  int     `json:"skipped"`
+	Amount   Money   `json:"amount"` // entries behind the serious findings
 }
 
 type Digit struct {
@@ -97,7 +103,7 @@ type Month struct {
 }
 type TxnRisk struct {
 	ID    int      `json:"id"`
-	Score int      `json:"score"`
+	Score int      `json:"score"` // number of tests that point at it
 	Tests []string `json:"tests"`
 }
 
@@ -113,7 +119,6 @@ type Result struct {
 	MAD      float64        `json:"mad"`
 	chi2     float64
 	Months   []Month `json:"months"`
-	Flagged  Money   `json:"flagged"`
 	Spend    Money   `json:"spend"`
 	From     string  `json:"from"`
 	To       string  `json:"to"`
@@ -121,6 +126,9 @@ type Result struct {
 
 	Cases []Case       `json:"cases"` // case theories, best supported first
 	Map   []NodeResult `json:"map"`   // the tests by type of fraud
+
+	Grading *Grading `json:"grading"` // the user's own severity
+	amounts []Money
 }
 
 var Schemes = []struct{ ID, Name string }{
@@ -156,7 +164,7 @@ type pair struct {
 }
 
 func (x *ctx) f(test, sev, title, detail string, amt Money, names []string, ts ...*ledger.Txn) Finding {
-	f := Finding{Test: test, Severity: sev, Title: title, Detail: detail, Amount: amt, Names: names}
+	f := Finding{Test: test, Signal: sev, Title: title, Detail: detail, Amount: amt, Names: names}
 	key := []string{test, title}
 	for _, t := range ts {
 		f.Txns = append(f.Txns, t.ID)
@@ -262,17 +270,12 @@ func Run(b *ledger.Books, c Config, man *core.Manifest) *Result {
 	x.benford(free)
 
 	rank := map[string]int{"high": 0, "medium": 1, "low": 2}
-	weight := map[string]int{"high": 10, "medium": 4, "low": 1}
 	sch := map[string]*SchemeResult{}
 	for _, s := range Schemes {
 		sch[s.ID] = &SchemeResult{ID: s.ID, Name: s.Name}
 	}
-	type hit struct {
-		score int
-		tests []string
-	}
+	type hit struct{ tests []string }
 	hits := map[int]*hit{}
-	seen := map[string]map[int]bool{}
 	for _, t := range Tests {
 		tr := TestResult{Test: t, Status: "run"}
 		s := sch[t.Scheme]
@@ -288,8 +291,8 @@ func Run(b *ledger.Books, c Config, man *core.Manifest) *Result {
 		s.Run++
 		fs := t.run(x)
 		sort.SliceStable(fs, func(i, j int) bool {
-			if fs[i].Severity != fs[j].Severity {
-				return rank[fs[i].Severity] < rank[fs[j].Severity]
+			if fs[i].Signal != fs[j].Signal {
+				return rank[fs[i].Signal] < rank[fs[j].Signal]
 			}
 			return fs[i].Amount > fs[j].Amount
 		})
@@ -298,15 +301,6 @@ func Run(b *ledger.Books, c Config, man *core.Manifest) *Result {
 			tr.Capped, fs = len(fs)-150, fs[:150]
 		}
 		for _, f := range fs {
-			switch f.Severity {
-			case "high":
-				s.High++
-			case "medium":
-				s.Medium++
-			default:
-				s.Low++
-			}
-			s.addTxns(f, b, seen)
 			for _, id := range f.Txns {
 				h := hits[id]
 				if h == nil {
@@ -315,46 +309,17 @@ func Run(b *ledger.Books, c Config, man *core.Manifest) *Result {
 				}
 				if !slices.Contains(h.tests, f.Test) {
 					h.tests = append(h.tests, f.Test)
-					h.score += weight[f.Severity]
 				}
 			}
 		}
 		r.Findings = append(r.Findings, fs...)
 		r.Tests = append(r.Tests, tr)
 	}
-	sort.SliceStable(r.Findings, func(i, j int) bool {
-		a, b := r.Findings[i], r.Findings[j]
-		if a.Severity != b.Severity {
-			return rank[a.Severity] < rank[b.Severity]
-		}
-		return a.Amount > b.Amount
-	})
 	for _, s := range Schemes {
-		v := sch[s.ID]
-		mt := map[string]bool{}
-		for _, f := range r.Findings {
-			if f.Severity == "medium" && schemeOf(f.Test) == s.ID {
-				mt[f.Test] = true
-			}
-		}
-		// The rule is printed in the report so a reader can check it.
-		switch {
-		case v.Run == 0:
-			v.Level = "untested"
-		case v.High > 0 || len(mt) >= 3:
-			v.Level = "strong"
-		case v.Medium > 0 || v.Low > 0:
-			v.Level = "some"
-		default:
-			v.Level = "none"
-		}
-		r.Schemes = append(r.Schemes, *v)
+		r.Schemes = append(r.Schemes, *sch[s.ID])
 	}
 	for id, h := range hits {
-		r.Risks = append(r.Risks, TxnRisk{id, h.score, h.tests})
-		if h.score >= 4 {
-			r.Flagged += b.Txns[id-1].Amount
-		}
+		r.Risks = append(r.Risks, TxnRisk{id, len(h.tests), h.tests})
 	}
 	sort.Slice(r.Risks, func(i, j int) bool {
 		if r.Risks[i].Score != r.Risks[j].Score {
@@ -362,27 +327,16 @@ func Run(b *ledger.Books, c Config, man *core.Manifest) *Result {
 		}
 		return r.Risks[i].ID < r.Risks[j].ID
 	})
+	for _, t := range b.Txns {
+		r.amounts = append(r.amounts, t.Amount)
+	}
 	r.Map = coverage(r)
 	r.Cases = []Case{}
 	if len(b.Txns) > 0 {
 		r.Cases = append(r.Cases, x.cases(r)...)
 	}
+	r.Grade(nil, nil)
 	return r
-}
-
-func (s *SchemeResult) addTxns(f Finding, b *ledger.Books, seen map[string]map[int]bool) {
-	if f.Severity == "low" {
-		return
-	}
-	if seen[s.ID] == nil {
-		seen[s.ID] = map[int]bool{}
-	}
-	for _, id := range f.Txns {
-		if !seen[s.ID][id] {
-			seen[s.ID][id] = true
-			s.Amount += b.Txns[id-1].Amount
-		}
-	}
 }
 
 func schemeOf(test string) string {

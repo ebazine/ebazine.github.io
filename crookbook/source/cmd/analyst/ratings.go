@@ -13,6 +13,7 @@ import (
 
 	"crookbook/internal/core"
 	"crookbook/internal/finance"
+	"crookbook/internal/fraud"
 	"crookbook/internal/webui"
 )
 
@@ -47,7 +48,7 @@ func readScheme(r io.Reader) (*finance.Scheme, error) {
 		return nil, err
 	}
 	v := &finance.Scheme{}
-	if json.Unmarshal(b, v) != nil || len(v.Levels) == 0 {
+	if json.Unmarshal(b, v) != nil || len(v.Levels) == 0 && !v.Findings.Ready() {
 		return nil, errors.New("this file does not hold a rating system")
 	}
 	return v, v.Clean()
@@ -66,6 +67,21 @@ func (s *state) scheme(name string) (*finance.Scheme, error) {
 func (s *state) problems() map[string]string {
 	out := map[string]string{}
 	v := s.c.Finance.Scheme
+	if g := findingsOf(v); g.Ready() {
+		c := s.c.Config.Currency
+		put := func(k string, r fraud.GradeRule) {
+			if p := g.Problem(r, c); p != "" {
+				out[k] = p
+			}
+		}
+		put("f:all", g.All)
+		for k, r := range g.Areas {
+			put("f:area:"+k, r)
+		}
+		for k, r := range g.Tests {
+			put("f:test:"+k, r)
+		}
+	}
 	if !v.Ready() {
 		return out
 	}
@@ -85,9 +101,23 @@ func (s *state) rateWith(v *finance.Scheme, why, name string, r *http.Request) (
 		return nil, errors.New("load the books first")
 	}
 	f := *s.c.Finance
+	was := f.Scheme
+	// A system that says nothing about one part leaves that part as it is.
+	if was != nil {
+		if v.Findings == nil {
+			v.Findings = was.Findings
+		}
+		if len(v.Levels) == 0 {
+			n := *was
+			n.Name, n.Findings = v.Name, v.Findings
+			v = &n
+		}
+	}
 	f.Scheme = v
+	s.keepOwn(&f, was)
 	s.c.Finance = &f
 	s.fin.Apply(f.Scheme, f.Judged)
+	s.grade()
 	s.log(why, name)
 	if err := s.save(); err != nil {
 		return nil, err
@@ -110,7 +140,7 @@ func (s *state) apiRatings(r *http.Request) (any, error) {
 	switch q.Do {
 	case "keep":
 		v := s.c.Finance.Scheme
-		if v == nil || len(v.Levels) == 0 {
+		if v == nil || len(v.Levels) == 0 && !v.Findings.Ready() {
 			return nil, errors.New("add at least one level first")
 		}
 		if v.Name == "" {
@@ -183,4 +213,64 @@ func writeFile(p string, b []byte) error {
 		return err
 	}
 	return os.Rename(p+".tmp", p)
+}
+
+func findingsOf(v *finance.Scheme) *fraud.Grading {
+	if v == nil {
+		return nil
+	}
+	return v.Findings
+}
+
+func (s *state) grading() *fraud.Grading {
+	if s.c.Finance == nil {
+		return nil
+	}
+	return findingsOf(s.c.Finance.Scheme)
+}
+
+// grade puts the user's severity on the findings.
+func (s *state) grade() {
+	if s.res != nil {
+		s.res.Grade(s.grading(), func(id string) fraud.Own {
+			t := s.c.Triage[id]
+			return fraud.Own{Level: t.Level, Why: t.LevelWhy}
+		})
+	}
+}
+
+// keepOwn carries the user's own judgements over to another rating system.
+// Levels are matched by name. A judgement whose level is gone loses its level
+// and keeps its reason, so that it never turns into a different one.
+func (s *state) keepOwn(f *finance.Setup, was *finance.Scheme) {
+	j := map[string]finance.Verdict{}
+	for k, v := range f.Judged {
+		old, ok := was.LevelOf(v.Level)
+		v.Level = ""
+		for _, l := range f.Scheme.Levels {
+			if n, _ := f.Scheme.LevelOf(l.ID); ok && strings.EqualFold(n.Name, old.Name) {
+				v.Level = l.ID
+			}
+		}
+		if v.Level != "" || v.Why != "" {
+			j[k] = v
+		}
+	}
+	f.Judged = j
+	a, b := findingsOf(was), f.Scheme.Findings
+	for id, t := range s.c.Triage {
+		if t.Level == "" {
+			continue
+		}
+		old, ok := a.LevelOf(t.Level)
+		t.Level = ""
+		if ok && b != nil {
+			for _, l := range b.Levels {
+				if n, _ := b.LevelOf(l.ID); strings.EqualFold(n.Name, old.Name) {
+					t.Level = l.ID
+				}
+			}
+		}
+		s.c.Triage[id] = t
+	}
 }

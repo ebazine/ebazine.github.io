@@ -107,10 +107,10 @@ func TestCleanCompanyFileStaysQuiet(t *testing.T) {
 	c.Disbursements, c.Watch, c.Announced = n.Sent, n.Watch, n.Announced
 	r := fraud.Run(b, c, nil)
 	for _, f := range r.Findings {
-		if f.Severity == "high" {
+		if f.Signal == "high" {
 			t.Errorf("false alarm: %s: %s | %s", f.Test, f.Title, f.Detail)
 		} else {
-			t.Log(f.Severity, f.Test+":", f.Title)
+			t.Log(f.Signal, f.Test+":", f.Title)
 		}
 	}
 	if !b.Book.Sound() {

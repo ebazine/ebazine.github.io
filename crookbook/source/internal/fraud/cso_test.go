@@ -30,7 +30,7 @@ func run(ts []*ledger.Txn, f func(*ledger.Books, *fraud.Config)) *fraud.Result {
 func find(r *fraud.Result, test string) string {
 	for _, f := range r.Findings {
 		if f.Test == test {
-			return f.Severity + ": " + f.Title + " | " + f.Detail
+			return f.Signal + ": " + f.Title + " | " + f.Detail
 		}
 	}
 	return ""
@@ -115,8 +115,8 @@ func TestHonestLookalikes(t *testing.T) {
 		t.Error("paper is taken for equipment:", s)
 	}
 	for _, f := range r.Findings {
-		if f.Severity != "low" && f.Test != "concentration" { // rent does dominate these small books
-			t.Error(f.Severity, f.Test, f.Title, "|", f.Detail)
+		if f.Signal != "low" && f.Test != "concentration" { // rent does dominate these small books
+			t.Error(f.Signal, f.Test, f.Title, "|", f.Detail)
 		}
 	}
 }
@@ -190,10 +190,10 @@ func TestHonestBooksOfManyPartners(t *testing.T) {
 			}
 		}
 		for _, f := range r.Findings {
-			if f.Severity == "high" {
+			if f.Signal == "high" {
 				n[f.Test]++
 				t.Log(demo.Seed, f.Test, f.Title, "|", f.Detail)
-			} else if f.Severity == "medium" {
+			} else if f.Signal == "medium" {
 				med++
 				n["  "+f.Test]++
 			}
