@@ -49,7 +49,7 @@ Every critical and high issue is encoded as a test in `tests/engine.test.ts` usi
 | Information security and personal data | Local-only storage, CSP without network access, encrypted export, guidance against recording survivors or whistleblowers. |
 | Hierarchy of requirements | Authority tag and source on every control. |
 | Reconcile guide and tool | The guide describes the engine's actual rules; checked when written. |
-| Management dashboard | The Overview page follows the reviewer's layout: KPIs, domains with previous ratings, top findings, deadlines, readiness, follow-up intensity. |
+| Management dashboard | The Overview shows the next step, the recommendation and deadlines; key figures, domains with previous ratings and follow-up intensity are one click below. Remaining checks are on the Result page. |
 | Avoid indiscriminate expansion | Core and extended depth; modules switched on by partner type. A core full appraisal has 96 controls before modules. |
 
 ## Not yet done

@@ -1,158 +1,181 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { ViewProps } from '../App';
-import { applies, emptyRating, isExtendedDepth, moduleOn, type CtrlState } from '../engine/assess';
+import { applies, CONCLUSION_LABEL, emptyRating, isExtendedDepth, moduleOn, type CtrlState } from '../engine/assess';
 import { engType } from '../engine/defaults';
 import { BEAST, DOMAIN, DOMAINS } from '../engine/library';
-import type { Rating } from '../engine/types';
-import { Area, EditBtn, Field, nextId, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
+import type { Method, Rating } from '../engine/types';
+import { Area, Btn, Choice, EditBtn, Empty, Field, Meter, More, nextId, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
+import { toneOf } from './Overview';
 
-const EVIDENCE = [
-  { value: 'verified', label: 'Verified', title: 'Document inspected and tested; needs document, location and observation' },
-  { value: 'partly', label: 'Partly verified', title: 'Some evidence inspected — caps the rating' },
-  { value: 'asserted', label: 'Asserted only', title: 'Partner statement without document — caps the rating' },
-  { value: 'notprovided', label: 'Not provided', title: 'Cannot be rated; goes to the Information Request List' },
-  { value: 'scope', label: 'Not tested', title: 'Scope limitation with a written reason' },
-  { value: 'na', label: 'Not applicable', title: 'Needs a reason; floor and critical controls need an authorised exception' },
-] as const;
-const MODULE_LABEL: Record<string, string> = { fwd: 'forwarding of funds', mfi: 'licensed financial institution', overlay: 'Rwanda overlay', procurement: 'substantial procurement', mobile: 'cash transfers or mobile money', delivery: 'distributions or works' };
+const MODULE_LABEL: Record<string, string> = { fwd: 'forwarding of funds', mfi: 'a licensed financial institution', overlay: 'the Rwanda country rules', procurement: 'substantial procurement', mobile: 'cash transfers or mobile money', delivery: 'distributions or works' };
 const LINKS: Record<string, [string, string]> = {
   C: ['https://ebazine.github.io/varde/', 'Screen names in Varde'],
   F: ['https://ebazine.github.io/crookbook/', 'Test the books in Crookbook (QuickBooks partners)'],
   H: ['https://ebazine.github.io/crookbook/', 'Payroll and time tests in Crookbook'],
   P: ['https://ebazine.github.io/crookbook/', 'Procurement and payee tests in Crookbook'],
 };
+const isKey = (s: CtrlState) => s.ctrl.tier !== 'standard';
+const live = (s: CtrlState) => s.inScope || s.status === 'na' || s.issues.length > 0;
 
-function statusPill(s: CtrlState) {
+function Status({ s }: { s: CtrlState }) {
   switch (s.status) {
-    case 'rated': return <Rate v={s.effective} />;
-    case 'notprovided': return <Pill tone="warn">No evidence</Pill>;
+    case 'rated': return <>{s.issues.length > 0 && <Pill tone="warn">Needs evidence</Pill>}<Rate v={s.effective} /></>;
+    case 'notprovided': return <Pill tone="warn">Nothing provided</Pill>;
     case 'scope': return <Pill tone="info">Not tested</Pill>;
-    case 'na': return <Pill tone="neutral">N/A</Pill>;
-    case 'out': return <span className="small faint">out</span>;
-    default: return s.issues.length ? <Pill tone="bad">Fix</Pill> : <span className="rate r0">–</span>;
+    case 'na': return <Pill tone="neutral">Does not apply</Pill>;
+    case 'out': return <span className="small soft">Not part of this assessment</span>;
+    default: return s.issues.length ? <Pill tone="warn">Unfinished</Pill> : <span className="small soft">To do</span>;
   }
 }
 
-export function Controls({ c, ev, up, go, sub }: ViewProps) {
-  const [filter, setFilter] = useState('scope'), [dom, setDom] = useState(''), [q, setQ] = useState('');
-  const byId = useMemo(() => Object.fromEntries(ev.states.map(s => [s.ctrl.id, s])), [ev.states]);
-  const list = ev.states.filter(s => {
-    if (dom && s.ctrl.domain !== dom) return false;
-    if (q && !`${s.ctrl.id} ${s.ctrl.title} ${s.ctrl.question}`.toLowerCase().includes(q.toLowerCase())) return false;
-    if (filter === 'scope') return s.inScope || s.status === 'na';
-    if (filter === 'open') return s.inScope && (s.status === 'unaddressed' || s.issues.length > 0);
-    if (filter === 'strict') return (s.inScope || s.status === 'na') && s.ctrl.tier !== 'standard';
-    if (filter === 'weak') return s.status === 'rated' && (s.effective as number) <= 2;
-    return true;
-  });
-  const selId = sub && byId[sub] ? sub : sub && DOMAIN[sub] ? list.find(s => s.ctrl.domain === sub)?.ctrl.id : list[0]?.ctrl.id;
-  const sel = selId ? byId[selId] : undefined;
-  const idx = list.findIndex(s => s.ctrl.id === selId);
+export function Controls(p: ViewProps) {
+  const { ev, sub, mode } = p;
+  if (sub && DOMAIN[sub]) {
+    const own = ev.states.filter(s => s.ctrl.domain === sub && live(s)), s = own.find(x => x.status === 'unaddressed') ?? own[0];
+    if (s) return <Detail key={s.ctrl.id} {...p} s={s} mode={undefined} />;
+  }
+  const s = sub ? ev.states.find(x => x.ctrl.id === sub) : undefined;
+  return s ? <Detail key={s.ctrl.id} {...p} s={s} mode={mode} /> : <Topics {...p} />;
+}
+
+// ── The list of topics ────────────────────────────────────────────────
+function Topics({ c, ev, go }: ViewProps) {
+  const [show, setShow] = useState('topics'), [q, setQ] = useState('');
+  const scope = ev.states.filter(s => s.inScope), todo = scope.filter(s => s.status === 'unaddressed'), key = scope.filter(isKey), keyTodo = key.filter(s => s.status === 'unaddressed');
+  if (!c.engagement.type) return <><h1>Rate controls</h1><Empty title="Choose the type of assessment first"><p>It decides which controls you will be asked about.</p><Btn kind="primary" onClick={() => go('engagement')}>Choose the type</Btn></Empty></>;
+  const start = keyTodo[0] ?? todo[0];
+  const list = q.trim() ? ev.states.filter(s => `${s.ctrl.id} ${s.ctrl.title} ${s.ctrl.question}`.toLowerCase().includes(q.trim().toLowerCase()))
+    : show === 'key' ? ev.states.filter(s => live(s) && isKey(s)) : show === 'todo' ? ev.states.filter(s => s.inScope && (s.status === 'unaddressed' || s.issues.length)) : show === 'weak' ? ev.states.filter(s => s.status === 'rated' && (s.effective as number) <= 2) : null;
   return <>
-    <h1>Controls</h1>
-    <p className="lead">Rate the design of each control and how it actually operates. The effective rating is the weaker of the two, capped by the strength of your evidence.</p>
-    <div className="split">
-      <div className="queue">
-        <div className="filters">
-          <Seg aria="Filter" value={filter} allowClear={false} onChange={v => setFilter(String(v))} options={[{ value: 'scope', label: 'In scope' }, { value: 'open', label: 'Open' }, { value: 'strict', label: '★◆' , title: 'Floor and critical' }, { value: 'weak', label: '≤ 2' }, { value: 'all', label: 'All' }]} />
-          <div className="grid2" style={{ gap: 8 }}><select value={dom} onChange={e => setDom(e.target.value)} aria-label="Domain"><option value="">All domains</option>{DOMAINS.map(d => <option key={d.code} value={d.code}>{d.code} · {d.name}</option>)}</select>
-            <input placeholder="Search" value={q} onChange={e => setQ(e.target.value)} aria-label="Search controls" /></div>
-        </div>
-        <div className="list">
-          {DOMAINS.map(d => { const items = list.filter(s => s.ctrl.domain === d.code); if (!items.length) return null; return <div key={d.code}>
-            <div className="dom"><span>{d.code} · {d.name}</span><span>{items.filter(s => s.status !== 'unaddressed').length}/{items.length}</span></div>
-            {items.map(s => <button key={s.ctrl.id} className={'item' + (s.inScope ? '' : ' out')} aria-current={s.ctrl.id === selId} onClick={() => go('controls', s.ctrl.id)}>
-              <span className="id">{s.ctrl.id}</span><span className="ti">{s.ctrl.title} {s.ctrl.tier !== 'standard' && <span className="small" style={{ color: s.ctrl.tier === 'floor' ? 'var(--bad)' : 'var(--brass-ink)' }}>{s.ctrl.tier === 'floor' ? '★' : '◆'}</span>}</span>{statusPill(s)}
-            </button>)}</div>; })}
-          {!list.length && <div className="empty">Nothing matches.</div>}
-        </div>
-      </div>
-      {sel ? <Detail key={sel.ctrl.id} s={sel} c={c} ev={ev} up={up} go={go}
-        prev={idx > 0 ? list[idx - 1].ctrl.id : undefined} next={idx >= 0 && idx < list.length - 1 ? list[idx + 1].ctrl.id : undefined} /> : <div className="panel empty">Select a control.</div>}
-    </div>
+    <h1>Rate controls</h1>
+    <p className="lead">Each control is one question. Say what you saw, pick the description that fits, and move on.</p>
+    {start && <section className="next"><div><span className="k">{scope.length - todo.length} of {scope.length} answered</span><h2>{keyTodo.length ? 'Start with the key controls' : 'The key controls are done'}</h2>
+      <p>{keyTodo.length ? `${keyTodo.length} left. One key control that fails decides its whole topic, so you learn the most here.` : `${todo.length} standard controls left.`}</p></div>
+      <Btn kind="accent" onClick={() => go('controls', start.ctrl.id, keyTodo.length ? 'key' : undefined)}>Rate the next one →</Btn></section>}
+    <div className="row toolbar"><Seg aria="Show" value={show} allowClear={false} onChange={v => { setShow(String(v)); setQ(''); }} options={[{ value: 'topics', label: 'By topic' }, { value: 'key', label: `Key controls (${key.length})` }, { value: 'todo', label: `To do (${todo.length})` }, { value: 'weak', label: 'Weak' }]} />
+      <input type="search" placeholder="Search controls" value={q} onChange={e => setQ(e.target.value)} aria-label="Search controls" /></div>
+    {list ? !list.length ? <Empty title={q ? 'Nothing matches your search' : show === 'todo' ? 'Nothing left to do here' : 'No weak controls'} /> :
+      <ul className="lines boxed">{list.map(s => <li key={s.ctrl.id}><button onClick={() => go('controls', s.ctrl.id, show === 'key' && !q && isKey(s) ? 'key' : undefined)}><span>{s.ctrl.title}<small>{s.ctrl.id} · {DOMAIN[s.ctrl.domain].name}{s.ctrl.tier === 'floor' ? ' · ★ floor control' : s.ctrl.tier === 'critical' ? ' · ◆ critical control' : ''}</small></span><span className="row"><Status s={s} /></span></button></li>)}</ul>
+      : <div className="topics">{ev.domains.filter(d => d.inScope).map(d => <button key={d.code} className="topic" onClick={() => go('controls', d.code)}>
+        <b>{DOMAIN[d.code].name}</b><span className="small soft">{d.addressed} of {d.inScope} answered</span><Meter value={d.addressed / d.inScope} />
+        {d.conclusion !== 'notStarted' && d.conclusion !== 'incomplete' && <Pill tone={toneOf(d.conclusion)}>{CONCLUSION_LABEL[d.conclusion].split(' – ')[0]}</Pill>}</button>)}</div>}
   </>;
 }
 
-function Detail({ s, c, up, go, prev, next }: ViewProps & { s: CtrlState; prev?: string; next?: string }) {
-  const ctrl = s.ctrl;
+// ── One control ───────────────────────────────────────────────────────
+const evidenceOptions = (m: Method) => [
+  { value: 'verified', label: 'I read the documents and tested them', text: 'Verified, counts up to 5' },
+  { value: 'partly', label: 'I saw some of the evidence', text: `Partly verified, counts up to ${m.capPartly}` },
+  { value: 'asserted', label: 'The partner told me', text: `Asserted only, counts up to ${m.capAsserted}` },
+  { value: 'notprovided', label: 'I asked, but got nothing', text: 'Not provided, goes on the request list' },
+  { value: 'scope', label: 'I could not test it', text: 'Not tested, needs a reason' },
+  { value: 'na', label: 'It does not apply to this partner', text: 'Not applicable, needs a reason' },
+];
+
+/** Says in words which of the three limits set the rating. */
+function because(s: CtrlState, r: Rating, m: Method): string {
+  if (s.status !== 'rated') return '';
+  const oe = r.oe === 'nt' ? m.capNotTestable : (r.oe as number), cap = s.evidenceUsed === 'partly' ? m.capPartly : s.evidenceUsed === 'asserted' ? m.capAsserted : 5;
+  if (cap < Math.min(r.design as number, oe)) return s.evidenceUsed === 'asserted' ? 'Held down because there is no proof yet' : 'Held down because the evidence is only partial';
+  if (oe < (r.design as number)) return r.oe === 'nt' ? 'Held down because it is too early to test in practice' : 'Practice is weaker than the paper';
+  if ((r.design as number) < oe) return 'The design is the weaker part';
+  return 'Paper and practice agree';
+}
+
+function Ladder({ levels, r, set, m, locked }: { levels: string[]; r: Rating; set: (p: Partial<Rating>) => void; m: Method; locked: boolean }) {
+  const cell = (on: boolean, label: string, click: () => void, n: number) => <button type="button" className={'lad r' + n} aria-pressed={on} aria-label={label} disabled={locked} onClick={click}>{on ? '✓' : ''}</button>;
+  return <div className="ladder" role="group" aria-label="Rating">
+    <div className="lh"><span /><span>Which description fits?</span><span>On paper</span><span>In practice</span></div>
+    {levels.map((l, i) => { const n = i + 1; return <div key={n} className={'lr' + (r.design === n || r.oe === n ? ' on' : '')}><Rate v={n} /><span>{l}</span>
+      {cell(r.design === n, `On paper: ${n}, ${l}`, () => set({ design: r.design === n ? null : n }), n)}{cell(r.oe === n, `In practice: ${n}, ${l}`, () => set({ oe: r.oe === n ? null : n }), n)}</div>; })}
+    <div className={'lr' + (r.oe === 'nt' ? ' on' : '')}><span /><span className="soft">Too new to test in practice (counts as {m.capNotTestable} at most)</span><span />{cell(r.oe === 'nt', 'In practice: too new to test', () => set({ oe: r.oe === 'nt' ? null : 'nt' }), 0)}</div>
+  </div>;
+}
+
+function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
+  const ctrl = s.ctrl, m = c.method, locked = c.status === 'final';
   const r: Rating = c.ratings[ctrl.id] ?? emptyRating();
-  const set = (patch: Partial<Rating>, log?: string) => up(x => { x.ratings[ctrl.id] = { ...(x.ratings[ctrl.id] ?? emptyRating()), ...patch }; }, log);
+  const set = (patch: Partial<Rating>) => up(x => { x.ratings[ctrl.id] = { ...(x.ratings[ctrl.id] ?? emptyRating()), ...patch }; });
+  const [doc, setDoc] = useState('');
+  const keyMode = mode === 'key' && isKey(s);
+  const list = ev.states.filter(x => x.ctrl.id === ctrl.id || (live(x) && (keyMode ? isKey(x) : x.ctrl.domain === ctrl.domain)));
+  const idx = list.findIndex(x => x.ctrl.id === ctrl.id);
+  const after = list[idx + 1], before = list[idx - 1];
+  // At the end of a list: the next topic that still has something to rate.
+  const codes = DOMAINS.map(d => d.code), later = [...codes.slice(codes.indexOf(ctrl.domain) + 1), ...codes.slice(0, codes.indexOf(ctrl.domain))];
+  const nextTopic = after ? undefined : later.find(d => ev.states.some(x => x.ctrl.domain === d && x.inScope && x.status === 'unaddressed'));
   const stage = engType(c.engagement.type);
-  const why = !applies(ctrl, c) && s.status !== 'na' ? [
-    !stage ? 'No engagement type is set' : !ctrl.stages.includes(stage.stage) && `Not part of a ${stage.label.toLowerCase()}`,
-    ctrl.depth === 'extended' && !isExtendedDepth(c) && 'Extended-depth control (context risk below High)',
-    ctrl.appliesIf && !moduleOn(c, ctrl.appliesIf) && `Applies only with ${MODULE_LABEL[ctrl.appliesIf]}`,
+  const why = !applies(ctrl, c) ? [
+    !stage ? 'no type of assessment is chosen' : !ctrl.stages.includes(stage.stage) && `it is not used in a ${stage.label.toLowerCase()}`,
+    ctrl.depth === 'extended' && !isExtendedDepth(c) && 'it is only asked when the context risk is high',
+    ctrl.appliesIf && !moduleOn(c, ctrl.appliesIf) && `it only matters with ${MODULE_LABEL[ctrl.appliesIf]}`,
   ].filter(Boolean) as string[] : [];
-  const strict = ctrl.tier !== 'standard';
-  const caps = { partly: c.method.capPartly, asserted: c.method.capAsserted } as Record<string, number>;
-  const shown = typeof r.design === 'number' && r.oe !== null ? Math.min(r.design, r.oe === 'nt' ? c.method.capNotTestable : r.oe) : null;
-  const link = LINKS[ctrl.domain];
-  return <article className="panel" aria-labelledby="ctrl-title">
-    <div className="spread">
-      <div className="row"><span className="mono soft">{ctrl.id}</span><TierTag tier={ctrl.tier} /><span className="tag" title={ctrl.source}>{ctrl.authority}</span><span className="tag">Lead: {ctrl.lead}</span>{ctrl.depth === 'extended' && <span className="tag">Extended depth</span>}</div>
-      <div className="row"><button className="btn small" disabled={!prev} onClick={() => prev && go('controls', prev)}>← Previous</button><button className="btn small" disabled={!next} onClick={() => next && go('controls', next)}>Next →</button></div>
+  const rateable = ['verified', 'partly', 'asserted'].includes(r.evidence) || (!r.evidence && (r.design !== null || r.oe !== null));
+  const done = s.status !== 'unaddressed', link = LINKS[ctrl.domain], strict = isKey(s);
+  const addDoc = () => { const id = nextId('D', c.evidence.map(d => d.id)), title = doc.trim(); if (!title) return;
+    up(x => { x.evidence.push({ id, title, type: '', date: '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' }); const cur = x.ratings[ctrl.id] ?? emptyRating(); x.ratings[ctrl.id] = { ...cur, refs: [...cur.refs, { doc: id, location: '' }] }; }); setDoc(''); };
+  const raise = () => { const id = nextId('F-', c.findings.map(f => f.id)); up(x => { x.findings.push({ id, controls: [ctrl.id], title: ctrl.title, criteria: '', condition: r.observation, cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' } }); }, `Finding ${id} raised on ${ctrl.id}`); go('findings', id); };
+  const raised = c.findings.filter(f => f.controls.includes(ctrl.id));
+  const forward = () => after ? go('controls', after.ctrl.id, keyMode ? 'key' : undefined) : nextTopic ? go('controls', nextTopic) : go('controls');
+  return <>
+    <div className="crumb"><button className="link" onClick={() => go('controls')}>← All topics</button><span className="soft">{keyMode ? 'Key controls' : DOMAIN[ctrl.domain].name}, {idx + 1} of {list.length}</span></div>
+    <div className="strip" role="group" aria-label="Controls in this list">{list.map((x, i) => <button key={x.ctrl.id} className={`sq r${x.effective ?? 0}${x.status !== 'unaddressed' ? ' did' : ''}`} aria-current={x.ctrl.id === ctrl.id ? 'true' : undefined} title={`${i + 1}. ${x.ctrl.title}`} aria-label={`${i + 1}. ${x.ctrl.title}${x.effective ? `, rated ${x.effective}` : x.status === 'unaddressed' ? ', to do' : ''}`} onClick={() => go('controls', x.ctrl.id, keyMode ? 'key' : undefined)} />)}</div>
+    <div className="one">
+      <article className="ask" aria-labelledby="ctrl-title">
+        <p className="soft small" style={{ margin: '0 0 6px' }}>{ctrl.id} · {ctrl.title}</p>
+        <h1 id="ctrl-title" className="q">{ctrl.question}</h1>
+        {strict && <p className="small"><TierTag tier={ctrl.tier} /> <span className="soft">{ctrl.tier === 'floor' ? 'This must hold on its own. Strengths elsewhere cannot make up for it.' : 'Essential for protecting the money. If it fails, the whole topic fails.'}</span></p>}
+        {why.length > 0 ? <div className="notice info">Not part of this assessment: {why.join('; ')}.</div> : <>
+          <section className="part"><h2>What did you see?</h2>
+            <Choice aria="Evidence" cols={2} value={r.evidence} onChange={v => set({ evidence: (v ?? '') as Rating['evidence'] })} options={evidenceOptions(m)} />
+            {r.evidence === 'notprovided' && <p className="small soft gap">Added to the information request list: {ctrl.evidence}.</p>}
+            {r.evidence === 'scope' && <div className="gap"><Field label="Why could you not test it?" hint={ctrl.tier === 'floor' ? 'Without this floor control, no conclusion is possible for the topic.' : 'The report will show this, and the topic can be no better than adequate subject to conditions.'}><Area value={r.scopeReason} bad={!r.scopeReason.trim()} rows={2} onChange={v => set({ scopeReason: v })} /></Field></div>}
+            {r.evidence === 'na' && <div className="gap stack"><Field label="Why does it not apply?"><Area value={r.naReason} bad={!r.naReason.trim()} rows={2} onChange={v => set({ naReason: v })} /></Field>
+              {strict && <><p className="small soft" style={{ margin: 0 }}>A floor or critical control can only be set aside if someone with authority approves it.</p><div className="grid2"><Field label="Approved by"><Text value={r.naApprover} bad={!r.naApprover.trim()} onChange={v => set({ naApprover: v })} /></Field><Field label="Date"><Text type="date" value={r.naDate} bad={!r.naDate} onChange={v => set({ naDate: v })} /></Field></div></>}</div>}
+          </section>
+          {rateable && <>
+            <section className="part"><h2>How good is it?</h2><p className="soft small">Mark one level for what the rules say and one for what people actually do. The weaker one counts.</p>
+              <Ladder levels={ctrl.levels} r={r} set={set} m={m} locked={locked} /></section>
+            <section className="part"><h2>What is it based on?</h2>
+              <Field label="What you saw" hint="A fact, such as “3 of 15 vouchers lacked a second signature”"><Area aria="What you saw" value={r.observation} rows={3} bad={r.evidence === 'verified' && !r.observation.trim()} onChange={v => set({ observation: v })} /></Field>
+              {r.evidence !== 'asserted' && <div className="docs">
+                <span className="lbl">Documents</span>
+                {r.refs.map((ref, i) => <div key={i} className="docrow">
+                  <Select aria="Document" value={ref.doc} onChange={v => set({ refs: r.refs.map((x, k) => k === i ? { ...x, doc: v } : x) })} options={c.evidence.map(d => ({ value: d.id, label: `${d.id} ${d.title || 'untitled'}` }))} />
+                  <Text aria="Where in the document" value={ref.location} placeholder="Page, section or line" bad={r.evidence === 'verified' && !ref.location.trim()} onChange={v => set({ refs: r.refs.map((x, k) => k === i ? { ...x, location: v } : x) })} />
+                  <EditBtn small onClick={() => up(x => { x.ratings[ctrl.id].refs.splice(i, 1); }, undefined, 'Document removed from this control')}>Remove</EditBtn></div>)}
+                {!locked && <form className="docrow add" onSubmit={e => { e.preventDefault(); addDoc(); }}>
+                  {c.evidence.length > 0 && <Select aria="Add a registered document" value="" blank="Choose a document…" onChange={v => v && set({ refs: [...r.refs, { doc: v, location: '' }] })} options={c.evidence.map(d => ({ value: d.id, label: `${d.id} ${d.title || 'untitled'}` }))} />}
+                  <Text aria="Name of a new document" value={doc} placeholder={c.evidence.length ? '…or name a new one' : 'Name of the document'} onChange={setDoc} /><Btn small type="submit" disabled={!doc.trim()}>Add</Btn></form>}
+              </div>}
+              <More label="More to record"><div className="grid2"><Field label="Test reference" hint="Such as “Testing: vouchers 1–25”"><Text value={r.testRef} onChange={v => set({ testRef: v })} /></Field>
+                <Field label="How the partner rates itself"><Seg aria="Partner's own rating" value={r.self} onChange={v => set({ self: v as number | null })} options={[1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n) }))} /></Field></div></More>
+            </section></>}
+        </>}
+      </article>
+      <aside className="help">
+        <h2>How to check</h2>
+        <h3>Ask for</h3><ul>{ctrl.evidence.split(/;\s*/).filter(Boolean).map((x, i) => <li key={i}>{x.replace(/^./, y => y.toUpperCase())}</li>)}</ul>
+        <h3>Test</h3><p>{ctrl.test}</p>
+        {ctrl.redFlags && <><h3>Watch out for</h3><p>{ctrl.redFlags}</p></>}
+        {link && <p><a href={link[0]} target="_blank" rel="noreferrer">{link[1]} ↗</a></p>}
+        <More label="Where this rule comes from"><dl className="src"><dt>Authority</dt><dd>{ctrl.authority}</dd><dt>Source</dt><dd>{ctrl.source}</dd><dt>COSO 2013</dt><dd>{ctrl.coso || '–'}</dd><dt>Other frameworks</dt><dd>{ctrl.frameworks || '–'}</dd>{ctrl.country && <><dt>Country</dt><dd>{ctrl.country}</dd></>}<dt>Who leads</dt><dd>{ctrl.lead}</dd><dt>Typical donor response</dt><dd>{ctrl.response || '–'}</dd></dl></More>
+        {ctrl.beasts.length > 0 && <More label="Frauds that thrive here"><div className="beasts">{ctrl.beasts.map(id => { const b = BEAST[id]; return b && <a key={id} className="beast" style={{ ['--c' as string]: b.colour }} href="https://ebazine.github.io/bestiary/" target="_blank" rel="noreferrer">
+          <BeastImg file={b.portrait} /><div><b>{b.name}</b><span className="m">{b.method}</span><div style={{ marginTop: 4 }}>First test: {b.firstTest}</div></div></a>; })}</div>
+          {ctrl.beasts.some(id => BEAST[id]?.safeguarding) && <p className="small">Pass safeguarding concerns to the safeguarding channel. Do not investigate them yourself.</p>}</More>}
+      </aside>
     </div>
-    <h2 id="ctrl-title" style={{ marginTop: 10 }}>{ctrl.title}</h2>
-    <p className="soft small">{DOMAIN[ctrl.domain].name} · {DOMAIN[ctrl.domain].anchor}</p>
-    {why.length > 0 && <div className="notice info"><b>Out of scope for this engagement:</b> {why.join('; ')}.</div>}
-    <p style={{ fontSize: 16.5 }}>{ctrl.question}</p>
-    <div className="grid2">
-      <div><h3>Evidence to request</h3><p>{ctrl.evidence}</p></div>
-      <div><h3>Test</h3><p>{ctrl.test}</p>{ctrl.redFlags && <p className="small"><b>Red flags:</b> {ctrl.redFlags}</p>}</div>
-    </div>
-    {s.issues.length > 0 && <div className="notice bad">{s.issues.map((i, k) => <div key={k}>{i}</div>)}</div>}
-    <h3>Rating</h3>
-    <div className="grid2">
-      <Field label="Evidence status" wide><Seg aria="Evidence status" value={r.evidence} onChange={v => set({ evidence: (v ?? '') as Rating['evidence'] })} options={EVIDENCE.map(e => ({ ...e }))} /></Field>
-      {r.evidence === 'na' && <>
-        <Field label="Why does it not apply?" wide><Area value={r.naReason} bad={!r.naReason.trim()} rows={2} onChange={v => set({ naReason: v })} /></Field>
-        {strict && <><Field label="Exception authorised by" hint="Floor and critical controls can only be set aside as an authorised exception"><Text value={r.naApprover} bad={!r.naApprover.trim()} onChange={v => set({ naApprover: v })} /></Field>
-          <Field label="Date of authorisation"><Text type="date" value={r.naDate} bad={!r.naDate} onChange={v => set({ naDate: v })} /></Field></>}
-      </>}
-      {r.evidence === 'scope' && <Field label="Why could it not be tested?" wide hint={ctrl.tier === 'floor' ? 'A floor control not tested prevents a conclusion for its domain.' : 'Disclosed in the report; the domain can be no better than adequate subject to conditions.'}>
-        <Area value={r.scopeReason} bad={!r.scopeReason.trim()} rows={2} onChange={v => set({ scopeReason: v })} /></Field>}
-      {r.evidence === 'notprovided' && <div className="notice" style={{ gridColumn: '1 / -1' }}>Listed on the Information Request List: <i>{ctrl.evidence}</i></div>}
-      {!['na', 'scope', 'notprovided'].includes(r.evidence) && <>
-        <Field label="Design — would the control work if applied?"><Seg rating aria="Design rating" value={r.design} onChange={v => set({ design: v as number | null })} options={[1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n), title: ctrl.levels[n - 1] }))} /></Field>
-        <Field label="Operating effectiveness — has it worked through the period?"><Seg rating aria="Operating effectiveness rating" value={r.oe} onChange={v => set({ oe: v as Rating['oe'] })}
-          options={[...[1, 2, 3, 4, 5].map(n => ({ value: n as number | 'nt', label: String(n), title: ctrl.levels[n - 1] })), { value: 'nt', label: 'Not yet testable', title: `New or untested: capped at ${c.method.capNotTestable} and an early follow-up is needed` }]} /></Field>
-        <div className="levels" style={{ gridColumn: '1 / -1' }}>{ctrl.levels.map((l, i) => <div key={i} className={shown === i + 1 ? 'on' : ''}><Rate v={i + 1} /><span>{l}</span></div>)}</div>
-        <Field label="Documents relied on (ID and location)" wide>
-          <div style={{ display: 'grid', gap: 6 }}>
-            {r.refs.map((ref, i) => <div key={i} className="row" style={{ flexWrap: 'nowrap' }}>
-              <Select aria="Document" value={ref.doc} onChange={v => set({ refs: r.refs.map((x, k) => k === i ? { ...x, doc: v } : x) })} options={c.evidence.map(d => ({ value: d.id, label: `${d.id} — ${d.title || 'untitled'}` }))} />
-              <Text aria="Location in the document" value={ref.location} placeholder="Section, page, table or line" bad={!ref.location.trim()} onChange={v => set({ refs: r.refs.map((x, k) => k === i ? { ...x, location: v } : x) })} />
-              <EditBtn small onClick={() => set({ refs: r.refs.filter((_, k) => k !== i) })}>Remove</EditBtn></div>)}
-            <div className="row"><EditBtn small onClick={() => set({ refs: [...r.refs, { doc: c.evidence[0]?.id ?? '', location: '' }] })} disabled={!c.evidence.length}>Add document</EditBtn>
-              {!c.evidence.length && <span className="small soft">Register documents under Evidence first. <a href="#" onClick={e => { e.preventDefault(); go('evidence'); }}>Go</a></span>}</div>
-          </div></Field>
-        <Field label="Observation — the basis for the rating" wide><Area value={r.observation} rows={3} bad={r.evidence === 'verified' && !r.observation.trim()} onChange={v => set({ observation: v })} /></Field>
-        <Field label="Test reference" hint="e.g. Testing: vouchers 1–25"><Text value={r.testRef} onChange={v => set({ testRef: v })} /></Field>
-        <Field label="Partner's self-rating"><Seg aria="Partner self-rating" value={r.self} onChange={v => set({ self: v as number | null })} options={[1, 2, 3, 4, 5].map(n => ({ value: n, label: String(n) }))} /></Field>
-      </>}
-    </div>
-    <div className="panel" style={{ background: 'var(--well)', marginTop: 14 }}>
-      <div className="row" style={{ gap: 18 }}>
-        <div><div className="small soft">Effective rating</div><div className="row"><Rate v={s.effective} /><span className="small">{s.status === 'rated' ? `= lowest of design ${r.design}, operation ${r.oe === 'nt' ? `not testable (${c.method.capNotTestable})` : r.oe}${caps[s.evidenceUsed] ? `, evidence cap ${caps[s.evidenceUsed]}` : ''}` : s.status === 'unaddressed' ? 'Not yet addressed' : s.status === 'out' ? 'Out of scope' : { notprovided: 'No evidence', scope: 'Not tested', na: 'Not applicable' }[s.status]}</span></div></div>
-        <div><div className="small soft">Previous engagement</div><Rate v={r.previous} /></div>
-        {typeof r.self === 'number' && s.effective !== null && <div><div className="small soft">Self-rating gap</div><b>{r.self - s.effective > 0 ? '+' : ''}{r.self - s.effective}</b></div>}
-        <span style={{ flex: 1 }} />
-        <EditBtn onClick={() => { const id = nextId('F-', c.findings.map(f => f.id)); up(x => { x.findings.push({ id, controls: [ctrl.id], title: ctrl.title, criteria: '', condition: r.observation, cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' } }); }, `Finding ${id} raised on ${ctrl.id}`); go('findings', id); }}>Raise a finding</EditBtn>
+    <div className="dock">
+      <div className="dock-in">
+        <div className="sum" role="status">{s.status === 'rated' ? <><Rate v={s.effective} /><span><b>Counts as {s.effective}</b><small>{s.issues[0] ?? because(s, r, m)}{r.previous ? `. Last time: ${r.previous}` : ''}</small></span></>
+          : <span><b>{why.length ? 'Not part of this assessment' : { notprovided: 'On the request list', scope: 'Not tested', na: 'Does not apply', unaddressed: 'Not rated yet', out: '' }[s.status]}</b>{(s.issues[0] || r.previous) && <small>{s.issues[0] ?? `Last time: ${r.previous}`}</small>}</span>}</div>
+        {raised.length ? <button className="btn" onClick={() => go('findings', raised[0].id)}>See finding {raised[0].id}</button> : done && !why.length && s.status !== 'na' && <EditBtn onClick={raise}>Raise a finding</EditBtn>}
+        <span className="grow" />
+        <Btn disabled={!before} onClick={() => before && go('controls', before.ctrl.id, keyMode ? 'key' : undefined)}>Back</Btn>
+        <Btn kind={done || why.length ? 'primary' : undefined} onClick={forward}>{after ? done || why.length ? 'Next →' : 'Skip for now →' : nextTopic ? 'Next topic →' : 'Finish'}</Btn>
       </div>
     </div>
-    <details className="more" style={{ marginTop: 12 }}><summary>Authority, source and crosswalk</summary>
-      <table style={{ marginTop: 8 }}><tbody>
-        <tr><th>Authority</th><td>{ctrl.authority}</td></tr><tr><th>Source</th><td>{ctrl.source}</td></tr>
-        <tr><th>COSO 2013</th><td>{ctrl.coso || '—'}</td></tr><tr><th>Other frameworks</th><td>{ctrl.frameworks || '—'}</td></tr>
-        {ctrl.country && <tr><th>Country</th><td>{ctrl.country}</td></tr>}<tr><th>Typical donor response</th><td>{ctrl.response || '—'}</td></tr>
-        <tr><th>Applies in</th><td>{ctrl.stages.split('').map(x => ({ A: 'full appraisal', S: 'simplified', M: 'amendment', F: 'follow-up', R: 'audit review', C: 'completion' } as Record<string, string>)[x]).join(', ')}{ctrl.appliesIf ? ` · only with ${MODULE_LABEL[ctrl.appliesIf]}` : ''}</td></tr>
-      </tbody></table></details>
-    {ctrl.beasts.length > 0 && <><h3>Beasts that thrive where this control is weak</h3>
-      <div className="beasts">{ctrl.beasts.map(id => { const b = BEAST[id]; return b && <a key={id} className="beast" style={{ ['--c' as string]: b.colour }} href="https://ebazine.github.io/bestiary/" target="_blank" rel="noreferrer">
-        <BeastImg file={b.portrait} /><div><b>{b.name}</b><span className="m">{b.method}</span><div style={{ marginTop: 4 }}>First test: {b.firstTest}</div></div></a>; })}</div>
-      {ctrl.beasts.some(id => BEAST[id]?.safeguarding) && <p className="small soft" style={{ marginTop: 6 }}>Safeguarding beasts are routed to the safeguarding channel — do not investigate them yourself.</p>}</>}
-    {link && <p style={{ marginTop: 12 }}><a href={link[0]} target="_blank" rel="noreferrer">{link[1]} ↗</a></p>}
-  </article>;
+  </>;
 }
 
 export function BeastImg({ file }: { file: string }) {

@@ -9,8 +9,8 @@ export function Method({ c, up }: ViewProps) {
   const m = c.method;
   const set = (label: string, fn: (m: Method) => void, before: unknown, after: unknown) => up(x => fn(x.method), `Methodology: ${label} changed from ${JSON.stringify(before)} to ${JSON.stringify(after)}`);
   return <>
-    <h1>Methodology</h1>
-    <p className="lead">The parameters this case uses. Every change is written to the audit trail with the old and new value. The integrity rules — no positive recommendation while the assessment is incomplete, critical findings block, evidence rules, authorised exceptions — are fixed and cannot be switched off.</p>
+    <h1>Method settings</h1>
+    <p className="lead">The limits and scales this assessment uses. You rarely need to touch them. Every change is written to the audit trail with the old and new value. The integrity rules — no positive recommendation while the assessment is incomplete, critical findings block, evidence rules, authorised exceptions — are fixed and cannot be switched off.</p>
     <Panel title="Ratings and conclusions">
       <div className="grid3">
         <Field label="Cap for 'partly verified'"><Num value={m.capPartly} onChange={v => v && set('cap partly', x => { x.capPartly = v; }, m.capPartly, v)} /></Field>
@@ -18,7 +18,7 @@ export function Method({ c, up }: ViewProps) {
         <Field label="Cap when operation is not yet testable"><Num value={m.capNotTestable} onChange={v => v && set('cap not testable', x => { x.capNotTestable = v; }, m.capNotTestable, v)} /></Field>
         <Field label="Inadequate when this share of rated controls is at 2 or below" hint="0.5 = half"><Num value={m.inadequateShare} onChange={v => v !== null && set('inadequate share', x => { x.inadequateShare = v; }, m.inadequateShare, v)} /></Field>
         <Field label="Conditions when this share of standard controls is at 2 or below"><Num value={m.conditionsShare} onChange={v => v !== null && set('conditions share', x => { x.conditionsShare = v; }, m.conditionsShare, v)} /></Field>
-        <Field label="Delivery gap that raises an exception (points)"><Num value={m.deliveryGap} onChange={v => v !== null && set('delivery gap', x => { x.deliveryGap = v; }, m.deliveryGap, v)} /></Field>
+        <Field label="Delivery gap that raises a red flag (points)"><Num value={m.deliveryGap} onChange={v => v !== null && set('delivery gap', x => { x.deliveryGap = v; }, m.deliveryGap, v)} /></Field>
         <Field label="Quality review"><Check checked={m.qaRequired} onChange={v => set('quality review required', x => { x.qaRequired = v; }, m.qaRequired, v)} label="A second reviewer must sign before finalising" /></Field>
       </div>
     </Panel>
@@ -44,7 +44,7 @@ export function Method({ c, up }: ViewProps) {
       {Object.keys(m.fuMatrix).map(k => <div key={k} style={{ marginBottom: 10 }}><b>{k}</b><div className="grid3">{['Adequate', 'Adequate subject to conditions', 'Inadequate or cannot be assessed'].map((h, j) =>
         <Field key={h} label={h}><textarea rows={4} value={m.fuMatrix[k][j]} disabled={c.status === 'final'} onChange={e => up(x => { x.method.fuMatrix[k][j] = e.target.value; })} /></Field>)}</div></div>)}
     </Panel>
-    <EditBtn kind="danger" onClick={() => { if (confirm('Reset every parameter to the defaults?')) up(x => { x.method = structuredClone(DEFAULT_METHOD); }, 'Methodology reset to defaults'); }}>Reset to defaults</EditBtn>
+    <EditBtn kind="danger" onClick={() => { if (confirm('Reset every setting to the defaults?')) up(x => { x.method = structuredClone(DEFAULT_METHOD); }, 'Methodology reset to defaults'); }}>Reset to defaults</EditBtn>
   </>;
 }
 

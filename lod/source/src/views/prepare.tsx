@@ -1,129 +1,116 @@
 import type { ViewProps } from '../App';
 import { contextResult } from '../engine/assess';
 import { AUDIT_REGIME, CONTEXT_FACTORS, CONTEXT_LEVELS, ENG_TYPES, engType, GATE, PARTNER_TYPES, SIMPLIFIED_GROUNDS, SUPPORT_FORMS } from '../engine/defaults';
+import { contextSuggestion } from '../engine/steps';
 import type { Case } from '../engine/types';
-import { Area, Check, EditBtn, Field, nextId, Num, Panel, Pill, Seg, Select, Text } from '../ui/kit';
+import { Area, Check, Choice, EditBtn, Empty, Field, Fold, More, nextId, Note, Num, Panel, Pill, Seg, Select, Text } from '../ui/kit';
 
 type Up = ViewProps['up'];
 const setter = <K extends keyof Case>(up: Up, key: K) => (field: string) => (v: unknown) => up(c => { (c[key] as Record<string, unknown>)[field] = v; });
 
 export function Engagement({ c, up }: ViewProps) {
   const e = setter(up, 'engagement'), p = setter(up, 'partner'), k = setter(up, 'contribution');
-  const appraisal = engType(c.engagement.type)?.appraisal;
-  const m = c.engagement.modules;
-  const mod = (key: keyof typeof m) => (v: unknown) => up(x => { (x.engagement.modules as Record<string, unknown>)[key] = v; });
+  const type = engType(c.engagement.type), appraisal = type?.appraisal, m = c.engagement.modules, x = c.contribution;
+  const mod = (key: keyof typeof m) => (v: unknown) => up(y => { (y.engagement.modules as Record<string, unknown>)[key] = v; });
   return <>
-    <h1>Engagement and gate</h1>
-    <p className="lead">The engagement type decides which controls are in scope. Modules switch on controls that only matter for some partners.</p>
-    <Panel title="Engagement">
-      <div className="grid3">
-        <Field label="Engagement type" hint={engType(c.engagement.type)?.hint}><Select value={c.engagement.type} onChange={v => up(x => { x.engagement.type = v as Case['engagement']['type']; }, `Engagement type set to ${engType(v)?.label ?? 'none'}`)} options={ENG_TYPES.map(t => ({ value: t.id, label: t.label }))} /></Field>
-        <Field label="Date"><Text type="date" value={c.engagement.date} onChange={e('date')} /></Field>
-        <Field label="Country overlay" hint="Adds the country's statutory controls (domain R)"><Select value={c.engagement.overlay} blank={null} onChange={e('overlay')} options={['Rwanda', 'None']} /></Field>
-        <Field label="Period under review, from"><Text type="date" value={c.engagement.periodFrom} onChange={e('periodFrom')} /></Field>
-        <Field label="to"><Text type="date" value={c.engagement.periodTo} onChange={e('periodTo')} /></Field>
-        <Field label="Assessment depth" hint="Extended adds about 20 good-practice controls. It is automatic at High and Very high context risk.">
-          <Select value={c.engagement.depthChoice} blank={null} onChange={v => up(x => { x.engagement.depthChoice = v as 'auto'; }, `Depth set to ${v}`)} options={[{ value: 'auto', label: 'Set by context risk' }, { value: 'extended', label: 'Extended' }]} /></Field>
-        <Field label="Controller"><Text value={c.engagement.controller} onChange={e('controller')} /></Field>
-        <Field label="Programme officer"><Text value={c.engagement.programmeOfficer} onChange={e('programmeOfficer')} /></Field>
-        <Field label="Quality reviewer (if any)"><Text value={c.engagement.reviewer} onChange={e('reviewer')} /></Field>
-        {c.engagement.type === 'simplified' && <Field label="Ground for a simplified appraisal" wide hint="A simplified process shortens documentation, not judgement. Verify the ground before condensing anything.">
-          <Select value={c.engagement.simplifiedGround} onChange={e('simplifiedGround')} options={SIMPLIFIED_GROUNDS.map(g => ({ value: g.id, label: g.label }))} bad={!c.engagement.simplifiedGround} /></Field>}
-      </div>
-    </Panel>
-    <Panel title="Modules">
+    <h1>The basics</h1>
+    <p className="lead">Only what the assessment needs. Fields with a gold edge still need an answer.</p>
+    <Panel title="The assessment">
       <div className="grid2">
-        <Field label="Are funds forwarded to third parties?" hint="Must agree with the FORWARDING sheet — Lod flags a mismatch.">
-          <Seg aria="Forwarding of funds" value={m.forwarding} onChange={v => up(x => { x.engagement.modules.forwarding = (v ?? '') as 'yes'; }, `Forwarding set to ${v}`)} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} /></Field>
-        <div className="field"><span>Other modules</span>
-          <Check checked={m.procurement} onChange={mod('procurement')} label="Substantial procurement (tenders, construction, large purchases)" />
-          <Check checked={m.mobile} onChange={mod('mobile')} label="Cash transfers or mobile money" />
-          <Check checked={m.delivery} onChange={mod('delivery')} label="Distributions, stores or works delivered to beneficiaries" />
-          <Check checked={m.mfi} onChange={mod('mfi')} label="Licensed microfinance or financial institution" /></div>
+        <Field label="Type of assessment" hint={type?.hint}><Select value={c.engagement.type} bad={!c.engagement.type} onChange={v => up(y => { y.engagement.type = v as Case['engagement']['type']; }, `Engagement type set to ${engType(v)?.label ?? 'none'}`)} options={ENG_TYPES.map(t => ({ value: t.id, label: t.label }))} /></Field>
+        <Field label="Date"><Text type="date" value={c.engagement.date} bad={!c.engagement.date} onChange={e('date')} /></Field>
+        {c.engagement.type === 'simplified' && <Field label="Why is a simplified appraisal allowed?" wide hint="It shortens the paperwork, not the judgement."><Select value={c.engagement.simplifiedGround} onChange={e('simplifiedGround')} options={SIMPLIFIED_GROUNDS.map(g => ({ value: g.id, label: g.label }))} bad={!c.engagement.simplifiedGround} /></Field>}
+        <Field label="Your name (controller)"><Text value={c.engagement.controller} bad={!c.engagement.controller.trim()} onChange={e('controller')} /></Field>
       </div>
     </Panel>
-    <Panel title="Partner">
-      <div className="grid3">
-        <Field label="Legal name"><Text value={c.partner.name} onChange={p('name')} /></Field>
-        <Field label="Acronym"><Text value={c.partner.acronym} onChange={p('acronym')} /></Field>
-        <Field label="Partner type"><Select value={c.partner.type} onChange={p('type')} options={PARTNER_TYPES} /></Field>
-        <Field label="Legal form"><Text value={c.partner.legalForm} onChange={p('legalForm')} /></Field>
-        <Field label="Country of registration"><Text value={c.partner.country} onChange={p('country')} /></Field>
+    <Panel title="The partner">
+      <div className="grid2">
+        <Field label="Legal name"><Text value={c.partner.name} bad={!c.partner.name.trim()} onChange={p('name')} /></Field>
+        <Field label="Legal form" hint="Such as national NGO, company or public agency"><Text value={c.partner.legalForm} bad={!c.partner.legalForm.trim()} onChange={p('legalForm')} /></Field>
+        <Field label="Country of registration"><Text value={c.partner.country} bad={!c.partner.country.trim()} onChange={p('country')} /></Field>
+        <Field label="Country rules to include"><Select value={c.engagement.overlay} blank={null} onChange={e('overlay')} options={['Rwanda', 'None']} /></Field>
+        <Field label="Who owns and controls the partner?" wide hint="Name controlling bodies and related organisations."><Area value={c.partner.ownership} bad={appraisal && !c.partner.ownership.trim()} onChange={p('ownership')} rows={2} /></Field>
+      </div>
+    </Panel>
+    <Panel title="The money">
+      <div className="grid2">
+        <Field label="Name of the contribution"><Text value={x.title} onChange={k('title')} /></Field>
+        <div className="grid-amt"><Field label="Largest amount (ceiling)"><Num value={x.ceiling} onChange={k('ceiling')} /></Field><Field label="Currency"><Text value={x.currency} onChange={k('currency')} /></Field></div>
+        <Field label="Grant per year"><Num value={x.donorAnnual} onChange={k('donorAnnual')} /></Field>
+        <Field label="Partner's total income per year" hint={x.partnerIncome && x.donorAnnual ? `The grant is ${Math.round(x.donorAnnual / x.partnerIncome * 100)}% of the partner's income` : 'Used to suggest answers under Context risk'}><Num value={x.partnerIncome} onChange={k('partnerIncome')} /></Field>
+      </div>
+    </Panel>
+    <Panel title="What will the partner do with it?">
+      <p className="soft">Your answers switch on questions that only matter for some partners.</p>
+      <div className="qrow"><span><b>Pass money on to other organisations?</b></span><Seg aria="Pass money on to other organisations" value={m.forwarding} onChange={v => up(y => { y.engagement.modules.forwarding = (v ?? '') as 'yes'; }, `Forwarding set to ${v}`)} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} />{!m.forwarding && <span className="needs">Needs an answer</span>}</div>
+      <div className="checks-col">
+        <Check checked={m.procurement} onChange={mod('procurement')} label="Buy a lot: tenders, construction or large purchases" />
+        <Check checked={m.mobile} onChange={mod('mobile')} label="Pay out cash or mobile money" />
+        <Check checked={m.delivery} onChange={mod('delivery')} label="Hand out goods or build things for people" />
+        <Check checked={m.mfi} onChange={mod('mfi')} label="Work as a licensed microfinance or financial institution" /></div>
+    </Panel>
+    <More label="More details (optional)">
+      <div className="grid2">
+        <Field label="Period reviewed, from"><Text type="date" value={c.engagement.periodFrom} onChange={e('periodFrom')} /></Field><Field label="Period reviewed, to"><Text type="date" value={c.engagement.periodTo} onChange={e('periodTo')} /></Field>
+        <Field label="Programme officer"><Text value={c.engagement.programmeOfficer} onChange={e('programmeOfficer')} /></Field><Field label="Quality reviewer"><Text value={c.engagement.reviewer} onChange={e('reviewer')} /></Field>
+        <Field label="Partner's short name"><Text value={c.partner.acronym} onChange={p('acronym')} /></Field><Field label="Partner type"><Select value={c.partner.type} onChange={p('type')} options={PARTNER_TYPES} /></Field>
         <Field label="Registration number and date"><Text value={c.partner.regNo} onChange={p('regNo')} /></Field>
-        <Field label="Ownership and control" wide hint="Needed in the decision memo. Name controlling bodies and related entities."><Area value={c.partner.ownership} onChange={p('ownership')} rows={2} /></Field>
-        <Field label="Executive head, board chair, finance lead" wide><Area value={c.partner.leaders} onChange={p('leaders')} rows={2} /></Field>
-        <Field label="Prior cooperation with the donor and earlier assessments" wide><Area value={c.partner.history} onChange={p('history')} rows={2} /></Field>
         {m.mfi && <Field label="Financial regulator"><Text value={c.partner.regulator} onChange={p('regulator')} placeholder={c.engagement.overlay === 'Rwanda' ? 'National Bank of Rwanda (BNR)' : ''} /></Field>}
+        <Field label="Director, board chair and head of finance" wide><Area value={c.partner.leaders} onChange={p('leaders')} rows={2} /></Field>
+        <Field label="Earlier work with the donor and earlier assessments" wide><Area value={c.partner.history} onChange={p('history')} rows={2} /></Field>
+        <Field label="Contribution number"><Text value={x.number} onChange={k('number')} /></Field><Field label="Agreement period"><Text value={x.period} onChange={k('period')} /></Field>
+        <Field label="Strategy and goal area"><Text value={x.strategy} onChange={k('strategy')} /></Field><Field label="Agreement template"><Text value={x.template} onChange={k('template')} /></Field>
+        <Field label="Form of support" hint={AUDIT_REGIME[x.supportForm]}><Select value={x.supportForm} onChange={k('supportForm')} options={SUPPORT_FORMS} /></Field>
+        <Field label="Depth" hint="Extended adds about 20 questions. It is automatic when the context risk is high."><Select value={c.engagement.depthChoice} blank={null} onChange={v => up(y => { y.engagement.depthChoice = v as 'auto'; }, `Depth set to ${v}`)} options={[{ value: 'auto', label: 'Follows the context risk' }, { value: 'extended', label: 'Extended' }]} /></Field>
       </div>
-    </Panel>
-    <Panel title="Contribution">
-      <div className="grid3">
-        <Field label="Title" wide><Text value={c.contribution.title} onChange={k('title')} /></Field>
-        <Field label="Contribution number"><Text value={c.contribution.number} onChange={k('number')} /></Field>
-        <Field label="Strategy and goal area"><Text value={c.contribution.strategy} onChange={k('strategy')} /></Field>
-        <Field label="Agreement template"><Text value={c.contribution.template} onChange={k('template')} /></Field>
-        <Field label="Support form"><Select value={c.contribution.supportForm} onChange={k('supportForm')} options={SUPPORT_FORMS} /></Field>
-        <Field label="Ceiling"><Num value={c.contribution.ceiling} onChange={k('ceiling')} /></Field>
-        <Field label="Currency"><Text value={c.contribution.currency} onChange={k('currency')} /></Field>
-        <Field label="Agreement period"><Text value={c.contribution.period} onChange={k('period')} /></Field>
-        <Field label="Partner's total annual income"><Num value={c.contribution.partnerIncome} onChange={k('partnerIncome')} /></Field>
-        <Field label="Annual grant amount"><Num value={c.contribution.donorAnnual} onChange={k('donorAnnual')} /></Field>
-        <Field label="Grant share of income"><input disabled value={c.contribution.partnerIncome && c.contribution.donorAnnual ? `${Math.round(c.contribution.donorAnnual / c.contribution.partnerIncome * 100)}%` : '–'} /></Field>
-      </div>
-      {AUDIT_REGIME[c.contribution.supportForm] && <p className="small soft" style={{ marginTop: 10 }}><b>Audit regime:</b> {AUDIT_REGIME[c.contribution.supportForm]}</p>}
-    </Panel>
-    {appraisal ? <Panel title="Basic requirements — the appraisal stops at any 'No'">
-      <table><thead><tr><th>Requirement</th><th style={{ width: 230 }}>Status</th><th>Basis or note</th></tr></thead><tbody>
-        {GATE.map(g => { const s = c.gate[g.id] ?? { status: '', note: '' }; return <tr key={g.id}><td>{g.label}</td>
-          <td><Seg aria={g.label} value={s.status} onChange={v => up(x => { x.gate[g.id] = { ...s, status: (v ?? '') as 'yes' }; }, `Gate: ${g.id} set to ${v}`)}
-            options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'pending', label: 'Pending' }, ...(g.na ? [{ value: 'na', label: 'N/A' }] : [])]} /></td>
-          <td><Text value={s.note} aria={`Note: ${g.label}`} bad={s.status === 'na' && !s.note.trim()} placeholder={s.status === 'na' ? 'Reason required' : ''} onChange={v => up(x => { x.gate[g.id] = { ...s, note: v }; })} /></td></tr>; })}
-      </tbody></table>
-      <p className="small faint" style={{ marginTop: 8 }}>Only the state-aid question can be N/A, and only with a reason. Every other requirement must be met.</p>
-    </Panel> : <div className="notice info">The basic-requirements gate belongs to appraisals. For this engagement type it is not shown.</div>}
+    </More>
+  </>;
+}
+
+export function Gate({ c, up }: ViewProps) {
+  if (!engType(c.engagement.type)?.appraisal) return <><h1>Basic requirements</h1><Empty title="Not needed here">Basic requirements belong to appraisals.</Empty></>;
+  const no = GATE.filter(g => c.gate[g.id]?.status === 'no');
+  return <>
+    <h1>Basic requirements</h1>
+    <p className="lead">Every one must be met. A single “no” means the recommendation is rejection, and you can stop there.</p>
+    {no.length > 0 && <div className="notice bad"><b>Not met.</b> The recommendation is now rejection.</div>}
+    <Panel>{GATE.map(g => { const s = c.gate[g.id] ?? { status: '', note: '' }; const [head, ...rest] = g.label.split(': '); return <div key={g.id} className="qrow tall">
+      <span><b>{head}</b>{rest.length > 0 && <small>{rest.join(': ').replace(/^./, y => y.toUpperCase())}</small>}</span>
+      <Seg aria={g.label} value={s.status} onChange={v => up(x => { x.gate[g.id] = { ...s, status: (v ?? '') as 'yes' }; }, `Gate: ${g.id} set to ${v}`)}
+        options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'pending', label: 'Not yet' }, ...(g.na ? [{ value: 'na', label: 'Does not apply' }] : [])]} />
+      <div className="qnote"><Note aria={head} value={s.note} need={s.status === 'na'} placeholder={s.status === 'na' ? 'Why does it not apply?' : 'Basis or note'} onChange={v => up(x => { x.gate[g.id] = { ...s, note: v }; })} /></div></div>; })}</Panel>
   </>;
 }
 
 export function Context({ c, up }: ViewProps) {
-  const r = contextResult(c);
+  const r = contextResult(c), left = CONTEXT_FACTORS.length - r.rated - r.unknown;
   return <>
     <h1>Context risk</h1>
-    <p className="lead">The exposure before looking at the partner's controls. It sets assessment depth, sample size and follow-up intensity. It does not enter the risk register. Every factor must be rated — or marked unknown with a reason, which counts as High.</p>
-    <div className="tablewrap"><table><thead><tr><th>Factor</th>{CONTEXT_LEVELS.map((l, i) => <th key={l}>{i + 1} — {l}</th>)}<th>Unknown</th><th>Note</th></tr></thead><tbody>
-      {CONTEXT_FACTORS.map(f => { const s = c.context.scores[f.id] ?? { score: null, unknown: false, note: '' }; return <tr key={f.id}>
-        <td><b>{f.label}</b><div className="small faint">weight {c.method.contextWeights[f.id] ?? f.weight}</div></td>
-        {f.levels.map((lv, i) => <td key={i}><label className="row" style={{ gap: 6, alignItems: 'flex-start', cursor: 'pointer' }}>
-          <input type="radio" name={f.id} checked={s.score === i + 1} disabled={c.status === 'final'} onChange={() => up(x => { x.context.scores[f.id] = { ...s, score: i + 1, unknown: false }; })} /><span className="small">{lv}</span></label></td>)}
-        <td><input type="checkbox" aria-label={`${f.label} unknown`} checked={s.unknown} disabled={c.status === 'final'} onChange={ev => up(x => { x.context.scores[f.id] = { ...s, unknown: ev.target.checked, score: ev.target.checked ? null : s.score }; })} /></td>
-        <td style={{ minWidth: 180 }}><Text value={s.note} aria={`${f.label} note`} bad={s.unknown && !s.note.trim()} placeholder={s.unknown ? 'Why unknown?' : ''} onChange={v => up(x => { x.context.scores[f.id] = { ...s, note: v }; })} /></td></tr>; })}
-    </tbody></table></div>
-    <Panel title="Result">
-      <div className="grid3">
-        <Field label="Index (1–4, weighted)"><input disabled value={r.index?.toFixed(2) ?? '–'} /></Field>
-        <Field label="Computed level"><input disabled value={r.complete ? r.computed ?? '–' : `Incomplete — ${CONTEXT_FACTORS.length - r.rated - r.unknown} factor(s) left`} /></Field>
-        <Field label="Level used"><div>{r.level ? <Pill tone={r.level === 'Very high' ? 'bad' : r.level === 'High' ? 'warn' : 'neutral'}>{r.level}{r.overridden ? ' (override)' : ''}</Pill> : <Pill tone="neutral">Not set</Pill>}</div></Field>
-        <Field label="Controller override"><Select value={c.context.override.level} onChange={v => up(x => { x.context.override.level = v; }, `Context override set to ${v || 'none'}`)} options={[...CONTEXT_LEVELS]} blank="No override" /></Field>
-        <Field label="Reason for the override" wide><Area value={c.context.override.reason} bad={r.overrideInvalid} rows={2} onChange={v => up(x => { x.context.override.reason = v; })} placeholder="Required when overriding, e.g. a single credible concern about anti-democratic activity outweighs the average" /></Field>
-      </div>
-    </Panel>
+    <p className="lead">How exposed is the money before you look at the partner's own controls? The answers decide how deep the assessment goes.</p>
+    <div className="answer" role="status">{r.level ? <><span>Context risk</span><b>{r.level}</b>{r.overridden && <span className="soft">set by you</span>}</> : <><b>{left} {left === 1 ? 'question' : 'questions'} left</b><span className="soft">The level appears when all are answered</span></>}</div>
+    {CONTEXT_FACTORS.map((f, n) => { const s = c.context.scores[f.id] ?? { score: null, unknown: false, note: '' }, sug = contextSuggestion(c, f.id); return <section key={f.id} className="panel ctx">
+      <h2>{n + 1}. {f.label}</h2>
+      <Choice aria={f.label} cols={5} value={s.unknown ? 'unknown' : s.score ?? ''} onChange={v => up(x => { x.context.scores[f.id] = v === 'unknown' ? { ...s, unknown: true, score: null } : { ...s, unknown: false, score: v as number | null }; })}
+        options={[...f.levels.map((l, i) => ({ value: (i + 1) as number | string, label: l, mark: sug === i + 1 && !s.score && !s.unknown })), { value: 'unknown', label: "I don't know" }]} />
+      <div className="gap"><Note aria={f.label} value={s.note} need={s.unknown} placeholder={s.unknown ? 'Why is it unknown? It will count as high.' : 'Note'} onChange={v => up(x => { x.context.scores[f.id] = { ...s, note: v }; })} /></div></section>; })}
+    <More label="Set the level yourself" open={!!c.context.override.level}>
+      <p className="soft">Use this when one serious concern outweighs the average. {r.computed && `Your answers give ${r.computed.toLowerCase()} (${r.index?.toFixed(2)} on a scale from 1 to 4).`}</p>
+      <div className="grid2"><Field label="Level"><Select value={c.context.override.level} onChange={v => up(x => { x.context.override.level = v; }, `Context override set to ${v || 'none'}`)} options={[...CONTEXT_LEVELS]} blank="Follow the answers" /></Field>
+        <Field label="Reason"><Area value={c.context.override.reason} bad={r.overrideInvalid} rows={2} onChange={v => up(x => { x.context.override.reason = v; })} /></Field></div>
+    </More>
   </>;
 }
 
 export function Evidence({ c, up }: ViewProps) {
-  const used = new Set(Object.values(c.ratings).flatMap(r => r.refs.map(x => x.doc)));
+  const used: Record<string, number> = {};
+  for (const r of Object.values(c.ratings)) for (const x of r.refs) used[x.doc] = (used[x.doc] ?? 0) + 1;
   return <>
-    <h1>Evidence</h1>
-    <p className="lead">Register every document you rely on. Ratings cite these IDs with a location — section, page, table or budget line. Mark sensitive material so it is handled by your organisation's rules.</p>
-    <div className="notice">Do not upload or paste the documents themselves; Lod keeps references only. Never record the identity of a survivor or whistleblower.</div>
-    <div className="tablewrap"><table><thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Document date</th><th>Source</th><th>Received</th><th>Classification</th><th>Note</th><th>Used</th><th></th></tr></thead><tbody>
-      {c.evidence.map((d, i) => { const s = (f: keyof typeof d) => (v: string) => up(x => { (x.evidence[i] as unknown as Record<string, string>)[f] = v; }); return <tr key={d.id}>
-        <td className="mono">{d.id}</td><td style={{ minWidth: 240 }}><Text value={d.title} onChange={s('title')} aria="Title" /></td><td><Text value={d.type} onChange={s('type')} aria="Type" /></td>
-        <td><Text type="date" value={d.date} onChange={s('date')} aria="Date" /></td><td><Text value={d.source} onChange={s('source')} aria="Source" /></td>
-        <td><Text type="date" value={d.received} onChange={s('received')} aria="Received" /></td>
-        <td><Select value={d.classification} blank={null} onChange={s('classification')} options={['Normal', 'Sensitive', 'Restricted']} aria="Classification" /></td>
-        <td><Text value={d.note} onChange={s('note')} aria="Note" /></td><td className="small">{used.has(d.id) ? 'Yes' : ''}</td>
-        <td><EditBtn small disabled={used.has(d.id)} title={used.has(d.id) ? 'Cited by a rating' : 'Remove'} onClick={() => up(x => { x.evidence.splice(i, 1); })}>Remove</EditBtn></td></tr>; })}
-    </tbody></table>{!c.evidence.length && <div className="empty">No documents registered yet.</div>}</div>
-    <div style={{ marginTop: 10 }}><EditBtn kind="primary" onClick={() => up(x => { x.evidence.push({ id: nextId('D', x.evidence.map(d => d.id)), title: '', type: '', date: '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' }); })}>Add document</EditBtn></div>
+    <div className="spread"><h1>Documents</h1><EditBtn kind="primary" onClick={() => up(x => { x.evidence.push({ id: nextId('D', x.evidence.map(d => d.id)), title: '', type: '', date: '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' }); })}>Add a document</EditBtn></div>
+    <p className="lead">A list of what you rely on. You can also add documents while you rate a control. Lod keeps the names only, never the files. Never record the identity of a survivor or whistleblower.</p>
+    {!c.evidence.length && <Empty title="No documents yet">Add the first one here, or while you rate a control.</Empty>}
+    {c.evidence.map((d, i) => { const s = (f: keyof typeof d) => (v: string) => up(x => { (x.evidence[i] as unknown as Record<string, string>)[f] = v; }); return <Fold key={d.id} start={!d.title} head={<><span className="mono soft">{d.id}</span><b>{d.title || 'New document'}</b>{d.classification !== 'Normal' && <Pill tone="warn">{d.classification}</Pill>}<span className="soft small">{used[d.id] ? `used in ${used[d.id]} rating${used[d.id] === 1 ? '' : 's'}` : 'not used yet'}</span></>}>
+      <div className="grid2"><Field label="Name" wide><Text value={d.title} bad={!d.title.trim()} onChange={s('title')} /></Field><Field label="Kind"><Text value={d.type} onChange={s('type')} placeholder="Policy, audit, interview…" /></Field><Field label="Sensitivity"><Select value={d.classification} blank={null} onChange={s('classification')} options={['Normal', 'Sensitive', 'Restricted']} /></Field>
+        <Field label="Date of the document"><Text type="date" value={d.date} onChange={s('date')} /></Field><Field label="Received"><Text type="date" value={d.received} onChange={s('received')} /></Field><Field label="Received from"><Text value={d.source} onChange={s('source')} /></Field><Field label="Note"><Text value={d.note} onChange={s('note')} /></Field></div>
+      <div className="row gap"><EditBtn small kind="danger" disabled={!!used[d.id]} onClick={() => up(x => { x.evidence.splice(i, 1); }, undefined, `${d.id} removed`)}>Remove</EditBtn>{!!used[d.id] && <span className="small soft">Cannot be removed while a rating refers to it.</span>}</div></Fold>; })}
   </>;
 }

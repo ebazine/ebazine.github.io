@@ -8,6 +8,16 @@ Live: <https://ebazine.github.io/lod/> · Guide: <https://ebazine.github.io/lod/
 
 A personal project by Elies Bazine. It does not represent my employer. It is not tied to any particular donor: references are to "the donor", and each requirement should be checked against the rules of the donor you work for.
 
+## Five steps
+
+1. **Set up** — the basics, the basic requirements and the context risk.
+2. **Rate controls** — one question at a time, key controls first.
+3. **Extra checks** — forwarding, audits, budget, financial health, testing, delivery and the corruption map, with the ones that fit first.
+4. **Decide what to do** — red flags, findings, risks and disbursement.
+5. **Conclude** — the recommendation, lists to copy, the report and the sign-off.
+
+The Overview always names the one thing to do next.
+
 ## What it does
 
 - **Basic requirements gate.** A failed requirement means rejection, whatever else is found.
@@ -16,7 +26,7 @@ A personal project by Elies Bazine. It does not represent my employer. It is not
 - **Weakest-link conclusions.** A floor or critical control at 1 makes a domain inadequate; averages are shown for information only.
 - **Readiness checks** that must all pass before any positive recommendation. Negative conclusions and escalation are possible at any stage.
 - **Modules:** forwarding of funds (as a tree, counted once), audits and management letters (recurrence alerts), budget screen, financial health, delivery check, corruption map linked to [The Bestiary](https://ebazine.github.io/bestiary/), and testing (transactions, procurement, payroll, cash, assets).
-- **Exceptions register** — every red flag from a module needs a recorded decision.
+- **Red flags** — every warning sign from the checks needs a recorded decision.
 - **Findings in five parts** with several actions each, closed only on verified evidence.
 - **Outputs:** conditions precedent, special conditions, dialogue issues, Information Request List, review scope, management-letter points; a printable report; a draft decision summary.
 - **Finalising** locks the case and records a SHA-256 fingerprint that can be verified later.
@@ -39,9 +49,9 @@ The build uses relative paths (`base: './'`), so `dist/` can be served from any 
 ## Structure
 
 ```
-src/engine/   decision logic, no UI — types, library, assess, modules, decide, demo
+src/engine/   decision logic, no UI — types, library, assess, modules, decide, steps (the guided process), demo
 src/data/     control library and Bestiary extract (JSON)
-src/views/    one file per stage: prepare, Controls, assess, conclude, Report, admin
+src/views/    Overview, prepare, Controls, assess (extra checks), conclude, Report, admin
 src/ui/       shared components
 tests/        engine tests — each review counter-example is a test
 docs/         design notes and the response to the external review

@@ -18,8 +18,8 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   return new Promise((res, rej) => { const t = d.transaction(STORE, mode); const q = fn(t.objectStore(STORE)); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
 }
 
-interface State { ready: boolean; cases: Record<string, Case>; storageError: string }
-let state: State = { ready: false, cases: {}, storageError: '' };
+interface State { ready: boolean; cases: Record<string, Case>; storageError: string; undo: { label: string; prev: Case } | null }
+let state: State = { ready: false, cases: {}, storageError: '', undo: null };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
 const set = (s: Partial<State>) => { state = { ...state, ...s }; emit(); };
@@ -39,7 +39,7 @@ function persist(c: Case) {
   timers[c.id] = window.setTimeout(() => { tx('readwrite', s => s.put(c)).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); }, 300);
 }
 export function putCase(c: Case) { set({ cases: { ...state.cases, [c.id]: c } }); persist(c); }
-export function updateCase(id: string, fn: (c: Case) => void, logWhat?: string) {
+export function updateCase(id: string, fn: (c: Case) => void, logWhat?: string, undoLabel?: string) {
   const cur = state.cases[id]; if (!cur) return;
   if (cur.status === 'final' && !logWhat?.startsWith('Reopened')) return;
   const next = structuredClone(cur);
@@ -47,7 +47,11 @@ export function updateCase(id: string, fn: (c: Case) => void, logWhat?: string) 
   next.updatedAt = now();
   if (logWhat) next.log.push({ at: now(), who: next.engagement.controller, what: logWhat });
   putCase(next);
+  // Undo is offered only until the next change, so it can never discard later work.
+  set({ undo: undoLabel ? { label: undoLabel, prev: cur } : null });
 }
+export function undoLast() { const u = state.undo; if (u) { putCase(u.prev); set({ undo: null }); } }
+export const clearUndo = () => set({ undo: null });
 export async function deleteCase(id: string) {
   const { [id]: _, ...rest } = state.cases; void _;
   set({ cases: rest });

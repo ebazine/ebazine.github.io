@@ -38,8 +38,8 @@ export function Check({ checked, onChange, label }: { checked: boolean; onChange
 export const Pill = ({ tone, children }: { tone: 'good' | 'warn' | 'bad' | 'info' | 'neutral'; children: ReactNode }) => <span className={'pill ' + tone}>{children}</span>;
 export const Rate = ({ v }: { v: number | null | undefined }) => <span className={'rate r' + (v ?? 0)} aria-label={v ? `rating ${v}` : 'not rated'}>{v ?? '–'}</span>;
 export function TierTag({ tier }: { tier: string }) {
-  if (tier === 'floor') return <span className="tag floor" title="Floor control: cannot be compensated by strengths elsewhere">★ Floor</span>;
-  if (tier === 'critical') return <span className="tag critical" title="Critical fiduciary control defined by this framework">◆ Critical</span>;
+  if (tier === 'floor') return <span className="tag floor" title="Must hold on its own: strengths elsewhere cannot make up for it">★ Floor control</span>;
+  if (tier === 'critical') return <span className="tag critical" title="Essential for protecting the money: a failure decides the topic">◆ Critical control</span>;
   return null;
 }
 export function Btn({ children, onClick, kind, small, disabled, title, type = 'button' }: { children: ReactNode; onClick?: () => void; kind?: 'primary' | 'accent' | 'danger'; small?: boolean; disabled?: boolean; title?: string; type?: 'button' | 'submit' }) {
@@ -72,3 +72,37 @@ export function PlumbMark({ size = 30 }: { size?: number }) {
     <path d="M15.5 21v24" stroke="#1b1307" strokeOpacity=".35" strokeWidth="1.4" />
   </svg>;
 }
+
+/** A short set of answers shown as large buttons, each with its meaning spelled out. */
+export function Choice<T extends string | number>({ value, onChange, options, aria, cols, clear = true }: { value: T | null | ''; onChange: (v: T | null) => void; options: { value: T; label: string; text?: string; mark?: boolean }[]; aria: string; cols?: number; clear?: boolean }) {
+  const locked = useLocked();
+  return <div className="choice" role="group" aria-label={aria} style={cols ? { ['--cols' as string]: cols } : undefined}>
+    {options.map(o => <button type="button" key={String(o.value)} disabled={locked} aria-pressed={value === o.value} onClick={() => onChange(value === o.value && clear ? null : o.value)}>
+      <span className="dot" aria-hidden="true" /><span><b>{o.label}</b>{o.text && <span className="tx">{o.text}</span>}{o.mark && <span className="hintmark">Fits your figures</span>}</span></button>)}
+  </div>;
+}
+/** A note that stays out of the way until it is wanted or needed. */
+export function Note({ value, onChange, aria, need, placeholder }: { value: string; onChange: (v: string) => void; aria: string; need?: boolean; placeholder?: string }) {
+  const [open, setOpen] = useState(false); const locked = useLocked();
+  if (!value && !open && !need) return locked ? null : <button type="button" className="link small" onClick={() => setOpen(true)} aria-label={`Add a note: ${aria}`}>+ Add a note</button>;
+  return <Text aria={aria} value={value} onChange={onChange} bad={need && !value.trim()} placeholder={placeholder ?? 'Note'} />;
+}
+export function More({ label, children, open }: { label: ReactNode; children: ReactNode; open?: boolean }) {
+  return <details className="more" open={open}><summary>{label}</summary><div className="more-body">{children}</div></details>;
+}
+/** One entry in a list: a summary line that opens to show the form. */
+export function Fold({ head, children, start, id }: { head: ReactNode; children: ReactNode; start?: boolean; id?: string }) {
+  const [open, setOpen] = useState(!!start);
+  return <section className={'fold' + (open ? ' open' : '')} id={id}>
+    <button type="button" className="fold-head" aria-expanded={open} onClick={() => setOpen(!open)}><span className="fold-in">{head}</span><span className="chev" aria-hidden="true">›</span></button>
+    {open && <div className="fold-body">{children}</div>}</section>;
+}
+export function Menu({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const shut = (e: Event) => { const d = ref.current; if (!d?.open) return; if (e instanceof KeyboardEvent) { if (e.key === 'Escape') { d.open = false; d.querySelector('summary')?.focus(); } } else if (!d.contains(e.target as Node)) d.open = false; };
+    addEventListener('pointerdown', shut); addEventListener('keydown', shut); return () => { removeEventListener('pointerdown', shut); removeEventListener('keydown', shut); };
+  }, []);
+  return <details className="menu" ref={ref}><summary>{label}</summary><div className="menu-body" onClick={() => { if (ref.current) ref.current.open = false; }}>{children}</div></details>;
+}
+export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><b>{title}</b>{children && <div>{children}</div>}</div>;

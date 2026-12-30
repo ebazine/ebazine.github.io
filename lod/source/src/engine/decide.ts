@@ -92,7 +92,7 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
   add('info', 'Engagement information complete', !missing.length, `Missing: ${missing.join(', ')}`, 'engagement');
   if (appraisal) {
     const bad = GATE.filter(g => { const s = c.gate[g.id]; return !(s?.status === 'yes' || (g.na && s?.status === 'na' && s.note.trim())); });
-    add('gate', 'Basic requirements passed', !bad.length, `Not passed: ${bad.map(g => g.label.split(':')[0]).join('; ')}`, 'engagement');
+    add('gate', 'Basic requirements passed', !bad.length, `Not passed: ${bad.map(g => g.label.split(':')[0]).join('; ')}`, 'gate');
   }
   const ctx = contextResult(c);
   add('context', 'Context profile complete', ctx.complete && !ctx.overrideInvalid, ctx.overrideInvalid ? 'The override needs a reason' : `${CONTEXT_FACTORS.length - ctx.rated - ctx.unknown} factor(s) not rated`, 'context');
@@ -105,7 +105,7 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
   const fEv = floors.filter(s => s.status === 'rated' && (s.evidenceUsed === 'verified' || s.evidenceUsed === 'partly'));
   add('floors', 'Every floor control evidenced', fEv.length === floors.length, `${fEv.length} of ${floors.length} evidenced`, 'controls');
   const ex = exceptions(c, states).filter(x => !exceptionDone(c, x));
-  add('exceptions', 'Every exception has a decision', !ex.length, `${ex.length} exception(s) without a decision`, 'exceptions');
+  add('exceptions', 'Every red flag has a decision', !ex.length, `${ex.length} red flag(s) without a decision`, 'exceptions');
   const crit = openCritical(c);
   add('critical', 'No open critical finding without a recorded decision', !crit.length, `${crit.map(f => f.id).join(', ')} — escalate and record the management decision`, 'findings');
   const badF = c.findings.filter(f => !f.title.trim() || !f.condition.trim() || !f.severity || !findingActions(c, f).length);

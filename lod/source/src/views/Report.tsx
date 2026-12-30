@@ -46,9 +46,9 @@ export function Report({ c, ev }: ViewProps) {
       {(['cp', 'sc', 'dialogue', 'icr', 'ml'] as const).map(t => (o.byType[t] ?? []).length > 0 && <div key={t}><h3>{tl[t]}</h3><ol>{o.byType[t].map(a => <li key={a.id}>{a.text}{dueOf(a) && ` — by ${dueOf(a)}`}</li>)}</ol></div>)}
       {(o.irl.length > 0 || (o.byType.info ?? []).length > 0) && <><h3>Information Request List</h3><ol>{o.irl.map(r => <li key={r.id}>{r.id} {r.title}: {r.request}</li>)}{(o.byType.info ?? []).map(a => <li key={a.id}>{a.text}</li>)}</ol></>}
       {fw.count > 0 && <><h2>7. Forwarding of funds</h2><p>{fw.count} recipient(s) receive forwarded funds in up to {fw.maxStep} step(s). The agreement partner forwards {fmtN(fw.firstPlanned)} {ccy} ({pct(fw.firstShare)} of the ceiling); {fmtN(fw.onwardPlanned)} {ccy} of that is passed on further. Transferred but not yet accounted for: {fmtN(fw.outstanding)} {ccy}.</p></>}
-      <h2>8. Scope limitations and exceptions</h2>
+      <h2>8. Scope limitations and red flags</h2>
       {!limits.length ? <p>None.</p> : <ul>{limits.map(s => { const r = c.ratings[s.ctrl.id]; return <li key={s.ctrl.id}>{s.ctrl.id} {s.ctrl.title}: {s.status === 'scope' ? `not tested — ${r.scopeReason}` : s.status === 'na' ? `not applicable — ${r.naReason}${r.naApprover ? ` (authorised by ${r.naApprover}, ${r.naDate})` : ''}` : 'no evidence provided'}</li>; })}</ul>}
-      <p>{ev.exceptions.length} exception(s) raised by the modules, each with a recorded decision{ev.exceptions.some(e => !(c.exceptions[e.id]?.disposition)) ? ' (some still open)' : ''}.</p>
+      <p>{ev.exceptions.length} red flag(s) raised by the checks, each with a recorded decision{ev.exceptions.some(e => !(c.exceptions[e.id]?.disposition)) ? ' (some still open)' : ''}.</p>
       <h2>9. Evidence relied on</h2>
       <table><tbody>{c.evidence.map(d => <tr key={d.id}><td>{d.id}</td><td>{d.title}</td><td>{d.date}</td><td>{d.source}</td><td>{d.classification}</td></tr>)}</tbody></table>
       <h2>Annex. Control ratings</h2>

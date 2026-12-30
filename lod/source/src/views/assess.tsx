@@ -4,58 +4,59 @@ import { contextResult } from '../engine/assess';
 import { COST_TYPES, ELIGIBILITY, engType, FIN_INPUTS, ML_CATEGORIES, MUSTS, PAYROLL_TESTS, PROC_ATTRS, PROC_INDICATORS, RECURRENCE, TXN_ATTRS, ACTION_STATUS } from '../engine/defaults';
 import { BEAST } from '../engine/library';
 import { auditAlerts, corruptionMap, COVERAGE_LABEL, deliveryCheck, finIndicators, forwardingTree, sampleNumbers, testingStats, type Coverage } from '../engine/modules';
+import { exceptionDone } from '../engine/decide';
 import { uid } from '../engine/newCase';
+import { tools } from '../engine/steps';
 import type { Case, Recipient, Txn } from '../engine/types';
-import { Area, Btn, EditBtn, Field, fmtN, Num, Panel, pct, Pill, Rate, Seg, Select, Text } from '../ui/kit';
+import { Area, EditBtn, Empty, Field, Fold, fmtN, More, Num, Panel, pct, Pill, Rate, Seg, Select, Text } from '../ui/kit';
 import { BeastImg } from './Controls';
 
 const YN = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 const yn = (v: string, set: (v: string) => void, aria: string) => <Seg aria={aria} value={v} onChange={x => set((x ?? '') as string)} options={YN} />;
 
+// ── Extra checks ──────────────────────────────────────────────────────
+export function Checks({ c, ev, go }: ViewProps) {
+  const list = tools(c), flags = (v: string) => ev.exceptions.filter(e => e.view === v && !exceptionDone(c, e)).length;
+  const card = (t: (typeof list)[number]) => { const n = flags(t.view), miss = ev.checks.find(x => !x.ok && x.view === t.view); return <button key={t.view} className="topic" onClick={() => go(t.view)}><b>{t.label}</b><span className="soft">{t.about}</span>{miss ? <Pill tone="warn">{miss.label}: not done</Pill> : n > 0 && <Pill tone="warn">{n} red {n === 1 ? 'flag' : 'flags'} to decide on</Pill>}</button>; };
+  const rest = list.filter(t => !t.fits);
+  return <><h1>Extra checks</h1>
+    <p className="lead">Closer looks at the places where money goes missing. Use the ones that fit. What they find turns up as red flags in the next step.</p>
+    <div className="topics two">{list.filter(t => t.fits).map(card)}</div>
+    {rest.length > 0 && <More label={`Less relevant here (${rest.length})`}><div className="topics two">{rest.map(card)}</div></More>}</>;
+}
+
 // ── Forwarding ────────────────────────────────────────────────────────
 export function Forwarding({ c, up }: ViewProps) {
-  const t = forwardingTree(c);
-  const ccy = c.contribution.currency || '';
+  const t = forwardingTree(c), ccy = c.contribution.currency || '';
   const order: typeof t.nodes = [];
-  const walk = (pid: string) => t.nodes.filter(n => n.r.parentId === pid).forEach(n => { order.push(n); if (!n.cycle) walk(n.r.id); });
+  const walk = (pid: string) => t.nodes.filter(n => n.r.parentId === pid).forEach(n => { if (order.includes(n)) return; order.push(n); if (!n.cycle) walk(n.r.id); });
   walk(''); t.nodes.filter(n => !order.includes(n)).forEach(n => order.push(n));
   const set = (i: number, f: keyof Recipient) => (v: unknown) => up(x => { (x.forwarding[i] as unknown as Record<string, unknown>)[f] = v; });
   const blank = (parentId: string): Recipient => ({ id: uid('fw'), parentId, name: '', legalForm: '', country: '', relationship: '', sameEntity: '', commonStructure: '', procurementPayment: '', planned: null, transferred: null, liquidated: null, fee: null, conditions: '', dueDiligence: '', ddDate: '', screened: '', audit: '', auditReceived: '', risk: '', openFindings: '', nextMonitoring: '' });
-  const [open, setOpen] = useState<string | null>(null);
+  const add = (parent: string) => up(x => { x.forwarding.push(blank(parent)); });
   return <>
-    <h1>Forwarding of funds</h1>
-    <p className="lead">Model the whole funding chain. A flow is <b>not</b> forwarding when it stays inside one legal entity, inside a demonstrated common structure of control and responsibility, or is a payment for procurement, an invoice or to an individual. Everything else is forwarding and needs the donor's approval and conditions.</p>
-    {t.mismatch && <div className="notice bad">{t.mismatch}. Correct the engagement setting or the classification.</div>}
-    <div className="tiles">
-      <div className="tile"><span className="v">{t.count}</span><span className="l">Recipients forwarding</span></div>
-      <div className="tile"><span className="v">{fmtN(t.firstPlanned)}</span><span className="l">Forwarded by the partner (first step), {ccy}</span><span className="small faint">{pct(t.firstShare)} of the ceiling</span></div>
-      <div className="tile"><span className="v">{fmtN(t.onwardPlanned)}</span><span className="l">Passed on further down, {ccy}</span><span className="small faint">already inside the first-step amount</span></div>
-      <div className="tile"><span className="v">{fmtN(t.reachesImplementers)}</span><span className="l">Reaches the last implementer, {ccy}</span></div>
-      <div className={'tile ' + (t.maxStep > 1 ? 'warn' : '')}><span className="v">{t.maxStep}</span><span className="l">Steps (more than 1 needs justification)</span></div>
-      <div className={'tile ' + (t.outstanding ? 'warn' : '')}><span className="v">{fmtN(t.outstanding)}</span><span className="l">Transferred, not yet accounted for</span></div>
-    </div>
-    <div className="tablewrap"><table><thead><tr><th>Recipient</th><th>Class</th><th className="num">Planned</th><th className="num">Transferred</th><th className="num">Accounted for</th><th>Conditions</th><th>Due diligence</th><th>Screened</th><th></th></tr></thead><tbody>
-      {order.map(n => { const i = c.forwarding.indexOf(n.r); const r = n.r; return [<tr key={r.id}>
-        <td style={{ minWidth: 260 }}><div className="row" style={{ flexWrap: 'nowrap', gap: 4, paddingLeft: (n.level - 1) * 22 }}>{n.level > 1 && <span className="tree-indent" aria-hidden>└</span>}<Text aria="Recipient" value={r.name} onChange={set(i, 'name')} /></div></td>
-        <td className="nowrap">{n.cls === 'forwarding' ? <Pill tone="warn">Forwarding</Pill> : n.cls === 'not' ? <Pill tone="neutral">Not forwarding</Pill> : <Pill tone="info">Classify — open More</Pill>}</td>
-        <td style={{ width: 110 }}><Num aria="Planned" value={r.planned} onChange={set(i, 'planned')} /></td><td style={{ width: 110 }}><Num aria="Transferred" value={r.transferred} onChange={set(i, 'transferred')} /></td><td style={{ width: 110 }}><Num aria="Accounted for" value={r.liquidated} onChange={set(i, 'liquidated')} /></td>
-        <td>{n.cls === 'forwarding' && yn(r.conditions, set(i, 'conditions'), "Donor's conditions in agreement")}</td><td>{n.cls === 'forwarding' && yn(r.dueDiligence, set(i, 'dueDiligence'), 'Due diligence')}</td><td>{yn(r.screened, set(i, 'screened'), 'Sanctions screened')}</td>
-        <td className="nowrap"><Btn small onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Less' : 'More'}</Btn></td></tr>,
-      open === r.id && <tr key={r.id + 'x'}><td colSpan={9} style={{ background: 'var(--well)' }}><div className="grid3" style={{ marginBottom: 12 }}>
-        <Field label="Stays inside the same legal entity?">{yn(r.sameEntity, set(i, 'sameEntity'), 'Same legal entity')}</Field>
-        <Field label="Inside a demonstrated common structure?">{yn(r.commonStructure, set(i, 'commonStructure'), 'Common structure')}</Field>
-        <Field label="Procurement, an invoice or a payment to an individual?">{yn(r.procurementPayment, set(i, 'procurementPayment'), 'Procurement, invoice or individual')}</Field></div><div className="grid3">
-        <Field label="Parent (who passes the money)"><Select value={r.parentId} blank="The agreement partner" onChange={set(i, 'parentId')} options={c.forwarding.filter(x => x.id !== r.id).map(x => ({ value: x.id, label: x.name || x.id }))} /></Field>
-        <Field label="Legal form"><Text value={r.legalForm} onChange={set(i, 'legalForm')} /></Field><Field label="Country and area"><Text value={r.country} onChange={set(i, 'country')} /></Field>
-        <Field label="Relationship"><Text value={r.relationship} onChange={set(i, 'relationship')} /></Field><Field label="Management fee retained"><Num value={r.fee} onChange={set(i, 'fee')} /></Field>
-        <Field label="Due diligence date"><Text type="date" value={r.ddDate} onChange={set(i, 'ddDate')} /></Field><Field label="Audit arrangement"><Text value={r.audit} onChange={set(i, 'audit')} /></Field>
-        <Field label="Audit received and reviewed"><Text value={r.auditReceived} onChange={set(i, 'auditReceived')} /></Field><Field label="Risk classification"><Select value={r.risk} onChange={set(i, 'risk')} options={['Low', 'Medium', 'High', 'Very high']} /></Field>
-        <Field label="Open findings"><Text value={r.openFindings} onChange={set(i, 'openFindings')} /></Field><Field label="Next monitoring"><Text type="date" value={r.nextMonitoring} onChange={set(i, 'nextMonitoring')} /></Field>
-        <div className="row" style={{ alignSelf: 'end' }}><EditBtn small onClick={() => { const b = blank(r.id); up(x => { x.forwarding.push(b); }); setOpen(b.id); }}>Add a recipient below</EditBtn><EditBtn small kind="danger" onClick={() => up(x => { x.forwarding = x.forwarding.filter(y => y.id !== r.id).map(y => y.parentId === r.id ? { ...y, parentId: r.parentId } : y); })}>Remove</EditBtn></div>
-      </div></td></tr>]; })}
-    </tbody></table>{!c.forwarding.length && <div className="empty">No downstream recipients recorded.</div>}</div>
-    <div style={{ marginTop: 10 }}><EditBtn kind="primary" onClick={() => { const b = blank(''); up(x => { x.forwarding.push(b); }); setOpen(b.id); }}>Add a recipient of the partner</EditBtn></div>
-    <p className="small faint" style={{ marginTop: 10 }}>The first-step amount is what the agreement partner forwards; onward transfers sit inside it and are not added again. Missing conditions, due diligence, screening and audit arrangements appear in Exceptions.</p>
+    <div className="spread"><h1>Forwarding of funds</h1><EditBtn kind="primary" onClick={() => add('')}>Add a recipient</EditBtn></div>
+    <p className="lead">List everyone who receives money from the partner, and everyone they pass it on to. Three questions decide whether it counts as forwarding, which needs the donor's approval.</p>
+    {t.mismatch && <div className="notice bad">{t.mismatch}. Correct one of them.</div>}
+    {t.count > 0 && <div className="facts"><div className="fact"><span>Forwarded by the partner</span><b>{fmtN(t.firstPlanned)} {ccy} ({pct(t.firstShare)})</b></div>{t.onwardPlanned > 0 && <div className="fact"><span>Of that, passed on again</span><b>{fmtN(t.onwardPlanned)} {ccy}</b></div>}<div className="fact"><span>Reaches the last recipients</span><b>{fmtN(t.reachesImplementers)} {ccy}</b></div>
+      <div className={'fact ' + (t.maxStep > 1 ? 'bad' : '')}><span>Steps{t.maxStep > 1 && ', needs a justification'}</span><b>{t.maxStep}</b></div>{t.outstanding > 0 && <div className="fact"><span>Paid out, not yet accounted for</span><b>{fmtN(t.outstanding)} {ccy}</b></div>}</div>}
+    {!c.forwarding.length && <Empty title="No recipients yet">Add the first organisation that receives money from the partner.</Empty>}
+    {order.map(n => { const r = n.r, i = c.forwarding.indexOf(r), kids = c.forwarding.some(x => x.parentId === r.id); return <div key={r.id} className="tree" style={{ ['--lv' as string]: n.level - 1 }}><Fold start={!r.name} head={<><b>{r.name || 'New recipient'}</b>{n.cls === 'forwarding' ? <Pill tone="info">Forwarding</Pill> : n.cls === 'not' ? <Pill tone="neutral">Not forwarding</Pill> : <Pill tone="warn">Answer the three questions</Pill>}{r.planned !== null && <span className="small soft">{fmtN(r.planned)} {ccy}</span>}
+      {n.cls === 'forwarding' && [r.conditions, r.dueDiligence, r.screened].some(x => x !== 'yes') && <Pill tone="warn">Checks missing</Pill>}</>}>
+      <div className="stack">
+        <div className="grid2"><Field label="Name"><Text value={r.name} bad={!r.name.trim()} onChange={set(i, 'name')} /></Field><Field label={`Planned amount ${ccy && `(${ccy})`}`}><Num value={r.planned} onChange={set(i, 'planned')} /></Field></div>
+        <div><h3>Does it count as forwarding?</h3><p className="small soft">One “yes” means it does not.</p>
+          {([['sameEntity', 'Does the money stay inside the same legal entity?'], ['commonStructure', 'Is there a proven common structure of control and responsibility?'], ['procurementPayment', 'Is it a purchase, an invoice or a payment to an individual?']] as const).map(([f, q]) => <div key={f} className="qrow"><span>{q}</span>{yn(r[f], set(i, f), q)}</div>)}</div>
+        <div><h3>Checks</h3>{n.cls === 'forwarding' && <><div className="qrow"><span>Are the donor's conditions in the agreement with them?</span>{yn(r.conditions, set(i, 'conditions'), "Donor's conditions in agreement")}</div><div className="qrow"><span>Did the partner check them before signing?</span>{yn(r.dueDiligence, set(i, 'dueDiligence'), 'Due diligence')}</div></>}
+          <div className="qrow"><span>Were they screened against sanctions lists?</span>{yn(r.screened, set(i, 'screened'), 'Sanctions screened')}</div></div>
+        <div className="grid2"><Field label="How is their use of the money audited?"><Text value={r.audit} onChange={set(i, 'audit')} /></Field><Field label="Who passes them the money?"><Select value={r.parentId} blank="The partner" onChange={set(i, 'parentId')} options={c.forwarding.filter(x => x.id !== r.id).map(x => ({ value: x.id, label: x.name || 'Unnamed recipient' }))} /></Field>
+          <Field label="Paid out so far"><Num value={r.transferred} onChange={set(i, 'transferred')} /></Field><Field label="Accounted for so far"><Num value={r.liquidated} onChange={set(i, 'liquidated')} /></Field></div>
+        <More label="More details"><div className="grid3">
+          <Field label="Legal form"><Text value={r.legalForm} onChange={set(i, 'legalForm')} /></Field><Field label="Country and area"><Text value={r.country} onChange={set(i, 'country')} /></Field><Field label="Relationship"><Text value={r.relationship} onChange={set(i, 'relationship')} /></Field>
+          <Field label="Fee kept"><Num value={r.fee} onChange={set(i, 'fee')} /></Field><Field label="Date of the check"><Text type="date" value={r.ddDate} onChange={set(i, 'ddDate')} /></Field><Field label="Audit received and read"><Text value={r.auditReceived} onChange={set(i, 'auditReceived')} /></Field>
+          <Field label="Risk"><Select value={r.risk} onChange={set(i, 'risk')} options={['Low', 'Medium', 'High', 'Very high']} /></Field><Field label="Open findings"><Text value={r.openFindings} onChange={set(i, 'openFindings')} /></Field><Field label="Next visit"><Text type="date" value={r.nextMonitoring} onChange={set(i, 'nextMonitoring')} /></Field></div></More>
+        <div className="spread"><EditBtn onClick={() => add(r.id)}>They pass money on: add a recipient</EditBtn><EditBtn small kind="danger" onClick={() => up(x => { x.forwarding = x.forwarding.filter(y => y.id !== r.id).map(y => y.parentId === r.id ? { ...y, parentId: r.parentId } : y); }, undefined, `${r.name || 'Recipient'} removed${kids ? '; those below moved up one step' : ''}`)}>Remove</EditBtn></div>
+      </div></Fold></div>; })}
   </>;
 }
 
@@ -65,34 +66,25 @@ export function Audits({ c, up }: ViewProps) {
   const ys = (i: number, f: string) => (v: unknown) => up(x => { (x.audits.years[i] as unknown as Record<string, unknown>)[f] = v; });
   const os = (i: number, f: string) => (v: unknown) => up(x => { (x.audits.observations[i] as unknown as Record<string, unknown>)[f] = v; });
   return <>
-    <h1>Audits and management letters</h1>
-    <p className="lead">Read the two most recent audits together with their management letters. When an observation falls in the same category as one the year before, Lod raises an alert — you decide whether it is truly recurring.</p>
-    <Panel title="Audit history">
-      <div className="tablewrap"><table><thead><tr><th>Year</th><th>Firm</th><th>Signing auditor</th><th>Years signed</th><th>Standard</th><th>Opinion</th><th>Letter</th><th>Response</th><th>Received</th><th>Due</th><th></th></tr></thead><tbody>
-        {c.audits.years.map((y, i) => <tr key={y.id}>
-          <td style={{ width: 90 }}><Num aria="Year" value={y.fy} onChange={ys(i, 'fy')} /></td><td><Text aria="Firm" value={y.firm} onChange={ys(i, 'firm')} /></td><td><Text aria="Signer" value={y.signer} onChange={ys(i, 'signer')} /></td>
-          <td style={{ width: 80 }}><Num aria="Years signed" value={y.yearsSigned} onChange={ys(i, 'yearsSigned')} />{(y.yearsSigned ?? 0) > 7 && <Pill tone="warn">Rotate</Pill>}</td>
-          <td><Text aria="Standard" value={y.standard} onChange={ys(i, 'standard')} /></td>
-          <td><Select aria="Opinion" value={y.opinion} onChange={ys(i, 'opinion')} options={['Unmodified', 'Qualified', 'Adverse', 'Disclaimer', 'Not yet issued']} bad={['Qualified', 'Adverse', 'Disclaimer'].includes(y.opinion)} /></td>
-          <td>{yn(y.letter, ys(i, 'letter'), 'Management letter')}</td><td>{yn(y.response, ys(i, 'response'), 'Management response')}</td>
-          <td><Text type="date" aria="Received" value={y.received} onChange={ys(i, 'received')} /></td><td><Text type="date" aria="Due" value={y.due} onChange={ys(i, 'due')} /></td>
-          <td><EditBtn small onClick={() => up(x => { x.audits.years.splice(i, 1); })}>Remove</EditBtn></td></tr>)}
-      </tbody></table></div>
-      <div style={{ marginTop: 10 }}><EditBtn onClick={() => up(x => { x.audits.years.push({ id: uid('y'), fy: null, period: '', firm: '', signer: '', yearsSigned: null, standard: '', opinion: '', letter: '', response: '', received: '', due: '' }); })}>Add an audit</EditBtn></div>
-    </Panel>
-    <Panel title="Management-letter observations">
-      <div className="tablewrap"><table><thead><tr><th>Year</th><th>Category</th><th>Observation</th><th>Priority</th><th>Management response</th><th>Status</th><th>Recurrence</th><th></th></tr></thead><tbody>
-        {c.audits.observations.map((o, i) => { const a = alerts[o.id]; return <tr key={o.id}>
-          <td style={{ width: 90 }}><Num aria="Year" value={o.fy} onChange={os(i, 'fy')} /></td><td style={{ minWidth: 180 }}><Select aria="Category" value={o.category} onChange={os(i, 'category')} options={ML_CATEGORIES} /></td>
-          <td style={{ minWidth: 220 }}><Area aria="Observation" rows={2} value={o.text} onChange={os(i, 'text')} /></td><td><Select aria="Priority" value={o.priority} onChange={os(i, 'priority')} options={['High', 'Medium', 'Low']} /></td>
-          <td style={{ minWidth: 180 }}><Area aria="Response" rows={2} value={o.response} onChange={os(i, 'response')} /></td><td><Select aria="Status" value={o.status} onChange={os(i, 'status')} options={ACTION_STATUS} /></td>
-          <td style={{ minWidth: 190 }}>{a?.alert ? <><Pill tone={a.confirmed ? 'bad' : o.recurrence ? 'neutral' : 'warn'}>{a.confirmed ? 'Recurring' : o.recurrence ? 'Not recurring' : 'Same category as last year'}</Pill>
-            <Select aria="Recurrence" value={o.recurrence} onChange={os(i, 'recurrence')} options={RECURRENCE.map(r => ({ value: r.id, label: r.label }))} blank="Classify…" bad={!o.recurrence} /></> : <span className="faint small">—</span>}</td>
-          <td><EditBtn small onClick={() => up(x => { x.audits.observations.splice(i, 1); })}>Remove</EditBtn></td></tr>; })}
-      </tbody></table></div>
-      <div style={{ marginTop: 10 }}><EditBtn onClick={() => up(x => { x.audits.observations.push({ id: uid('o'), fy: x.audits.years[x.audits.years.length - 1]?.fy ?? null, category: '', text: '', priority: '', response: '', status: 'Open', recurrence: '' }); })}>Add an observation</EditBtn></div>
-      <p className="small faint" style={{ marginTop: 8 }}>"Same finding", "same underlying cause" and "previous recommendation ineffective" count as recurring — the red flag behind floor control A.04.</p>
-    </Panel>
+    <h1>Audits</h1>
+    <p className="lead">Read the last two audits together with their management letters. Lod points out when the same kind of problem comes back. You decide whether it really is the same.</p>
+    <div className="spread sec"><h2>Audit reports</h2><EditBtn onClick={() => up(x => { x.audits.years.push({ id: uid('y'), fy: null, period: '', firm: '', signer: '', yearsSigned: null, standard: '', opinion: '', letter: '', response: '', received: '', due: '' }); })}>Add an audit</EditBtn></div>
+    {!c.audits.years.length && <Empty title="No audits yet">Start with the most recent year.</Empty>}
+    {c.audits.years.map((y, i) => <Fold key={y.id} start={!y.fy} head={<><b>{y.fy ? `Audit ${y.fy}` : 'New audit'}</b>{y.opinion && <Pill tone={y.opinion === 'Unmodified' ? 'good' : y.opinion === 'Not yet issued' ? 'neutral' : 'bad'}>{y.opinion}</Pill>}{(y.yearsSigned ?? 0) > 7 && <Pill tone="warn">Same auditor for more than 7 years</Pill>}<span className="small soft">{y.firm}</span></>}>
+      <div className="grid2"><Field label="Year"><Num value={y.fy} onChange={ys(i, 'fy')} /></Field><Field label="Auditor's opinion"><Select value={y.opinion} onChange={ys(i, 'opinion')} options={['Unmodified', 'Qualified', 'Adverse', 'Disclaimer', 'Not yet issued']} /></Field></div>
+      <div className="qrow"><span>Is there a management letter?</span>{yn(y.letter, ys(i, 'letter'), 'Management letter')}</div><div className="qrow"><span>Did management respond to it?</span>{yn(y.response, ys(i, 'response'), 'Management response')}</div>
+      <div className="grid3 gap"><Field label="Audit firm"><Text value={y.firm} onChange={ys(i, 'firm')} /></Field><Field label="Signing auditor"><Text value={y.signer} onChange={ys(i, 'signer')} /></Field><Field label="Years signed by this auditor"><Num value={y.yearsSigned} onChange={ys(i, 'yearsSigned')} /></Field>
+        <Field label="Standard"><Text value={y.standard} onChange={ys(i, 'standard')} placeholder="ISA 800, ISRS 4400…" /></Field><Field label="Received"><Text type="date" value={y.received} onChange={ys(i, 'received')} /></Field><Field label="Was due"><Text type="date" value={y.due} onChange={ys(i, 'due')} /></Field></div>
+      <div className="gap"><EditBtn small kind="danger" onClick={() => up(x => { x.audits.years.splice(i, 1); }, undefined, 'Audit removed')}>Remove</EditBtn></div></Fold>)}
+    <div className="spread sec"><h2>What the management letters say</h2><EditBtn onClick={() => up(x => { x.audits.observations.push({ id: uid('o'), fy: x.audits.years[x.audits.years.length - 1]?.fy ?? null, category: '', text: '', priority: '', response: '', status: 'Open', recurrence: '' }); })}>Add an observation</EditBtn></div>
+    {!c.audits.observations.length && <Empty title="No observations yet">Add each point from the management letters.</Empty>}
+    {c.audits.observations.map((o, i) => { const a = alerts[o.id]; return <Fold key={o.id} start={!o.text || (a?.alert && !o.recurrence)} head={<><span className="soft">{o.fy ?? ''}</span><b>{o.text || 'New observation'}</b>{a?.alert && <Pill tone={a.confirmed ? 'bad' : o.recurrence ? 'neutral' : 'warn'}>{a.confirmed ? 'Comes back' : o.recurrence ? 'Not the same' : 'Same kind as last year'}</Pill>}<span className="small soft">{o.category}</span></>}>
+      <div className="stack">
+        {a?.alert && <Field label="The same kind of problem was noted the year before. Is it the same one?" hint="The first three answers count as coming back."><Select value={o.recurrence} onChange={os(i, 'recurrence')} options={RECURRENCE.map(r => ({ value: r.id, label: r.label }))} blank="Choose…" bad={!o.recurrence} /></Field>}
+        <Field label="What did the auditor note?"><Area rows={2} value={o.text} onChange={os(i, 'text')} /></Field>
+        <div className="grid2"><Field label="Year"><Num value={o.fy} onChange={os(i, 'fy')} /></Field><Field label="Kind of problem"><Select value={o.category} onChange={os(i, 'category')} options={ML_CATEGORIES} /></Field><Field label="Priority"><Select value={o.priority} onChange={os(i, 'priority')} options={['High', 'Medium', 'Low']} /></Field><Field label="Status"><Select value={o.status} onChange={os(i, 'status')} options={ACTION_STATUS} /></Field></div>
+        <Field label="What did management answer?"><Area rows={2} value={o.response} onChange={os(i, 'response')} /></Field>
+        <div><EditBtn small kind="danger" onClick={() => up(x => { x.audits.observations.splice(i, 1); }, undefined, 'Observation removed')}>Remove</EditBtn></div></div></Fold>; })}
   </>;
 }
 
@@ -103,24 +95,22 @@ export function Budget({ c, up }: ViewProps) {
   const risk = ELIGIBILITY.reduce((a, e) => a + (c.budget.items[e.id]?.found === 'yes' ? c.budget.items[e.id]?.amount ?? 0 : 0), 0);
   const appraisal = engType(c.engagement.type)?.appraisal;
   return <>
-    <h1>Budget screen</h1>
-    <p className="lead">The controller's eligibility screen. The full line-by-line recomputation belongs to the appraisal budget audit.</p>
-    {!appraisal && <div className="notice info">Items found here raise exceptions only in appraisals. In follow-up, record ineligible expenditure as findings with an amount.</div>}
-    <Panel title="Eligibility" right={<span>At risk: <b>{fmtN(risk)} {ccy}</b>{ceil ? ` · ${(risk / ceil * 100).toFixed(1)}% of ceiling` : ''}</span>}>
-      <table><thead><tr><th>Item</th><th>Found?</th><th className="num">Amount</th><th>Budget line</th><th>Action before agreement</th></tr></thead><tbody>
-        {ELIGIBILITY.map(e => { const it = c.budget.items[e.id] ?? { found: '', amount: null, ref: '', action: '' }; const s = (f: string) => (v: unknown) => up(x => { x.budget.items[e.id] = { ...it, [f]: v }; });
-          return <tr key={e.id}><td>{e.label}</td><td><Seg aria={e.label} value={it.found} onChange={v => s('found')(v ?? '')} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} /></td>
-            <td style={{ width: 130 }}><Num aria="Amount" value={it.amount} onChange={s('amount')} /></td><td><Text aria="Budget line" value={it.ref} onChange={s('ref')} /></td><td><Text aria="Action" value={it.action} onChange={s('action')} /></td></tr>; })}
-      </tbody></table>
+    <h1>Budget</h1>
+    <p className="lead">A quick screen of what the budget contains and what it lacks. It does not replace going through the budget line by line.</p>
+    {!appraisal && <div className="notice info">What you mark here becomes a red flag only in appraisals. In a follow-up, record costs that are not eligible as findings with an amount.</div>}
+    <Panel title="Costs the donor usually does not fund" right={risk > 0 && <span><b>{fmtN(risk)} {ccy}</b> in question{ceil ? ` (${(risk / ceil * 100).toFixed(1)}%)` : ''}</span>}>
+      <p className="soft">Is any of this in the budget?</p>
+      {ELIGIBILITY.map(e => { const it = c.budget.items[e.id] ?? { found: '', amount: null, ref: '', action: '' }; const s = (f: string) => (v: unknown) => up(x => { x.budget.items[e.id] = { ...it, [f]: v }; });
+        return <div key={e.id} className="qrow tall"><span>{e.label}</span>{yn(it.found, s('found'), e.label)}
+          {it.found === 'yes' && <div className="qnote grid3"><Field label={`Amount ${ccy && `(${ccy})`}`}><Num value={it.amount} onChange={s('amount')} /></Field><Field label="Budget line"><Text value={it.ref} onChange={s('ref')} /></Field><Field label="What must change before signing?"><Text value={it.action} onChange={s('action')} /></Field></div>}</div>; })}
     </Panel>
-    <div className="grid2">
-      <Panel title="Cost structure" right={<span className="small">Total {fmtN(tot)}{ceil ? ` · difference to ceiling ${fmtN(tot - ceil)}` : ''}</span>}>
-        <table><tbody>{COST_TYPES.map(k => <tr key={k}><td>{k}</td><td style={{ width: 150 }}><Num aria={k} value={c.budget.costs[k] ?? null} onChange={v => up(x => { x.budget.costs[k] = v; })} /></td><td className="num" style={{ width: 70 }}>{tot && c.budget.costs[k] ? pct((c.budget.costs[k] ?? 0) / tot) : ''}</td></tr>)}</tbody></table>
-      </Panel>
-      <Panel title="Lines that must be present">
-        <table><tbody>{MUSTS.map(m => <tr key={m.id}><td>{m.label}</td><td><Seg aria={m.label} value={c.budget.musts[m.id] ?? ''} onChange={v => up(x => { x.budget.musts[m.id] = (v ?? '') as string; })} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'na', label: 'N/A' }]} /></td></tr>)}</tbody></table>
-      </Panel>
-    </div>
+    <Panel title="Lines that must be there">
+      {MUSTS.map(m => <div key={m.id} className="qrow"><span>{m.label}</span><Seg aria={m.label} value={c.budget.musts[m.id] ?? ''} onChange={v => up(x => { x.budget.musts[m.id] = (v ?? '') as string; })} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'na', label: 'Does not apply' }]} /></div>)}
+    </Panel>
+    <More label={`Costs by type (optional)${tot ? `: ${fmtN(tot)} ${ccy}` : ''}`}>
+      {COST_TYPES.map(k => <div key={k} className="qrow"><span>{k}{tot > 0 && c.budget.costs[k] ? <small>{pct((c.budget.costs[k] ?? 0) / tot)} of the budget</small> : null}</span><div style={{ width: 170 }}><Num aria={k} value={c.budget.costs[k] ?? null} onChange={v => up(x => { x.budget.costs[k] = v; })} /></div></div>)}
+      <p className="gap"><b>Total {fmtN(tot)} {ccy}</b>{ceil ? `, ${tot === ceil ? 'equal to the ceiling' : `${fmtN(Math.abs(tot - ceil))} ${tot > ceil ? 'above' : 'below'} the ceiling`}` : ''}</p>
+    </More>
   </>;
 }
 
@@ -129,17 +119,14 @@ export function Finance({ c, up }: ViewProps) {
   const inds = finIndicators(c);
   return <>
     <h1>Financial health</h1>
-    <p className="lead">A partner can have reserves on paper and still run out of cash. Enter figures from the latest accounts and forecasts. The limits are yours: set them under Methodology for the partner type and funding model.</p>
-    <div className="grid2">
-      <Panel title="Figures">
-        <table><tbody>{FIN_INPUTS.map(f => <tr key={f.id}><td>{f.label}</td><td style={{ width: 170 }}><Num aria={f.label} value={c.finHealth[f.id] ?? null} onChange={v => up(x => { x.finHealth[f.id] = v; })} /></td></tr>)}</tbody></table>
-      </Panel>
-      <Panel title="Indicators">
-        <table><thead><tr><th>Indicator</th><th className="num">Value</th><th>Level</th></tr></thead><tbody>
-          {inds.map(i => <tr key={i.id}><td>{i.label}<div className="small faint">{i.help} · watch {i.thresholds.watch ?? '–'}, concern {i.thresholds.concern ?? '–'}</div></td>
-            <td className="num nowrap">{i.value === null ? '–' : `${i.value.toFixed(i.unit === 'years' ? 0 : 1)}${i.unit === '%' ? '%' : i.unit === 'x' ? '×' : ' ' + i.unit}`}</td>
-            <td>{i.level === 'na' ? <Pill tone="neutral">No data</Pill> : i.level === 'concern' ? <Pill tone="bad">Concern</Pill> : i.level === 'watch' ? <Pill tone="warn">Watch</Pill> : <Pill tone="good">Within limits</Pill>}</td></tr>)}
-        </tbody></table>
+    <p className="lead">A partner can look solid on paper and still run out of cash. Enter the figures you have from the latest accounts and forecasts. Each answer appears as soon as its figures are in.</p>
+    <div className="one half">
+      <Panel title="Figures">{FIN_INPUTS.map(f => <div key={f.id} className="qrow"><span>{f.label}</span><div style={{ width: 150 }}><Num aria={f.label} value={c.finHealth[f.id] ?? null} onChange={v => up(x => { x.finHealth[f.id] = v; })} /></div></div>)}</Panel>
+      <Panel title="What they show">
+        {!inds.some(i => i.level !== 'na') && <p className="soft">Nothing yet. Enter some figures.</p>}
+        <ul className="lines">{inds.filter(i => i.level !== 'na').sort((a, b) => ['concern', 'watch', 'ok'].indexOf(a.level) - ['concern', 'watch', 'ok'].indexOf(b.level)).map(i => <li key={i.id}><div><span>{i.label}<small>{i.help}</small></span><span className="end"><b>{i.value!.toFixed(i.unit === 'years' ? 0 : 1)}{i.unit === '%' ? '%' : i.unit === 'x' ? '×' : ' ' + i.unit}</b>{i.level === 'concern' ? <Pill tone="bad">Concern</Pill> : i.level === 'watch' ? <Pill tone="warn">Watch</Pill> : <Pill tone="good">Fine</Pill>}</span></div></li>)}</ul>
+        {inds.some(i => i.level === 'na') && <p className="small soft gap">Not enough figures for: {inds.filter(i => i.level === 'na').map(i => i.label.toLowerCase()).join(', ')}.</p>}
+        <p className="small soft">You can adjust the limits under Method settings.</p>
       </Panel>
     </div>
   </>;
@@ -150,8 +137,8 @@ export function Delivery({ c, up }: ViewProps) {
   const d = deliveryCheck(c);
   const s = (f: keyof Case['delivery']) => (v: unknown) => up(x => { (x.delivery as Record<string, unknown>)[f] = v; });
   return <>
-    <h1>Delivery check</h1>
-    <p className="lead">Accurate accounts can still hide a delivery problem. Compare the budget used with what was delivered and the time that has passed. A gap above {c.method.deliveryGap} points is an exception and calls for a joint look with the programme officer.</p>
+    <h1>Delivery</h1>
+    <p className="lead">The accounts can be right and the work still not done. Compare how much is spent with how much is delivered. A gap of {c.method.deliveryGap} points or more becomes a red flag to discuss with the programme officer.</p>
     <Panel>
       <div className="grid3">
         <Field label="Approved budget for the period"><Num value={c.delivery.budget} onChange={s('budget')} /></Field>
@@ -171,23 +158,24 @@ export function Delivery({ c, up }: ViewProps) {
 
 // ── Corruption map ────────────────────────────────────────────────────
 const covTone: Record<Coverage, 'good' | 'warn' | 'bad' | 'neutral' | 'info'> = { na: 'neutral', notAssessed: 'neutral', partial: 'info', weak: 'bad', adequate: 'warn', strong: 'good' };
+const RANK: Coverage[] = ['weak', 'partial', 'notAssessed', 'adequate', 'strong'];
 export function CorruptionMap({ c, ev, up, go }: ViewProps) {
   const map = corruptionMap(c, ev.states);
   const S = Object.fromEntries(ev.states.map(s => [s.ctrl.id, s]));
   return <>
     <h1>Corruption map</h1>
-    <p className="lead">The most likely corrupt acts, mapped to where they happen in the partner's processes. Coverage is set by the weakest linked control, and is "strong" only when every linked control is rated 4 or 5. Risks that need a donor response go in the register under the domain where they belong.</p>
-    {map.map(l => { const note = c.corruption[l.id] ?? { comment: '', response: '' }; return <Panel key={l.id} title={<>{l.locus} <span className="small soft" style={{ fontFamily: 'var(--body)', fontWeight: 400 }}>· {l.act} · fraud triangle: {l.tri}</span></>} right={<Pill tone={covTone[l.cov]}>{COVERAGE_LABEL[l.cov]}</Pill>}>
-      <div className="grid2">
-        <div><div className="row" style={{ marginBottom: 8 }}>{l.controls.map(id => <button key={id} className="btn small" onClick={() => go('controls', id)} title={S[id]?.ctrl.title}>{id} <Rate v={S[id]?.effective} /></button>)}</div>
-          <Field label="Controller comment"><Area rows={2} value={note.comment} onChange={v => up(x => { x.corruption[l.id] = { ...note, comment: v }; })} /></Field></div>
-        <div className="beasts">{l.beasts.map(id => { const b = BEAST[id]; return b && <a key={id} className="beast" style={{ ['--c' as string]: b.colour }} href="https://ebazine.github.io/bestiary/" target="_blank" rel="noreferrer"><BeastImg file={b.portrait} /><div><b>{b.name}</b><span className="m">{b.method}</span><div style={{ marginTop: 4 }}>{b.observation}</div></div></a>; })}</div>
-      </div>
-    </Panel>; })}
+    <p className="lead">Where money is most often stolen, and how well this partner is protected there. Your ratings fill this in. The weakest control decides.</p>
+    {map.filter(l => l.cov !== 'na').sort((a, b) => RANK.indexOf(a.cov) - RANK.indexOf(b.cov)).map(l => { const note = c.corruption[l.id] ?? { comment: '', response: '' }; return <Fold key={l.id} head={<><b>{l.locus}</b><Pill tone={covTone[l.cov]}>{COVERAGE_LABEL[l.cov]}</Pill><span className="small soft">{l.act}</span></>}>
+      <div className="one half">
+        <div><h3>Controls that protect it</h3><ul className="lines">{l.controls.filter(id => S[id]).map(id => <li key={id}><button onClick={() => go('controls', id)}><span>{S[id].ctrl.title}<small>{id}{!S[id].inScope && ' · not part of this assessment'}</small></span><Rate v={S[id].effective} /></button></li>)}</ul>
+          <div className="gap"><Field label="Your comment"><Area rows={2} value={note.comment} onChange={v => up(x => { x.corruption[l.id] = { ...note, comment: v }; })} /></Field></div></div>
+        <div><h3>How it is done</h3><div className="beasts">{l.beasts.map(id => { const b = BEAST[id]; return b && <a key={id} className="beast" style={{ ['--c' as string]: b.colour }} href="https://ebazine.github.io/bestiary/" target="_blank" rel="noreferrer"><BeastImg file={b.portrait} /><div><b>{b.name}</b><span className="m">{b.method}</span><div style={{ marginTop: 4 }}>{b.observation}</div></div></a>; })}</div></div>
+      </div></Fold>; })}
   </>;
 }
 
 // ── Testing ───────────────────────────────────────────────────────────
+const TXN_SHORT = ['Approved', 'Documents', 'Eligible', 'Period', 'Recorded', 'Taxes'];
 export function Testing({ c, up }: ViewProps) {
   const [tab, setTab] = useState('sample');
   const st = testingStats(c);
@@ -198,47 +186,48 @@ export function Testing({ c, up }: ViewProps) {
   const ccy = c.contribution.currency || '';
   return <>
     <h1>Testing</h1>
-    <p className="lead">Transactions, procurement files, cash and assets. A transaction counts as tested only when all six attributes have an answer.</p>
-    <Seg aria="Testing section" value={tab} allowClear={false} onChange={v => setTab(String(v))} options={[{ value: 'sample', label: 'Population and sample' }, { value: 'txn', label: `Transactions (${st.complete}/${st.entered})` }, { value: 'proc', label: `Procurement files (${st.procComplete}/${st.proc})` }, { value: 'payroll', label: 'Payroll analytics' }, { value: 'cash', label: 'Cash count' }, { value: 'assets', label: 'Assets' }]} />
+    <p className="lead">Pick a sample, then record what you tested. A payment counts as tested when all six questions are answered.</p>
+    <Seg aria="Testing section" value={tab} allowClear={false} onChange={v => setTab(String(v))} options={[{ value: 'sample', label: 'Sample' }, { value: 'txn', label: `Payments (${st.complete}/${st.entered})` }, { value: 'proc', label: `Procurement (${st.procComplete}/${st.proc})` }, { value: 'payroll', label: 'Payroll' }, { value: 'cash', label: 'Cash' }, { value: 'assets', label: 'Assets' }]} />
     <div style={{ height: 14 }} />
     {tab === 'sample' && <>
-      <Panel title="Population">
+      <Panel title="What you pick from">
         <div className="grid3">
-          <Field label="Transactions in the population"><Num value={pop.count} onChange={ps('count')} /></Field>
-          <Field label={`Value of the population (${ccy})`}><Num value={pop.value} onChange={ps('value')} /></Field>
-          <Field label="Materiality per item"><Num value={pop.materiality} onChange={ps('materiality')} /></Field>
+          <Field label="Number of payments in the period"><Num value={pop.count} onChange={ps('count')} /></Field>
+          <Field label={`Total value ${ccy && `(${ccy})`}`}><Num value={pop.value} onChange={ps('value')} /></Field>
+          <Field label="Always test amounts above"><Num value={pop.materiality} onChange={ps('materiality')} /></Field>
           <Field label="Period from"><Text type="date" value={pop.from} onChange={ps('from')} /></Field><Field label="to"><Text type="date" value={pop.to} onChange={ps('to')} /></Field>
-          <Field label="Source (ledger extract, file name)"><Text value={pop.source} onChange={ps('source')} /></Field>
-          <Field label="Population reconciled to the financial report?"><Seg aria="Population complete" value={pop.complete} onChange={v => ps('complete')(v ?? '')} options={YN} /></Field>
-          <Field label="Selection method" wide hint="Combine all items above materiality, a risk-based selection and a random component."><Area rows={2} value={pop.method} onChange={ps('method')} /></Field>
+          <Field label="Source" hint="Ledger extract or file name"><Text value={pop.source} onChange={ps('source')} /></Field>
+          <Field label="Does it match the financial report?"><Seg aria="Population complete" value={pop.complete} onChange={v => ps('complete')(v ?? '')} options={YN} /></Field>
+          <Field label="How did you choose?" wide hint="Take all large amounts, some that look risky, and some at random."><Area rows={2} value={pop.method} onChange={ps('method')} /></Field>
         </div>
       </Panel>
-      <Panel title="Sample">
-        <p>Suggested size at <b>{level.toLowerCase()}</b> context risk: <b>{need}</b> transactions (set under Methodology). Tested so far: <b>{st.complete}</b>; coverage of the population value: <b>{pct(st.coverage)}</b>.</p>
-        <div className="row"><Field label="Seed for the random part"><Text value={pop.seed} onChange={ps('seed')} placeholder="e.g. date and initials" /></Field>
-          {pop.count ? <p style={{ marginTop: 18 }} className="small">Random item numbers: <span className="mono">{sampleNumbers(pop.count, Math.ceil(need / 3), pop.seed).join(', ')}</span></p> : null}</div>
-        <p className="small faint">Exception rates from judgemental or risk-based samples describe the items tested; they cannot be projected onto the whole population.</p>
+      <Panel title="Your sample">
+        <p>Test about <b>{need}</b> payments, {contextResult(c).level ? `because the context risk is ${level.toLowerCase()}` : 'until the context risk is set'}. So far you have tested <b>{st.complete}</b>{st.coverage !== null && <>, or <b>{pct(st.coverage)}</b> of the total value</>}.</p>
+        <div className="row"><Field label="Any text, to draw random numbers from"><Text value={pop.seed} onChange={ps('seed')} placeholder="e.g. date and initials" /></Field>
+          {pop.count ? <p style={{ marginTop: 18 }} className="small">Test these numbers in the list: <span className="mono">{sampleNumbers(pop.count, Math.ceil(need / 3), pop.seed).join(', ')}</span></p> : null}</div>
+        <p className="small faint">The same text always gives the same numbers, so someone else can repeat your selection. Errors in the items you chose yourself say nothing certain about the rest.</p>
       </Panel>
     </>}
     {tab === 'txn' && <>
       <div className="tiles">
-        <div className="tile"><span className="v">{st.complete}</span><span className="l">Tested completely</span></div>
-        <div className={'tile ' + (st.incomplete ? 'warn' : '')}><span className="v">{st.incomplete}</span><span className="l">With unanswered attributes</span></div>
-        <div className={'tile ' + (st.exceptions ? 'bad' : '')}><span className="v">{pct(st.rate)}</span><span className="l">Exception rate ({st.exceptions})</span></div>
+        <div className="tile"><span className="v">{st.complete}</span><span className="l">Tested</span></div>
+        <div className={'tile ' + (st.incomplete ? 'warn' : '')}><span className="v">{st.incomplete}</span><span className="l">Not finished</span></div>
+        <div className={'tile ' + (st.exceptions ? 'bad' : '')}><span className="v">{pct(st.rate)}</span><span className="l">With errors ({st.exceptions})</span></div>
         <div className="tile"><span className="v">{fmtN(st.questioned)}</span><span className="l">Amount questioned, {ccy}</span></div>
       </div>
-      <div className="tablewrap"><table><thead><tr><th>Voucher</th><th>Date</th><th>Payee</th><th>Line</th><th className="num">Amount</th>{TXN_ATTRS.map((a, i) => <th key={i} title={a}>A{i + 1}</th>)}<th className="num">Questioned</th><th></th></tr></thead><tbody>
+      <div className="tablewrap"><table><thead><tr><th>Voucher</th><th>Date</th><th>Payee</th><th>Line</th><th className="num">Amount</th>{TXN_ATTRS.map((a, i) => <th key={i} title={a}>{TXN_SHORT[i]}</th>)}<th className="num">Questioned</th><th></th></tr></thead><tbody>
         {c.testing.txns.map((t, i) => { const s = (f: keyof Txn) => (v: unknown) => up(x => { (x.testing.txns[i] as unknown as Record<string, unknown>)[f] = v; }); return <tr key={t.id}>
           <td><Text aria="Voucher" value={t.voucher} onChange={s('voucher')} /></td><td><Text type="date" aria="Date" value={t.date} onChange={s('date')} /></td><td><Text aria="Payee" value={t.payee} onChange={s('payee')} /></td><td><Text aria="Line" value={t.line} onChange={s('line')} /></td>
           <td style={{ width: 110 }}><Num aria="Amount" value={t.amount} onChange={s('amount')} /></td>
           {TXN_ATTRS.map((a, k) => <td key={k}><Select aria={a} value={t.attrs[k] ?? ''} blank="?" bad={!t.attrs[k]} options={[{ value: 'pass', label: 'Pass' }, { value: 'fail', label: 'Fail' }, { value: 'na', label: 'N/A' }]} onChange={v => up(x => { const at = [...(x.testing.txns[i].attrs ?? [])]; at[k] = v; for (let j = 0; j < 6; j++) at[j] = at[j] ?? ''; x.testing.txns[i].attrs = at; })} /></td>)}
-          <td style={{ width: 110 }}><Num aria="Questioned" value={t.questioned} onChange={s('questioned')} /></td><td><EditBtn small onClick={() => up(x => { x.testing.txns.splice(i, 1); })}>×</EditBtn></td></tr>; })}
+          <td style={{ width: 110 }}><Num aria="Questioned" value={t.questioned} onChange={s('questioned')} /></td><td><EditBtn small onClick={() => up(x => { x.testing.txns.splice(i, 1); }, undefined, 'Payment removed')}>Remove</EditBtn></td></tr>; })}
       </tbody></table></div>
-      <div className="row" style={{ marginTop: 10 }}><EditBtn kind="primary" onClick={() => up(x => { x.testing.txns.push({ id: uid('t'), voucher: '', date: '', payee: '', line: '', amount: null, basis: '', attrs: ['', '', '', '', '', ''], questioned: null, findingId: '' }); })}>Add a transaction</EditBtn>
-        <span className="small soft">{TXN_ATTRS.map((a, i) => `A${i + 1} ${a}`).join(' · ')}</span></div>
+      <div className="row" style={{ marginTop: 10 }}><EditBtn kind="primary" onClick={() => up(x => { x.testing.txns.push({ id: uid('t'), voucher: '', date: '', payee: '', line: '', amount: null, basis: '', attrs: ['', '', '', '', '', ''], questioned: null, findingId: '' }); })}>Add a payment</EditBtn>
+        </div>
+      <More label="What the six columns mean"><dl className="src">{TXN_ATTRS.map((a, i) => <div key={a}><dt>{TXN_SHORT[i]}</dt><dd>{a}</dd></div>)}</dl></More>
     </>}
     {tab === 'proc' && <>
-      {c.testing.proc.map((p, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.proc[i] as unknown as Record<string, unknown>)[f] = v; }); return <Panel key={p.id} title={p.ref || 'New procurement file'} right={<EditBtn small onClick={() => up(x => { x.testing.proc.splice(i, 1); })}>Remove</EditBtn>}>
+      {c.testing.proc.map((p, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.proc[i] as unknown as Record<string, unknown>)[f] = v; }); return <Panel key={p.id} title={p.ref || 'New procurement file'} right={<EditBtn small onClick={() => up(x => { x.testing.proc.splice(i, 1); }, undefined, 'Procurement file removed')}>Remove</EditBtn>}>
         <div className="grid3"><Field label="Reference"><Text value={p.ref} onChange={s('ref')} /></Field><Field label="Method"><Select value={p.method} onChange={s('method')} options={['Direct purchase', 'Request for quotations', 'Restricted tender', 'Open tender', 'Single source (justified)', 'Framework agreement']} /></Field><Field label="Value"><Num value={p.value} onChange={s('value')} /></Field></div>
         <table style={{ marginTop: 10 }}><tbody>{PROC_ATTRS.map((a, k) => <tr key={k}><td>{a}</td><td><Seg aria={a} value={p.attrs[k] ?? ''} onChange={v => up(x => { const at = [...x.testing.proc[i].attrs]; for (let j = 0; j < 7; j++) at[j] = at[j] ?? ''; at[k] = (v ?? '') as string; x.testing.proc[i].attrs = at; })} options={[{ value: 'pass', label: 'Pass' }, { value: 'fail', label: 'Fail' }, { value: 'na', label: 'N/A' }]} /></td></tr>)}</tbody></table>
         <h3>Fraud indicators seen</h3>
@@ -254,21 +243,21 @@ export function Testing({ c, up }: ViewProps) {
         <td><Text aria="Result" value={v.result} onChange={x => up(y => { y.testing.payroll[i] = { ...v, result: x }; })} /></td></tr>; })}</tbody></table>
     </Panel>}
     {tab === 'cash' && <Panel title="Unannounced cash counts">
-      <table><thead><tr><th>Location</th><th>Date</th><th>Custodian</th><th>Counted by</th><th className="num">Book balance</th><th className="num">Cash counted</th><th className="num">Unreimbursed vouchers</th><th>Result</th><th></th></tr></thead><tbody>
+      <div className="scroll"><table><thead><tr><th>Location</th><th>Date</th><th>Custodian</th><th>Counted by</th><th className="num">Book balance</th><th className="num">Cash counted</th><th className="num">Unreimbursed vouchers</th><th>Result</th><th></th></tr></thead><tbody>
         {c.testing.cash.map((k, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.cash[i] as unknown as Record<string, unknown>)[f] = v; }); const r = st.cash.find(y => y.x.id === k.id); return <tr key={k.id}>
           <td><Text aria="Location" value={k.location} onChange={s('location')} /></td><td><Text type="date" aria="Date" value={k.date} onChange={s('date')} /></td><td><Text aria="Custodian" value={k.custodian} onChange={s('custodian')} /></td><td><Text aria="Counted by" value={k.counter} onChange={s('counter')} /></td>
           <td><Num aria="Book" value={k.book} onChange={s('book')} /></td><td><Num aria="Cash" value={k.cash} onChange={s('cash')} /></td><td><Num aria="Vouchers" value={k.vouchers} onChange={s('vouchers')} /></td>
-          <td>{r ? <Pill tone={r.flag === 'OK' ? 'good' : 'bad'}>{r.flag} {fmtN(r.diff)}</Pill> : '–'}</td><td><EditBtn small onClick={() => up(x => { x.testing.cash.splice(i, 1); })}>×</EditBtn></td></tr>; })}
-      </tbody></table>
+          <td>{r ? <Pill tone={r.flag === 'OK' ? 'good' : 'bad'}>{r.flag} {fmtN(r.diff)}</Pill> : '–'}</td><td><EditBtn small onClick={() => up(x => { x.testing.cash.splice(i, 1); }, undefined, 'Cash count removed')}>Remove</EditBtn></td></tr>; })}
+      </tbody></table></div>
       <div style={{ marginTop: 10 }}><EditBtn onClick={() => up(x => { x.testing.cash.push({ id: uid('k'), location: '', date: '', custodian: '', counter: '', book: null, cash: null, vouchers: null }); })}>Add a count</EditBtn></div>
       <p className="small faint" style={{ marginTop: 8 }}>A difference above 1% of the book balance is High; above 5% Critical. The custodian is present but does not handle the cash.</p>
     </Panel>}
     {tab === 'assets' && <Panel title="Assets — register to floor and floor to register">
-      <table><thead><tr><th>Tag</th><th>Description</th><th>Location in register</th><th>Found at</th><th>Donor-funded?</th><th>Match?</th><th>Note</th><th></th></tr></thead><tbody>
+      <div className="scroll"><table><thead><tr><th>Tag</th><th>Description</th><th>Location in register</th><th>Found at</th><th>Donor-funded?</th><th>Match?</th><th>Note</th><th></th></tr></thead><tbody>
         {c.testing.assets.map((a, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.assets[i] as unknown as Record<string, unknown>)[f] = v; }); return <tr key={a.id}>
           <td><Text aria="Tag" value={a.tag} onChange={s('tag')} /></td><td><Text aria="Description" value={a.description} onChange={s('description')} /></td><td><Text aria="Register location" value={a.registerLocation} onChange={s('registerLocation')} /></td><td><Text aria="Found at" value={a.foundLocation} onChange={s('foundLocation')} /></td>
-          <td>{yn(a.donor, s('donor'), 'Donor-funded')}</td><td>{yn(a.match, s('match'), 'Match')}</td><td><Text aria="Note" value={a.note} onChange={s('note')} /></td><td><EditBtn small onClick={() => up(x => { x.testing.assets.splice(i, 1); })}>×</EditBtn></td></tr>; })}
-      </tbody></table>
+          <td>{yn(a.donor, s('donor'), 'Donor-funded')}</td><td>{yn(a.match, s('match'), 'Match')}</td><td><Text aria="Note" value={a.note} onChange={s('note')} /></td><td><EditBtn small onClick={() => up(x => { x.testing.assets.splice(i, 1); }, undefined, 'Asset removed')}>Remove</EditBtn></td></tr>; })}
+      </tbody></table></div>
       <div style={{ marginTop: 10 }}><EditBtn onClick={() => up(x => { x.testing.assets.push({ id: uid('as'), tag: '', description: '', registerLocation: '', foundLocation: '', donor: '', match: '', note: '' }); })}>Add an asset</EditBtn></div>
     </Panel>}
   </>;
