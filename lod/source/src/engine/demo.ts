@@ -1,0 +1,117 @@
+// Invented demo case: Tamarind Development Initiative (the same invented partner as Crookbook's demo).
+import { applies, emptyRating } from './assess';
+import { CONTEXT_FACTORS, ELIGIBILITY, GATE, MUSTS } from './defaults';
+import { exceptions } from './decide';
+import { CONTROLS } from './library';
+import { newCase } from './newCase';
+import type { Action, Case, Recipient } from './types';
+
+const hash = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+export function demoCase(): Case {
+  const c = newCase({ type: 'full', partner: 'Tamarind Development Initiative (invented)', controller: 'Demo Controller' });
+  c.demo = true;
+  Object.assign(c.engagement, { date: '2026-11-24', periodFrom: '2024-01-01', periodTo: '2025-12-31', programmeOfficer: 'Demo Programme Officer', reviewer: '' });
+  c.engagement.modules = { forwarding: 'yes', procurement: true, mobile: true, delivery: false, mfi: false };
+  Object.assign(c.partner, {
+    acronym: 'TDI', type: 'National NGO', legalForm: 'National non-governmental organisation', country: 'Rwanda', regNo: 'Invented 0000/2016',
+    ownership: 'Member association; general assembly elects a board of seven; no controlling entity', leaders: 'Invented names only',
+    history: 'Invented partner for demonstration. Two earlier projects funded by the same donor, both audited without modification.',
+  });
+  Object.assign(c.contribution, {
+    title: 'Women traders’ market access (invented)', number: 'DEMO-0001', strategy: 'Strategy goal area: inclusive economic development (invented)',
+    supportForm: 'Project / programme support', template: 'NGO project/programme', ceiling: 1_800_000, currency: 'USD', period: '2027–2029',
+    partnerIncome: 1_450_000, donorAnnual: 600_000,
+  });
+  for (const g of GATE) c.gate[g.id] = { status: g.id === 'stateaid' ? 'na' : 'yes', note: g.id === 'stateaid' ? 'No economic activity supported; legal unit consulted on the template.' : '' };
+  const ctx = { amount: 2, share: 3, forwarding: 4, track: 2, audit: 2, economy: 2, sanctions: 2, cash: 3, seah: 2, ada: 1, staff: 2, absorption: 3 } as Record<string, number>;
+  for (const f of CONTEXT_FACTORS) c.context.scores[f.id] = { score: ctx[f.id], unknown: false, note: '' };
+
+  c.evidence = [
+    ['Statutes and registration certificate', 'Legal'], ['Board minutes 2025 (four meetings)', 'Governance'], ['Finance and administration manual v3', 'Policy'],
+    ['Audit report and management letter 2024', 'Audit'], ['Audit report and management letter 2025', 'Audit'], ['Bank reconciliations Jan–Mar 2026', 'Finance'],
+    ['Procurement guidelines 2025', 'Policy'], ['Payroll and HR export, June 2026', 'Finance'], ['Draft budget and budget narrative', 'Proposal'],
+    ['Sub-grant manual and two signed sub-grant agreements', 'Forwarding'], ['Whistleblowing policy and case register (anonymised)', 'Integrity'],
+    ['Safeguarding policy and anonymised case summary', 'Safeguarding'], ['Interview notes: finance manager and two board members', 'Interview'],
+  ].map(([title, type], i) => ({ id: `D${String(i + 1).padStart(2, '0')}`, title, type, date: '2026-10-15', source: 'Partner', received: '2026-11-03', classification: type === 'Safeguarding' || type === 'Integrity' ? 'Sensitive' : 'Normal', note: '' }));
+
+  const special: Record<string, number> = { 'P.02': 2, 'B.05': 2, 'F.10': 2, 'S.06': 2, 'F.19': 3, 'L.01': 2, 'H.07': 3, 'M.04': 2, 'C.06': 2, 'O.02': 3 };
+  for (const ctrl of CONTROLS) {
+    if (!applies(ctrl, c)) continue;
+    const h = hash(ctrl.id);
+    const n = special[ctrl.id] ?? (ctrl.tier === 'standard' ? 3 + (h % 2) : 4);
+    const doc = c.evidence[h % c.evidence.length].id;
+    c.ratings[ctrl.id] = {
+      ...emptyRating(), design: Math.min(5, n + (h % 3 === 0 ? 1 : 0)), oe: n, evidence: h % 5 === 0 ? 'partly' : 'verified',
+      refs: [{ doc, location: `section ${1 + (h % 9)}` }], observation: 'Demo observation: control described and tested on a small sample.',
+      self: Math.min(5, n + 1), previous: ctrl.domain === 'F' || ctrl.domain === 'P' ? Math.max(1, n - (h % 2)) : null,
+    };
+  }
+  c.ratings['T.07'] = { ...emptyRating(), evidence: 'notprovided' };
+
+  const r = (id: string, parentId: string, name: string, planned: number, extra: Partial<Recipient> = {}): Recipient => ({
+    id, parentId, name, legalForm: 'Cooperative', country: 'Rwanda', relationship: 'Implementing member group', sameEntity: 'no', commonStructure: 'no', procurementPayment: 'no',
+    planned, transferred: Math.round(planned * 0.4), liquidated: Math.round(planned * 0.3), fee: null, conditions: 'yes', dueDiligence: 'yes', ddDate: '2026-09-30',
+    screened: 'yes', audit: 'Within TDI audit scope (ISRS 4400 extension)', auditReceived: '', risk: 'Medium', openFindings: '', nextMonitoring: '2027-03-31', ...extra,
+  });
+  c.forwarding = [
+    r('fw1', '', 'Rubavu border traders’ cooperative (invented)', 320_000),
+    r('fw2', '', 'Rusizi women’s market group (invented)', 240_000),
+    r('fw3', 'fw2', 'Kamembe savings circle (invented)', 60_000, { legalForm: 'Informal group', dueDiligence: 'no', screened: 'no', audit: '' }),
+    { ...r('fw4', '', 'Lakeside Transport Ltd (invented)', 90_000), legalForm: 'Company', relationship: 'Supplier of transport', procurementPayment: 'yes', conditions: '', dueDiligence: '', screened: 'yes', audit: '' },
+  ];
+  c.audits.years = [
+    { id: 'y1', fy: 2024, period: 'Jan–Dec 2024', firm: 'Invented Audit Partners', signer: 'Invented', yearsSigned: 3, standard: 'ISA 800 + ISRS 4400', opinion: 'Unmodified', letter: 'yes', response: 'yes', received: '2025-06-20', due: '2025-06-30' },
+    { id: 'y2', fy: 2025, period: 'Jan–Dec 2025', firm: 'Invented Audit Partners', signer: 'Invented', yearsSigned: 4, standard: 'ISA 800 + ISRS 4400', opinion: 'Unmodified', letter: 'yes', response: 'yes', received: '2026-07-12', due: '2026-06-30' },
+  ];
+  c.audits.observations = [
+    { id: 'o1', fy: 2024, category: 'Unreported or unliquidated advances', text: 'Staff advances open beyond 60 days', priority: 'High', response: 'New policy', status: 'Closed – verified', recurrence: '' },
+    { id: 'o2', fy: 2025, category: 'Unreported or unliquidated advances', text: 'Field advances liquidated late', priority: 'High', response: 'Weekly ageing review', status: 'In progress', recurrence: 'ineffective' },
+    { id: 'o3', fy: 2025, category: 'Procurement violations', text: 'Two purchases without three quotations', priority: 'Medium', response: 'Training', status: 'Open', recurrence: '' },
+  ];
+  ELIGIBILITY.forEach(e => (c.budget.items[e.id] = { found: e.id === 'sitting' ? 'yes' : 'no', amount: e.id === 'sitting' ? 14_500 : null, ref: e.id === 'sitting' ? 'Line 3.2 workshops' : '', action: e.id === 'sitting' ? 'Remove; replace with actual-cost meals' : '' }));
+  MUSTS.forEach(m => (c.budget.musts[m.id] = 'yes'));
+  Object.assign(c.budget.costs, { Salaries: 630_000, Benefits: 70_000, 'Activity and result-area costs': 410_000, 'Travel and per diem': 140_000, 'Office and administration': 90_000, 'Stated overhead / indirect costs': 108_000, Audit: 36_000, 'Monitoring, evaluation and learning': 56_000, 'Forwarded to third parties': 260_000 });
+  Object.assign(c.finHealth, { currentAssets: 410_000, currentLiabilities: 260_000, unrestrictedCash: 115_000, monthlyOpex: 52_000, totalIncome: 1_450_000, largestDonor: 610_000, donorIncome: 440_000, plannedSpend: 1_600_000, confirmedFunding: 1_240_000, overdueLiabilities: 9_000, payroll3m: 160_000, fundsAvailable: 210_000, advances: 64_000, annualSpend: 1_390_000, eligibleSpent: 520_000, plannedPeriod: 600_000, deficitY1: 12_000, deficitY2: -8_000, deficitY3: 21_000, restrictedHeld: 240_000, restrictedOwed: 230_000 });
+  Object.assign(c.delivery, { budget: 600_000, spent: 78, activities: 70, beneficiaries: 74, time: 75, note: 'Previous project with this donor, final year (invented).' });
+
+  c.findings = [
+    { id: 'F-01', controls: ['B.05', 'B.07'], title: 'Sitting allowances in the workshop budget', criteria: 'The donor does not fund sitting allowances; per diems cover actual costs only.', condition: 'Budget line 3.2 includes USD 14,500 in sitting allowances for 12 workshops (D09, line 3.2).', cause: 'Copied from a government cost norm.', consequence: 'USD 14,500, 0.8% of the ceiling, is ineligible.', amount: 14_500, severity: 'High', decision: { text: '', by: '', date: '' } },
+    { id: 'F-02', controls: ['S.05', 'S.04'], title: 'Second-step recipient without due diligence', criteria: 'Forwarding beyond one step needs specific justification; the donor’s conditions and due diligence follow the funds.', condition: 'Rusizi women’s market group passes USD 60,000 to an informal savings circle that was neither assessed nor screened (D10).', cause: 'Sub-grant manual silent on onward transfers.', consequence: 'USD 60,000, 3.3% of the ceiling, without assurance.', amount: 60_000, severity: 'High', decision: { text: '', by: '', date: '' } },
+    { id: 'F-03', controls: ['F.10'], title: 'Advances liquidated late for two years', criteria: 'Partner policy: 30 days.', condition: 'Recurring management-letter observation 2024 and 2025 (D04, D05).', cause: 'No weekly ageing review until 2026.', consequence: 'USD 64,000 open at year end.', amount: null, severity: 'Medium', decision: { text: '', by: '', date: '' } },
+    { id: 'F-04', controls: ['P.02', 'P.06'], title: 'Purchases without competition', criteria: 'Procurement guidelines: three quotations above RWF 500,000.', condition: '2 of 8 procurement files lacked quotations (Testing, procurement files).', cause: 'Urgency before a trade fair.', consequence: 'Value for money not shown for USD 21,000.', amount: 21_000, severity: 'Medium', decision: { text: '', by: '', date: '' } },
+    { id: 'F-05', controls: ['T.07'], title: 'Environmental assessment not provided', criteria: 'Area 2 requires the partner’s environmental assessment.', condition: 'Not received despite request (Information Request List).', cause: '—', consequence: 'Area cannot be concluded until received.', amount: null, severity: 'Low', decision: { text: '', by: '', date: '' } },
+  ];
+  const a = (id: string, findingId: string, type: string, text: string, owner: string, due: string, status = 'Open'): Action => ({ id, findingId, type, text, owner, donorOfficer: 'Demo Programme Officer', originalDue: due, revisedDue: '', extensionReason: '', status, implementationEvidence: '', verificationProcedure: 'Controller reviews evidence', verifier: '', verificationDate: '', closureNote: '', residualExposure: '', acceptanceAuthority: '' });
+  c.actions = [
+    a('A-01', 'F-01', 'cp', 'Revised budget without sitting allowances; workshop costs at actual cost', 'TDI finance manager', '2027-01-15'),
+    a('A-02', 'F-02', 'cp', 'Sub-grant manual amended: onward transfers need TDI due diligence, screening and the donor’s conditions; second step justified in writing', 'TDI director', '2027-01-15'),
+    a('A-03', 'F-02', 'sc', 'Agreement clause: ISRS 4400 procedures extended to all recipients of forwarded funds', 'Programme officer', '2027-02-01'),
+    a('A-04', 'F-03', 'ml', 'Weekly advance ageing reviewed by the finance manager; no new advance while one is open', 'TDI finance manager', '2027-03-31'),
+    a('A-05', 'F-03', 'risk', 'Register entry R-02: controller reviews ageing at each tranche', 'Controller', '2027-06-30'),
+    a('A-06', 'F-04', 'dialogue', 'Procurement planning before events; framework agreements for recurring purchases', 'Programme officer', '2027-06-30'),
+    a('A-07', 'F-05', 'info', 'Provide the environmental assessment of logistics and market infrastructure activities', 'TDI director', '2026-12-20'),
+  ];
+  c.risks = [
+    { id: 'R-01', domain: 'S', source: 'F-02', name: 'Forwarded funds may not be accounted for at the second step', description: 'Informal groups without systems receive onward transfers → funds used outside the plan → ineligible costs and reputational damage.', likelihood: 3, consequence: 3, response: 'Mitigate – agreement', measure: 'Special condition A-03; controller samples second-step liquidations at each spot check.', owner: 'Controller', when: 'Each tranche', status: 'Active' },
+    { id: 'R-02', domain: 'F', source: 'F-03', name: 'Advances may stay unaccounted for', description: 'Weak ageing review → advances rolled over → funds diverted or lost.', likelihood: 3, consequence: 2, response: 'Mitigate – other', measure: 'Controller reviews the advance ageing before each disbursement.', owner: 'Controller', when: 'Each tranche', status: 'Active' },
+    { id: 'R-03', domain: 'B', source: 'Context', name: 'The partner may not absorb a large funding increase', description: 'The grant adds about 40% to income → finance capacity stretched → errors and delays.', likelihood: 2, consequence: 3, response: 'Mitigate – dialogue', measure: 'Programme officer discusses the recruitment plan at the start-up meeting.', owner: 'Programme officer', when: 'Start-up and annual review', status: 'Active' },
+    { id: 'R-04', domain: 'C', source: 'Context', name: 'Border transport may involve informal payments', description: 'Traders cross a busy border post → requests for speed money → corrupt payments in the chain.', likelihood: 2, consequence: 2, response: 'Accept and monitor', measure: 'Controller asks about border costs in every spot check.', owner: 'Controller', when: 'Spot checks', status: 'Active' },
+  ];
+  c.followUp = [
+    { what: 'Conditions precedent A-01 and A-02 met', how: 'Documentary evidence before signature', who: 'Programme officer; controller verifies', when: 'Before agreement' },
+    { what: 'Annual audit, management letter and response', how: 'Audit & report review in Lod', who: 'Controller', when: 'Each year by 30 June' },
+    { what: 'Second-step forwarding and advances', how: 'Spot check with transaction sample', who: 'Controller', when: 'Twice a year' },
+  ];
+  c.testing.proc = [
+    { id: 'p1', ref: 'PR-2025-014', method: 'Request for quotations', value: 240_000, attrs: ['pass', 'fail', 'pass', 'na', 'pass', 'pass', 'pass'], indicators: ['Repeated emergency or single-source buying'], note: 'Single quote; urgency before trade fair' },
+    { id: 'p2', ref: 'PR-2025-021', method: 'Open tender', value: 980_000, attrs: ['pass', 'pass', 'pass', 'pass', 'pass', 'pass', 'pass'], indicators: [], note: '' },
+  ];
+  c.tranches = [{ id: 't1', label: 'First disbursement', amount: 600_000, date: '2027-02-01', note: '', answers: { accounted: { a: 'na', note: 'New agreement' }, conditions: { a: 'no', note: 'A-01, A-02 open' }, critical: { a: 'yes', note: '' }, bank: { a: 'yes', note: 'Bank certificate verified' }, advances: { a: 'yes', note: '' }, cash: { a: 'yes', note: '' }, audit: { a: 'yes', note: '' }, forecast: { a: 'yes', note: '' } } }];
+  for (const e of exceptions(c)) {
+    const findingFor: Record<string, string> = { 'budget:sitting': 'F-01', 'fwd:steps': 'F-02', 'fwd:dd:fw3': 'F-02', 'fwd:scr:fw3': 'F-02', 'fwd:aud:fw3': 'F-02', 'aud:rec:o2': 'F-03', 'proc:p1': 'F-04' };
+    c.exceptions[e.id] = findingFor[e.id] ? { disposition: 'finding', note: '', findingId: findingFor[e.id] } : { disposition: 'accepted', note: 'Demo: explained by the partner and reflected in the rating.', findingId: '' };
+  }
+  c.log.push({ at: new Date().toISOString(), who: 'Lod', what: 'Demo case created with invented data' });
+  return c;
+}

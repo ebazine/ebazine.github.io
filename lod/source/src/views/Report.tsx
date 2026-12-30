@@ -1,0 +1,61 @@
+import type { ViewProps } from '../App';
+import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
+import { dueOf, findingActions, followUpIntensity, kpis, outputs, summary, topRisks, VERDICT } from '../engine/decide';
+import { ACTION_TYPES, engType } from '../engine/defaults';
+import { DOMAIN } from '../engine/library';
+import { forwardingTree } from '../engine/modules';
+import { Btn, fmtN, pct } from '../ui/kit';
+
+export function Report({ c, ev }: ViewProps) {
+  const k = kpis(c, ev), sm = summary(c, ev), o = outputs(c, ev), fw = forwardingTree(c), ctx = contextResult(c);
+  const ccy = c.contribution.currency || '';
+  const limits = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided' || s.status === 'na');
+  const overrides = ev.domains.filter(d => d.overridden);
+  const tl = Object.fromEntries(ACTION_TYPES.map(t => [t.id, t.label]));
+  return <>
+    <div className="row noprint" style={{ marginBottom: 14 }}><Btn kind="primary" onClick={() => print()}>Print or save as PDF</Btn><span className="soft small">Uses your browser's print dialog. Choose "Save as PDF" to keep a file.</span></div>
+    <article className="report">
+      <div className="class">INTERNAL — CONTAINS SENSITIVE ASSESSMENT INFORMATION{c.demo ? ' · DEMO WITH INVENTED DATA' : ''}</div>
+      <h1>{engType(c.engagement.type)?.label ?? 'Assessment'}: {c.partner.name}</h1>
+      <p>{c.contribution.title} {c.contribution.number && `(${c.contribution.number})`} · ceiling {fmtN(c.contribution.ceiling)} {ccy} · period under review {c.engagement.periodFrom || '–'} to {c.engagement.periodTo || '–'}<br />
+        Controller: {c.engagement.controller || '–'} · Programme officer: {c.engagement.programmeOfficer || '–'} · Date: {c.engagement.date} · Status: {c.status}{c.finalised && ` · fingerprint ${c.finalised.hash}`}</p>
+      <h2>1. Recommendation</h2>
+      <p><b>{VERDICT[ev.verdict].text}.</b></p>
+      {ev.reasons.length > 0 && <ul>{ev.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
+      <p>Overall conclusion on internal control: <b>{CONCLUSION_LABEL[ev.overall]}</b>. Context risk: <b>{ctx.level ?? 'not rated'}</b>{ctx.overridden && ` (override: ${c.context.override.reason})`}. Assessment completion {pct(k.completion)}; ratings with verified evidence {pct(k.verified)}; floor controls evidenced {k.floorsEvidenced}/{k.floors}.</p>
+      {followUpIntensity(c, ev.overall) && <p>Follow-up: {followUpIntensity(c, ev.overall)}</p>}
+      <h2>2. Decision-memo summary</h2>
+      <p>{sm.en}</p>
+      <h2>3. Domain conclusions</h2>
+      <table><thead><tr><th>Domain</th><th>Controls</th><th>Average</th><th>Conclusion</th><th>Reasons</th></tr></thead><tbody>
+        {ev.domains.filter(d => d.inScope).map(d => <tr key={d.code}><td>{DOMAIN[d.code].name}</td><td>{d.addressed}/{d.inScope}</td><td>{d.average?.toFixed(2) ?? '–'}</td><td>{CONCLUSION_LABEL[d.conclusion]}{d.overridden ? ' (override)' : ''}</td><td>{d.reasons.join('; ')}</td></tr>)}
+      </tbody></table>
+      {overrides.length > 0 && <><h3>Overrides</h3><ul>{overrides.map(d => { const ov = c.overrides[d.code]; return <li key={d.code}>{DOMAIN[d.code].name}: {CONCLUSION_LABEL[d.computed]} → {CONCLUSION_LABEL[d.conclusion]}. {ov.reason} Approved by {ov.approver}, {ov.date}.</li>; })}</ul></>}
+      <h2>4. Findings and actions</h2>
+      {!c.findings.length ? <p>None.</p> : c.findings.map(f => <div key={f.id} style={{ marginBottom: 12, breakInside: 'avoid' }}>
+        <h3>{f.id} {f.title} — {f.severity || 'unrated'}{f.amount ? ` · ${fmtN(f.amount)} ${ccy}` : ''}</h3>
+        <p><b>Criteria:</b> {f.criteria || '–'} <b>Condition:</b> {f.condition || '–'} <b>Cause:</b> {f.cause || '–'} <b>Consequence:</b> {f.consequence || '–'}</p>
+        <table><tbody>{findingActions(c, f).map(a => <tr key={a.id}><td>{a.id}</td><td>{tl[a.type] ?? '–'}</td><td>{a.text}</td><td>{a.owner}</td><td>{dueOf(a)}</td><td>{a.status}</td></tr>)}</tbody></table>
+        {f.decision.text && <p><b>Management decision:</b> {f.decision.text} ({f.decision.by}, {f.decision.date})</p>}</div>)}
+      <h2>5. Donor risk register</h2>
+      <table><thead><tr><th>ID</th><th>Risk</th><th>Level</th><th>Response and measure</th><th>Who / when</th></tr></thead><tbody>
+        {c.risks.map(r => <tr key={r.id}><td>{r.id}</td><td><b>{r.name}</b><br />{r.description}</td><td>{r.likelihood && r.consequence ? c.method.riskMatrix[r.likelihood - 1][r.consequence - 1] : '–'}</td><td>{r.response}: {r.measure}</td><td>{r.owner}, {r.when}</td></tr>)}
+      </tbody></table>
+      {topRisks(c).length === 0 && c.noDonorRisks.confirmed && <p>No risk response needed from the donor: {c.noDonorRisks.reason}</p>}
+      <h2>6. Conditions, dialogue issues and requests</h2>
+      {(['cp', 'sc', 'dialogue', 'icr', 'ml'] as const).map(t => (o.byType[t] ?? []).length > 0 && <div key={t}><h3>{tl[t]}</h3><ol>{o.byType[t].map(a => <li key={a.id}>{a.text}{dueOf(a) && ` — by ${dueOf(a)}`}</li>)}</ol></div>)}
+      {(o.irl.length > 0 || (o.byType.info ?? []).length > 0) && <><h3>Information Request List</h3><ol>{o.irl.map(r => <li key={r.id}>{r.id} {r.title}: {r.request}</li>)}{(o.byType.info ?? []).map(a => <li key={a.id}>{a.text}</li>)}</ol></>}
+      {fw.count > 0 && <><h2>7. Forwarding of funds</h2><p>{fw.count} recipient(s) receive forwarded funds in up to {fw.maxStep} step(s). The agreement partner forwards {fmtN(fw.firstPlanned)} {ccy} ({pct(fw.firstShare)} of the ceiling); {fmtN(fw.onwardPlanned)} {ccy} of that is passed on further. Transferred but not yet accounted for: {fmtN(fw.outstanding)} {ccy}.</p></>}
+      <h2>8. Scope limitations and exceptions</h2>
+      {!limits.length ? <p>None.</p> : <ul>{limits.map(s => { const r = c.ratings[s.ctrl.id]; return <li key={s.ctrl.id}>{s.ctrl.id} {s.ctrl.title}: {s.status === 'scope' ? `not tested — ${r.scopeReason}` : s.status === 'na' ? `not applicable — ${r.naReason}${r.naApprover ? ` (authorised by ${r.naApprover}, ${r.naDate})` : ''}` : 'no evidence provided'}</li>; })}</ul>}
+      <p>{ev.exceptions.length} exception(s) raised by the modules, each with a recorded decision{ev.exceptions.some(e => !(c.exceptions[e.id]?.disposition)) ? ' (some still open)' : ''}.</p>
+      <h2>9. Evidence relied on</h2>
+      <table><tbody>{c.evidence.map(d => <tr key={d.id}><td>{d.id}</td><td>{d.title}</td><td>{d.date}</td><td>{d.source}</td><td>{d.classification}</td></tr>)}</tbody></table>
+      <h2>Annex. Control ratings</h2>
+      <table><thead><tr><th>ID</th><th>Control</th><th>Design</th><th>Operation</th><th>Evidence</th><th>Effective</th></tr></thead><tbody>
+        {ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return <tr key={s.ctrl.id}><td>{s.ctrl.id}{s.ctrl.tier === 'floor' ? ' ★' : s.ctrl.tier === 'critical' ? ' ◆' : ''}</td><td>{s.ctrl.title}</td><td>{r?.design ?? '–'}</td><td>{r?.oe === 'nt' ? 'n/t' : r?.oe ?? '–'}</td><td>{s.evidenceUsed || '–'}</td><td>{s.effective ?? (s.status === 'unaddressed' ? 'open' : s.status)}</td></tr>; })}
+      </tbody></table>
+      <p style={{ marginTop: 24, fontSize: 11 }}>Prepared with Lod, a personal tool by Elies Bazine. Requirements should be checked against the donor's current rules and the signed agreement.</p>
+    </article>
+  </>;
+}

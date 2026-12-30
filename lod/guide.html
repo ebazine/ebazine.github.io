@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Lod — controller's guide</title>
+<style>
+@font-face { font-family: 'Barlow Condensed'; src: url(fonts/barlow-condensed.woff2) format('woff2'); font-weight: 500 700; font-display: swap }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF }
+:root { --ink: #18212b; --soft: #56606b; --rule: #d8dcdf; --ground: #eceeeb; --sheet: #fafaf8; --slate: #17202a; --brass: #b9802c; --brass-ink: #855a16; --wash: #f6ecdb; --bad: #a12a1e }
+@media (prefers-color-scheme: dark) { :root { --ink: #e4e8ec; --soft: #a5afba; --rule: #2e3843; --ground: #11161c; --sheet: #171e26; --slate: #0c1015; --brass: #d39a45; --brass-ink: #e0ae62; --wash: #2e261a; --bad: #e0786b } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.6 'Atkinson Hyperlegible Next', system-ui, sans-serif }
+header { background: var(--slate); color: #dfe4e9; padding: 28px 24px 22px }
+header .in, main { max-width: 860px; margin: 0 auto }
+header a { color: #c9a66b }
+h1, h2, h3 { font-family: 'Barlow Condensed', sans-serif; letter-spacing: .01em; line-height: 1.15 }
+h1 { font-size: 44px; margin: 6px 0 4px } h2 { font-size: 30px; margin: 44px 0 10px; border-top: 3px solid var(--brass); padding-top: 14px } h3 { font-size: 21px; margin: 24px 0 6px }
+main { padding: 8px 24px 60px }
+nav.toc { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 20px; margin-top: 24px; columns: 2 }
+nav.toc a { color: var(--ink); display: block; padding: 2px 0 } nav.toc b { column-span: all; display: block; margin-bottom: 6px }
+table { border-collapse: collapse; width: 100%; background: var(--sheet); font-size: 15px; margin: 10px 0 }
+th, td { border: 1px solid var(--rule); padding: 7px 10px; text-align: left; vertical-align: top } th { background: var(--wash) }
+.note { background: var(--wash); border-left: 4px solid var(--brass); padding: 10px 14px; border-radius: 4px; margin: 14px 0 }
+.warn { border-left-color: var(--bad) }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 14px }
+footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; padding: 0 24px 40px }
+@media (max-width: 700px) { nav.toc { columns: 1 } h1 { font-size: 36px } }
+@media print { header { background: none; color: var(--ink) } nav.toc { display: none } h2 { break-after: avoid } }
+</style>
+</head>
+<body>
+<header><div class="in"><a href="./">← Back to Lod</a><h1>Controller's guide</h1><div>How to plan, carry out and conclude a partner control assessment with Lod — and what the results mean.</div></div></header>
+<main>
+<nav class="toc"><b>Contents</b>
+<a href="#how">1. How Lod reaches a conclusion</a><a href="#roles">2. Roles</a><a href="#plan">3. Planning an engagement</a><a href="#evidence">4. Evidence and ratings</a><a href="#sample">5. Sampling and testing</a><a href="#interview">6. Interviews and site visits</a><a href="#findings">7. Findings, actions and closure</a><a href="#fraud">8. When you suspect fraud or abuse</a><a href="#assurance">9. Audit, review and agreed-upon procedures</a><a href="#lines">10. The Three Lines, used correctly</a><a href="#data">11. Data protection</a><a href="#qa">12. Quality review and finalising</a><a href="#errors">13. Common errors</a><a href="#authority">14. Authority of each control</a></nav>
+
+<h2 id="how">1. How Lod reaches a conclusion</h2>
+<p>Lod follows the sequence most donors use. It checks the basic requirements first, then assesses the partner's capacity and internal control, and from that recommends a decision with conditions and follow-up. Three ideas run through the whole tool.</p>
+<h3>The weakest link decides, not the average</h3>
+<p>A domain is <b>inadequate</b> if any floor or critical control is rated 1, or if half or more of its rated controls are at 2 or below. It is <b>adequate subject to conditions</b> if a floor or critical control is at 2, or a meaningful share of standard controls are at 2 or below. Averages are shown for information only; a strong average can never hide a broken payment control.</p>
+<h3>A control is only as strong as its evidence</h3>
+<table><tr><th>Evidence status</th><th>What it requires</th><th>Highest effective rating</th></tr>
+<tr><td>Verified</td><td>Document reference, where in it, and what you observed</td><td>5</td></tr>
+<tr><td>Partly verified</td><td>At least one document reference</td><td>3</td></tr>
+<tr><td>Asserted only</td><td>The partner's word or self-assessment</td><td>2</td></tr>
+<tr><td>Not provided</td><td>Requested, not received — goes on the Information Request List</td><td>no rating</td></tr>
+<tr><td>Not tested (scope limitation)</td><td>A reason; reported as a limitation</td><td>no rating</td></tr>
+<tr><td>Not applicable</td><td>A reason; for floor and critical controls also an approver and a date</td><td>excluded</td></tr></table>
+<p>The effective rating is the lower of design and operating effectiveness, capped by the evidence. When operation cannot be tested yet (a new partner, a new system), choose "Not yet testable": the cap is 3.</p>
+<h3>A positive recommendation has to earn its place</h3>
+<p>Lod recommends approval only when every readiness check passes: engagement details, basic requirements, context profile, all applicable controls addressed, evidence rules met, floor controls evidenced, every exception decided, no critical finding open without a management decision, complete findings and actions, testing, risks and a follow-up plan. A negative conclusion or an escalation can be reached at any time.</p>
+<table><tr><th>Verdict</th><th>When</th></tr>
+<tr><td>Reject — basic requirements</td><td>A basic requirement is not met</td></tr>
+<tr><td>Escalate</td><td>A critical finding is open without a management decision — for example a suspicion of corruption, a safeguarding concern or a sanctions match</td></tr>
+<tr><td>Not recommended</td><td>Overall internal control is inadequate</td></tr>
+<tr><td>Incomplete</td><td>A readiness check fails</td></tr>
+<tr><td>Cannot conclude</td><td>Too much could not be assessed</td></tr>
+<tr><td>Conditional approval</td><td>Adequate subject to conditions</td></tr>
+<tr><td>Approval</td><td>Adequate in every domain</td></tr></table>
+<p>For follow-ups, audit reviews and completion reviews the same logic gives <i>satisfactory</i>, <i>satisfactory with actions</i> or <i>unsatisfactory</i>.</p>
+
+<h2 id="roles">2. Roles</h2>
+<table><tr><th>Role</th><th>Responsible for</th></tr>
+<tr><td>Programme officer</td><td>The appraisal and the decision memo; relevance, results, dialogue with the partner</td></tr>
+<tr><td>Controller</td><td>Financial management, internal control, anti-corruption, audit and forwarding of funds; independent view on fiduciary risk</td></tr>
+<tr><td>Quality reviewer</td><td>Consistency between evidence, ratings, findings and conclusion; sign-off before finalising when the method requires it</td></tr>
+<tr><td>Holder of the delegation</td><td>The decision itself, including overrides of domain conclusions and acceptance of remaining risk</td></tr>
+<tr><td>The donor's investigation function</td><td>Receives suspicions of corruption; the controller reports, does not investigate</td></tr></table>
+<p>Lod records who rated, who overrode and who approved, so the division of work stays visible in the audit trail.</p>
+
+<h2 id="plan">3. Planning an engagement</h2>
+<p>Choose the engagement type first: full appraisal, simplified appraisal, major amendment, follow-up, audit review or completion review. Each switches on the controls that belong to that stage. Then:</p>
+<ol><li>Complete the basic requirements. If one fails, stop: the verdict is rejection, whatever else you find.</li>
+<li>Rate the context profile. Unknown factors need a short note. The context level sets the sample size and whether the extended controls apply (High or Very high).</li>
+<li>Switch on the modules that fit the partner: forwarding of funds, microfinance, Rwanda overlay, procurement, mobile money, delivery verification.</li>
+<li>Register the documents you have. Everything you rate refers back to this register.</li>
+<li>Send the Information Request List from the Outputs page early — it is built from every control still marked "not provided".</li></ol>
+<div class="note">For a new engagement with a partner you have assessed before, use <b>Next engagement</b> on the home page. Lod carries the previous ratings forward as a reference so you can see what changed, but every rating must be confirmed again.</div>
+
+<h2 id="evidence">4. Evidence and ratings</h2>
+<p>Rate design and operation separately. <b>Design</b> asks whether the control would work if applied as written. <b>Operating effectiveness</b> asks whether it actually worked during the period. A policy that exists but is ignored is design 4, operation 1 — effective 1.</p>
+<p>Write the observation as fact: what you looked at, where, and what you saw. "Payment vouchers 14–28 of March 2026 reviewed; 3 of 15 lacked a second signature" is evidence. "Controls seem weak" is not.</p>
+<p>The partner's self-rating can be recorded next to yours. A large gap is itself a finding about management's understanding of its own control environment.</p>
+
+<h2 id="sample">5. Sampling and testing</h2>
+<p>The sample size follows the context level (by default 15, 25, 40 or 60 transactions). Lod draws sample numbers from a recorded seed, so the selection can be repeated and checked. Pick from the full population for the period — the general ledger, not a list the partner prepared for you.</p>
+<p>Each transaction is tested against six attributes: authorised, supported, correctly recorded, eligible, in budget, and paid to the right party. A test is complete only when all six are answered. Procurement files, payroll, cash and assets have their own short test sets.</p>
+<p>Exceptions found in testing flow to the Exceptions page. Each needs a decision: reflected in a rating, raised as a finding, accepted with an explanation, or not an exception after all.</p>
+
+<h2 id="interview">6. Interviews and site visits</h2>
+<ul><li>Interview the people who carry out the control, not only the director. Ask them to show you the last time they did it.</li>
+<li>Interview separately when roles should be separated (the person who approves and the person who pays).</li>
+<li>Ask open questions: "What happens when a supplier's bank details change?" is better than "Do you verify bank detail changes?"</li>
+<li>On site, check that what was funded exists: equipment by serial number, participants against attendance lists, works against contracts.</li>
+<li>Note who said what in your working papers; record only the fact in Lod.</li></ul>
+
+<h2 id="findings">7. Findings, actions and closure</h2>
+<p>Write each finding in five parts: <b>criteria</b> (the rule), <b>condition</b> (what you found), <b>cause</b>, <b>consequence</b> (quantified where possible) and the <b>actions</b> that follow. One finding can have several actions of different kinds — a condition precedent, a special condition, a dialogue issue, a management-letter point, a financial review or a reporting obligation.</p>
+<p>An action is closed only when someone has <b>verified</b> it: implementation evidence, the procedure used to verify it, who verified and when. "The partner says it's done" leaves the action at "Implemented – to verify". If remaining risk is accepted instead, record who accepted it.</p>
+<p>A critical finding blocks a positive recommendation until all its actions are verified closed or a management decision is recorded on the finding.</p>
+
+<h2 id="fraud">8. When you suspect fraud or abuse</h2>
+<div class="note warn"><b>Report, don't investigate.</b> A suspicion of corruption or irregular use of funds is reported to the donor's investigation function without delay. Do not confront the suspected person, do not collect further evidence on your own and do not warn the partner unless the investigation group asks you to.</div>
+<ol><li>Write down what you saw, when and where — facts only.</li>
+<li>Secure what you already hold. Do not alter files.</li>
+<li>Report through the donor's channel and inform your manager.</li>
+<li>In Lod, raise a finding with severity <i>Critical</i> and a "Reporting obligation" action. The verdict becomes <i>Escalate</i> until the actions are verified closed or a management decision is recorded.</li>
+<li>For safeguarding or sexual exploitation and abuse, follow the survivor-centred procedure. Never record names of survivors or whistleblowers in Lod.</li></ol>
+<p>The Corruption map links each likely corrupt act to the controls that should prevent it, and to the archetypes in <a href="https://ebazine.github.io/bestiary/">the Bestiary</a>. Coverage is only "strong" when every linked control is rated 4 or 5. For deeper ledger work, <a href="https://ebazine.github.io/crookbook/">Crookbook</a> runs forensic tests on QuickBooks data; for sanctions screening of partners and recipients, use <a href="https://ebazine.github.io/varde/">Varde</a>.</p>
+
+<h2 id="assurance">9. Audit, review and agreed-upon procedures</h2>
+<table><tr><th></th><th>Financial audit (ISA, incl. ISA 800/805)</th><th>Internal control review</th><th>Agreed-upon procedures (ISRS 4400)</th></tr>
+<tr><td>Gives</td><td>An opinion with reasonable assurance</td><td>An assessment of design and operation, against a scope you set</td><td>Factual findings only — <b>no assurance and no opinion</b></td></tr>
+<tr><td>Use when</td><td>Annual audit of the contribution or organisation</td><td>Weaknesses need a deeper look before or during the agreement</td><td>You need specific facts checked (e.g. a sample of payments)</td></tr>
+<tr><td>You must</td><td>Read the management letter with the report; check rotation (seven years at most with the same signing auditor)</td><td>Write the ToR from Lod's ICR scope list</td><td>Draw your own conclusions from the findings</td></tr></table>
+<p>The Audits page compares the two most recent years. When an observation falls in the same category as the year before, Lod raises an alert; you decide whether it is truly recurring (same issue, same cause, or the response was ineffective).</p>
+
+<h2 id="lines">10. The Three Lines, used correctly</h2>
+<p>The IIA Three Lines Model describes roles inside one organisation. In a partner:</p>
+<ul><li><b>First line</b> — management and staff who run operations and own the risks (programme and finance staff).</li>
+<li><b>Second line</b> — functions that support and challenge the first line: finance control, compliance, risk management.</li>
+<li><b>Third line</b> — internal audit, independent and reporting to the board or audit committee.</li></ul>
+<p>The external auditor, the donor and public audit bodies are <b>external assurance providers</b>, not a line inside the partner. Do not credit a partner with a third line because it has an external audit.</p>
+
+<h2 id="data">11. Data protection</h2>
+<ul><li>Lod stores cases only in this browser. Nothing is sent anywhere; the page is not allowed to make network connections.</li>
+<li>Export a case to keep a copy or move it. Encrypt the file with a passphrase of at least 12 characters when it holds personal or sensitive information (AES-256-GCM, key derived with PBKDF2).</li>
+<li>Clearing your browser data deletes the cases. Export what you need to keep, and store it where your organisation's records rules require.</li>
+<li>Record facts about controls, not about individuals. Use roles ("the finance manager") rather than names where you can. Never record the identity of a survivor or whistleblower.</li></ul>
+
+<h2 id="qa">12. Quality review and finalising</h2>
+<p>A reviewer checks that ratings follow from the evidence, that findings match ratings, that overrides are justified and approved, and that the recommendation follows from the domain conclusions. When signed, the case can be finalised. Finalising locks it and records a SHA-256 fingerprint so anyone can later confirm it has not been changed. Reopening is possible but the reason goes into the audit trail.</p>
+
+<h2 id="errors">13. Common errors</h2>
+<ul><li>Rating from the partner's policy manual without testing whether it is followed.</li>
+<li>Counting money forwarded twice — once at the first step and again further down the chain.</li>
+<li>Treating a payment to a supplier as forwarding, or a grant to an affiliate as procurement.</li>
+<li>Copying the partner's risk matrix into the donor's register. The register holds the donor's own responses only, valued at the current situation, not after planned measures.</li>
+<li>Closing an action because the partner said it was done.</li>
+<li>Calling an agreed-upon-procedures report "an audit" or relying on it as assurance.</li>
+<li>Overriding a domain conclusion without writing down why and who approved it.</li>
+<li>Letting good results reporting compensate for weak financial control. They are separate questions.</li></ul>
+
+<h2 id="authority">14. Authority of each control</h2>
+<p>Every control in the library carries its authority, so you can tell a binding requirement from good practice:</p>
+<table><tr><th>Tag</th><th>Meaning</th></tr>
+<tr><td>Law</td><td>Required by law (e.g. sanctions regulations, national law)</td></tr>
+<tr><td>Agreement</td><td>Follows from the donor's general conditions or the specific agreement</td></tr>
+<tr><td>Donor rule</td><td>Follows from the donor's own rules for managing grants</td></tr>
+<tr><td>Donor guidance</td><td>The donor's guidance — strongly expected but applied with judgement</td></tr>
+<tr><td>Own methodology</td><td>Your organisation's own practice for its portfolio</td></tr>
+<tr><td>Good practice</td><td>Recognised practice (COSO, IIA, INTOSAI) — not binding</td></tr></table>
+<p>Donors' rules differ and change. Check every source against the current rules of the donor you work for before you rely on it in a decision.</p>
+</main>
+<footer>Lod is a personal project by Elies Bazine. It does not represent my employer.</footer>
+</body>
+</html>

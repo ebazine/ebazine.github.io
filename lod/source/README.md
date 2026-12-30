@@ -1,0 +1,55 @@
+# Lod
+
+*Hold a plumb line to the partner.*
+
+Lod assesses a cooperation partner's capacity and internal control across the grant cycle: full and simplified appraisal, major amendment, follow-up, audit review and completion. It checks the basic requirements first, rates controls on evidence, and recommends a decision with conditions, dialogue issues, a risk register and a follow-up plan.
+
+Live: <https://ebazine.github.io/lod/> · Guide: <https://ebazine.github.io/lod/guide.html>
+
+A personal project by Elies Bazine. It does not represent my employer. It is not tied to any particular donor: references are to "the donor", and each requirement should be checked against the rules of the donor you work for.
+
+## What it does
+
+- **Basic requirements gate.** A failed requirement means rejection, whatever else is found.
+- **120 controls in 14 domains**, each tagged with its authority (law, agreement, donor rule, donor guidance, own methodology or good practice) and its source. 19 floor controls, 16 critical, 85 standard; 20 extended controls apply at high or very high context risk, or when the controller chooses.
+- **Ratings capped by evidence.** Design and operating effectiveness are rated separately; the effective rating is the lower of the two, capped by the evidence status.
+- **Weakest-link conclusions.** A floor or critical control at 1 makes a domain inadequate; averages are shown for information only.
+- **Readiness checks** that must all pass before any positive recommendation. Negative conclusions and escalation are possible at any stage.
+- **Modules:** forwarding of funds (as a tree, counted once), audits and management letters (recurrence alerts), budget screen, financial health, delivery check, corruption map linked to [The Bestiary](https://ebazine.github.io/bestiary/), and testing (transactions, procurement, payroll, cash, assets).
+- **Exceptions register** — every red flag from a module needs a recorded decision.
+- **Findings in five parts** with several actions each, closed only on verified evidence.
+- **Outputs:** conditions precedent, special conditions, dialogue issues, Information Request List, review scope, management-letter points; a printable report; a draft decision summary.
+- **Finalising** locks the case and records a SHA-256 fingerprint that can be verified later.
+
+## Privacy
+
+Everything runs in the browser. Cases are stored in IndexedDB on the user's computer. The Content Security Policy forbids network connections (`connect-src 'none'`). Exports can be encrypted with AES-256-GCM, the key derived with PBKDF2-SHA256 (310,000 iterations).
+
+## Develop
+
+```sh
+npm install
+npm run dev      # local server
+npm test         # decision-engine tests (Vitest)
+npm run build    # type-check and build to dist/
+```
+
+The build uses relative paths (`base: './'`), so `dist/` can be served from any folder. On the site it is copied to `/lod/`, and the Bestiary art is loaded from `../bestiary/art/`.
+
+## Structure
+
+```
+src/engine/   decision logic, no UI — types, library, assess, modules, decide, demo
+src/data/     control library and Bestiary extract (JSON)
+src/views/    one file per stage: prepare, Controls, assess, conclude, Report, admin
+src/ui/       shared components
+tests/        engine tests — each review counter-example is a test
+docs/         design notes and the response to the external review
+public/       guide page, fonts, licences
+```
+
+See [docs/DESIGN.md](docs/DESIGN.md) and [docs/REVIEW-RESPONSE.md](docs/REVIEW-RESPONSE.md).
+
+## Licence
+
+Code: MIT. Fonts: SIL Open Font License 1.1 (Barlow Condensed, Atkinson Hyperlegible Next).

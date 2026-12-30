@@ -1,0 +1,120 @@
+// Lod — case model. Everything a controller records lives in one Case object, stored on the user's own machine.
+
+export type EngType = 'full' | 'simplified' | 'amendment' | 'followup' | 'auditreview' | 'completion';
+export type Stage = 'A' | 'S' | 'M' | 'F' | 'R' | 'C';
+export type Tier = 'floor' | 'critical' | 'standard';
+export type Authority = 'Law' | 'Agreement' | 'Donor rule' | 'Donor guidance' | 'Own methodology' | 'Good practice';
+export type ContextLevel = 'Low' | 'Medium' | 'High' | 'Very high';
+
+export interface Control {
+  id: string; domain: string; title: string; question: string; evidence: string;
+  levels: string[]; test: string; redFlags: string; lead: string; stages: string; appliesIf: string;
+  coso: string; frameworks: string; country: string; response: string; fraud: string;
+  tier: Tier; authority: Authority; source: string; beasts: string[]; depth: 'core' | 'extended';
+}
+export interface Domain { code: string; name: string; anchor: string }
+export interface Beast {
+  id: string; code: string; name: string; method: string; family: string; colour: string;
+  observation: string; firstTest: string; portrait: string; safeguarding: boolean;
+}
+
+export type EvidenceStatus = '' | 'verified' | 'partly' | 'asserted' | 'notprovided' | 'na' | 'scope';
+export interface EvidenceRef { doc: string; location: string }
+export interface Rating {
+  design: number | null;            // 1–5 control design
+  oe: number | 'nt' | null;          // 1–5 operating effectiveness, or 'nt' = not yet testable
+  evidence: EvidenceStatus;
+  refs: EvidenceRef[];
+  observation: string;
+  testRef: string;
+  self: number | null;              // partner self-rating
+  previous: number | null;          // effective rating at the previous engagement
+  naReason: string; naApprover: string; naDate: string;
+  scopeReason: string;
+}
+
+export interface Doc { id: string; title: string; type: string; date: string; source: string; received: string; classification: string; note: string }
+
+export type GateStatus = '' | 'yes' | 'no' | 'pending' | 'na';
+export interface Recipient {
+  id: string; parentId: string; name: string; legalForm: string; country: string; relationship: string;
+  sameEntity: string; commonStructure: string; procurementPayment: string; // 'yes' | 'no' | ''
+  planned: number | null; transferred: number | null; liquidated: number | null; fee: number | null;
+  conditions: string; dueDiligence: string; ddDate: string; screened: string; audit: string; auditReceived: string;
+  risk: string; openFindings: string; nextMonitoring: string;
+}
+export interface AuditYear { id: string; fy: number | null; period: string; firm: string; signer: string; yearsSigned: number | null; standard: string; opinion: string; letter: string; response: string; received: string; due: string }
+export interface Observation { id: string; fy: number | null; category: string; text: string; priority: string; response: string; status: string; recurrence: string }
+export interface Txn { id: string; voucher: string; date: string; payee: string; line: string; amount: number | null; basis: string; attrs: string[]; questioned: number | null; findingId: string }
+export interface ProcFile { id: string; ref: string; method: string; value: number | null; attrs: string[]; indicators: string[]; note: string }
+export interface CashCount { id: string; location: string; date: string; custodian: string; counter: string; book: number | null; cash: number | null; vouchers: number | null }
+export interface AssetCheck { id: string; tag: string; description: string; registerLocation: string; foundLocation: string; donor: string; match: string; note: string }
+export interface Finding {
+  id: string; controls: string[]; title: string; criteria: string; condition: string; cause: string; consequence: string;
+  amount: number | null; severity: '' | 'Critical' | 'High' | 'Medium' | 'Low';
+  decision: { text: string; by: string; date: string };
+}
+export interface Action {
+  id: string; findingId: string; type: string; text: string; owner: string; donorOfficer: string;
+  originalDue: string; revisedDue: string; extensionReason: string; status: string;
+  implementationEvidence: string; verificationProcedure: string; verifier: string; verificationDate: string;
+  closureNote: string; residualExposure: string; acceptanceAuthority: string;
+}
+export interface Risk {
+  id: string; domain: string; source: string; name: string; description: string;
+  likelihood: number | null; consequence: number | null; response: string; measure: string; owner: string; when: string; status: string;
+}
+export interface Tranche { id: string; label: string; amount: number | null; date: string; answers: Record<string, { a: string; note: string }>; note: string }
+export interface LogEntry { at: string; who: string; what: string }
+
+export interface Method {
+  capPartly: number; capAsserted: number; capNotTestable: number;
+  inadequateShare: number; conditionsShare: number;
+  contextThresholds: [number, number, number];
+  contextWeights: Record<string, number>;
+  likelihoodLabels: string[]; consequenceLabels: string[]; riskMatrix: string[][];
+  fuMatrix: Record<string, string[]>;
+  sampleSizes: Record<string, number>;
+  qaRequired: boolean;
+  deliveryGap: number;
+  fin: Record<string, { watch: number | null; concern: number | null }>;
+}
+
+export interface Case {
+  id: string; schema: 4; createdAt: string; updatedAt: string;
+  status: 'draft' | 'review' | 'reviewed' | 'final';
+  demo?: boolean;
+  engagement: {
+    type: EngType | ''; date: string; periodFrom: string; periodTo: string; controller: string; programmeOfficer: string; reviewer: string;
+    overlay: 'Rwanda' | 'None'; simplifiedGround: string; depthChoice: 'auto' | 'extended';
+    modules: { forwarding: '' | 'yes' | 'no'; procurement: boolean; mobile: boolean; delivery: boolean; mfi: boolean };
+  };
+  partner: { name: string; acronym: string; type: string; legalForm: string; country: string; regNo: string; ownership: string; leaders: string; history: string; regulator: string };
+  contribution: { title: string; number: string; strategy: string; supportForm: string; template: string; ceiling: number | null; currency: string; period: string; partnerIncome: number | null; donorAnnual: number | null };
+  gate: Record<string, { status: GateStatus; note: string }>;
+  context: { scores: Record<string, { score: number | null; unknown: boolean; note: string }>; override: { level: string; reason: string } };
+  evidence: Doc[];
+  ratings: Record<string, Rating>;
+  forwarding: Recipient[];
+  audits: { years: AuditYear[]; observations: Observation[] };
+  budget: { items: Record<string, { found: string; amount: number | null; ref: string; action: string }>; costs: Record<string, number | null>; musts: Record<string, string> };
+  finHealth: Record<string, number | null>;
+  delivery: { budget: number | null; spent: number | null; activities: number | null; beneficiaries: number | null; time: number | null; note: string };
+  corruption: Record<string, { comment: string; response: string }>;
+  testing: {
+    population: { count: number | null; value: number | null; from: string; to: string; source: string; complete: string; materiality: number | null; method: string; seed: string };
+    txns: Txn[]; proc: ProcFile[]; cash: CashCount[]; assets: AssetCheck[]; payroll: Record<string, { done: string; result: string }>;
+  };
+  exceptions: Record<string, { disposition: string; note: string; findingId: string }>;
+  findings: Finding[];
+  actions: Action[];
+  risks: Risk[];
+  noDonorRisks: { confirmed: boolean; reason: string };
+  followUp: { what: string; how: string; who: string; when: string }[];
+  overrides: Record<string, { conclusion: string; reason: string; approver: string; date: string }>;
+  tranches: Tranche[];
+  qa: { reviewer: string; date: string; comment: string; signed: boolean };
+  finalised: { date: string; by: string; hash: string } | null;
+  method: Method;
+  log: LogEntry[];
+}
