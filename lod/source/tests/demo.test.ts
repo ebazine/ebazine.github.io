@@ -1,3 +1,4 @@
+import { testText } from '../src/engine/assess';
 import { describe, expect, it } from 'vitest';
 import { CONCLUSION_LABEL } from '../src/engine/assess';
 import { evaluate, kpis, summary, VERDICT } from '../src/engine/decide';
@@ -18,3 +19,5 @@ describe('demo case', () => {
     expect(ev.verdict).toBeTruthy();
   });
 });
+
+it('the example counts fit a small partner, and the text has no double full stops', () => { const c = demoCase(); for (const s of evaluate(c).states) { const r = c.ratings[s.ctrl.id]; if (r?.tested?.n) { expect(r.tested.n).toBeLessThanOrEqual(r.tested.of!); expect(testText(r, s.ctrl)).not.toContain('..'); } } expect(evaluate(c).verdict).toBe('CONDITIONAL'); });

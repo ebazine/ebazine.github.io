@@ -11,6 +11,9 @@ import type { Action, Case, Recipient } from './types';
 
 const hash = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
+/** How many there were of what each key control counts, for a partner of this size. */
+const MANY: Record<string, number> = { 'S.04': 3, 'S.05': 3, 'S.06': 8, 'O.03': 4, 'O.04': 40, 'O.05': 860, 'O.07': 26, 'O.11': 31, 'F.02': 1240, 'F.03': 860, 'F.04': 860, 'F.05': 48, 'F.09': 36, 'F.10': 74, 'F.17': 9, 'F.19': 120, 'F.20': 4, 'P.02': 22, 'P.04': 57, 'P.06': 14, 'L.01': 83, 'H.03': 276, 'H.04': 132, 'H.07': 23, 'A.01': 2, 'A.04': 7, 'B.07': 34, 'C.01': 8, 'C.03': 5, 'C.05': 2, 'C.07': 18, 'C.09': 3, 'T.01': 19, 'T.02': 31, 'T.06': 2, 'D.02': 11, 'V.02': 46, 'R.03': 12 };
+
 export function demoCase(): Case {
   const c = newCase({ type: 'full', partner: 'Tamarind Development Initiative (invented)', controller: 'Demo Controller' });
   c.demo = true;
@@ -52,7 +55,7 @@ export function demoCase(): Case {
   }
   for (const ctrl of CONTROLS) { const r = c.ratings[ctrl.id]; if (!r) continue; const n = r.oe as number, must = ctrl.parts?.findIndex(p => p.must) ?? -1;
     if (ctrl.parts) r.parts = Object.fromEntries(ctrl.parts.map((p, i) => [p.key, n <= 2 && i === must ? 'part' : 'yes']));
-    if (ctrl.tier !== 'standard') { const of = ctrl.whole ? 64 : 6 + hash(ctrl.id) % 300, t = ctrl.whole ? of : sampleFor(of, false) ?? of; r.tested = { of, n: t, bad: n <= 2 ? Math.ceil(t * 0.3) : 0, what: n <= 2 ? 'Demo: approval or support was missing.' : '' }; r.asked = { a: 'Finance manager', b: 'Field officer', same: 'yes' as const }; } }
+    if (ctrl.tier !== 'standard') { const of = MANY[ctrl.id] ?? 20, t = ctrl.whole ? of : sampleFor(of, false) ?? of; r.tested = { of, n: t, bad: n <= 2 ? Math.ceil(t * 0.3) : 0, what: n <= 2 ? 'Demo: approval or support was missing.' : '' }; r.asked = { a: 'Finance manager', b: 'Field officer', same: 'yes' as const }; } }
   c.ratings['T.07'] = { ...emptyRating(), evidence: 'notprovided' };
 
   const r = (id: string, parentId: string, name: string, planned: number, extra: Partial<Recipient> = {}): Recipient => ({

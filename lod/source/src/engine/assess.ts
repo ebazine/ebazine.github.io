@@ -75,7 +75,7 @@ export function sampleFor(of: number | null | undefined, high: boolean): number 
   return Math.min(of, high ? b : a);
 }
 export const testDone = (r: Rating) => { const t = r.tested; return !!t && (t.n ?? 0) > 0 && t.bad !== null && t.bad <= (t.n as number) && (!t.bad || !!t.what.trim()); };
-export const testText = (r: Rating, ctrl: Control) => { const t = r.tested; return !t?.n ? '' : `Tested ${t.n}${t.of ? ` of ${t.of}` : ''} (${ctrl.unit ?? 'items'})${t.bad === null ? '' : t.bad ? `, ${t.bad} failed${t.what.trim() ? `: ${t.what.trim()}` : ''}` : ', none failed'}.`; };
+export const testText = (r: Rating, ctrl: Control) => { const t = r.tested; return !t?.n ? '' : `Tested ${t.n}${t.of ? ` of ${t.of}` : ''} (${ctrl.unit ?? 'items'})${t.bad === null ? '' : t.bad ? `, ${t.bad} failed${t.what.trim() ? `: ${t.what.trim().replace(/\.$/, '')}` : ''}` : ', none failed'}.`; };
 /** Parts that are missing or only partly there, in words. */
 export const weakParts = (r: Rating | undefined, ctrl: Control) => (ctrl.parts ?? []).filter(p => r?.parts?.[p.key] === 'no' || r?.parts?.[p.key] === 'part').map(p => `${r!.parts![p.key] === 'no' ? 'Not in place' : 'Partly in place'}: ${p.text}`);
 
