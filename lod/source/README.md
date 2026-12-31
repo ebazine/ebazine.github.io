@@ -53,6 +53,8 @@ Audit reports and management letters (PDF, scan or photo, in English) can be upl
 
 ## AI help
 
+The same page can also read the list of payments for a spot check and point out patterns worth a look. The instructions draw on forensic accounting, fraud examination and the Bestiary. Payees become codes before anything is sent, Lod drops patterns that name no payment in the list, and the user chooses what to add. A pattern is never a finding.
+
 Optional. Claude, ChatGPT, Gemini or Mistral reads the partner's manuals and drafts answers, each with a quote and a page. Lod drops answers whose quote is not in the document, and the user accepts the rest one by one or by topic. AI help never says that a rule is followed or that evidence is verified, and it takes no part in conclusions.
 
 ## Privacy

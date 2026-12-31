@@ -150,6 +150,17 @@ export const areaOf = (t: string) => KINDS.find(([, r]) => r.test(t))?.[0] ?? 'p
 /** Not bought from a supplier, so the limit for quotes says nothing about them. */
 const NO_QUOTES = ['staff', 'tax', 'forward', 'cashout', 'advance'];
 const DAY = 86400000, norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const LEGAL = /\b(ltd|limited|llc|plc|inc|co|company|sarl|sa|gmbh|ab|group|enterprises?)\b/g;
+/** Two names that differ by one letter, word order or legal form. */
+export const alike = (a: string, b: string) => norm(a) !== norm(b) && nearly(cut(a), cut(b));
+const cut = (s: string) => norm(s).replace(LEGAL, ' ').split(' ').filter(Boolean).sort();
+function nearly(x: string[], y: string[]): boolean {
+  if (x.length !== y.length || x.join('').length < 6) return false;
+  const p = x.filter(w => !y.includes(w)), q = y.filter(w => !x.includes(w)); if (!p.length && !q.length) return true;
+  if (p.length !== 1 || q.length !== 1 || Math.min(p[0].length, q[0].length) < 5 || /\d/.test(p[0] + q[0]) || Math.abs(p[0].length - q[0].length) > 1) return false;
+  const [s, l] = p[0].length <= q[0].length ? [p[0], q[0]] : [q[0], p[0]]; let i = 0; while (i < s.length && s[i] === l[i]) i++;
+  return s.slice(s.length === l.length ? i + 1 : i) === l.slice(i + 1);
+}
 /** Warning signs. They say where to look first, not that something is wrong. */
 export function flag(rows: Row[], o: { limit?: number | null; from?: string; to?: string }): void {
   const by = new Map<string, Row[]>(), t = (r: Row) => Date.parse(r.date), set = (r: Row, s: string, w: number) => { if (!r.flags.includes(s)) { r.flags.push(s); r.weight += w; } };
@@ -159,12 +170,24 @@ export function flag(rows: Row[], o: { limit?: number | null; from?: string; to?
       for (let k = i + 1; k < s.length && t(s[k]) - t(r) <= 14 * DAY; k++) if (s[k].amount === r.amount) { set(r, 'Same payee and amount within two weeks', 3); set(s[k], 'Same payee and amount within two weeks', 3); }
       if (o.limit && r.amount < o.limit && !NO_QUOTES.includes(r.area)) { const near = []; for (let k = i; k < s.length && t(s[k]) - t(r) <= 7 * DAY; k++) if (s[k].amount < o.limit && !NO_QUOTES.includes(s[k].area)) near.push(s[k]); if (near.length > 1 && near.reduce((a, x) => a + x.amount, 0) >= o.limit) for (const x of near) set(x, 'Several payments that together pass the limit for quotes', 3); }
     }); }
+  // Signs that only show when payments are compared with each other.
+  const sorted = rows.map(r => r.amount).sort((a, b) => b - a), top = rows.length >= 50 ? sorted[Math.floor(rows.length / 20)] : Infinity;
+  for (const l of by.values()) { const s = [...l].sort((a, b) => b.amount - a.amount); if (['staff', 'tax', 'forward'].includes(s[0].area)) continue;
+    if (s.length > 3 && s[0].amount >= 10 * s[1].amount) set(s[0], 'Ten times what this payee otherwise gets', 3);
+    if (s.length === 1 && s[0].amount > top) set(s[0], 'Large amount to a payee used once', 2); }
+  const same = new Map<number, Row[]>(); for (const r of rows) if (r.who && r.date && r.amount % 50 && !['staff', 'tax', 'travel', 'cashout'].includes(r.area)) { const l = same.get(r.amount); if (l) l.push(r); else same.set(r.amount, [r]); }
+  for (const l of same.values()) { l.sort((a, b) => t(a) - t(b)); for (const r of l) { const near = l.filter(x => t(x) >= t(r) && t(x) - t(r) <= 60 * DAY); if (new Set(near.map(x => norm(x.who))).size > 2) for (const x of near) set(x, 'Same uneven amount to several payees', 3); } }
+  const refs = new Map<string, Row[]>(); for (const r of rows) if (r.ref && r.date) { const l = refs.get(norm(r.ref)); if (l) l.push(r); else refs.set(norm(r.ref), [r]); }
+  if (refs.size > rows.length / 2) for (const l of refs.values()) if (l.length < 20 && l.some(x => x.date !== l[0].date && norm(x.who) !== norm(l[0].who))) for (const x of l) set(x, 'Voucher number used again for another payee', 3);
+  const names = [...by.keys()], cuts = names.map(cut); if (names.length <= 1500) names.forEach((a, i) => { for (let k = i + 1; k < names.length; k++) if (nearly(cuts[i], cuts[k])) for (const r of [...by.get(a)!, ...by.get(names[k])!]) set(r, 'Payee name almost the same as another', 2); });
   for (const r of rows) {
+    if (/\b(speed money|facilitation (fee|payment)s?|commissions?|agent'?s? fees?|handling fees?|liaison|goodwill|gratification|gifts?|tips?|appreciation|police|officials?|ministers?|lobby\w*|campaign donation)\b/i.test(`${r.what} ${r.who}`)) set(r, 'Wording that can point to favours or officials', 2);
+    if (o.to && r.date && r.date <= o.to && Date.parse(o.to) - t(r) < 14 * DAY) set(r, 'In the last two weeks of the period', 1);
     if (o.limit && !NO_QUOTES.includes(r.area) && r.amount < o.limit && r.amount >= o.limit * 0.9) set(r, 'Just below the limit for quotes', 3);
     if (r.date && (o.from && r.date < o.from || o.to && r.date > o.to)) set(r, 'Outside the period', 4);
     if (r.date && [0, 6].includes(new Date(r.date).getUTCDay())) set(r, 'Paid on a weekend', 1);
     if (/\bcash\b/i.test(`${r.who} ${r.what}`) && !/cash transfer/i.test(r.what)) set(r, 'Paid in cash', 2);
-    if (/\b(misc\w*|various|sundr\w*|others?|commission|gifts?|donation|facilitation fee|divers)\b/i.test(`${r.what} ${r.line}`)) set(r, 'Vague description', 2);
+    if (/\b(misc\w*|various|sundr\w*|others?|donation|divers)\b/i.test(`${r.what} ${r.line}`)) set(r, 'Vague description', 2);
     if (!r.who && !r.what) set(r, 'No payee or description', 3);
     const digits = String(Math.round(r.amount)); if (r.amount % 1 === 0 && digits.length >= 5 && /^\d0+$/.test(digits)) set(r, 'Round amount', 1);
   }

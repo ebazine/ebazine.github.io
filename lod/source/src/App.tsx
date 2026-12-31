@@ -21,6 +21,7 @@ import { Report } from './views/Report';
 import { SpotCheck } from './views/SpotCheck';
 import { unsaved } from './ai/unsaved';
 import { AiHelp } from './views/AiHelp';
+import { AiLedger } from './views/AiLedger';
 import { Paper, PaperPage } from './views/Paper';
 import { Library, Method, Trail } from './views/admin';
 
@@ -39,7 +40,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Spot check', C: SpotCheck },
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, plan: { label: 'Action plan', C: ActionPlan }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
-  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, ai: { label: 'AI help', C: AiHelp },
+  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, ai: { label: 'AI help', C: p => p.sub === 'ledger' ? <AiLedger {...p} /> : <AiHelp {...p} /> },
 };
 const toneOfVerdict = (t: string) => t === 'good' || t === 'bad' || t === 'warn' ? t : 'neutral';
 
@@ -54,7 +55,7 @@ export const nav = (...parts: string[]) => { location.hash = '/' + parts.filter(
 
 /** AI help stands on a page of its own, ai.html. The browser lets only that page connect to the AI services, so the rest of Lod cannot send anything. */
 const AI_PAGE = /\/ai\.html$/.test(location.pathname);
-export async function openAi(id: string) { await flush(); location.assign(`ai.html#/c/${id}/ai`); }
+export async function openAi(id: string, part = '') { await flush(); location.assign(`ai.html#/c/${id}/ai${part && `/${part}`}`); }
 
 function useTheme() {
   const [t, setT] = useState(() => { try { return localStorage.getItem('lod-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { return 'light'; } });

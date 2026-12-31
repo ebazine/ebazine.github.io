@@ -310,3 +310,4 @@ input.file { flex: 1 1 320px; padding: 7px }
 .looks { margin: 0; padding-left: 24px } .looks li { margin-bottom: 12px } .looks span { display: block }
 .spotq p { margin: 0 0 12px }
 .signs label { flex-wrap: nowrap } .signs input { flex: none } .tiles.gap { margin-top: 16px }
+.tabs.start { justify-content: flex-start; margin: 0 0 14px; padding: 0 } .lines-kept { white-space: pre-line }

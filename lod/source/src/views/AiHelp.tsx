@@ -12,6 +12,9 @@ import { Area, Btn, Check, EditBtn, Empty, Field, fmtN, Fold, Meter, More, Panel
 const n = (x: number, one: string, many = one + 's') => `${fmtN(x)} ${x === 1 ? one : many}`;
 const tokens = (chars: number) => Math.ceil(chars / 4 / 1000) * 1000;
 
+/** The two things AI can help with. */
+export const AiParts = ({ at, go }: { at: string; go: ViewProps['go'] }) => <nav className="tabs start" aria-label="What AI should read">{[['', 'Read manuals'], ['ledger', 'Look for patterns in the ledger']].map(([v, l]) => <button key={v} aria-current={at === v ? 'page' : undefined} onClick={() => go('ai', v)}>{l}</button>)}</nav>;
+
 export function AiHelp({ c, ev, up, go }: ViewProps) {
   const [ai, setAi] = useState<AiSettings | null>(loadAi), [docs, setDocs] = useState<Doc[]>([]), [bad, setBad] = useState<string[]>([]);
   const [busy, setBusy] = useState(''), [share, setShare] = useState(0), [running, setRunning] = useState(false);
@@ -62,8 +65,9 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
   const stopBtn = <Btn onClick={() => { halt.current = true; stop.current?.abort(); setBusy('Stopping…'); }}>Stop</Btn>, groups = [...new Set(found.map(p => p.item.topic))].map(id => ({ id, list: found.filter(p => p.item.topic === id) })), names = Object.fromEntries(topicsOf(c, ev, true).map(t => [t.id, t.name]));
   return <div className="ai">
     <h1>AI help</h1>
+    <AiParts at="" go={go} />
     <p className="lead">Optional. An AI service reads the partner's manuals and guidelines and drafts answers. You check every draft before it is added.</p>
-    <div className="notice"><b>This is the only page in Lod that sends anything.</b> The text of the documents you choose goes to the service you choose, under your own account with it. Your own answers and notes are not sent. Never use documents that could identify a whistleblower or a survivor.</div>
+    <div className="notice"><b>Only AI help sends anything.</b> The text of the documents you choose goes to the service you choose, under your own account with it. Your own answers and notes are not sent. Never use documents that could identify a whistleblower or a survivor.</div>
 
     <Connect ai={ai} disabled={running} set={s => { saveAi(s); setAi(s); setOk(false); }} />
 
@@ -114,7 +118,7 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
   </div>;
 }
 
-function Connect({ ai, set, disabled }: { ai: AiSettings | null; set: (s: AiSettings | null) => void; disabled: boolean }) {
+export function Connect({ ai, set, disabled }: { ai: AiSettings | null; set: (s: AiSettings | null) => void; disabled: boolean }) {
   const [id, setId] = useState<ServiceId>(ai?.service ?? 'claude'), [key, setKey] = useState(''), [keep, setKeep] = useState(false), [list, setList] = useState<string[]>([]), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const s = serviceOf(ai?.service ?? id);
   const test = async (service: ServiceId, k: string, then: (m: string[]) => void) => { setErr(''); setBusy(true);

@@ -1,12 +1,14 @@
 import { useContext, useMemo, useState } from 'react';
-import type { ViewProps } from '../App';
+import { openAi, type ViewProps } from '../App';
 import { PAYROLL_TESTS } from '../engine/defaults';
 import { testingStats } from '../engine/modules';
 import { uid } from '../engine/newCase';
 import { adopt, blankItem, chainOf, gapOf, hasProblem, held, inPractice, isDone, leftOf, nameOf, problemShort, problemText, questions, spotItems, spotLimit, spotStats, suggested } from '../engine/spot';
 import { SIGNS, SPOT, SPOT_AREAS, SPOT_GROUPS } from '../engine/spotAreas';
 import type { Case, SpotAnswer, SpotItem } from '../engine/types';
-import { choose, COL_LABEL, COLS, flag, guess, LedgerError, openLedger, readRows, type Col, type Map_, type Sheet } from '../spot/ledger';
+import { AI_CHOSEN } from '../ai/ledger';
+import { choose, flag } from '../spot/ledger';
+import { LedgerColumns, LedgerInput, useLedger } from './LedgerFile';
 import { Area, Btn, Check, EditBtn, Empty, Field, Fold, fmtN, More, Num, Panel, pct, Pill, Seg, Select, Text, Locked } from '../ui/kit';
 import { WordBtn } from './Plan';
 
@@ -41,15 +43,9 @@ export function SpotCheck(p: ViewProps) {
 function Choose({ c, up, go }: ViewProps) {
   const pop = c.testing.population, s = spotStats(c), ccy = c.contribution.currency || '', locked = useContext(Locked);
   const ps = (f: keyof typeof pop) => (v: unknown) => up(x => { (x.testing.population as Record<string, unknown>)[f] = v; });
-  const [file, setFile] = useState<{ name: string; sheets: Sheet[] } | null>(null), [at, setAt] = useState(0), [map, setMap] = useState<Map_>({}), [head, setHead] = useState(0), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const L = useLedger(), { file, at, ledger } = L;
   const [limit, setLimit] = useState<number | null>(null), [off, setOff] = useState<number[]>([]), [count, setCount] = useState<number | null>(null);
-  const use = (sheets: Sheet[], i: number) => { const g = guess(sheets[i].rows); setAt(i); setHead(Math.max(0, g.head)); setMap(g.map); setOff([]); };
-  const open = async (f: File) => { setErr(''); setBusy(true); setFile(null);
-    try { const sheets = await openLedger(f.name, await f.arrayBuffer()), score = sheets.map(x => Object.keys(guess(x.rows).map).length); setFile({ name: f.name, sheets }); use(sheets, score.indexOf(Math.max(...score))); }
-    catch (e) { setErr(e instanceof LedgerError ? e.message : 'Lod could not read this file. Save it as CSV and try again.'); }
-    setBusy(false); };
   const from = pop.from || c.engagement.periodFrom, to = pop.to || c.engagement.periodTo;
-  const ledger = useMemo(() => file && (map.amount !== undefined || map.debit !== undefined) ? readRows(file.sheets[at], head, map) : null, [file, at, head, map]);
   const seed = pop.seed || c.engagement.date, need = count ?? c.method.sampleSizes[s.level ?? 'Medium'] ?? 25;
   const picks = useMemo(() => { if (!ledger) return []; flag(ledger.rows, { limit, from, to }); return choose(ledger.rows, { need, large: pop.materiality, seed }); }, [ledger, limit, from, to, need, pop.materiality, seed]);
   const has = new Set(spotItems(c).map(x => `${x.ref}|${x.date}|${x.amount}`)), fresh = picks.filter(x => !off.includes(x.row.n) && !has.has(`${x.row.ref}|${x.row.date}|${x.row.amount}`));
@@ -57,25 +53,15 @@ function Choose({ c, up, go }: ViewProps) {
   const add = () => { if (!ledger || !file) return; up(x => { const l = adopt(x);
     for (const { row: r, basis } of fresh) l.push(blankItem(uid('s-'), r.area, { ref: r.ref || `Row ${r.n}`, date: r.date, who: r.who, what: r.what, line: r.line, amount: r.amount, basis }));
     const q = x.testing.population; q.count = ledger.rows.length; q.value = Math.round(ledger.value * 100) / 100; q.source = `${file.name}${file.sheets.length > 1 ? `, sheet ${file.sheets[at].name}` : ''}`; q.seed = seed; q.from ||= from; q.to ||= to;
-    q.method = [pop.materiality ? `All payments of ${fmtN(pop.materiality)} or more.` : '', `Payments with most warning signs, up to a third of ${need}.`, 'One from each kind of spending, and the rest at random.'].filter(Boolean).join(' ');
-  }, `${fresh.length} payments picked from ${file.name}`); setFile(null); go('testing', 'items'); };
+    q.method = [pop.materiality ? `All payments of ${fmtN(pop.materiality)} or more.` : '', `Payments with most warning signs, up to a third of ${need}.`, 'One from each kind of spending, and the rest at random.', q.method.split('\n').find(l => l.startsWith(AI_CHOSEN))].filter(Boolean).join('\n');
+  }, `${fresh.length} payments picked from ${file.name}`); L.close(); go('testing', 'items'); };
   return <>
     <Panel title="Pick from the ledger">
       <p>Ask the partner for the list of costs for the period, in Excel or CSV and straight from the accounting system. Lod looks for warning signs and suggests what to check. The file is read here in your browser and is not stored. Only the payments you pick are kept.</p>
-      {!locked && <input className="file" type="file" aria-label="Ledger file" accept=".xlsx,.xlsm,.csv,.txt,.tsv" onChange={e => { const f = e.target.files?.[0]; if (f) open(f); e.target.value = ''; }} />}
-      {busy && <p role="status">Reading the file…</p>}{err && <div className="notice bad gap" role="alert">{err}</div>}
+      {!locked && <LedgerInput l={L} onOpen={() => setOff([])} />}
       {file && <div className="gap">
-        <h3>{file.name}</h3>
-        <div className="grid4">
-          {file.sheets.length > 1 && <Field label="Sheet"><Select value={String(at)} blank={null} onChange={v => use(file.sheets, Number(v))} options={file.sheets.map((x, i) => ({ value: String(i), label: x.name }))} /></Field>}
-          <Field label="Row with the headings"><Num value={head + 1} onChange={v => setHead(Math.max(0, (v ?? 1) - 1))} /></Field>
-          {COLS.map(k => <Field key={k} label={COL_LABEL[k]}><Select value={map[k] === undefined ? '' : String(map[k])} blank="Not in the file" bad={k === 'amount' && map.amount === undefined && map.debit === undefined} onChange={v => setMap(m => { const n = { ...m }; if (v === '') delete n[k]; else n[k as Col] = Number(v); return n; })}
-            options={Array.from({ length: Math.max(...file.sheets[at].rows.slice(0, 60).map(r => r.length)) }, (_, i) => ({ value: String(i), label: `${i + 1}. ${String(file.sheets[at].rows[head]?.[i] ?? 'no heading').slice(0, 40)}` }))} /></Field>)}
-        </div>
-        {!ledger ? <div className="notice gap">Say which column holds the amount.</div> : !ledger.rows.length ? <div className="notice bad gap">No payments were found with these columns. Check the row with the headings, the date and the amount.</div> : <>
-          <div className="tiles gap"><div className="tile"><span className="v">{fmtN(ledger.rows.length)}</span><span className="l">Payments</span></div><div className="tile"><span className="v">{fmtN(ledger.value)}</span><span className="l">Total {ccy}</span></div>
-            <div className="tile"><span className="v">{fmtN(ledger.credits.n)}</span><span className="l">Corrections and refunds, {fmtN(ledger.credits.value)}</span></div><div className="tile"><span className="v">{fmtN(ledger.skipped)}</span><span className="l">Rows left out: totals, headings, no date or amount</span></div></div>
-          <p><b>Compare the total with the financial report before you go on.</b> If they differ, something is missing from the list, or it holds more than the costs.{ledger.flipped && ' Costs are written with a minus sign in this file, so Lod turned the signs around.'}{ledger.unsureDates && ' Dates such as 03/04 can be read in two ways. Lod reads the day first.'}</p>
+        <LedgerColumns l={L} ccy={ccy} onChange={() => setOff([])} />
+        {ledger && ledger.rows.length > 0 && <>
           <div className="grid4">
             <Field label="Always check amounts from" hint="Every payment this large"><Num value={pop.materiality} onChange={ps('materiality')} /></Field><Field label="Limit for quotes" hint="Finds purchases just below it, or split"><Num value={limit} onChange={setLimit} /></Field>
             <Field label="How many to check" hint={s.level ? `Suggested for ${s.level.toLowerCase()} context risk` : 'Suggested when the context risk is not set'}><Num value={need} onChange={v => setCount(v === null ? null : Math.max(1, Math.min(500, Math.round(v))))} /></Field><Field label="Text for the random draw" hint="The same text gives the same draw"><Text value={pop.seed} placeholder={c.engagement.date} onChange={ps('seed')} /></Field>
@@ -86,9 +72,14 @@ function Choose({ c, up, go }: ViewProps) {
           <div className="tablewrap picks"><table><thead><tr><th></th><th>Payment</th><th className="num">Amount</th><th>Kind</th><th>Why</th></tr></thead><tbody>{picks.map(({ row: r, basis }) => <tr key={r.n}>
             <td><input type="checkbox" aria-label={`Pick row ${r.n}`} checked={!off.includes(r.n)} onChange={e => setOff(o => e.target.checked ? o.filter(x => x !== r.n) : [...o, r.n])} /></td>
             <td>{[r.who, r.what].filter(Boolean).join(', ') || '–'}<small>{[r.date, r.ref, r.line].filter(Boolean).join(' · ')}</small></td><td className="num">{fmtN(r.amount)}</td><td>{SPOT[r.area].title}</td><td>{basis}</td></tr>)}</tbody></table></div>
-          <div className="row gap"><EditBtn kind="primary" disabled={!fresh.length} onClick={add}>{`Add ${many(fresh.length, 'payment')} to check`}</EditBtn><Btn onClick={() => setFile(null)}>Close the file</Btn>{picks.length - off.length > fresh.length && <span className="small soft">{picks.length - off.length - fresh.length} already in your list</span>}</div>
+          <div className="row gap"><EditBtn kind="primary" disabled={!fresh.length} onClick={add}>{`Add ${many(fresh.length, 'payment')} to check`}</EditBtn><Btn onClick={L.close}>Close the file</Btn>{picks.length - off.length > fresh.length && <span className="small soft">{picks.length - off.length - fresh.length} already in your list</span>}</div>
         </>}
       </div>}
+    </Panel>
+    <Panel title="Let AI look for patterns (optional)">
+      <p>An AI service can read the list of payments and point out patterns that a rule does not see. It draws on forensic accounting, fraud investigations and <a href="https://ebazine.github.io/bestiary/" target="_blank" rel="noreferrer">The Bestiary ↗</a>, and says what to go and look at. You choose which payments to add.</p>
+      <p className="small soft">You need your own key to an AI service. Names of payees are replaced by codes before anything is sent. You choose the file again on that page, because Lod does not store it.</p>
+      <EditBtn onClick={() => openAi(c.id, 'ledger')}>Look for patterns with AI</EditBtn>
     </Panel>
     <Crookbook />
     <Panel title="What you pick from">
@@ -143,6 +134,7 @@ function Item({ c, up, go, it, items }: ViewProps & { it: SpotItem; items: SpotI
     <div className="crumb"><button className="link" onClick={() => go('testing', 'items')}>← All items</button><span className="soft">{a.title}, {items.indexOf(it) + 1} of {items.length}</span></div>
     <h1>{nameOf(it)}</h1>
     {it.basis && <p className="soft">Picked because: {lower(it.basis)}</p>}
+    {it.hint && <div className="notice info"><b>What to look at here.</b> <span className="lines-kept">{it.hint}</span></div>}
     <Panel title="The item">
       <div className="grid3">
         <Field label="Voucher or reference"><Text value={it.ref} onChange={v => set({ ref: v })} /></Field><Field label="Date"><Text type="date" value={it.date} onChange={v => set({ date: v })} /></Field><Field label={`Amount${ccy && ` (${ccy})`}`}><Num value={it.amount} onChange={v => set({ amount: v })} /></Field>

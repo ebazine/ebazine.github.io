@@ -36,7 +36,7 @@ export interface Rating {
 export interface DeepAnswer { v: '' | 'good' | 'part' | 'weak' | 'na'; note: string }
 export interface DeepRecord { level: number | null; previous?: number | null; note: string; a: Record<string, DeepAnswer> }
 /** One time that proposals from AI help were added. */
-export interface AiUse { at: string; service: string; model: string; docs: string[]; answers: number }
+export interface AiUse { at: string; service: string; model: string; docs: string[]; answers: number; /** Suggested payments for the spot check, from a ledger. */ kind?: 'ledger' }
 export interface Doc { id: string; title: string; type: string; date: string; source: string; received: string; classification: string; note: string }
 
 export type GateStatus = '' | 'yes' | 'no' | 'pending' | 'na';
@@ -55,7 +55,7 @@ export interface ProcFile { id: string; ref: string; method: string; value: numb
 export type SpotAnswer = 'ok' | 'bad' | 'none' | 'na';
 export interface SpotItem {
   id: string; area: string; ref: string; date: string; who: string; what: string; line: string; amount: number | null;
-  /** Why it was picked. */ basis: string;
+  /** Why it was picked. */ basis: string; /** What to look at here, suggested by AI and accepted. */ hint?: string;
   checks: Record<string, SpotAnswer>; a: number | null; b: number | null; signs: string[]; note: string; place: string; questioned: number | null;
   /** The item it was followed from. */ from?: string;
   /** From an earlier version, with fewer checks. */ old?: boolean;

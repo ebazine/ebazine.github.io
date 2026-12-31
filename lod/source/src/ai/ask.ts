@@ -129,6 +129,9 @@ export function applyProposals(c: Case, list: Proposal[], use: { service: string
 }
 /** For the method section of the reports. */
 export function aiNote(c: Case): string {
-  if (!c.ai?.length) return ''; const n = c.ai.reduce((s, x) => s + x.answers, 0), who = [...new Set(c.ai.map(x => `${x.service}, model ${x.model}`))].join('; '), docs = [...new Set(c.ai.flatMap(x => x.docs))];
-  return `${n} ${n === 1 ? 'answer was' : 'answers were'} first drafted with artificial intelligence (${who}) from ${docs.length === 1 ? 'this document' : 'these documents'}: ${docs.join('; ')}. The controller accepted each draft. The AI did not judge whether rules are followed in practice, and it took no part in the conclusions.`;
+const uses = c.ai ?? [], names = (l: AiUse[]) => [...new Set(l.map(x => `${x.service}, model ${x.model}`))].join('; '), files = (l: AiUse[]) => [...new Set(l.flatMap(x => x.docs))], total = (l: AiUse[]) => l.reduce((s, x) => s + x.answers, 0);
+  const drafts = uses.filter(x => x.kind !== 'ledger'), ledger = uses.filter(x => x.kind === 'ledger'), out: string[] = [];
+  if (drafts.length) { const n = total(drafts), docs = files(drafts); out.push(`${n} ${n === 1 ? 'answer was' : 'answers were'} first drafted with artificial intelligence (${names(drafts)}) from ${docs.length === 1 ? 'this document' : 'these documents'}: ${docs.join('; ')}. The controller accepted each draft. The AI did not judge whether rules are followed in practice, and it took no part in the conclusions.`); }
+  if (ledger.length) { const n = total(ledger); out.push(`Artificial intelligence (${names(ledger)}) looked for unusual patterns in the list of payments (${files(ledger).join('; ')}). The controller chose ${n} of the payments it pointed to for the spot check. A pattern is a reason to look and not a finding, and the AI took no part in the results.`); }
+  return out.join(' ');
 }

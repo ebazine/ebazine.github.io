@@ -7,7 +7,7 @@ import { adopt, blankItem, gapOf, inPractice, isDone, leftOf, spotItems, spotSta
 import { SPOT, SPOT_AREAS, SPOT_GROUPS } from '../src/engine/spotAreas';
 import { nextStep, steps } from '../src/engine/steps';
 import type { Case, SpotAnswer } from '../src/engine/types';
-import { areaOf, choose, flag, guess, openLedger, readCsv, readRows, toDate, toNumber, type Row } from '../src/spot/ledger';
+import { alike, areaOf, choose, flag, guess, openLedger, readCsv, readRows, toDate, toNumber, type Row } from '../src/spot/ledger';
 import { reportDocx, spotDocx } from '../src/word/make';
 
 const all = (area: string, no: Record<string, SpotAnswer> = {}) => Object.fromEntries(SPOT[area].qs.map(q => [q.key, no[q.key] ?? 'ok'])) as Record<string, SpotAnswer>;
@@ -101,6 +101,17 @@ describe('the ledger', () => {
     const r = [row(1, { who: 'A Ltd', amount: 480 }), row(2, { who: 'a  ltd.', amount: 480, date: '2026-03-10' }), row(3, { who: 'B', amount: 480, date: '2026-06-01' }), row(4, { date: '2025-12-01' }), row(5, { date: '2026-03-07' }), row(6, { amount: 50000 }), row(7, { who: 'A Ltd', amount: 480, date: '2026-05-04' })];
     flag(r, { limit: 500, from: '2026-01-01', to: '2026-12-31' }); const f = (i: number) => r[i].flags.join('|');
     expect(f(0)).toMatch(/Same payee.*Several payments.*Just below/); expect(f(1)).toMatch(/Same payee/); expect(f(2)).toBe('Just below the limit for quotes'); expect(f(3)).toBe('Outside the period'); expect(f(4)).toBe('Paid on a weekend'); expect(f(5)).toBe('Round amount'); expect(f(6)).toBe('Just below the limit for quotes'); r[6].area = 'staff'; flag(r, { limit: 500 }); expect(f(6)).toBe('');
+  });
+  it('sees signs that only show when payments are compared', () => {
+    const row = (n: number, who: string, amount: number, p: Partial<Row> = {}): Row => ({ n, ref: `V${n}`, date: `2026-0${1 + n % 6}-${10 + n % 15}`, who, what: 'Hall hire', line: '', amount, area: 'pay', flags: [], weight: 0, ...p });
+    const l = [...Array.from({ length: 60 }, (_, i) => row(i + 1, `Shop ${i % 6}`, 100 + i * 3)), row(70, 'Kivu Hotel Ltd', 500), row(71, 'Kivu Hotell', 510), row(72, 'Once Ltd', 9000), row(73, 'Shop 1', 5000), row(74, 'Alpha', 731.4, { date: '2026-03-10' }), row(75, 'Beta', 731.4, { date: '2026-03-12' }), row(76, 'Gamma', 731.4, { date: '2026-03-20' }), row(77, 'Delta', 90, { ref: 'V3' }), row(78, 'Omega', 60, { what: 'Appreciation to officials' })];
+    flag(l, { limit: null, from: '2026-01-01', to: '2026-06-30' }); const of = (n: number) => l.find(r => r.n === n)!.flags.join();
+    for (const n of [70, 71]) expect(of(n)).toMatch(/almost the same/); expect(of(72)).toMatch(/used once/); expect(of(73)).toMatch(/Ten times/); for (const n of [74, 75, 76]) expect(of(n)).toMatch(/uneven amount/); expect(of(77)).toMatch(/number used again/); expect(of(3)).toMatch(/number used again/); expect(of(78)).toMatch(/favours/);
+    expect(l.filter(r => r.n < 61 && r.n !== 3 && /almost|once|Ten|uneven|again|favours/.test(r.flags.join()))).toEqual([]);
+  });
+  it('tells spellings of one name from different names', () => {
+    for (const [a, b] of [['Kivu Hotel Ltd', 'Kivu Hotell'], ['Mugisha Jean', 'Jean Mugisha'], ['ABC Suppliers Ltd', 'ABC Supplier']]) expect(alike(a, b), a).toBe(true);
+    for (const [a, b] of [['Shop 1', 'Shop 2'], ['Kivu Hotel', 'KIVU HOTEL'], ['Jean', 'Joan'], ['Hotel Kigali', 'Hotel Huye'], ['Station 10001', 'Station 10002']]) expect(alike(a, b), a).toBe(false);
   });
   it('picks all large ones, covers each kind, and gives the same sample again', () => {
     const r = Array.from({ length: 300 }, (_, i) => row(i + 1, { area: ['pay', 'travel', 'goods', 'staff'][i < 290 ? 0 : i % 4] })); r[5].amount = 9000; r[7].what = 'Sundry, cash'; flag(r, {});
