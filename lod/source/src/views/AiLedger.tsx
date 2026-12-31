@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewProps } from '../App';
 import { addPatterns, keyOf, LEDGER_SCHEMA, LEDGER_SYSTEM, LEDGER_TASK, pack, readPatterns, type Pattern } from '../ai/ledger';
+import { label, modelFor } from '../ai/models';
 import { AiError, ask, serviceOf } from '../ai/services';
 import { loadAi, saveAi, type AiSettings } from '../ai/settings';
 import { unsaved } from '../ai/unsaved';
@@ -25,13 +26,13 @@ export function AiLedger({ c, up, go }: ViewProps) {
   const open = running || found.length > 0;
   useEffect(() => { unsaved.open = open; const f = (e: BeforeUnloadEvent) => { if (unsaved.open) e.preventDefault(); }; if (open) addEventListener('beforeunload', f); return () => { unsaved.open = false; removeEventListener('beforeunload', f); }; }, [open]);
 
-  const from = pop.from || c.engagement.periodFrom, to = pop.to || c.engagement.periodTo, service = ai && serviceOf(ai.service), fresh = () => { setOk(false); setAdded(''); };
+  const from = pop.from || c.engagement.periodFrom, to = pop.to || c.engagement.periodTo, service = ai && serviceOf(ai.service), model = ai ? modelFor(ai, 'ledger') : '', fresh = () => { setOk(false); setAdded(''); };
   const sent = useMemo(() => { if (!ledger?.rows.length) return null; flag(ledger.rows, { limit, from, to });
     return pack(ledger.rows, { codes, numbers, words: [...words.split(/[\n,;]+/), c.partner.name, c.partner.acronym], about, limit, ccy, country: c.partner.country, period: from && to ? `${from} to ${to}` : '' }); }, [ledger, codes, numbers, words, about, limit, from, to, ccy, c.partner.name, c.partner.acronym, c.partner.country]);
   const has = useMemo(() => new Set(spotItems(c).map(keyOf)), [c]), inList = (r: Pattern['rows'][number]) => has.has(keyOf({ ...r, ref: r.ref || `Row ${r.n}` }));
 
   const run = async () => { if (!ai || !service || !sent || !ledger) return; const ctl = stop.current = new AbortController(); setRunning(true); setErr(''); setSum(''); setAdded('');
-    try { const r = await ask(ai.service, ai.key, ai.model, { system: LEDGER_SYSTEM, documents: sent.text, task: LEDGER_TASK, schema: LEDGER_SCHEMA }, ctl.signal);
+    try { const r = await ask(ai.service, ai.key, model, { system: LEDGER_SYSTEM, documents: sent.text, task: LEDGER_TASK, schema: LEDGER_SCHEMA }, ctl.signal);
       let x; try { x = readPatterns(r.text, sent, ledger.rows, limit); } catch { throw new AiError('The answer did not have the right form. Try again.'); }
       setFound(x.found); setOn({}); setOff(Object.fromEntries(x.found.flatMap(p => [...p.rows].sort((a, b) => b.amount - a.amount).slice(FIRST).map(y => [`${p.id}/${y.n}`, true]))));
       setSum(`${x.found.length ? `${service.name} saw ${many(x.found.length, 'pattern')}.` : `${service.name} saw no pattern worth a look. That does not show that all is well.`}${x.lost ? ` Lod left out ${many(x.lost, 'more', 'more')}, because ${x.lost === 1 ? 'it names' : 'they name'} no payment in the list.` : ''}${r.sent ? ` Used ${fmtN(r.sent)} tokens in and ${fmtN(r.received)} out.` : ''}`); }
@@ -40,7 +41,7 @@ export function AiLedger({ c, up, go }: ViewProps) {
 
   const rowsOf = (p: Pattern) => p.rows.filter(r => !off[`${p.id}/${r.n}`]), chosen = found.filter(p => on[p.id]).map(p => ({ p, rows: rowsOf(p) })).filter(x => x.rows.length), count = new Set(chosen.flatMap(x => x.rows.map(r => r.n))).size;
   const edit = (id: string, x: Partial<Pattern>) => setFound(l => l.map(p => p.id === id ? { ...p, ...x } : p));
-  const add = () => { if (!ledger) return; const use = { service: service?.name ?? 'AI', model: ai?.model ?? '' };
+  const add = () => { if (!ledger) return; const use = { service: service?.name ?? 'AI', model };
     up(x => { addPatterns(x, chosen, use, { name: L.source, count: ledger.rows.length, value: ledger.value }); }, `${many(count, 'payment')} added to the spot check from ${many(chosen.length, 'pattern')} suggested by AI (${use.service}, ${use.model})`, `${many(count, 'payment')} added`);
     setFound(l => l.filter(p => !chosen.some(y => y.p === p))); setOn({}); setAdded(`${many(count, 'payment')} added to the spot check, with what to look at.`); };
 
@@ -51,7 +52,7 @@ export function AiLedger({ c, up, go }: ViewProps) {
     <p className="lead">Optional. An AI service reads the list of payments, points out patterns, and says what to look at on the spot. You decide what to check.</p>
     <div className="notice"><b>Only AI help sends anything.</b> The list goes to the service you choose, under your own account with it. Your findings, answers and notes are not sent.</div>
 
-    <Connect ai={ai} disabled={running} set={s => { saveAi(s); setAi(s); setOk(false); }} />
+    <Connect task="ledger" ai={ai} disabled={running} set={s => { saveAi(s); setAi(s); setOk(false); }} />
 
     <Panel title="2. Choose the ledger">
       <p className="soft">The list of costs for the period, in Excel or CSV. It is read here first and is not stored.</p>
@@ -76,10 +77,10 @@ export function AiLedger({ c, up, go }: ViewProps) {
 
     <Panel title="4. Send and wait">
       {!ai || !sent ? <p className="soft">{!ai ? 'Connect to a service first.' : 'Choose the ledger first.'}</p> : <>
-        <p>{many(sent.rows.length, 'payment')} go to <b>{service!.company}</b> ({service!.host}) in one request. That is about {fmtN(Math.ceil((sent.text.length + LEDGER_TASK.length + LEDGER_SYSTEM.length) / 3 / 1000) * 1000)} tokens, which {service!.company} charges to your account.</p>
+        <p>{many(sent.rows.length, 'payment')} go to <b>{service!.company}</b> ({service!.host}), to be read by <b>{label(model)}</b>, in one request. That is about {fmtN(Math.ceil((sent.text.length + LEDGER_TASK.length + LEDGER_SYSTEM.length) / 3 / 1000) * 1000)} tokens, which {service!.company} charges to your account.</p>
         <Check checked={ok} onChange={setOk} label={<span>I may send this list to {service!.company}. The partner, my employer's rules and the data protection rules allow it.</span>} />
-        <div className="row gap"><Btn kind="primary" disabled={!ok || running || found.length > 0} onClick={run}>Send to {service!.name}</Btn>{running && <Btn onClick={() => stop.current?.abort()}>Stop</Btn>}</div></>}
-      {running && <p className="gap" role="status">{service?.name} is reading the payments. This can take a few minutes.</p>}
+        <div className="row gap"><Btn kind="primary" disabled={!ok || !model || running || found.length > 0} onClick={run}>Send to {service!.name}</Btn>{running && <Btn onClick={() => stop.current?.abort()}>Stop</Btn>}</div></>}
+      {running && <p className="gap" role="status">{label(model)} is reading the payments. This can take a few minutes.</p>}
       {err && <div className="notice bad gap" role="alert">{err}</div>}
       {sum && <p className="gap" role="status">{sum}</p>}
       {added && <div className="notice info gap" role="status">{added} <Btn small onClick={() => go('testing', 'items')}>Go to the spot check</Btn></div>}

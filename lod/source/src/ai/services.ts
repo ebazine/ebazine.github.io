@@ -1,12 +1,12 @@
 // The four AI services Lod can ask, each with the person's own key. Requests go straight from the browser to the service.
 // Only ai.html may connect to these addresses (see its Content Security Policy).
 export type ServiceId = 'claude' | 'openai' | 'gemini' | 'mistral';
-export interface Service { id: ServiceId; name: string; company: string; host: string; keys: string; prefer: string[]; note: string }
+export interface Service { id: ServiceId; name: string; company: string; host: string; keys: string; note: string }
 export const SERVICES: Service[] = [
-  { id: 'claude', name: 'Claude', company: 'Anthropic', host: 'api.anthropic.com', keys: 'platform.claude.com', prefer: ['claude-opus-5-6'], note: '' },
-  { id: 'openai', name: 'ChatGPT', company: 'OpenAI', host: 'api.openai.com', keys: 'platform.openai.com', prefer: ['gpt-6.2-sol'], note: '' },
-  { id: 'gemini', name: 'Gemini', company: 'Google', host: 'generativelanguage.googleapis.com', keys: 'aistudio.google.com', prefer: ['gemini-3.8-flash'], note: "Google's terms let it use what you send through the free quota to improve its products, and people may read it. Use a paid account for a partner's documents." },
-  { id: 'mistral', name: 'Mistral', company: 'Mistral AI', host: 'api.mistral.ai', keys: 'console.mistral.ai', prefer: ['mistral-large-latest'], note: 'On the free plan, what you send may be used for training unless you switch that off in the Mistral settings.' },
+  { id: 'claude', name: 'Claude', company: 'Anthropic', host: 'api.anthropic.com', keys: 'platform.claude.com', note: '' },
+  { id: 'openai', name: 'ChatGPT', company: 'OpenAI', host: 'api.openai.com', keys: 'platform.openai.com', note: '' },
+  { id: 'gemini', name: 'Gemini', company: 'Google', host: 'generativelanguage.googleapis.com', keys: 'aistudio.google.com', note: "Google's terms let it use what you send through the free quota to improve its products, and people may read it. Use a paid account for a partner's documents." },
+  { id: 'mistral', name: 'Mistral', company: 'Mistral AI', host: 'api.mistral.ai', keys: 'console.mistral.ai', note: 'On the free plan, what you send may be used for training unless you switch that off in the Mistral settings.' },
 ];
 export const serviceOf = (id: ServiceId) => SERVICES.find(s => s.id === id) ?? SERVICES[0];
 
@@ -63,17 +63,19 @@ export async function models(id: ServiceId, key: string, signal: AbortSignal): P
   }
   if (id === 'gemini') return ((await call(s, '/v1beta/models?pageSize=1000', { 'x-goog-api-key': key }, null, signal)).models ?? []).filter((m: any) => m.supportedGenerationMethods?.includes('generateContent') && !/tts|image|audio|embed|live|robotics|computer/i.test(m.name)).map((m: any) => String(m.name).replace(/^models\//, ''));
   const list: any[] = (await call(s, '/v1/models', { Authorization: `Bearer ${key}` }, null, signal)).data ?? [];
-  if (id === 'mistral') return [...new Set(list.filter(m => m.capabilities?.completion_chat !== false).map(m => String(m.id)))].sort();
-  return list.filter(m => /^(gpt-|o\d)/.test(m.id) && !/audio|image|realtime|tts|transcribe|search|embed|instruct|codex|cyber|deep-research|rosalind|healthcare/.test(m.id)).sort((a, b) => (b.created ?? 0) - (a.created ?? 0)).map(m => String(m.id));
+  if (id === 'mistral') return [...new Set(list.filter(m => m.capabilities?.completion_chat !== false && !/code|devstral|codestral|voxtral|ocr|moderation|embed|vibe/i.test(m.id)).map(m => String(m.id)))].sort();
+  return list.filter(m => /^(gpt-|o\d)/.test(m.id) && !/audio|image|realtime|tts|transcribe|search|embed|instruct|codex|cyber|deep-research|rosalind|healthcare|-law|-pro\b/.test(m.id)).sort((a, b) => (b.created ?? 0) - (a.created ?? 0)).map(m => String(m.id));
 }
 
 export async function ask(id: ServiceId, key: string, model: string, q: Ask, signal: AbortSignal): Promise<Reply> {
   const s = serviceOf(id);
   if (id === 'claude') {
-    const { Anthropic, client } = await claude(key), modern = /^claude-(opus|sonnet|haiku|fable|mythos)-[5-9]/.test(model);
+    const { Anthropic, client } = await claude(key), modern = /^claude-(opus|sonnet|haiku|fable|mythos)-[5-9]/.test(model),
+      // Another model may answer what this one declines. The service does not offer that for the small and older models.
+      backup = /^claude-(opus-5|fable-|mythos-|sonnet-5-[5-9])/.test(model);
     try {
       const r = await client.beta.messages.stream({
-        model, max_tokens: 64000, system: q.system, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+        model, max_tokens: 64000, system: q.system, ...(backup ? { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const } : {}),
         ...(modern ? { thinking: { type: 'adaptive' as const } } : {}),
         output_config: { ...(modern ? { effort: 'medium' as const } : {}), format: { type: 'json_schema', schema: q.schema as Record<string, unknown> } },
         // The documents come first and are the same for every topic, so that the service can reuse them at a lower price.

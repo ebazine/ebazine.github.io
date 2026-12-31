@@ -3,7 +3,9 @@ import { aiNote, applyProposals, batches, merge, readReply, SCHEMA, SYSTEM, task
 import { fromPages, fromText, hide, type Doc } from '../src/ai/docs';
 import { clauses, finder } from '../src/ai/places';
 import { fromWord } from '../src/ai/word';
-import { AiError, ask, explain, models, serviceOf } from '../src/ai/services';
+import { kindFor, label, modelFor, suggest, type AiTask } from '../src/ai/models';
+import { loadAi, saveAi } from '../src/ai/settings';
+import { AiError, ask, explain, models, serviceOf, type ServiceId } from '../src/ai/services';
 import { readFileSync } from 'node:fs';
 import { evaluate } from '../src/engine/decide';
 import { answerOf, DEEP_AREA } from '../src/engine/deep';
@@ -14,6 +16,24 @@ const doc = (title: string, ...pages: string[]): Doc => ({ name: title + '.pdf',
 const manual = doc('Finance manual', 'All payments above RWF 500,000 must be approved by\nthe Executive Director before they are made.', 'Bank reconciliations are prepared monthly by the accountant and', 'reviewed by the finance manager within ten days.');
 const fresh = () => { const c = newCase({ type: 'full', partner: 'Example' }); return c; };
 
+describe('models', () => {
+  const claude = ['claude-haiku-5-5', 'claude-opus-5-5', 'claude-opus-5-6', 'claude-opus-4-20250514', 'claude-sonnet-5-6', 'claude-sonnet-5-10', 'claude-fable-5-2'];
+  it('suggests the newest of the right kind for each task, with a stronger and a cheaper one', () => {
+    const ids = (s: ServiceId, t: AiTask, l: string[]) => suggest(s, t, l).map(o => `${o.role} ${o.id}`);
+    expect(ids('claude', 'manuals', claude)).toEqual(['best claude-sonnet-5-10', 'up claude-opus-5-6', 'down claude-haiku-5-5']); expect(ids('claude', 'ledger', claude)).toEqual(['best claude-opus-5-6', 'up claude-fable-5-2', 'down claude-sonnet-5-10']);
+    const g = ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-luna']; expect(ids('openai', 'ledger', g)).toEqual(['best gpt-6.2-sol', 'up gpt-6.3-astra', 'down gpt-6.1-terra']); expect(ids('openai', 'manuals', g)[2]).toBe('down gpt-6-luna');
+    expect(ids('gemini', 'manuals', ['gemini-3.8-flash', 'gemini-3.10-flash', 'gemini-3.5-flash-lite', 'gemini-4-neon', 'gemini-4-carbon'])).toEqual(['best gemini-3.10-flash', 'up gemini-4-neon', 'down gemini-3.5-flash-lite']);
+    for (const t of ['manuals', 'ledger'] as const) expect(ids('mistral', t, ['mistral-small-latest', 'mistral-large-latest', 'mistral-medium-latest'])).toEqual(['best mistral-large-latest', 'down mistral-small-latest']);
+    expect(ids('claude', 'ledger', ['claude-haiku-5-5'])).toEqual(['best claude-haiku-5-5']); expect(suggest('openai', 'ledger', ['o9'])).toEqual([]); expect(kindFor('gemini', 'ledger')).toBe('Gemini Neon');
+  });
+  it('keeps a choice for each task, and reads settings from before', () => {
+    const ai = { service: 'claude' as const, key: 'k', keep: false, list: claude, picked: { ledger: 'claude-haiku-5-5' } }; expect(modelFor(ai, 'ledger')).toBe('claude-haiku-5-5'); expect(modelFor(ai, 'manuals')).toBe('claude-sonnet-5-10'); expect(modelFor({ ...ai, list: [], picked: {} }, 'manuals')).toBe('');
+    const store = new Map<string, string>(), fake = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) }; vi.stubGlobal('sessionStorage', fake); vi.stubGlobal('localStorage', { ...fake, getItem: () => null });
+    store.set('lod-ai', JSON.stringify({ service: 'claude', key: 'k', model: 'claude-opus-5-5', keep: false })); expect(loadAi()).toMatchObject({ list: [], picked: { manuals: 'claude-opus-5-5', ledger: 'claude-opus-5-5' } }); saveAi(ai); expect(loadAi()).toMatchObject({ list: claude, picked: { ledger: 'claude-haiku-5-5' } });
+    store.set('lod-ai', '{"service":"other","key":"k"}'); expect(loadAi()).toBeNull();
+  });
+  it('writes names that people recognise', () => { for (const [a, b] of [['claude-opus-5-6', 'Claude Opus 5.6'], ['claude-haiku-4-5-20251001', 'Claude Haiku 4.5 (20251001)'], ['gpt-6.2-sol', 'GPT-6.2 Sol'], ['gpt-5.5-2026-04-23', 'GPT-5.5 (2026-04-23)'], ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite'], ['mistral-large-latest', 'Mistral Large']]) expect(label(a)).toBe(b); });
+});
 describe('AI help', () => {
   it('only offers fields that are open, unless asked for all', () => {
     const c = demoCase(), ev = evaluate(c), open = topicsOf(c, ev, false).flatMap(t => t.items), all = topicsOf(c, ev, true).flatMap(t => t.items);

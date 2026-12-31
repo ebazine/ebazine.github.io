@@ -3,6 +3,7 @@ import type { ViewProps } from '../App';
 import { applyProposals, batches, cite, merge, readReply, SCHEMA, SYSTEM, taskOf, topicsOf, type Proposal, type Topic } from '../ai/ask';
 import { hide, labelOf, readDoc, type Doc } from '../ai/docs';
 import { finder } from '../ai/places';
+import { kindFor, label, modelFor, storage, suggest, TASKS, type AiTask } from '../ai/models';
 import { AiError, ask, models, serviceOf, SERVICES, type ServiceId } from '../ai/services';
 import { loadAi, saveAi, type AiSettings } from '../ai/settings';
 import { unsaved } from '../ai/unsaved';
@@ -26,6 +27,7 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
   const open = running || found.length > 0;
   useEffect(() => { unsaved.open = open; const f = (e: BeforeUnloadEvent) => { if (unsaved.open) e.preventDefault(); }; if (open) addEventListener('beforeunload', f); return () => { unsaved.open = false; removeEventListener('beforeunload', f); }; }, [open]);
 
+  const model = ai ? modelFor(ai, 'manuals') : '';
   const topics = useMemo(() => topicsOf(c, ev, all), [c, ev, all]), chosen = topics.filter(t => !off[t.id]);
   const sent = useMemo(() => { const w = [...words.split(/[\n,;]+/)]; return docs.map(d => ({ ...d, title: hide(d.title, w, numbers), parts: d.parts.map(p => ({ ...p, text: hide(p.text, w, numbers) })) })); }, [docs, words, numbers]);
   const parts = useMemo(() => batches(sent), [sent]), service = ai && serviceOf(ai.service);
@@ -42,9 +44,9 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
   const run = async (which: Topic[]) => {
     if (!ai || !service) return; const ctl = stop.current = new AbortController(), find = finder(sent, docs.map(d => d.title)), jobs = parts.flatMap((p, i) => which.map(t => ({ p, i, t })));
     let done = 0, lost = 0, got = 0, inTok = 0, outTok = 0; const errors = new Map<string, { name: string; ids: string[]; why: string }>(); let dead = '';
-    setRunning(true); setFailed([]); setSum(''); setAdded(''); setShare(0); setBusy(`Asking ${service.name} about ${which[0].name.toLowerCase()}…`);
+    setRunning(true); setFailed([]); setSum(''); setAdded(''); setShare(0); setBusy(`Asking ${label(model)} about ${which[0].name.toLowerCase()}…`);
     const one = async ({ p, t }: typeof jobs[number]) => { if (dead || ctl.signal.aborted) return; const { text, ids } = taskOf(t);
-      try { const r = await ask(ai.service, ai.key, ai.model, { system: SYSTEM, documents: p.text, task: text, schema: SCHEMA }, ctl.signal); inTok += r.sent; outTok += r.received;
+      try { const r = await ask(ai.service, ai.key, model, { system: SYSTEM, documents: p.text, task: text, schema: SCHEMA }, ctl.signal); inTok += r.sent; outTok += r.received;
         let x; try { x = readReply(r.text, ids, find); } catch { throw new AiError('The answer did not have the right form. Try this topic again.'); }
         lost += x.lost; got += x.found.length; setFound(old => merge(old, x.found)); }
       catch (e) { if (ctl.signal.aborted) return; const why = e instanceof AiError ? e.message : 'Something went wrong. Try this topic again.'; if (e instanceof AiError && e.stop) dead = why; else errors.set(t.id, { name: t.name, ids: [t.id], why }); }
@@ -58,7 +60,7 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
   const rename = (d: Doc, title: string) => { setDocs(x => x.map(y => y === d ? { ...y, title } : y)); setFound(x => x.map(p => ({ ...p, sources: p.sources.map(s => s.doc === d.title ? { ...s, doc: title } : s) }))); setOk(false); };
   const edit = (id: string, p: Partial<Proposal>) => setFound(x => x.map(y => y.item.id === id ? { ...y, ...p } : y));
   const take = found.filter(p => on[p.item.id] && p.answer.trim());
-  const apply = () => { const count = take.length; up(x => applyProposals(x, take, { service: service!.name, model: ai!.model }), `${n(count, 'answer')} drafted by AI (${service!.name}, ${ai!.model}) and accepted by the controller`, `${n(count, 'answer')} added`);
+  const apply = () => { const count = take.length; up(x => applyProposals(x, take, { service: service!.name, model: model }), `${n(count, 'answer')} drafted by AI (${service!.name}, ${model}) and accepted by the controller`, `${n(count, 'answer')} added`);
     setFound(x => x.filter(p => !take.includes(p))); setOn({}); setAdded(`${n(count, 'answer')} added. For each control, still say what you saw and whether people follow the rule.`); };
 
   if (c.status === 'final') return <><h1>AI help</h1><Empty title="This assessment is final">AI help cannot change it.</Empty></>;
@@ -69,7 +71,7 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
     <p className="lead">Optional. An AI service reads the partner's manuals and guidelines and drafts answers. You check every draft before it is added.</p>
     <div className="notice"><b>Only AI help sends anything.</b> The text of the documents you choose goes to the service you choose, under your own account with it. Your own answers and notes are not sent. Never use documents that could identify a whistleblower or a survivor.</div>
 
-    <Connect ai={ai} disabled={running} set={s => { saveAi(s); setAi(s); setOk(false); }} />
+    <Connect task="manuals" ai={ai} disabled={running} set={s => { saveAi(s); setAi(s); setOk(false); }} />
 
     <Panel title="2. Choose the documents">
       <p className="soft">Manuals, policies, guidelines or statutes, as PDF, Word (.docx), text or scans. They are read here first. Scans must be in English.</p>
@@ -92,9 +94,9 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
 
     <Panel title="4. Send and wait for the drafts">
       {!ai || !docs.length || !chosen.length ? <p className="soft">{!ai ? 'Connect to a service first.' : !docs.length ? 'Choose at least one document first.' : 'Tick at least one topic first.'}</p> : <>
-        <p>{n(docs.length, 'document')} and {n(chosen.reduce((s, t) => s + t.items.length, 0), 'question')} go to <b>{service!.company}</b> ({service!.host}) in {n(parts.length * chosen.length, 'request')}, one for each topic{parts.length > 1 ? ` and each of ${parts.length} parts of the documents` : ''}. That is about {fmtN(tokens(size))} tokens in all, which {service!.company} charges to your account. Fewer topics or documents cost less.</p>
+        <p>{n(docs.length, 'document')} and {n(chosen.reduce((s, t) => s + t.items.length, 0), 'question')} go to <b>{service!.company}</b> ({service!.host}), to be read by <b>{label(model)}</b>, in {n(parts.length * chosen.length, 'request')}, one for each topic{parts.length > 1 ? ` and each of ${parts.length} parts of the documents` : ''}. That is about {fmtN(tokens(size))} tokens in all, which {service!.company} charges to your account. Fewer topics or documents cost less.</p>
         <Check checked={ok} onChange={setOk} label={<span>I may send these documents to {service!.company}. The partner, my employer's rules and the data protection rules allow it.</span>} />
-        <div className="row gap"><Btn kind="primary" disabled={!ok || running || !!busy || docs.some(d => !d.title.trim())} onClick={() => run(chosen)}>Send to {service!.name}</Btn>{running && stopBtn}</div></>}
+        <div className="row gap"><Btn kind="primary" disabled={!ok || !model || running || !!busy || docs.some(d => !d.title.trim())} onClick={() => run(chosen)}>Send to {service!.name}</Btn>{running && stopBtn}</div></>}
       {running && <div className="gap" role="status"><p className="small">{busy}{share === 0 && ' The first answer can take a few minutes.'}</p><Meter value={share} /></div>}
       {sum && <p className="gap" role="status">{sum}</p>}
       {failed.map(f => <div key={f.name} className="notice bad gap" role="alert"><b>{f.name}</b><br />{f.why}{f.ids.length > 0 && <> <Btn small disabled={running || !ok} onClick={() => run(chosen.filter(t => f.ids.includes(t.id)))}>Try again</Btn></>}</div>)}
@@ -118,20 +120,21 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
   </div>;
 }
 
-export function Connect({ ai, set, disabled }: { ai: AiSettings | null; set: (s: AiSettings | null) => void; disabled: boolean }) {
-  const [id, setId] = useState<ServiceId>(ai?.service ?? 'claude'), [key, setKey] = useState(''), [keep, setKeep] = useState(false), [list, setList] = useState<string[]>([]), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+/** The key, and which model does this task. */
+export function Connect({ ai, set, disabled, task }: { ai: AiSettings | null; set: (s: AiSettings | null) => void; disabled: boolean; task: AiTask }) {
+  const [id, setId] = useState<ServiceId>(ai?.service ?? 'claude'), [key, setKey] = useState(''), [keep, setKeep] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const s = serviceOf(ai?.service ?? id);
   const test = async (service: ServiceId, k: string, then: (m: string[]) => void) => { setErr(''); setBusy(true);
-    try { const m = await models(service, k, AbortSignal.timeout(60000)); if (!m.length) throw new AiError('This key gives no access to any suitable model.'); setList(m); then(m); }
+    try { const m = await models(service, k, AbortSignal.timeout(60000)); if (!m.length) throw new AiError('This key gives no access to any suitable model.'); then(m); }
     catch (e) { setErr(e instanceof AiError ? e.message : `${serviceOf(service).company} did not answer in time. Try again.`); } setBusy(false); };
-  const connect = () => { const k = key.trim(); test(id, k, m => { set({ service: id, key: k, keep, model: serviceOf(id).prefer.find(p => m.includes(p)) ?? m[0] }); setKey(''); }); };
-  return <Panel title="1. Connect to an AI service">
+  const connect = () => { const k = key.trim(); test(id, k, list => { set({ service: id, key: k, keep, list, picked: {} }); setKey(''); }); };
+  const t = TASKS[task], options = ai ? suggest(ai.service, task, ai.list) : [], model = ai ? modelFor(ai, task) : '', other = !!model && !options.some(o => o.id === model), choose = (m: string) => ai && set({ ...ai, picked: { ...ai.picked, [task]: m } });
+  return <><Panel title="1. Connect to an AI service">
     {ai ? <>
-      <div className="grid2"><Field label={`Connected to ${s.name}. Model`} hint="Larger models read better and cost more."><Select blank={null} value={ai.model} onChange={v => set({ ...ai, model: v })} options={[...new Set([ai.model, ...list])]} /></Field></div>
-      <div className="row gap">{!list.length && <Btn small disabled={busy || disabled} onClick={() => test(ai.service, ai.key, () => undefined)}>{busy ? 'Loading…' : 'Show all models'}</Btn>}<Btn small disabled={disabled} onClick={() => { setId(ai.service); setList([]); setErr(''); set(null); }}>Disconnect and forget the key</Btn></div>
-      <p className="small soft gap">{ai.keep ? 'Your key is saved in this browser until you disconnect.' : 'Your key is forgotten when you close this tab.'}</p>
+      <p>Connected to <b>{s.name}</b> ({s.company}). <span className="soft">{ai.keep ? 'Your key is saved in this browser until you disconnect.' : 'Your key is forgotten when you close this tab.'}</span></p>
+      <div className="row gap"><Btn small disabled={disabled} onClick={() => { setId(ai.service); setErr(''); set(null); }}>Disconnect and forget the key</Btn></div>
     </> : <div className="stack">
-      <Field label="Service"><Select blank={null} value={id} onChange={v => { setId(v as ServiceId); setErr(''); }} options={SERVICES.map(x => ({ value: x.id, label: `${x.name} (${x.company})` }))} /></Field>
+      <Field label="Service" hint={`For ${t.name}, Lod suggests ${kindFor(id, task)} here. You can choose another model when you are connected.`}><Select blank={null} value={id} onChange={v => { setId(v as ServiceId); setErr(''); }} options={SERVICES.map(x => ({ value: x.id, label: `${x.name} (${x.company})` }))} /></Field>
       <Field label="Your API key" hint={`You get one at ${s.keys}. It is not the same as a subscription to the ${s.name} app, and ${s.company} charges for what you use.`}><input type="password" autoComplete="off" spellCheck={false} value={key} onChange={e => setKey(e.target.value)} /></Field>
       <Check checked={keep} onChange={setKeep} label={<span>Remember the key in this browser. Do not tick this on a shared computer.</span>} />
       <div className="row"><Btn kind="primary" disabled={!key.trim() || busy} onClick={connect}>{busy ? 'Connecting…' : 'Connect'}</Btn></div>
@@ -139,5 +142,14 @@ export function Connect({ ai, set, disabled }: { ai: AiSettings | null; set: (s:
     </div>}
     {s.note && <div className="notice gap">{s.note}</div>}
     {err && <div className="notice bad gap" role="alert">{err}</div>}
-  </Panel>;
+  </Panel>
+  {ai && <Panel title="Model for this task">
+    <p className="soft">For {t.name}. The other task has its own choice. Using <b>{label(model) || 'no model yet'}</b>.</p>
+    {options.length > 0 && <div className="choice models" role="group" aria-label="Model">{options.map(o => <button key={o.id} type="button" disabled={disabled} aria-pressed={o.id === model} onClick={() => choose(o.id)}><span className="dot" aria-hidden="true" /><span><span className={'tag' + (o.role === 'best' ? ' best' : '')}>{o.title}</span><b>{label(o.id)}</b><span className="tx">{o.text}</span></span></button>)}</div>}
+    {ai.list.length > 0 && !options.length && <p>Lod knows none of the models that your account offers, so it cannot suggest one. Choose from the list.</p>}
+    {ai.list.length > 0 ? <More label="Choose another model" open={other}><Field label="All models your account offers" hint="Lod cannot tell whether each of them suits this task. Some may refuse the request."><Select blank={null} value={model} onChange={choose} options={[...new Set([model, ...ai.list])].filter(Boolean).map(m => ({ value: m, label: `${label(m)}${label(m).toLowerCase().replace(/[ .]/g, '-') === m ? '' : ` · ${m}`}` }))} /></Field></More> : <p className="small soft">Lod has not fetched the list of models for your key yet.</p>}
+    <div className="row gap"><Btn small disabled={busy || disabled} onClick={() => test(ai.service, ai.key, list => set({ ...ai, list }))}>{busy ? 'Loading…' : ai.list.length ? 'Update the list' : 'Show models and suggestions'}</Btn></div>
+    {storage(model) && <p className="small gap">{storage(model)}</p>}
+    <p className="small soft gap">The suggestions are Lod's judgement of what the task needs. They are not based on a test of the models against each other.</p>
+  </Panel>}</>;
 }
