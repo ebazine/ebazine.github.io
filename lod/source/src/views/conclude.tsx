@@ -5,6 +5,7 @@ import { decisionRecorded, dueOf, exceptionDone, findingActions, findingOpen, fo
 import { ACTION_STATUS, ACTION_TYPES, CLOSED, DISBURSEMENT_QUESTIONS, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN, DOMAINS } from '../engine/library';
 import { disbursement, DISB_LABEL } from '../engine/modules';
+import { PRIORITIES, priorityOf, suggestedDue } from '../engine/plan';
 import { fingerprint, uid } from '../engine/newCase';
 import type { Action, Case, Finding, Risk } from '../engine/types';
 import { updateCase } from '../store';
@@ -52,7 +53,7 @@ export function Findings({ c, up, go, sub }: ViewProps) {
   const order = c.findings.map((f, i) => ({ f, i })).sort((a, b) => Number(!findingOpen(c, a.f)) - Number(!findingOpen(c, b.f)) || rank[a.f.severity] - rank[b.f.severity]);
   return <>
     <div className="spread"><h1>Findings</h1><EditBtn kind="primary" onClick={add}>Add a finding</EditBtn></div>
-    <p className="lead">What is wrong, and who does what about it by when. Write facts, not names of whistleblowers or survivors.</p>
+    <p className="lead">What is wrong, and what you recommend. The partner's response comes under Action plan. Write facts, not names of whistleblowers or survivors.</p>
     <div className="notice"><b>Do you suspect corruption?</b> Report it to the donor's investigation function at once. Then add it here as a critical finding with the action “Reporting obligation”.</div>
     {!c.findings.length && <Empty title="No findings yet">Raise one from a control or a red flag, or add it here.</Empty>}
     {order.map(({ f, i }) => <FindingCard key={f.id + (sub === f.id ? '*' : '')} f={f} i={i} c={c} up={up} open={sub === f.id} />)}
@@ -78,9 +79,9 @@ function FindingCard({ f, i, c, up, open }: { f: Finding; i: number; c: Case; up
         <Field label="Controls concerned" hint={f.controls.some(id => !CONTROL[id]) ? `Unknown: ${f.controls.filter(id => !CONTROL[id]).join(', ')}` : f.controls.map(id => CONTROL[id].title).join('; ') || undefined}><ControlIds value={f.controls} onChange={s('controls')} /></Field>
       </div>
     </div>
-    <h3>What must be done?</h3>
+    <h3>Recommendations</h3>
     {acts.map(a => <ActionRow key={a.id} a={a} c={c} up={up} />)}
-    <div className="spread"><EditBtn onClick={() => { const id = nextId('A-', c.actions.map(a => a.id)); up(x => { x.actions.push(blankAction(f.id, id)); }); }}>Add an action</EditBtn>
+    <div className="spread"><EditBtn onClick={() => { const id = nextId('A-', c.actions.map(a => a.id)); up(x => { x.actions.push(blankAction(f.id, id)); }); }}>Add a recommendation</EditBtn>
       <EditBtn kind="danger" small onClick={() => up(x => { x.findings = x.findings.filter(y => y.id !== f.id); x.actions = x.actions.filter(y => y.findingId !== f.id); }, `Finding ${f.id} deleted`, `${f.id} and its actions deleted`)}>Delete finding</EditBtn></div>
   </Fold>;
 }
@@ -92,13 +93,14 @@ function ControlIds({ value, onChange }: { value: string[]; onChange: (v: string
 function ActionRow({ a, c, up }: { a: Action; c: Case; up: ViewProps['up'] }) {
   const i = c.actions.findIndex(x => x.id === a.id);
   const s = (k: keyof Action) => (v: unknown) => up(x => { (x.actions[i] as unknown as Record<string, unknown>)[k] = v; });
-  const closing = a.status === 'Closed – verified', accepting = a.status === 'Closed – risk accepted', od = overdueDays(a);
+  const closing = a.status === 'Closed – verified', accepting = a.status === 'Closed – risk accepted', od = overdueDays(a), pr = PRIORITIES.find(p => p.id === priorityOf(c, a));
   return <div className="action">
-    <Field label={`${a.id}: what must be done?`}><Area rows={2} value={a.text} bad={!a.text.trim()} onChange={s('text')} /></Field>
-    <div className="grid4">
+    <Field label={`${a.id}: what do you recommend?`}><Area rows={2} value={a.text} bad={!a.text.trim()} onChange={s('text')} /></Field>
+    <div className="grid3">
       <Field label="Kind of action" hint={ACTION_TYPES.find(t => t.id === a.type)?.note}><Select value={a.type} bad={!a.type} blank="Choose…" onChange={s('type')} options={ACTION_TYPES.map(t => ({ value: t.id, label: t.label }))} /></Field>
-      <Field label="Who does it?"><Text value={a.owner} bad={!a.owner.trim()} onChange={s('owner')} /></Field>
-      <Field label="By when?" hint={od && !a.revisedDue ? `${od} days late` : undefined}><Text type="date" value={a.originalDue} bad={!a.originalDue} onChange={s('originalDue')} /></Field>
+      <Field label="Priority" hint={pr?.text}><Select value={a.priority ?? ''} blank={priorityOf(c, a) ? `${priorityOf(c, a)}, from the finding` : 'Choose…'} onChange={s('priority')} options={PRIORITIES.map(p => p.id)} /></Field>
+      <Field label="Responsible function"><Text value={a.owner} bad={!a.owner.trim()} onChange={s('owner')} /></Field>
+      <Field label="By when?" hint={od && !a.revisedDue ? `${od} days late` : !a.originalDue && suggestedDue(c, a) ? `Suggested: ${suggestedDue(c, a)} at the latest` : undefined}><Text type="date" value={a.originalDue} bad={!a.originalDue} onChange={s('originalDue')} /></Field>
       <Field label="Status"><Select value={a.status} blank={null} onChange={v => up(x => { x.actions[i].status = v; }, `${a.id} status: ${v}`)} options={ACTION_STATUS} /></Field>
     </div>
     {(a.status === 'Implemented – to verify' || closing || accepting) && <div className="grid2 gap">

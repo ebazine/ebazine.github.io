@@ -7,7 +7,8 @@ import { newCase } from './engine/newCase';
 import { nextStep, steps, tools, type Step } from './engine/steps';
 import type { Case } from './engine/types';
 import { clearUndo, deleteCase, download, exportCase, fileName, load, putCase, readFile, undoLast, updateCase, useStore } from './store';
-import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Pill, PlumbMark, Text } from './ui/kit';
+import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, More, Pill, PlumbMark, Text } from './ui/kit';
+import { ActionPlan, WordBtn } from './views/Plan';
 import { Analysis } from './views/Analysis';
 import { Controls } from './views/Controls';
 import { Deep } from './views/Deep';
@@ -32,7 +33,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   controls: { label: 'Rate controls', C: Controls }, deep: { label: 'Rate controls', C: Deep },
   checks: { label: 'Extra checks', C: Checks }, forwarding: { label: 'Forwarding of funds', C: Forwarding }, audits: { label: 'Audits', C: Audits }, budget: { label: 'Budget', C: Budget },
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Testing', C: Testing },
-  exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
+  exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, plan: { label: 'Action plan', C: ActionPlan }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
   evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper },
 };
@@ -162,6 +163,7 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
         <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
         <div className="row"><Btn kind="primary" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div>
         <p className="small aside">Prefer pen and paper? <a href="#/paper">Print the questions, or upload a form you have filled in</a>.</p></div>
+      <More label="Blank Word templates"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /></div></More>
       {s.storageError && <div className="notice bad">{s.storageError}</div>}
       {cases.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">

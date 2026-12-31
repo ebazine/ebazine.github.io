@@ -93,6 +93,11 @@ export function demoCase(): Case {
     a('A-06', 'F-04', 'dialogue', 'Procurement planning before events; framework agreements for recurring purchases', 'Programme officer', '2027-06-30'),
     a('A-07', 'F-05', 'info', 'Provide the environmental assessment of logistics and market infrastructure activities', 'TDI director', '2026-12-20'),
   ];
+  const answer = (id: string, view: 'agree' | 'part' | 'no', text: string, plan: string, proof: string, reply = '') => Object.assign(c.actions.find(x => x.id === id)!, { response: { view, text, by: 'TDI director', date: '2026-11-20', reply }, plan, proof });
+  answer('A-01', 'agree', 'The allowances followed a government norm. We will use actual cost.', 'Finance revises line 3.2 and has the budget approved by the board.', 'Approved budget and board minutes');
+  answer('A-02', 'agree', '', 'The sub-grant manual gets a section on onward transfers. The savings circle is assessed and screened.', 'Approved manual, assessment and screening result');
+  answer('A-04', 'part', 'Weekly review is agreed. A full stop for new advances is hard for the field offices.', 'Weekly ageing list. A second advance only with written approval from the director.', 'Ageing lists for three months in a row', 'Acceptable if exceptions are recorded and shown at each spot check.');
+  c.reporting = { frequency: 'Quarterly', first: '2027-01-31', to: 'Demo Programme Officer', how: 'This plan, updated, with proof for each finished action' };
   c.risks = [
     { id: 'R-01', domain: 'S', source: 'F-02', name: 'Forwarded funds may not be accounted for at the second step', description: 'Informal groups without systems receive onward transfers → funds used outside the plan → ineligible costs and reputational damage.', likelihood: 3, consequence: 3, response: 'Mitigate – agreement', measure: 'Special condition A-03; controller samples second-step liquidations at each spot check.', owner: 'Controller', when: 'Each tranche', status: 'Active' },
     { id: 'R-02', domain: 'F', source: 'F-03', name: 'Advances may stay unaccounted for', description: 'Weak ageing review → advances rolled over → funds diverted or lost.', likelihood: 3, consequence: 2, response: 'Mitigate – other', measure: 'Controller reviews the advance ageing before each disbursement.', owner: 'Controller', when: 'Each tranche', status: 'Active' },

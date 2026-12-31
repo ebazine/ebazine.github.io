@@ -1,0 +1,35 @@
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import { demoCase } from '../src/engine/demo';
+import { newCase } from '../src/engine/newCase';
+import { addMonths, partnerPlan, planGaps, priorityOf, reportDates, reportDue, schedule, suggestedDue } from '../src/engine/plan';
+import { planDocx, reportDocx } from '../src/word/make';
+
+const act = (c: ReturnType<typeof demoCase>, id: string) => c.actions.find(a => a.id === id)!;
+const text = async (b: Uint8Array) => { const z = await JSZip.loadAsync(b); expect(Object.values(z.files).some(f => f.dir)).toBe(false); return (await z.file('word/document.xml')!.async('string')); };
+
+describe('action plan', () => {
+  it('takes the priority from the finding unless one is chosen', () => { const c = demoCase(), a = act(c, 'A-01'); expect(priorityOf(c, a)).toBe('High'); c.findings[0].severity = 'Critical'; expect(priorityOf(c, a)).toBe('Urgent'); a.priority = 'Low'; expect(priorityOf(c, a)).toBe('Low'); c.engagement.date = '2026-01-01'; expect(suggestedDue(c, a)).toBe('2027-01-01'); });
+  it('keeps the end of the month', () => { expect(addMonths('2027-01-31', 1)).toBe('2027-02-28'); expect(addMonths('2027-01-31', 3)).toBe('2027-04-30'); expect(addMonths('2027-11-30', 3)).toBe('2028-02-29'); expect(addMonths('', 1)).toBe(''); });
+  it('ties each deadline to the next report', () => {
+    const c = demoCase(); expect(reportDates(c)).toEqual(['2027-01-31', '2027-04-30', '2027-07-31']); expect(reportDue(c, act(c, 'A-01'))).toBe('2027-01-31'); expect(reportDue(c, act(c, 'A-03'))).toBe('2027-04-30');
+    act(c, 'A-03').reportBy = '2027-02-10'; expect(schedule(c).map(s => s.date)).toContain('2027-02-10'); expect(schedule(c).flatMap(s => s.actions).length).toBe(7); act(c, 'A-01').status = 'Closed – verified'; expect(schedule(c)[0].actions.map(a => a.id)).toEqual(['A-07', 'A-02'].sort());
+  });
+  it('says what is missing', () => { const c = demoCase(); expect(planGaps(c, act(c, 'A-01'))).toEqual([]); expect(planGaps(c, act(c, 'A-05'))).toEqual([]); expect(planGaps(c, act(c, 'A-03'))).toContain('a management response'); act(c, 'A-01').response!.view = 'no'; act(c, 'A-01').response!.text = ''; expect(planGaps(c, act(c, 'A-01'))).toEqual(['the reason for not agreeing', 'your comment on the disagreement']); });
+});
+
+describe('Word files', () => {
+  it('never shows a suspicion, or that something was left out, to the partner', async () => {
+    const c = demoCase(); c.findings.push({ ...c.findings[0], id: 'F-99', title: 'SECRETFINDING', condition: 'SECRETFACT', consequence: '', severity: 'Critical' });
+    c.actions.push({ ...act(c, 'A-01'), id: 'A-98', findingId: 'F-99', type: 'report', text: 'SECRETREPORT', originalDue: '2029-12-31' }, { ...act(c, 'A-01'), id: 'A-99', findingId: 'F-99', type: 'ml', text: 'SECRETPOINT', originalDue: '2029-12-31' });
+    act(c, 'A-01').donorOfficer = 'SECRETOFFICER'; act(c, 'A-01').response!.reply = 'SECRETCOMMENT';
+    expect(partnerPlan(c).secret.map(f => f.id)).toEqual(['F-99']); const x = await text(await planDocx(c));
+    expect(x).not.toMatch(/SECRET|F-99|A-9[89]|2029|2028|A-05|left out|confidential finding/i); expect(x).toContain('A-01');
+    expect(await text(await reportDocx(c))).toContain('SECRETFACT');
+  });
+  it('fills in the report and leaves a template to fill in', async () => {
+    const x = await text(await reportDocx(demoCase())); for (const w of ['Draft report', 'Sitting allowances in the workshop budget', 'Agree in part', 'Approved budget and board minutes', '2027-04-30', 'Acceptable if exceptions']) expect(x).toContain(w); expect(x).not.toMatch(/undefined|NaN|>null</);
+    for (const y of [await text(await reportDocx()), await text(await planDocx())]) { expect(y).toContain('w:val="yellow"'); expect(y).toContain('A-02'); expect(y).not.toMatch(/undefined|NaN|>null<|Rwanda/); }
+  });
+  it('survives an empty case and characters that Word refuses', async () => { const c = demoCase(); c.findings[0].condition = 'Bad\u0000 and\u000b <b>&'; const x = await text(await reportDocx(c)); expect(x).toContain('Bad and &lt;b&gt;&amp;'); for (const f of [reportDocx, planDocx]) await text(await f(newCase())); });
+});

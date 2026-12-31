@@ -64,6 +64,16 @@ Documents, the control library, method settings and the audit trail sit in the t
 - The average is shown for information. A floor control must not be averaged away.
 - The types of area are groups of topics in `AREA_TYPES`. Every topic belongs to exactly one.
 
+## Final report and action plan
+
+`src/engine/plan.ts` holds the rules and `src/word/make.ts` writes the files with the `docx` library, which is loaded only when a file is made.
+
+- A finding has five parts: criteria, condition, cause, consequence and recommendation. The management response stands beside the recommendation, and the reviewer comments on it, as is usual in internal audit.
+- The new fields on an action are optional. They are absent until used, so that the fingerprint of older final cases still holds.
+- A missing management response does not block finalising. The report shows it as a yellow field.
+- A finding with the action "Reporting obligation" never reaches the partner's file, and nor do its dates. The file does not say that something was left out. A test checks this.
+- Reporting dates run from the first one until every open deadline has been covered. An action can have an earlier date of its own.
+
 ## Paper form
 
 `src/form` prints the questions and reads them back, without any network connection.

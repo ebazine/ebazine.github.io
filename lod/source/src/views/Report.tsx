@@ -6,6 +6,8 @@ import { DEEP, deepState, LEVELS, weakPoints } from '../engine/deep';
 import { analyse } from '../engine/analysis';
 import { DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
+import { partnerPlan, planOrder, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
+import { WordBtn } from './Plan';
 import { DepthTable, FocusBars, ScoreTable } from './Analysis';
 import { Btn, fmtN, pct } from '../ui/kit';
 
@@ -16,9 +18,12 @@ export function Report({ c, ev }: ViewProps) {
   const overrides = ev.domains.filter(d => d.overridden);
   const dug = DEEP.map(a => ({ a, s: deepState(c, a) })).filter(x => x.s.started);
   const an = analyse(c, ev);
+  const secret = partnerPlan(c).secret, dates = schedule(c);
   const tl = Object.fromEntries(ACTION_TYPES.map(t => [t.id, t.label]));
   return <>
-    <div className="row noprint" style={{ marginBottom: 14 }}><Btn kind="primary" onClick={() => print()}>Print or save as PDF</Btn><span className="soft small">Uses your browser's print dialog. Choose "Save as PDF" to keep a file.</span></div>
+    <div className="row noprint" style={{ marginBottom: 14 }}><WordBtn kind="report" c={c} label="Final report (Word)" primary /><WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" /><Btn onClick={() => print()}>Print this page</Btn></div>
+    <p className="soft small noprint">The Word report follows a standard structure and includes the action plan. You can edit it in Word or Google Docs. Empty fields are yellow.</p>
+    {secret.length > 0 && <div className="notice bad noprint"><b>Do not send the report to the partner.</b> It describes {secret.map(f => f.id).join(', ')}, where a suspicion is being reported. The action plan for the partner leaves it out.</div>}
     <article className="report">
       <div className="class">INTERNAL — CONTAINS SENSITIVE ASSESSMENT INFORMATION{c.demo ? ' · DEMO WITH INVENTED DATA' : ''}</div>
       <h1>{engType(c.engagement.type)?.label ?? 'Assessment'}: {c.partner.name}</h1>
@@ -42,6 +47,10 @@ export function Report({ c, ev }: ViewProps) {
         <p><b>Criteria:</b> {f.criteria || '–'} <b>Condition:</b> {f.condition || '–'} <b>Cause:</b> {f.cause || '–'} <b>Consequence:</b> {f.consequence || '–'}</p>
         <table><tbody>{findingActions(c, f).map(a => <tr key={a.id}><td>{a.id}</td><td>{tl[a.type] ?? '–'}</td><td>{a.text}</td><td>{a.owner}</td><td>{dueOf(a)}</td><td>{a.status}</td></tr>)}</tbody></table>
         {f.decision.text && <p><b>Management decision:</b> {f.decision.text} ({f.decision.by}, {f.decision.date})</p>}</div>)}
+      {c.actions.length > 0 && <><h3>Action plan</h3>
+        <table><thead><tr><th>No.</th><th>Recommendation</th><th>Priority</th><th>Management response and agreed action</th><th>Responsible</th><th>Deadline</th><th>Report to the donor</th></tr></thead><tbody>
+          {planOrder(c).map(a => <tr key={a.id}><td>{a.id}</td><td>{a.text}</td><td>{priorityOf(c, a) || '–'}</td><td>{[responseLabel(a), a.response?.text, a.plan].filter(Boolean).join('. ').replace(/\.\./g, '.') || '–'}</td><td>{a.owner || '–'}</td><td>{dueOf(a) || '–'}</td><td>{reportDue(c, a) || '–'}</td></tr>)}</tbody></table>
+        {dates.length > 0 && <p>Progress is reported to {c.reporting?.to || 'the donor'} on {dates.map(d => d.date).join(', ')}.</p>}</>}
       <h2>5. Donor risk register</h2>
       <table><thead><tr><th>ID</th><th>Risk</th><th>Level</th><th>Response and measure</th><th>Who / when</th></tr></thead><tbody>
         {c.risks.map(r => <tr key={r.id}><td>{r.id}</td><td><b>{r.name}</b><br />{r.description}</td><td>{r.likelihood && r.consequence ? c.method.riskMatrix[r.likelihood - 1][r.consequence - 1] : '–'}</td><td>{r.response}: {r.measure}</td><td>{r.owner}, {r.when}</td></tr>)}

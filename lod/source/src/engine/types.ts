@@ -61,6 +61,9 @@ export interface Action {
   originalDue: string; revisedDue: string; extensionReason: string; status: string;
   implementationEvidence: string; verificationProcedure: string; verifier: string; verificationDate: string;
   closureNote: string; residualExposure: string; acceptanceAuthority: string;
+  // The action plan. Left out until used, like Case.deep.
+  priority?: string; person?: string; plan?: string; proof?: string; reportBy?: string;
+  response?: { view: '' | 'agree' | 'part' | 'no'; text: string; by: string; date: string; reply: string };
 }
 export interface Risk {
   id: string; domain: string; source: string; name: string; description: string;
@@ -112,6 +115,8 @@ export interface Case {
   exceptions: Record<string, { disposition: string; note: string; findingId: string }>;
   findings: Finding[];
   actions: Action[];
+  /** How progress is reported to the donor. */
+  reporting?: { frequency: string; first: string; to: string; how: string };
   risks: Risk[];
   noDonorRisks: { confirmed: boolean; reason: string };
   followUp: { what: string; how: string; who: string; when: string }[];

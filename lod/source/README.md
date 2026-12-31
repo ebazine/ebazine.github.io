@@ -13,7 +13,7 @@ A personal project by Elies Bazine. It does not represent my employer. It is not
 1. **Set up** — the basics, the basic requirements and the context risk.
 2. **Rate controls** — one question at a time, key controls first.
 3. **Extra checks** — forwarding, audits, budget, financial health, testing, delivery and the corruption map, with the ones that fit first.
-4. **Decide what to do** — red flags, findings, risks and disbursement.
+4. **Decide what to do** — red flags, findings, the action plan, risks and disbursement.
 5. **Conclude** — the recommendation, lists to copy, the report and the sign-off.
 
 The Overview always names the one thing to do next.
@@ -25,6 +25,10 @@ Each of the 14 topics is split into sub-topics with three broad questions. Each 
 ## Analysis
 
 `Conclude → Analysis` shows how the ratings are spread, which types of area the review focused on, how deep each topic was reviewed, what the ratings rest on, and where these do not fit together. It is worked out from the answers and is included in the report. See `docs/DESIGN.md`.
+
+## Final report and action plan
+
+Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. Lod makes the final report and an action plan for the partner as Word files, and blank templates of both. See `docs/DESIGN.md`.
 
 ## Paper form
 
