@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ViewProps } from '../App';
-import { applyProposals, batches, finder, merge, readReply, SCHEMA, SYSTEM, taskOf, topicsOf, type Proposal, type Topic } from '../ai/ask';
-import { hide, readDoc, type Doc } from '../ai/docs';
+import { applyProposals, batches, cite, merge, readReply, SCHEMA, SYSTEM, taskOf, topicsOf, type Proposal, type Topic } from '../ai/ask';
+import { hide, labelOf, readDoc, type Doc } from '../ai/docs';
+import { finder } from '../ai/places';
 import { AiError, ask, models, serviceOf, SERVICES, type ServiceId } from '../ai/services';
 import { loadAi, saveAi, type AiSettings } from '../ai/settings';
 import { unsaved } from '../ai/unsaved';
@@ -51,6 +52,7 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
     setSum(`${ctl.signal.aborted ? 'Stopped. ' : ''}${service.name} drafted ${n(got, 'answer')}.${lost ? ` Lod left out ${n(lost, 'more', 'more')}, because the quote is not in the documents.` : ''}${inTok ? ` Used ${fmtN(inTok)} tokens in and ${fmtN(outTok)} out.` : ''}`);
   };
 
+  const rename = (d: Doc, title: string) => { setDocs(x => x.map(y => y === d ? { ...y, title } : y)); setFound(x => x.map(p => ({ ...p, sources: p.sources.map(s => s.doc === d.title ? { ...s, doc: title } : s) }))); setOk(false); };
   const edit = (id: string, p: Partial<Proposal>) => setFound(x => x.map(y => y.item.id === id ? { ...y, ...p } : y));
   const take = found.filter(p => on[p.item.id] && p.answer.trim());
   const apply = () => { const count = take.length; up(x => applyProposals(x, take, { service: service!.name, model: ai!.model }), `${n(count, 'answer')} drafted by AI (${service!.name}, ${ai!.model}) and accepted by the controller`, `${n(count, 'answer')} added`);
@@ -70,8 +72,8 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
       <div className="row"><input ref={pick} type="file" className="file" multiple disabled={!!busy} aria-label="Manuals and guidelines" accept=".pdf,.docx,.txt,.md,application/pdf,image/*" onChange={e => read(e.target.files)} />{busy && !running && stopBtn}</div>
       {busy && !running && <div className="gap" role="status"><p className="small">{busy}</p><Meter value={share} /></div>}
       {bad.map(b => <div key={b} className="notice bad gap" role="alert">{b}</div>)}
-      {docs.map((d, i) => <div key={d.name} className="ai-doc"><Fold head={<><b>{d.title}</b><span className="small soft">{n(d.parts.length, /\.docx$/i.test(d.name) ? 'section' : /\.(txt|md|csv)$/i.test(d.name) ? 'part' : 'page')}, about {n(Math.round(d.parts.reduce((s, p) => s + p.text.length, 0) / 6 / 100) * 100, 'word')}{d.scanned > 0 && ', scanned'}</span></>}>
-        <p className="small soft">This is exactly the text that is sent.</p><pre className="ai-text" tabIndex={0}>{sent[i].parts.map(p => `[${p.label}]\n${p.text}`).join('\n\n')}</pre></Fold><Btn small disabled={running} onClick={() => { setDocs(x => x.filter(y => y !== d)); setOk(false); }}>Remove</Btn></div>)}
+      {docs.map((d, i) => <div key={d.name} className="ai-doc"><div className="stack"><Field label="Title of the document" hint="The notes and reports quote this title. Correct it if needed."><Text value={d.title} bad={!d.title.trim()} onChange={v => rename(d, v)} /></Field><Fold head={<><b>{d.name}</b><span className="small soft">{n(d.parts.length, /\.docx$/i.test(d.name) ? 'section' : /\.(txt|md|csv)$/i.test(d.name) ? 'part' : 'page')}, about {n(Math.round(d.parts.reduce((s, p) => s + p.text.length, 0) / 6 / 100) * 100, 'word')}{d.scanned > 0 && ', scanned'}</span></>}>
+        <p className="small soft">This is exactly the text that is sent.</p><pre className="ai-text" tabIndex={0}>{sent[i].parts.map(p => `[${labelOf(p)}]\n${p.text}`).join('\n\n')}</pre></Fold></div><Btn small disabled={running} onClick={() => { setDocs(x => x.filter(y => y !== d)); setOk(false); }}>Remove</Btn></div>)}
       {docs.length > 0 && <More label="Hide names and numbers before sending"><div className="stack">
         <Check checked={numbers} onChange={v => { setNumbers(v); setOk(false); }} label={<span>Hide e-mail addresses, phone numbers, account numbers and other long numbers</span>} />
         <Field label="Words to hide" hint="Such as people's names. One on each line, or with commas between them. Open a document above to see the result."><Area rows={3} value={words} onChange={v => { setWords(v); setOk(false); }} /></Field></div></More>}
@@ -88,7 +90,7 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
       {!ai || !docs.length || !chosen.length ? <p className="soft">{!ai ? 'Connect to a service first.' : !docs.length ? 'Choose at least one document first.' : 'Tick at least one topic first.'}</p> : <>
         <p>{n(docs.length, 'document')} and {n(chosen.reduce((s, t) => s + t.items.length, 0), 'question')} go to <b>{service!.company}</b> ({service!.host}) in {n(parts.length * chosen.length, 'request')}, one for each topic{parts.length > 1 ? ` and each of ${parts.length} parts of the documents` : ''}. That is about {fmtN(tokens(size))} tokens in all, which {service!.company} charges to your account. Fewer topics or documents cost less.</p>
         <Check checked={ok} onChange={setOk} label={<span>I may send these documents to {service!.company}. The partner, my employer's rules and the data protection rules allow it.</span>} />
-        <div className="row gap"><Btn kind="primary" disabled={!ok || running || !!busy} onClick={() => run(chosen)}>Send to {service!.name}</Btn>{running && stopBtn}</div></>}
+        <div className="row gap"><Btn kind="primary" disabled={!ok || running || !!busy || docs.some(d => !d.title.trim())} onClick={() => run(chosen)}>Send to {service!.name}</Btn>{running && stopBtn}</div></>}
       {running && <div className="gap" role="status"><p className="small">{busy}{share === 0 && ' The first answer can take a few minutes.'}</p><Meter value={share} /></div>}
       {sum && <p className="gap" role="status">{sum}</p>}
       {failed.map(f => <div key={f.name} className="notice bad gap" role="alert"><b>{f.name}</b><br />{f.why}{f.ids.length > 0 && <> <Btn small disabled={running || !ok} onClick={() => run(chosen.filter(t => f.ids.includes(t.id)))}>Try again</Btn></>}</div>)}
@@ -101,11 +103,11 @@ export function AiHelp({ c, ev, up, go }: ViewProps) {
         {g.list.map(p => { const { item } = p, id = item.id, say = item.kind === 'q' ? VERDICTS.find(v => v.value === p.answer)?.label : item.kind === 'c' ? `Level ${p.answer}` : p.answer;
           return <div key={id} className={'pickline' + (on[id] ? '' : ' off')}><input type="checkbox" aria-label={`Accept: ${item.title}`} checked={!!on[id]} onChange={e => setOn(x => ({ ...x, [id]: e.target.checked }))} />
             <Fold head={<><b>{item.title}</b><span className="small"><Pill tone={item.kind === 'f' ? 'neutral' : p.answer === 'good' || Number(p.answer) >= 3 ? 'good' : p.answer === 'part' || p.answer === '2' ? 'warn' : 'bad'}>{say}</Pill> <span className="soft">{item.kind === 'c' ? 'What the rules say. ' : ''}{p.note}</span></span></>}><div className="stack">
-              {p.sources.map((s, i) => <span key={i} className="source">{s.doc}, {s.label}: “{s.text}”</span>)}
+              {p.sources.map((s, i) => <span key={i} className="source">{cite(s)}</span>)}
               {item.now && <p className="small">Lod now has <b>{item.kind === 'c' ? `level ${item.now}` : item.now}</b>. Accepting replaces it. Your notes stay.</p>}
               {item.kind === 'f' ? <Field label={item.title}><Text value={p.answer} onChange={v => edit(id, { answer: v })} /></Field> : <>
                 <Field label={item.kind === 'c' ? 'Level for what the rules say' : 'Answer'}><Select blank={null} value={p.answer} onChange={v => edit(id, { answer: v })} options={item.kind === 'c' ? item.prompt.split('\n').slice(1).map((l, i) => ({ value: String(i + 1), label: l.trim().replace(' = ', '. ') })) : VERDICTS.filter(v => v.value !== 'na')} /></Field>
-                <Field label="Note"><Area rows={3} value={p.note} onChange={v => edit(id, { note: v })} /></Field></>}
+                <Field label="Note" hint="The sources above are added below your note."><Area rows={3} value={p.note} onChange={v => edit(id, { note: v })} /></Field></>}
             </div></Fold></div>; })}</div>; })}
       <div className="finish"><EditBtn kind="primary" disabled={!take.length || running} onClick={apply}>Add {n(take.length, 'answer')} to the assessment</EditBtn><Btn disabled={running} onClick={() => { if (confirm('Discard all drafts that you have not added?')) { setFound([]); setOn({}); setSum(''); } }}>Discard the rest</Btn></div>
     </section>}

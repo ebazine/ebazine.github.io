@@ -7,6 +7,7 @@ import { CONTROL, DOMAINS } from '../engine/library';
 import type { AiUse, Case, DeepAnswer } from '../engine/types';
 import { nextId } from '../ui/kit';
 import type { Doc } from './docs';
+import { finder, type Source } from './places';
 
 export interface Item { id: string; topic: string; kind: 'q' | 'c' | 'f'; title: string; prompt: string; area?: string; key?: string; control?: string; field?: string; now: string }
 export interface Topic { id: string; name: string; items: Item[] }
@@ -82,22 +83,7 @@ export function taskOf(t: Topic): { text: string; ids: Record<string, Item> } {
   return { ids, text: `Topic: ${t.name}\n\n<items>\n${text}\n</items>\n\nAnswer the items that the documents above say something about.` };
 }
 
-export interface Source { doc: string; label: string; text: string }
 export interface Proposal { item: Item; answer: string; note: string; sources: Source[] }
-
-const plain = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-/** Finds the quotes in the documents again. What is not there word for word does not count. */
-export function finder(docs: Doc[], titles = docs.map(d => d.title)) {
-  const pages = docs.flatMap((d, doc) => d.parts.map(p => ({ doc, id: `${doc + 1}.${p.id}`, label: p.label, text: plain(p.text) })));
-  return (page: string, quote: string): Source | null => {
-    const bits = quote.split(/\s*(?:\[?…\]?|\[?\.{3,}\]?)\s*/).map(plain).filter(Boolean); if (bits.join('').length < 10) return null;
-    const at = (text: string) => { let from = 0; return bits.every(b => { const i = text.indexOf(b, from); from = i + b.length; return i >= 0; }); };
-    const said = pages.findIndex(p => p.id === page.trim()), order = said < 0 ? pages.map((_, i) => i) : [said, ...pages.map((_, i) => i).filter(i => i !== said)];
-    // A sentence may run over to the next page.
-    const i = order.find(i => at(pages[i].text)) ?? order.find(i => pages[i + 1]?.doc === pages[i].doc && at(pages[i].text + pages[i + 1].text));
-    return i === undefined ? null : { doc: titles[pages[i].doc], label: pages[i].label, text: quote.trim() };
-  };
-}
 
 const WORD: Record<string, string> = { strong: 'good', partly: 'part', weak: 'weak' };
 /** Reads a reply. "lost" counts the answers without a quote that is really in the documents. */
@@ -108,7 +94,7 @@ export function readReply(text: string, ids: Record<string, Item>, find: ReturnT
   for (const a of list) {
     const item = ids[String(a?.id ?? '').trim()], note = String(a?.note ?? '').trim(), v = String(a?.answer ?? '').toLowerCase(); if (!item || seen.has(item.id)) continue;
     const answer = item.kind === 'q' ? WORD[v] : item.kind === 'c' ? (/^[1-5]$/.test(v) ? v : undefined) : /\[(hidden|number|phone|e-mail|account)\]/.test(note) ? undefined : note.slice(0, 600); if (!answer) continue;
-    const sources: Source[] = []; for (const q of Array.isArray(a.quotes) ? a.quotes.slice(0, 4) : []) { const s = find(String(q?.page ?? ''), String(q?.text ?? '')); if (s && !sources.some(x => x.text === s.text)) sources.push(s); }
+    const sources: Source[] = []; for (const q of Array.isArray(a.quotes) ? a.quotes.slice(0, 4) : []) { const s = find(String(q?.page ?? ''), String(q?.text ?? '')); if (s && !sources.some(x => x.text === s.text && x.label === s.label)) sources.push(s); }
     if (!sources.length) { lost++; continue; }
     seen.add(item.id); found.push({ item, answer, note: item.kind === 'f' ? '' : note.slice(0, 1500), sources });
   }
@@ -122,6 +108,8 @@ export function merge(old: Proposal[], more: Proposal[]): Proposal[] {
   return out;
 }
 
+/** The source as it stands in the notes: title, paragraph, page and the words themselves. */
+export const cite = (s: Source) => `Source: ${s.doc}, ${s.label}: “${s.text}”`;
 const add = (old: string, more: string) => [old.trim(), more].filter(Boolean).join('\n');
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** Puts accepted proposals into the case. Existing notes stay. What was seen, and whether the rule is followed, is left for the person. */
@@ -129,12 +117,13 @@ export function applyProposals(c: Case, list: Proposal[], use: { service: string
   const ids: Record<string, string> = {};
   const doc = (title: string) => ids[title] ??= (() => { const old = c.evidence.find(d => same(d.title, title)); if (old) return old.id; const id = nextId('D', c.evidence.map(d => d.id)); c.evidence.push({ id, title, type: 'Manual or policy', date: '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' }); return id; })();
   for (const p of list) {
-    const { item } = p, at = [...new Set(p.sources.map(s => `${s.doc}, ${s.label}`))].join('; '), note = [p.note, `(${at})`].filter(Boolean).join(' ');
+    const { item } = p, note = [p.note, ...p.sources.map(cite)].filter(Boolean).join('\n');
     p.sources.forEach(s => doc(s.doc));
-    if (item.kind === 'f') (c.partner as Record<string, string>)[item.field!] = p.answer;
+    // The facts about the partner have no note of their own, so their source goes with the document.
+    if (item.kind === 'f') { (c.partner as Record<string, string>)[item.field!] = p.answer; for (const s of p.sources) { const d = c.evidence.find(d => d.id === doc(s.doc))!; d.note = add(d.note, `${item.title.replace(/\?$/, '')}: ${s.label}: “${s.text}”`); } }
     else if (item.kind === 'q') { const a = DEEP_AREA[item.area!], q = a.qs.find(q => q.key === item.key)!, r = deepOf(c, a.id), old = answerOf(c, a, q); r.a[q.key] = { v: p.answer as DeepAnswer['v'], note: add(old.note, note) }; }
     else { const r = c.ratings[CONTROL[item.control!].id] ??= emptyRating(); r.design = Number(p.answer); r.observation = add(r.observation, note);
-      for (const s of p.sources) { const id = doc(s.doc), old = r.refs.find(x => x.doc === id); if (!old) r.refs.push({ doc: id, location: s.label }); else if (!old.location.includes(s.label)) old.location = [old.location, s.label].filter(Boolean).join(', '); } }
+      for (const s of p.sources) { const id = doc(s.doc), old = r.refs.find(x => x.doc === id); if (!old) r.refs.push({ doc: id, location: s.label }); else if (!old.location.split('; ').includes(s.label)) old.location = [old.location, s.label].filter(Boolean).join('; '); } }
   }
   if (list.length) (c.ai ??= []).push({ at: new Date().toISOString(), ...use, docs: Object.keys(ids), answers: list.length } satisfies AiUse);
 }

@@ -1,7 +1,7 @@
 {
   "name": "lod",
   "private": true,
-  "version": "2.8.0",
+  "version": "2.8.1",
   "description": "Lod — partner control assessment across the grant cycle",
   "author": "Elies Bazine",
   "license": "MIT",

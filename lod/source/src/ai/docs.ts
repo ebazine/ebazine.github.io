@@ -1,46 +1,41 @@
 // Reads manuals and guidelines in the browser: PDF, scans and pictures as for audit reports, and Word and plain text files.
-import type { Page } from '../audit/lines';
-import { documentLines } from '../audit/lines';
+import { documentLines, toLines, type Line, type Page } from '../audit/lines';
+import { fromWord } from './word';
 
 /** A page of a PDF, or a section of a Word or text file. "id" is what the AI uses to say where it found something. */
-export interface Part { id: string; label: string; text: string }
+export interface Part { id: string; page?: number; section?: string; text: string }
 export interface Doc { name: string; title: string; parts: Part[]; scanned: number }
-type Raw = { label: string; text: string }[];
+type Raw = Omit<Part, 'id'>[];
+export const labelOf = (p: Omit<Part, 'id'>) => p.page ? `page ${p.page}` : p.section ? `section “${p.section}”` : 'the beginning';
 
+/** An empty line goes between paragraphs: where the space between two lines is larger than usual on the page. */
 export function fromPages(pages: Page[]): Raw {
-  const by = new Map<number, string[]>(); for (const l of documentLines(pages)) by.set(l.page, [...by.get(l.page) ?? [], l.text]);
-  return [...by].map(([n, t]) => ({ label: `page ${n}`, text: t.join('\n') }));
+  const by = new Map<number, Line[]>(); for (const l of documentLines(pages)) by.set(l.page, [...by.get(l.page) ?? [], l]);
+  return [...by].map(([page, ls]) => { const gaps = ls.slice(1).map((l, i) => l.y - ls[i].y).filter(g => g > 0).sort((a, b) => a - b), usual = gaps[Math.floor(gaps.length / 4)] ?? 0;
+    return { page, text: ls.map((l, i) => (i && l.y - ls[i - 1].y > usual * 1.3 ? '\n' : '') + l.text).join('\n') }; });
 }
-const entity = (s: string) => s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (m, e: string) => e[0] === '#' ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as Record<string, string>)[e.toLowerCase()] ?? m);
-/** Word files have no fixed pages, so the nearest heading says where a text stands. */
-export function fromWord(xml: string): Raw {
-  const out: Raw = []; let label = 'the beginning', text: string[] = [], size = 0;
-  const close = () => { if (text.length) out.push({ label, text: text.join('\n') }); text = []; size = 0; };
-  for (const [p] of xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)) {
-    const t = entity([...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr)(?: [^>]*)?\/>/g)].map(m => m[2] ? ' ' : m[1]).join('')).replace(/\s+/g, ' ').trim(); if (!t) continue;
-    const heading = t.length < 140 && /<w:pStyle w:val="[^"]*(heading|rubrik|titre|title|berschrift)|<w:outlineLvl /i.test(p);
-    if (heading && size > 300 || size > 5000) { close(); }
-    if (heading) label = `the section “${t.slice(0, 80)}”`;
-    text.push(t); size += t.length;
-  }
-  close(); return out;
+/** The largest words on the first page are usually the title. The person can correct it. */
+export function headline(pages: Page[]): string {
+  const p = pages[0]; if (!p || p.scanned) return ''; const ls = toLines(p), hs = ls.map(l => l.h).sort((a, b) => a - b), top = hs.at(-1) ?? 0; if (top < 1.25 * (hs[Math.floor(hs.length / 2)] ?? 0) && ls.length > 3) return '';
+  const first = ls.findIndex(l => l.h > top * 0.95), run: string[] = []; for (const l of ls.slice(first)) { if (l.h <= top * 0.95) break; run.push(l.text); }
+  const t = run.join(' ').replace(/\s+/g, ' ').trim(); return t.length > 5 && t.length <= 120 && /\p{L}{3}/u.test(t) ? t : '';
 }
 export function fromText(s: string): Raw {
   const out: Raw = [], lines = s.split(/\r?\n/); let from = 0, size = 0;
-  lines.forEach((l, i) => { size += l.length + 1; if (size > 4000 || i === lines.length - 1) { const text = lines.slice(from, i + 1).join('\n').trim(); if (text) out.push({ label: `line ${from + 1} and on`, text }); from = i + 1; size = 0; } });
+  lines.forEach((l, i) => { size += l.length + 1; if (size > 4000 && !l.trim() || size > 9000 || i === lines.length - 1) { const text = lines.slice(from, i + 1).join('\n').trim(); if (text) out.push({ text }); from = i + 1; size = 0; } });
   return out;
 }
 export const titleOf = (name: string) => name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ').trim() || name;
 
 export async function readDoc(f: File, say: (t: string, share: number) => void, stopped: () => boolean): Promise<Doc | null> {
-  const { readPages, Unreadable } = await import('../audit/open'); let raw: Raw, scanned = 0;
+  const { readPages, Unreadable } = await import('../audit/open'); let raw: Raw, scanned = 0, title = '';
   if (/\.docx$/i.test(f.name)) {
-    try { const { default: JSZip } = await import('jszip'), z = await JSZip.loadAsync(await f.arrayBuffer()); raw = fromWord(await z.file('word/document.xml')!.async('string')); } catch { throw new Unreadable('This file cannot be opened as a Word document. Save it as a PDF and try again.'); }
+    try { const { default: JSZip } = await import('jszip'), z = await JSZip.loadAsync(await f.arrayBuffer()); const part = async (n: string) => await z.file(`word/${n}.xml`)?.async('string') ?? ''; const w = fromWord(await z.file('word/document.xml')!.async('string'), await part('numbering'), await part('styles')); raw = w.parts; title = w.title; } catch { throw new Unreadable('This file cannot be opened as a Word document. Save it as a PDF and try again.'); }
   } else if (/\.(txt|md|csv)$/i.test(f.name) || f.type === 'text/plain') raw = fromText(await f.text());
   else if (/\.(doc|odt|rtf|xlsx?|pptx?)$/i.test(f.name)) throw new Unreadable('Lod reads PDF, Word (.docx), text files and pictures. Save the document as a PDF first.');
-  else { const pages = await readPages(f, say, stopped); if (!pages) return null; scanned = pages.filter(p => p.scanned).length; raw = fromPages(pages); }
+  else { const pages = await readPages(f, say, stopped); if (!pages) return null; scanned = pages.filter(p => p.scanned).length; raw = fromPages(pages); title = headline(pages); }
   if (raw.reduce((n, p) => n + p.text.length, 0) < 60) throw new Unreadable('No text could be found in this file.');
-  return { name: f.name, title: titleOf(f.name), scanned, parts: raw.map((p, i) => ({ id: String(i + 1), ...p })) };
+  return { name: f.name, title: title || titleOf(f.name), scanned, parts: raw.map((p, i) => ({ id: String(i + 1), ...p })) };
 }
 
 const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');

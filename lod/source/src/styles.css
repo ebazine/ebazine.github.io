@@ -299,6 +299,6 @@ input.file { flex: 1 1 320px; padding: 7px }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 
-.ai-doc { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px } .ai-doc > .fold { flex: 1; min-width: 0 } .ai-doc > button { margin-top: 10px }
+.ai-doc { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px } .ai-doc { padding-bottom: 14px; border-bottom: 1px solid var(--rule-2) } .ai-doc > .stack { flex: 1; min-width: 0; gap: 8px } .ai-doc > button { margin-top: 32px }
 .ai-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; font-size: 14px; border: 1px solid var(--rule-2); border-radius: 8px; padding: 12px; margin: 8px 0 0 }
 .ai label.row { flex-wrap: nowrap; align-items: flex-start } .ai label.row input { flex: none; margin-top: 3px } .ai .pickline.off .fold { opacity: 1 }
