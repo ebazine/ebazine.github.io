@@ -93,7 +93,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   const step = st.find(s => s.sections.some(x => x.view === view)) ?? (tool ? st.find(s => s.id === 'checks') : undefined);
   const V = VIEWS[view].C;
   // The page order, for the Continue button at the foot of each page.
-  const order = st.flatMap(s => s.sections).filter(x => x.view !== 'deep');
+  const order = st.flatMap(s => s.sections).filter(x => x.view !== 'deep' && (!x.optional || x.view === view));
   const at = order.findIndex(x => x.view === view), after = at >= 0 ? order[at + 1] : undefined;
   const wide = view === 'method' || view === 'testing' && sub === 'counts';
   return <Locked.Provider value={c.status === 'final'}>

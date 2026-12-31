@@ -13,6 +13,13 @@ import { WordBtn } from './Plan';
 const YN = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 const yn = (v: string, set: (v: string) => void, aria: string) => <Seg aria={aria} value={v} onChange={x => set((x ?? '') as string)} options={YN} />;
 const ANSWERS: { value: SpotAnswer; label: string; title: string }[] = [{ value: 'ok', label: 'Yes', title: 'You saw that it is in order' }, { value: 'bad', label: 'No', title: 'You saw that it is not in order' }, { value: 'none', label: 'Not shown', title: 'The partner could not show it' }, { value: 'na', label: 'Not relevant', title: 'It does not apply to this item' }];
+const Link = ({ to = '', children }: { to?: string; children: string }) => <a href={`https://ebazine.github.io/crookbook/${to}`} target="_blank" rel="noreferrer">{children} ↗</a>;
+/** Lod looks for a few signs in a list. Crookbook tests the books themselves. */
+const Crookbook = () => <Panel title="Go deeper with Crookbook">
+  <p>Does the partner keep its books in QuickBooks? Lod looks for a few warning signs in a list of costs. <b>Crookbook</b> reads the books themselves and runs 110 tests, for example for double invoices, suppliers linked to staff, split purchases, and entries that were changed or deleted. It also compares the books with the bank statement and the donor report.</p>
+  <p>Crookbook is a separate program for Windows. Take what it finds back here: add each payment as an item, and go and look at the real thing.</p>
+  <p className="row"><Link>Open Crookbook</Link><Link to="#tests">See the 110 tests</Link><Link to="guide.html">Guide</Link></p>
+</Panel>;
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
 export function SpotCheck(p: ViewProps) {
@@ -73,7 +80,7 @@ function Choose({ c, up, go }: ViewProps) {
             <Field label="Always check amounts from" hint="Every payment this large"><Num value={pop.materiality} onChange={ps('materiality')} /></Field><Field label="Limit for quotes" hint="Finds purchases just below it, or split"><Num value={limit} onChange={setLimit} /></Field>
             <Field label="How many to check" hint={s.level ? `Suggested for ${s.level.toLowerCase()} context risk` : 'Suggested when the context risk is not set'}><Num value={need} onChange={v => setCount(v === null ? null : Math.max(1, Math.min(500, Math.round(v))))} /></Field><Field label="Text for the random draw" hint="The same text gives the same draw"><Text value={pop.seed} placeholder={c.engagement.date} onChange={ps('seed')} /></Field>
           </div>
-          {signs.length > 0 && <More label={`Warning signs in the whole list (${signs.length} kinds)`}><ul>{signs.map(([f, n]) => <li key={f}>{f}: {fmtN(n)}</li>)}</ul><p className="small soft">They say where to look first. They do not show that something is wrong.</p></More>}
+          {signs.length > 0 && <More label={`Warning signs in the whole list (${signs.length} kinds)`}><ul>{signs.map(([f, n]) => <li key={f}>{f}: {fmtN(n)}</li>)}</ul><p className="small soft">They say where to look first. They do not show that something is wrong. For QuickBooks files, <Link>Crookbook</Link> tests the books much further.</p></More>}
           <h3>Suggested ({picks.length})</h3>
           {picks.length > need && <p className="small">There are more large payments than the number you asked for. All of them are included.</p>}
           <div className="tablewrap picks"><table><thead><tr><th></th><th>Payment</th><th className="num">Amount</th><th>Kind</th><th>Why</th></tr></thead><tbody>{picks.map(({ row: r, basis }) => <tr key={r.n}>
@@ -83,6 +90,7 @@ function Choose({ c, up, go }: ViewProps) {
         </>}
       </div>}
     </Panel>
+    <Crookbook />
     <Panel title="What you pick from">
       <p className="soft">Filled in from the ledger, or by hand if you only have it on paper. The report shows it.</p>
       <div className="grid3">

@@ -1,5 +1,6 @@
 // The guided process: five steps, how far each has come, and the one thing to do next.
 // Reads the evaluation only; it never changes a rating, a conclusion or a verdict.
+import { contextNeeded } from './assess';
 import { exceptionDone, findingOpen, type Check, type Evaluation } from './decide';
 import { CONTEXT_FACTORS, engType } from './defaults';
 import { spotStats } from './spot';
@@ -7,7 +8,7 @@ import type { Case } from './types';
 
 export type StepId = 'setup' | 'controls' | 'checks' | 'resolve' | 'conclude';
 export type StepStatus = 'todo' | 'active' | 'done' | 'optional';
-export interface Section { view: string; label: string }
+export interface Section { view: string; label: string; optional?: boolean }
 export interface Step { id: StepId; n: number; label: string; about: string; sections: Section[]; status: StepStatus; detail: string; progress: number | null; open: Check[] }
 
 const CHECK_STEP: Record<string, StepId> = {
@@ -46,8 +47,8 @@ export function steps(c: Case, ev: Evaluation): Step[] {
   const setupDone = total('setup') - o.setup.length;
   const resolveNothing = !ev.exceptions.length && !c.findings.length && !c.risks.length && addressed < scope.length;
   const all: Step[] = [
-    { id: 'setup', n: 1, label: 'Set up', about: 'The partner, the basic requirements and the risk around them', open: o.setup,
-      sections: [{ view: 'engagement', label: 'The basics' }, ...(appraisal ? [{ view: 'gate', label: 'Basic requirements' }] : []), { view: 'context', label: 'Context risk' }],
+    { id: 'setup', n: 1, label: 'Set up', about: contextNeeded(c) ? 'The partner, the basic requirements and the risk around them' : appraisal ? 'The partner and the basic requirements' : 'The partner and the period', open: o.setup,
+      sections: [{ view: 'engagement', label: 'The basics' }, ...(appraisal ? [{ view: 'gate', label: 'Basic requirements' }] : []), contextNeeded(c) ? { view: 'context', label: 'Context risk' } : { view: 'context', label: 'Context risk (optional)', optional: true }],
       status: !o.setup.length ? 'done' : 'active', progress: setupDone / total('setup'), detail: !o.setup.length ? 'Done' : `${setupDone} of ${total('setup')} parts done` },
     { id: 'controls', n: 2, label: 'Rate controls', about: 'Topic by topic: ask the questions, then rate', open: o.controls, sections: [{ view: 'controls', label: 'Controls' }, { view: 'deep', label: '' }],
       status: scope.length && !o.controls.length ? 'done' : addressed ? 'active' : 'todo', progress: scope.length ? addressed / scope.length : 0,
@@ -67,7 +68,6 @@ export function steps(c: Case, ev: Evaluation): Step[] {
   return all.filter(s => s.id !== 'controls').map((s, i) => ({ ...s, n: i + 1,
     ...(s.id === 'checks' ? { label: 'Spot check', about: 'Pick payments from the ledger, and look at the real thing behind each one', sections: [{ view: 'testing', label: 'Spot check' }, { view: 'checks', label: 'Other checks' }], progress: ss.need ? Math.min(1, ss.tested / ss.need) : null,
       detail: !tested ? 'Pick what to check' : ss.incomplete ? `${ss.complete} of ${ss.entered} items finished` : s.status === 'done' ? `All ${ss.entered} items finished` : `${ss.tested} of ${ss.need} payments checked` } : {}),
-    ...(s.id === 'setup' ? { about: 'The partner and the period' } : {}),
     ...(s.id === 'resolve' && !c.findings.length && !ev.exceptions.length && !c.risks.length ? { status: ss.complete && !o.checks.length ? 'done' as const : 'todo' as const, detail: ss.complete && !o.checks.length ? 'Nothing to decide' : 'Fills up as you work' } : {}),
     ...(s.id === 'conclude' ? { sections: s.sections.filter(x => x.view !== 'analysis') } : {}) }));
 }

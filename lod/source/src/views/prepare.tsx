@@ -1,5 +1,5 @@
 import { openAi, type ViewProps } from '../App';
-import { contextResult } from '../engine/assess';
+import { contextNeeded, contextResult } from '../engine/assess';
 import { AUDIT_REGIME, CONTEXT_FACTORS, CONTEXT_LEVELS, ENG_TYPES, engType, GATE, PARTNER_TYPES, SIMPLIFIED_GROUNDS, SUPPORT_FORMS } from '../engine/defaults';
 import { contextSuggestion } from '../engine/steps';
 import type { Case } from '../engine/types';
@@ -83,17 +83,18 @@ export function Gate({ c, up }: ViewProps) {
 }
 
 export function Context({ c, up }: ViewProps) {
-  const r = contextResult(c), left = CONTEXT_FACTORS.length - r.rated - r.unknown;
+  const r = contextResult(c), need = contextNeeded(c), left = CONTEXT_FACTORS.length - r.rated - r.unknown;
   return <>
     <h1>Context risk</h1>
     <p className="lead">How exposed is the money before you look at the partner's own controls? The answers decide how deep the assessment goes.</p>
-    <div className="answer" role="status">{r.level ? <><span>Context risk</span><b>{r.level}</b>{r.overridden && <span className="soft">set by you</span>}</> : <><b>{left} {left === 1 ? 'question' : 'questions'} left</b><span className="soft">The level appears when all are answered</span></>}</div>
+    {!need && <div className="notice"><b>You can skip this.</b> It is only needed for a new appraisal. Use it if something important has changed around the partner. If you still have the level from the appraisal, choose it under “Set the level yourself”. It then sets how many payments to check and how closely to follow up.</div>}
+    <div className="answer" role="status">{r.level ? <><span>Context risk</span><b>{r.level}</b>{r.overridden && <span className="soft">set by you</span>}</> : !need && !r.rated && !r.unknown ? <><b>Not filled in</b><span className="soft">Optional for this type of assessment</span></> : <><b>{left} {left === 1 ? 'question' : 'questions'} left</b><span className="soft">The level appears when all are answered</span></>}</div>
     {CONTEXT_FACTORS.map((f, n) => { const s = c.context.scores[f.id] ?? { score: null, unknown: false, note: '' }, sug = contextSuggestion(c, f.id); return <section key={f.id} className="panel ctx">
       <h2>{n + 1}. {f.label}</h2>
       <Choice aria={f.label} cols={5} value={s.unknown ? 'unknown' : s.score ?? ''} onChange={v => up(x => { x.context.scores[f.id] = v === 'unknown' ? { ...s, unknown: true, score: null } : { ...s, unknown: false, score: v as number | null }; })}
         options={[...f.levels.map((l, i) => ({ value: (i + 1) as number | string, label: l, mark: sug === i + 1 && !s.score && !s.unknown })), { value: 'unknown', label: "I don't know" }]} />
       <div className="gap"><Note aria={f.label} value={s.note} need={s.unknown} placeholder={s.unknown ? 'Why is it unknown? It will count as high.' : 'Note'} onChange={v => up(x => { x.context.scores[f.id] = { ...s, note: v }; })} /></div></section>; })}
-    <More label="Set the level yourself" open={!!c.context.override.level}>
+    <More label="Set the level yourself" open={!!c.context.override.level || !need}>
       <p className="soft">Use this when one serious concern outweighs the average. {r.computed && `Your answers give ${r.computed.toLowerCase()} (${r.index?.toFixed(2)} on a scale from 1 to 4).`}</p>
       <div className="grid2"><Field label="Level"><Select value={c.context.override.level} onChange={v => up(x => { x.context.override.level = v; }, `Context override set to ${v || 'none'}`)} options={[...CONTEXT_LEVELS]} blank="Follow the answers" /></Field>
         <Field label="Reason"><Area value={c.context.override.reason} bad={r.overrideInvalid} rows={2} onChange={v => up(x => { x.context.override.reason = v; })} /></Field></div>

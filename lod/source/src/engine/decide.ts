@@ -1,5 +1,5 @@
 // Exceptions register, readiness checks, verdict, outputs and the decision summary.
-import { allDomains, allStates, CONCLUSION_LABEL, contextResult, overallConclusion, type Conclusion, type CtrlState, type DomainResult } from './assess';
+import { allDomains, allStates, CONCLUSION_LABEL, contextNeeded, contextResult, overallConclusion, type Conclusion, type CtrlState, type DomainResult } from './assess';
 import { ACTION_TYPES, CLOSED, CONTEXT_FACTORS, ELIGIBILITY, engType, GATE, MUSTS, PAYROLL_TESTS } from './defaults';
 import { CONTROL, DOMAIN } from './library';
 import { auditAlerts, corruptionMap, deliveryCheck, disbursement, finIndicators, forwardingTree, testingStats } from './modules';
@@ -97,7 +97,7 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
     add('gate', 'Basic requirements passed', !bad.length, `Not passed: ${bad.map(g => g.label.split(':')[0]).join('; ')}`, 'gate');
   }
   const ctx = contextResult(c);
-  if (!spot || ctx.overrideInvalid) add('context', 'Context profile complete', ctx.complete && !ctx.overrideInvalid, ctx.overrideInvalid ? 'The override needs a reason' : `${CONTEXT_FACTORS.length - ctx.rated - ctx.unknown} factor(s) not rated`, 'context');
+  if (contextNeeded(c) || ctx.overrideInvalid) add('context', 'Context profile complete', ctx.complete && !ctx.overrideInvalid, ctx.overrideInvalid ? 'The override needs a reason' : `${CONTEXT_FACTORS.length - ctx.rated - ctx.unknown} factor(s) not rated`, 'context');
   const inScope = states.filter(s => s.inScope || s.status === 'na' || s.issues.length);
   const unaddressed = states.filter(s => s.inScope && s.status === 'unaddressed');
   if (!spot) add('controls', 'All applicable controls addressed', !unaddressed.length, `${unaddressed.length} of ${states.filter(s => s.inScope).length} open: ${unaddressed.slice(0, 8).map(s => s.ctrl.id).join(', ')}${unaddressed.length > 8 ? '…' : ''}`, 'controls');
@@ -259,7 +259,7 @@ export function summary(c: Case, ev: Evaluation) {
   if (c.engagement.type === 'spot') return { en: [spotSummary(c), `Recommendation: ${VERDICT[ev.verdict].text}.`].join(' ') };
   const en = [
     `The partner is ${p.name || '[name]'}, ${p.legalForm || '[legal form]'}, registered in ${p.country || '[country]'}; ownership and control: ${p.ownership || '[to be stated]'}.`,
-    `The controller's overall conclusion on the partner's internal control is: ${CONCLUSION_LABEL[ev.overall].toLowerCase()}. Context risk is assessed as ${ctx ? ctx.toLowerCase() : '[not rated]'}.`,
+    `The controller's overall conclusion on the partner's internal control is: ${CONCLUSION_LABEL[ev.overall].toLowerCase()}.${ctx || contextNeeded(c) ? ` Context risk is assessed as ${ctx ? ctx.toLowerCase() : '[not rated]'}.` : ''}`,
     fw.count ? `The contribution involves forwarding of funds in ${fw.maxStep} step(s); ${fw.firstShare !== null ? Math.round(fw.firstShare * 100) + '% of the ceiling is forwarded by the agreement partner' : 'the forwarded share is to be established'}, and the decision must include an assessment of transaction costs.`
       : 'The contribution involves no forwarding of funds.',
     `The most material risks are: ${risks.length ? risks.map(x => `${x.r.name} [${x.level}]`).join('; ') : 'none registered yet'}. Responses are set out in the risk register, the conditions and the follow-up plan.`,

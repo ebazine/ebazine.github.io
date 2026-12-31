@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { applies, emptyRating } from '../src/engine/assess';
-import { evaluate } from '../src/engine/decide';
+import { evaluate, summary } from '../src/engine/decide';
 import { CONTEXT_FACTORS, GATE } from '../src/engine/defaults';
 import { demoCase } from '../src/engine/demo';
 import { CONTROL, CONTROLS } from '../src/engine/library';
 import { newCase } from '../src/engine/newCase';
 import { contextSuggestion, nextStep, steps, tools } from '../src/engine/steps';
+import { spotStats } from '../src/engine/spot';
 import type { Case } from '../src/engine/types';
 
 const next = (c: Case) => nextStep(c, evaluate(c));
@@ -62,4 +63,19 @@ it('context suggestions follow the figures, and stay silent without them', () =>
   c.contribution.donorAnnual = 600_000; c.contribution.partnerIncome = 1_000_000;
   expect(contextSuggestion(c, 'amount')).toBe(1); expect(contextSuggestion(c, 'share')).toBe(3);
   c.engagement.modules.forwarding = 'no'; expect(contextSuggestion(c, 'forwarding')).toBe(1); expect(contextSuggestion(c, 'audit')).toBeNull();
+});
+
+describe('the context risk', () => {
+  const bare = (type: Case['engagement']['type']) => { const c = setUp(type); c.context = newCase().context; return c; };
+  it('is needed for new appraisals only', () => {
+    for (const type of ['full', 'simplified'] as const) { const c = bare(type); expect(evaluate(c).checks.find(x => x.id === 'context')?.ok).toBe(false); expect(summary(c, evaluate(c)).en).toContain('Context risk is assessed as [not rated]'); }
+    for (const type of ['amendment', 'spot', 'followup', 'auditreview', 'completion'] as const) {
+      const c = bare(type), ev = evaluate(c), s = steps(c, ev)[0]; expect(ev.checks.some(x => x.id === 'context'), type).toBe(false); expect(next(c).view).not.toBe('context');
+      expect(s.sections.find(x => x.view === 'context')).toEqual({ view: 'context', label: 'Context risk (optional)', optional: true }); expect(summary(c, ev).en).not.toContain('Context risk');
+    }
+  });
+  it('still counts when it is filled in, and a level set by hand needs a reason', () => {
+    const c = bare('followup'); expect(spotStats(c).need).toBe(25); c.context.override = { level: 'High', reason: '' }; expect(evaluate(c).checks.find(x => x.id === 'context')?.ok).toBe(false);
+    c.context.override.reason = 'From the appraisal'; expect(evaluate(c).checks.some(x => x.id === 'context')).toBe(false); expect(spotStats(c).need).toBe(40);
+  });
 });

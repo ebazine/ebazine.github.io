@@ -1,6 +1,6 @@
 import { aiNote } from '../ai/ask';
 import type { ViewProps } from '../App';
-import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
+import { CONCLUSION_LABEL, contextNeeded, contextResult } from '../engine/assess';
 import { dueOf, findingActions, followUpIntensity, kpis, outputs, spotSummary, summary, topRisks, VERDICT } from '../engine/decide';
 import { ACTION_TYPES, engType } from '../engine/defaults';
 import { DEEP, deepState, LEVELS, weakPoints } from '../engine/deep';
@@ -41,7 +41,7 @@ export function Report({ c, ev }: ViewProps) {
       <h2>1. Recommendation</h2>
       <p><b>{VERDICT[ev.verdict].text}.</b></p>
       {ev.reasons.length > 0 && <ul>{ev.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
-      {!spot && <p>Overall conclusion on internal control: <b>{CONCLUSION_LABEL[ev.overall]}</b>. Context risk: <b>{ctx.level ?? 'not rated'}</b>{ctx.overridden && ` (override: ${c.context.override.reason})`}. Assessment completion {pct(k.completion)}; ratings with verified evidence {pct(k.verified)}; floor controls evidenced {k.floorsEvidenced}/{k.floors}.</p>}
+      {!spot && <p>Overall conclusion on internal control: <b>{CONCLUSION_LABEL[ev.overall]}</b>. {(ctx.level || contextNeeded(c)) && <>Context risk: <b>{ctx.level ?? 'not rated'}</b>{ctx.overridden && ` (override: ${c.context.override.reason})`}. </>}Assessment completion {pct(k.completion)}; ratings with verified evidence {pct(k.verified)}; floor controls evidenced {k.floorsEvidenced}/{k.floors}.</p>}
       {followUpIntensity(c, ev.overall) && <p>Follow-up: {followUpIntensity(c, ev.overall)}</p>}
       <h2>2. Decision-memo summary</h2>
       <p>{sm.en}</p>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewProps } from '../App';
-import { CONCLUSION_LABEL, contextResult, type Conclusion } from '../engine/assess';
+import { CONCLUSION_LABEL, contextNeeded, contextResult, type Conclusion } from '../engine/assess';
 import { dueOf, followUpIntensity, kpis, overdueDays, VERDICT } from '../engine/decide';
 import { CLOSED, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN } from '../engine/library';
@@ -46,7 +46,7 @@ export function Overview({ c, ev, go }: ViewProps) {
       <ul className="lines">{deadlines.map(a => <li key={a.id}><button onClick={() => go('findings', a.findingId)}><span>{a.text}<small>{a.owner}</small></span>{overdueDays(a) > 0 ? <Pill tone="bad">{overdueDays(a)} days late</Pill> : <span className="soft nowrap">{dueOf(a)}</span>}</button></li>)}</ul></Panel>}
     <More label="Results by topic and key figures">
       <div className="facts">
-        {fact('Context risk', ctx.level ?? 'Not set', 'context')}
+        {fact('Context risk', ctx.level ?? (contextNeeded(c) ? 'Not set' : 'Not needed'), 'context')}
         {fact('Ratings with verified evidence', k.verified === null ? '–' : `${Math.round(k.verified * 100)}%`, 'controls')}
         {fact('Floor controls with evidence', `${k.floorsEvidenced} of ${k.floors}`, 'controls')}
         {fact('Critical findings open', String(k.criticalOpen), 'findings', k.criticalOpen ? 'bad' : '')}
