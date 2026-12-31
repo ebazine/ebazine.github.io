@@ -76,6 +76,15 @@ Documents, the control library, method settings and the audit trail sit in the t
 - The user's logo (`src/logo.ts`) is kept in the browser's local storage and not in the case, so it never affects a fingerprint. It is drawn anew as a PNG, which removes scripts and hidden details.
 - Reporting dates run from the first one until every open deadline has been covered. An action can have an earlier date of its own.
 
+## Management response form
+
+`src/respond` asks the partner for their part of the action plan and reads it back, without any network connection.
+
+- `form.ts`: the fields and their labels, which open recommendations go into the form (the same rule as for the partner's action plan), what an answer means, remarks for the reviewer, and how answers go into the case. What the reviewer proposed is shown but not filled in, so that the partner takes a stand on it.
+- The Word form is made in `src/word/make.ts` with content controls. The docx library cannot write them, so marks in the text are exchanged afterwards. `pdf.ts` makes the PDF with form fields, in Lod's own typefaces (fontkit).
+- `read.ts`: reads rows of a label and the text beside it. That works for Word with or without its controls, since other programs drop them. In a PDF the field values count; if the file was printed to an ordinary PDF, the text is put back into rows by its place on the page. So the labels must stay on one line and must not change.
+- `open.ts` opens the file. Handwriting is not recognised, for the same reason as on the paper form.
+
 ## Paper form
 
 `src/form` prints the questions and reads them back, without any network connection.

@@ -12,6 +12,7 @@ import { newCase } from '../engine/newCase';
 import { findingOf, partnerPlan, planOrder, planStats, PRIORITIES, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
 import type { Action, Case, Finding } from '../engine/types';
 import type { Logo } from '../logo';
+import { BY, FIELDS, formRows, given as answered, HOW, ON, PROPOSAL, proposal, REC, REF, type Key } from '../respond/form';
 import { bytes, FONTS, LOD_MARK } from './brand';
 
 // The same colours and typefaces as the website: see styles.css.
@@ -66,7 +67,18 @@ function cover(title: string, lines: Bit[][], mark: string, wide: boolean, logo?
     new Paragraph({ children: [], spacing: { after: 160 } }),
   ];
 }
-async function pack(title: string, mark: string, logo: Logo | null | undefined, parts: { wide: boolean; cover?: boolean; children: Block[] }[]): Promise<Uint8Array> {
+/** A field to fill in. The library cannot write Word's form fields, so a mark is put in the text and exchanged afterwards. */
+interface Slot { tag: string; name: string; ask: string; value: string; kind: 'text' | 'long' | 'date' | 'choice' }
+const xmlSafe = (s: string) => clean(s).replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`);
+function withSlots(xml: string, slots: Slot[]): string {
+  return xml.replace(/<w:r>(?:<w:rPr>(?:(?!<\/w:rPr>).)*<\/w:rPr>)?<w:t[^>]*>⟦(\d+)⟧<\/w:t><\/w:r>/g, (_, i) => {
+    const f = slots[Number(i)], day = /^\d{4}-\d\d-\d\d$/.test(f.value), text = f.value || f.ask;
+    const kind = f.kind === 'choice' ? `<w:dropDownList>${['Agree', 'Agree in part', 'Disagree'].map(x => `<w:listItem w:displayText="${x}" w:value="${x}"/>`).join('')}</w:dropDownList>`
+      : f.kind === 'date' ? `<w:date${day ? ` w:fullDate="${f.value}T00:00:00Z"` : ''}><w:dateFormat w:val="yyyy-MM-dd"/><w:lid w:val="en-GB"/><w:storeMappedDataAs w:val="dateTime"/><w:calendar w:val="gregorian"/></w:date>` : `<w:text${f.kind === 'long' ? ' w:multiLine="1"' : ''}/>`;
+    const run = text.split(/\r?\n/).map((t, k) => `${k ? '<w:br/>' : ''}<w:t xml:space="preserve">${xmlSafe(t)}</w:t>`).join('');
+    return `<w:sdt><w:sdtPr><w:alias w:val="${xmlSafe(f.name)}"/><w:tag w:val="${xmlSafe(f.tag)}"/><w:id w:val="${71000 + Number(i)}"/><w:lock w:val="sdtLocked"/>${f.value ? '' : '<w:showingPlcHdr/>'}${kind}</w:sdtPr><w:sdtContent><w:r><w:rPr>${f.value ? '' : `<w:color w:val="${SOFT}"/>`}<w:sz w:val="20"/></w:rPr>${run}</w:r></w:sdtContent></w:sdt>`; });
+}
+async function pack(title: string, mark: string, logo: Logo | null | undefined, parts: { wide: boolean; cover?: boolean; children: Block[] }[], slots?: Slot[]): Promise<Uint8Array> {
   const head = (s: number, before: number, after: number, color = INK) => ({ run: { font: HEADFONT, size: s, bold: true, color }, paragraph: { spacing: { before, after, line: 240, lineRule: LineRuleType.AUTO }, keepNext: true } });
   const sections: ISectionOptions[] = parts.map(x => { const width = x.wide ? LANDSCAPE : PORTRAIT; return { properties: { page: page(x.wide, !!x.cover) }, children: x.children,
     headers: { default: new Header({ children: x.cover ? [new Paragraph({ children: [], spacing: { line: 20 } })] : [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, tabStops: [{ type: TabStopType.RIGHT, position: width }], border: { bottom: { ...line, space: 5 } }, children: [...emblem(logo, 110, 20), new TextRun({ text: `\t${clean(mark)}`, size: 17, bold: true, color: SOFT })] })] }) },
@@ -76,7 +88,7 @@ async function pack(title: string, mark: string, logo: Logo | null | undefined, 
     numbering: { config: [{ reference: 'dots', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 425, hanging: 283 } } } }] }] } });
   // Word has refused files with folder entries in the ZIP, so they are left out.
   const from = await JSZip.loadAsync(await Packer.toArrayBuffer(doc)), to = new JSZip();
-  for (const [name, f] of Object.entries(from.files)) if (!f.dir) to.file(name, await f.async('uint8array'), { createFolders: false });
+  for (const [name, f] of Object.entries(from.files)) if (!f.dir) to.file(name, slots && name === 'word/document.xml' ? withSlots(await f.async('string'), slots) : await f.async('uint8array'), { createFolders: false });
   return to.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
@@ -183,6 +195,26 @@ function findingBlock(c: Case, f: Finding, kind: (a: Action) => string, ccy: str
       ...(needsReply(c, a) ? [row('Management response', [val(responseLabel(a), 'Agree, agree in part or disagree'), ...(a.response?.text ? [`. ${a.response.text}`] : []), ...(a.response?.by ? [{ t: ` (${[a.response.by, a.response.date].filter(Boolean).join(', ')})`, soft: true }] : [])]), row('Agreed action', val(a.plan, 'What the partner will do, in steps that can be checked'))] : []),
       row('Responsible, deadline', [val(a.owner, 'Function'), ', ', val(dueOf(a), 'date')]), ...(a.response?.reply ? [row('Our comment', a.response.reply)] : []),
     ], 20, true), gap()])];
+}
+
+// ── Management response form ──────────────────────────────────────────
+/** The partner's part of the action plan, to fill in and send back. Lod reads the answers from the fields: see respond/read.ts. */
+export async function responseDocx(given?: Case, logo?: Logo | null, o: { until?: string; unanswered?: boolean } = {}): Promise<Uint8Array> {
+  const t = !given, c = given ?? blank(), rows = t ? c.actions.map(a => ({ a, f: findingOf(c, a)! })) : formRows(c, o.unanswered), slots: Slot[] = [], w = [2700, PORTRAIT - 2700];
+  const slot = (s: Slot): Cell => ({ x: `⟦${slots.push(s) - 1}⟧`, fill: 'FBF6E6' }), row = (k: string, v: Cell): Cell[] => [{ x: k, head: true }, v], kind = (k: Key) => k === 'view' ? 'choice' as const : k === 'due' ? 'date' as const : k === 'text' || k === 'plan' ? 'long' as const : 'text' as const;
+  const findings = [...new Set(rows.map(x => x.f))], mark = `CONFIDENTIAL${c.demo ? ' · INVENTED DATA' : ''}`, who = c.partner.name;
+  const front: Block[] = [
+    ...cover('Management response', [[val(who, 'Name of the partner'), ...(c.contribution.title || t ? [': ', val(c.contribution.title, 'Project')] : [])], ...(c.demo ? [['Example with invented data.']] : [])], mark, false, logo),
+    p(`The review led to ${t ? 'the recommendations below' : plural(rows.length, 'recommendation')}. Please say what you will do about ${rows.length === 1 && !t ? 'it' : 'each one'}, who is responsible and by when. Your answers become part of the action plan.`), ...HOW.map(x => li(x)), gap(),
+    table(w, null, [...(o.until || t ? [row('Please answer by', val(o.until, 'Date'))] : []), row(BY.label, slot({ tag: 'by', name: BY.label, ask: BY.ask, value: '', kind: 'text' })), row(ON.label, slot({ tag: 'on', name: ON.label, ask: ON.ask, value: '', kind: 'date' })), ...(t ? [] : [row(REF, { t: c.id, soft: true })])], 20),
+  ], body: Block[] = [
+    ...findings.flatMap(f => [new Paragraph({ text: clean(`${f.id}${f.title ? ` ${f.title}` : ' [Finding]'}`), heading: HeadingLevel.HEADING_1 }), p([val(f.condition, 'What was found'), ...(f.criteria ? [`\n`, b('What it should be: '), f.criteria] : []), ...(f.consequence ? [`\n`, b('Consequence: '), f.consequence] : [])], { keep: true }),
+      ...rows.filter(x => x.f === f).flatMap(({ a }) => { const now = answered(a), prop = proposal(a); return [table(w, null, [
+        row(`${REC} ${a.id}`, [{ t: a.text || '[What should be done]', bold: true, ask: !a.text }]), [{ x: 'Priority', head: true }, priorityOf(c, a) ? { x: `${priorityOf(c, a)}. ${PRIORITIES.find(x => x.id === priorityOf(c, a))!.text}`, fill: TONE[priorityOf(c, a)] } : val('', PRI)], ...(prop ? [row(PROPOSAL, prop)] : []),
+        ...FIELDS.map(x => row(x.label, slot({ tag: `${a.id}/${x.key}`, name: `${a.id} ${x.label}`, ask: x.ask, value: now[x.key], kind: kind(x.key) }))),
+      ], 20, true), gap()]; })]),
+  ];
+  return pack(`Management response${who ? `: ${who}` : ''}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: body }], slots);
 }
 
 // ── Action plan for the partner ───────────────────────────────────────

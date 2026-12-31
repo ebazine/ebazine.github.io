@@ -1,6 +1,6 @@
 // The text of a Word file, with the paragraph numbers that Word works out itself and the pages it showed when the file was last saved.
 export interface WordPart { page?: number; section?: string; text: string }
-const entity = (s: string) => s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (m, e: string) => e[0] === '#' ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as Record<string, string>)[e.toLowerCase()] ?? m);
+export const entity = (s: string) => s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (m, e: string) => e[0] === '#' ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" } as Record<string, string>)[e.toLowerCase()] ?? m);
 const val = (xml: string, tag: string) => new RegExp(`<w:${tag} [^>]*?w:val="([^"]*)"`).exec(xml)?.[1], id = (xml: string, a: string) => new RegExp(`w:${a}="([^"]*)"`).exec(xml)?.[1] ?? '';
 const roman = (n: number) => { let s = ''; for (const [v, r] of [[100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']] as const) while (n >= v) { s += r; n -= v; } return s; };
 const letter = (n: number) => String.fromCharCode(97 + (n - 1) % 26).repeat(Math.ceil(n / 26));

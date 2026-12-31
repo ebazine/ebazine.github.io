@@ -302,3 +302,5 @@ input.file { flex: 1 1 320px; padding: 7px }
 .ai-doc { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px } .ai-doc { padding-bottom: 14px; border-bottom: 1px solid var(--rule-2) } .ai-doc > .stack { flex: 1; min-width: 0; gap: 8px } .ai-doc > button { margin-top: 32px }
 .ai-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; font-size: 14px; border: 1px solid var(--rule-2); border-radius: 8px; padding: 12px; margin: 8px 0 0 }
 .ai label.row { flex-wrap: nowrap; align-items: flex-start } .ai label.row input { flex: none; margin-top: 3px } .ai .pickline.off .fold { opacity: 1 }
+.reply { margin: 0 } .reply > div { display: grid; grid-template-columns: 170px 1fr; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--rule-2) } .reply dt { font-weight: 700 } .reply dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere } .reply small { display: block; color: var(--soft) }
+@media (max-width: 600px) { .reply > div { grid-template-columns: 1fr } }

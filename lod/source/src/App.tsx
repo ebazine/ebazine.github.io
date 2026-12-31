@@ -177,7 +177,7 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
         <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
         <div className="row"><Btn kind="primary" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div>
         <p className="small aside">Prefer pen and paper? <a href="#/paper">Print the questions, or upload a form you have filled in</a>.</p></div>
-      <More label="Blank Word templates and your logo"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /><LogoBtn /></div></More>
+      <More label="Blank Word templates and your logo"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /><WordBtn kind="response" label="Management response" /><LogoBtn /></div></More>
       {s.storageError && <div className="notice bad">{s.storageError}</div>}
       {cases.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">

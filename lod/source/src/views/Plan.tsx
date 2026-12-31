@@ -6,17 +6,18 @@ import { findingOf, FREQUENCIES, partnerPlan, planGaps, planOrder, planStats, pr
 import type { Action, Case } from '../engine/types';
 import { useLogo } from '../logo';
 import { download } from '../store';
+import { Responses } from './Responses';
 import { Area, Btn, Empty, Field, Fold, Panel, Pill, Seg, Select, Text } from '../ui/kit';
 
 export const priorityTone = (p: string) => p === 'Urgent' ? 'bad' as const : p === 'High' ? 'warn' as const : 'neutral' as const;
 const NOREPLY = { view: '' as const, text: '', by: '', date: '', reply: '' };
 
 /** Makes a Word file. The writer is large, so it is fetched only when it is needed. */
-export function WordBtn({ kind, c, label, primary }: { kind: 'report' | 'plan'; c?: Case; label: string; primary?: boolean }) {
+export function WordBtn({ kind, c, label, primary }: { kind: 'report' | 'plan' | 'response'; c?: Case; label: string; primary?: boolean }) {
   const [busy, setBusy] = useState(false), logo = useLogo(), [err, setErr] = useState(false);
   const make = async () => { setBusy(true); setErr(false);
-    try { const w = await import('../word/make'), bytes = await (kind === 'report' ? w.reportDocx(c, logo) : w.planDocx(c, logo)); const who = c ? `_${(c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40)}` : '_template';
-      download(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${kind === 'report' ? 'Final_report' : 'Action_plan'}${who}.docx`); } catch { setErr(true); }
+    try { const w = await import('../word/make'), bytes = await (kind === 'report' ? w.reportDocx(c, logo) : kind === 'plan' ? w.planDocx(c, logo) : w.responseDocx(c, logo)); const who = c ? `_${(c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40)}` : '_template';
+      download(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${kind === 'report' ? 'Final_report' : kind === 'plan' ? 'Action_plan' : 'Management_response'}${who}.docx`); } catch { setErr(true); }
     setBusy(false); };
   return <><Btn kind={primary ? 'primary' : undefined} disabled={busy} onClick={make}>{busy ? 'Making the file…' : label}</Btn>{err && <span className="small" role="alert">The file could not be made. Reload the page and try again.</span>}</>;
 }
@@ -29,12 +30,11 @@ export function ActionPlan({ c, up, go, sub }: ViewProps) {
     <p className="lead">What the partner answers to each recommendation, who does what by when, and when the donor is told.</p>
     {!c.actions.length ? <Empty title="No recommendations yet"><p>Add them to your findings. They then appear here.</p><Btn kind="primary" onClick={() => go('findings')}>Go to findings</Btn></Empty> : <>
       <p>{[`${s.open} of ${s.all} recommendations open`, s.urgent && `${s.urgent} urgent`, s.late && `${s.late} late`, s.asked && `management has answered ${s.answered} of ${s.asked}`, s.disagreed && `${s.disagreed} not agreed`].filter(Boolean).join(' · ')}</p>
-      <Panel title="Send it to the partner">
-        <p>The partner gets the findings and recommendations with empty fields for the management response, the agreed action, the responsible function and the deadline. Type in the answers below when you get them back.</p>
-        {(p.secret.length > 0 || p.own.length > 0) && <div className="notice"><b>Left out of the partner's copy:</b> {[p.secret.length && `${p.secret.map(f => f.id).join(', ')}, because a suspicion is being reported`, p.own.length && `${p.own.map(a => a.id).join(', ')}, because ${p.own.length === 1 ? 'it is' : 'they are'} the donor's own ${p.own.length === 1 ? 'measure' : 'measures'}`].filter(Boolean).join('; ')}.</div>}
-        <p className="small soft">Read the file before you send it. Take out anything that could identify a whistleblower or a survivor, or warn someone under suspicion.</p>
-        {p.rows.length ? <WordBtn kind="plan" c={c} label={`Action plan for the partner (Word)`} primary /> : <p className="small soft">There is no recommendation for the partner yet.</p>}
-      </Panel>
+      <Responses c={c} up={up} />
+      {p.rows.length > 0 && <Panel title="3. Share the action plan">
+        <p>{s.answered < s.asked ? 'The whole plan, with the answers so far, an overview, the reporting dates and a page for signatures. Send it when the answers are in and you agree on them.' : 'The agreed plan, with an overview, the reporting dates and a page for signatures.'}</p>
+        <WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" />
+      </Panel>}
       <Panel title="Reporting to the donor">
         <div className="grid4"><Field label="How often?"><Select value={rep.frequency} blank="Choose…" onChange={setRep('frequency')} options={FREQUENCIES.map(f => f.id)} /></Field><Field label="First progress report"><Text type="date" value={rep.first} onChange={setRep('first')} /></Field>
           <Field label="To whom?"><Text value={rep.to} placeholder="Such as the programme officer" onChange={setRep('to')} /></Field><Field label="In what form?"><Text value={rep.how} placeholder="Such as this plan, updated, with proof" onChange={setRep('how')} /></Field></div>
