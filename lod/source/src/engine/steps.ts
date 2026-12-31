@@ -2,6 +2,7 @@
 // Reads the evaluation only; it never changes a rating, a conclusion or a verdict.
 import { exceptionDone, findingOpen, type Check, type Evaluation } from './decide';
 import { CONTEXT_FACTORS, engType } from './defaults';
+import { spotStats } from './spot';
 import type { Case } from './types';
 
 export type StepId = 'setup' | 'controls' | 'checks' | 'resolve' | 'conclude';
@@ -26,7 +27,7 @@ export function tools(c: Case): Tool[] {
     { view: 'audits', label: 'Audits', about: 'What did the last two audits and management letters say, and does anything come back? Upload the reports and Lod fills in what it finds.', fits: true },
     { view: 'budget', label: 'Budget', about: 'Are there costs the donor does not fund, or lines that are missing?', fits: !!t?.appraisal },
     { view: 'finance', label: 'Financial health', about: 'Can the partner pay its bills over the coming months?', fits: t?.id === 'full' || t?.id === 'auditreview' || t?.id === 'followup' },
-    { view: 'testing', label: 'Testing', about: 'Test payments, procurement files, payroll, cash and assets.', fits: t?.id === 'followup' || t?.id === 'completion' || c.testing.txns.length + c.testing.proc.length > 0 },
+    { view: 'testing', label: 'Spot check', about: 'Follow the money to real invoices, goods, people and activities. Lod can pick the payments from the ledger.', fits: true },
     { view: 'delivery', label: 'Delivery', about: 'Does spending match what was actually delivered?', fits: m.delivery || t?.id === 'followup' || t?.id === 'completion' },
     { view: 'map', label: 'Corruption map', about: 'Where could money be stolen, and do the controls there hold? Filled in from your ratings.', fits: true },
   ];
@@ -40,19 +41,19 @@ export function steps(c: Case, ev: Evaluation): Step[] {
   const scope = ev.states.filter(s => s.inScope), addressed = scope.filter(s => s.status !== 'unaddressed').length;
   const flags = ev.exceptions.filter(e => !exceptionDone(c, e)).length, finds = c.findings.filter(f => findingOpen(c, f)).length;
   const o = Object.fromEntries(ORDER.map(id => [id, open(id)])) as Record<StepId, Check[]>;
-  const tested = c.testing.txns.length + c.testing.proc.length > 0 || !!c.testing.population.count;
+  const spot = c.engagement.type === 'spot', ss = spotStats(c), tested = ss.entered > 0 || !!c.testing.population.count;
   const final = c.status === 'final';
   const setupDone = total('setup') - o.setup.length;
   const resolveNothing = !ev.exceptions.length && !c.findings.length && !c.risks.length && addressed < scope.length;
-  return [
+  const all: Step[] = [
     { id: 'setup', n: 1, label: 'Set up', about: 'The partner, the basic requirements and the risk around them', open: o.setup,
       sections: [{ view: 'engagement', label: 'The basics' }, ...(appraisal ? [{ view: 'gate', label: 'Basic requirements' }] : []), { view: 'context', label: 'Context risk' }],
       status: !o.setup.length ? 'done' : 'active', progress: setupDone / total('setup'), detail: !o.setup.length ? 'Done' : `${setupDone} of ${total('setup')} parts done` },
     { id: 'controls', n: 2, label: 'Rate controls', about: 'Topic by topic: ask the questions, then rate', open: o.controls, sections: [{ view: 'controls', label: 'Controls' }, { view: 'deep', label: '' }],
       status: scope.length && !o.controls.length ? 'done' : addressed ? 'active' : 'todo', progress: scope.length ? addressed / scope.length : 0,
       detail: !scope.length ? 'Choose the type of assessment first' : addressed < scope.length ? `${addressed} of ${scope.length} answered` : o.controls.length ? 'Some need better evidence' : `All ${scope.length} answered` },
-    { id: 'checks', n: 3, label: 'Extra checks', about: 'Forwarding, audits, budget and testing, where they matter', open: o.checks, sections: [{ view: 'checks', label: 'Extra checks' }],
-      status: o.checks.length ? (tested ? 'active' : 'todo') : total('checks') ? 'done' : 'optional', progress: null, detail: o.checks.length ? (tested ? 'Testing not finished' : 'Testing needed') : total('checks') ? 'Testing complete' : 'Use the ones that fit' },
+    { id: 'checks', n: 3, label: 'Extra checks', about: 'A spot check, forwarding, audits and budget, where they matter', open: o.checks, sections: [{ view: 'checks', label: 'Extra checks' }],
+      status: o.checks.length ? (tested ? 'active' : 'todo') : total('checks') ? 'done' : 'optional', progress: null, detail: o.checks.length ? (tested ? 'Spot check not finished' : 'Spot check needed') : total('checks') ? 'Spot check finished' : 'Use the ones that fit' },
     { id: 'resolve', n: 4, label: 'Decide what to do', about: 'Red flags, findings, the action plan and risks', open: o.resolve,
       sections: [{ view: 'exceptions', label: 'Red flags' }, { view: 'findings', label: 'Findings' }, { view: 'plan', label: 'Action plan' }, { view: 'risks', label: 'Risks' }, { view: 'disbursement', label: 'Disbursement' }],
       status: resolveNothing ? 'todo' : o.resolve.length ? 'active' : 'done', progress: null,
@@ -61,6 +62,14 @@ export function steps(c: Case, ev: Evaluation): Step[] {
       sections: [{ view: 'conclusions', label: 'Result' }, { view: 'analysis', label: 'Analysis' }, { view: 'outputs', label: 'Lists to copy' }, { view: 'report', label: 'Report' }],
       status: final ? 'done' : ev.ready ? 'active' : 'todo', progress: null, detail: final ? 'Final and locked' : ev.ready ? 'Ready to finalise' : `${plural(ev.checks.filter(x => !x.ok).length, 'thing')} left` },
   ];
+  if (!spot) return all;
+  // A spot check has no rating of controls. The items are the work.
+  return all.filter(s => s.id !== 'controls').map((s, i) => ({ ...s, n: i + 1,
+    ...(s.id === 'checks' ? { label: 'Spot check', about: 'Pick payments from the ledger, and look at the real thing behind each one', sections: [{ view: 'testing', label: 'Spot check' }, { view: 'checks', label: 'Other checks' }], progress: ss.need ? Math.min(1, ss.tested / ss.need) : null,
+      detail: !tested ? 'Pick what to check' : ss.incomplete ? `${ss.complete} of ${ss.entered} items finished` : s.status === 'done' ? `All ${ss.entered} items finished` : `${ss.tested} of ${ss.need} payments checked` } : {}),
+    ...(s.id === 'setup' ? { about: 'The partner and the period' } : {}),
+    ...(s.id === 'resolve' && !c.findings.length && !ev.exceptions.length && !c.risks.length ? { status: ss.complete && !o.checks.length ? 'done' as const : 'todo' as const, detail: ss.complete && !o.checks.length ? 'Nothing to decide' : 'Fills up as you work' } : {}),
+    ...(s.id === 'conclude' ? { sections: s.sections.filter(x => x.view !== 'analysis') } : {}) }));
 }
 
 export interface Next { title: string; text: string; button: string; view: string; sub?: string; mode?: string }
@@ -82,7 +91,7 @@ export function nextStep(c: Case, ev: Evaluation): Next {
     case 'integrity': { const s = ev.states.find(t => t.issues.length && (t.inScope || t.status === 'na')); return { title: 'Complete the evidence', text: 'Some ratings lack a document, a place in it or a reason.', button: 'Fix the next one', view: 'controls', sub: s?.ctrl.id }; }
     case 'floors': { const s = ev.states.find(t => t.inScope && t.ctrl.tier === 'floor' && !(t.status === 'rated' && (t.evidenceUsed === 'verified' || t.evidenceUsed === 'partly')));
       return { title: 'Find evidence for the floor controls', text: `${x.detail}. These cannot rest on the partner's word.`, button: 'Open the next one', view: 'controls', sub: s?.ctrl.id, mode: 'key' }; }
-    case 'testing': case 'sample': return { title: 'Finish the testing', text: x.detail + '.', button: 'Continue', view: 'testing' };
+    case 'testing': case 'sample': return { title: 'Continue the spot check', text: x.detail + '.', button: 'Continue', view: 'testing' };
     case 'exceptions': return { title: 'Decide on the red flags', text: `${x.detail}. Say what each one means for the assessment.`, button: 'Continue', view: 'exceptions' };
     case 'findings': return { title: 'Complete the findings', text: `${x.detail}. Each finding needs a severity and at least one action with an owner and a deadline.`, button: 'Continue', view: 'findings' };
     case 'risks': return { title: 'Fill in the risk register', text: x.detail + '.', button: 'Continue', view: 'risks' };

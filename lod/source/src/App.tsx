@@ -15,9 +15,10 @@ import { Controls } from './views/Controls';
 import { Deep } from './views/Deep';
 import { Overview } from './views/Overview';
 import { Context, Engagement, Evidence, Gate } from './views/prepare';
-import { Audits, Budget, Checks, CorruptionMap, Delivery, Finance, Forwarding, Testing } from './views/assess';
+import { Audits, Budget, Checks, CorruptionMap, Delivery, Finance, Forwarding } from './views/assess';
 import { Conclusions, Disbursement, Exceptions, Findings, Outputs, Risks } from './views/conclude';
 import { Report } from './views/Report';
+import { SpotCheck } from './views/SpotCheck';
 import { unsaved } from './ai/unsaved';
 import { AiHelp } from './views/AiHelp';
 import { Paper, PaperPage } from './views/Paper';
@@ -35,7 +36,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   engagement: { label: 'The basics', C: Engagement }, gate: { label: 'Basic requirements', C: Gate }, context: { label: 'Context risk', C: Context },
   controls: { label: 'Rate controls', C: Controls }, deep: { label: 'Rate controls', C: Deep },
   checks: { label: 'Extra checks', C: Checks }, forwarding: { label: 'Forwarding of funds', C: Forwarding }, audits: { label: 'Audits', C: Audits }, budget: { label: 'Budget', C: Budget },
-  finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Testing', C: Testing },
+  finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Spot check', C: SpotCheck },
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, plan: { label: 'Action plan', C: ActionPlan }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
   evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, ai: { label: 'AI help', C: AiHelp },
@@ -88,13 +89,13 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   const main = useRef<HTMLElement>(null), first = useRef(true);
   useEffect(() => { document.title = `${VIEWS[view].label} · ${c.partner.acronym || c.partner.name || 'Assessment'} · Lod`; }, [view, c.partner.name, c.partner.acronym]);
   useEffect(() => { if (first.current) { first.current = false; return; } scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [view, sub]);
-  const tool = tools(c).some(t => t.view === view);
-  const step = st.find(s => s.sections.some(x => x.view === view)) ?? (tool ? st[2] : undefined);
+  const own = c.engagement.type === 'spot' && view === 'testing', tool = !own && tools(c).some(t => t.view === view);
+  const step = st.find(s => s.sections.some(x => x.view === view)) ?? (tool ? st.find(s => s.id === 'checks') : undefined);
   const V = VIEWS[view].C;
   // The page order, for the Continue button at the foot of each page.
   const order = st.flatMap(s => s.sections).filter(x => x.view !== 'deep');
   const at = order.findIndex(x => x.view === view), after = at >= 0 ? order[at + 1] : undefined;
-  const wide = ['testing', 'method'].includes(view);
+  const wide = view === 'method' || view === 'testing' && sub === 'counts';
   return <Locked.Provider value={c.status === 'final'}>
     <header className="top">
       <a className="brand" href="#/" title="All assessments"><PlumbMark size={26} /><b>LOD</b></a>
@@ -124,11 +125,11 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
     {step && step.id !== 'controls' && step.sections.length > 1 && <nav className="tabs" aria-label={step.label}>{step.sections.map(x => <button key={x.view} aria-current={view === x.view ? 'page' : undefined} onClick={() => go(x.view)}>{x.label}</button>)}</nav>}
     <main className={'page' + (wide ? ' wide' : '')} id="main" ref={main} tabIndex={-1}>
       {storageError && <div className="notice bad" role="alert">{storageError}</div>}
-      {tool && <button className="link back" onClick={() => go('checks')}>← Extra checks</button>}
+      {tool && <button className="link back" onClick={() => go('checks')}>← {step?.sections.some(x => x.view === 'testing') ? 'Other checks' : 'Extra checks'}</button>}
       {!step && view !== 'overview' && <button className="link back" onClick={() => history.back()}>← Back</button>}
       <V c={c} ev={ev} up={up} go={go} sub={sub} mode={mode} />
-      {after && !((view === 'controls' || view === 'deep') && sub) && <div className="onward noprint"><Btn kind="primary" onClick={() => go(after.view)}>Continue to {after.label.toLowerCase()} →</Btn></div>}
-      {tool && <div className="onward noprint"><Btn onClick={() => go('checks')}>Done, back to extra checks</Btn></div>}
+      {after && !((view === 'controls' || view === 'deep' || own) && sub && sub !== 'shows') && <div className="onward noprint"><Btn kind="primary" onClick={() => go(after.view)}>Continue to {after.label.toLowerCase()} →</Btn></div>}
+      {tool && !(view === 'testing' && sub) && <div className="onward noprint"><Btn onClick={() => go('checks')}>Done, back to extra checks</Btn></div>}
     </main>
     <Toast />
     <ExportDialog c={c} open={exp} onClose={() => setExp(false)} />
@@ -177,7 +178,7 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
         <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
         <div className="row"><Btn kind="primary" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div>
         <p className="small aside">Prefer pen and paper? <a href="#/paper">Print the questions, or upload a form you have filled in</a>.</p></div>
-      <More label="Blank Word templates and your logo"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /><WordBtn kind="response" label="Management response" /><LogoBtn /></div></More>
+      <More label="Blank Word templates and your logo"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /><WordBtn kind="response" label="Management response" /><WordBtn kind="spot" label="Spot check" /><LogoBtn /></div></More>
       {s.storageError && <div className="notice bad">{s.storageError}</div>}
       {cases.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">

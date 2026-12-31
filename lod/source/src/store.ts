@@ -4,12 +4,12 @@ import { normalise, now } from './engine/newCase';
 import type { Case } from './engine/types';
 
 const DB = 'lod', STORE = 'cases';
-let dbp: Promise<IDBDatabase> | null = null;
+let dbp: Promise<IDBDatabase> | null = null, conn: IDBDatabase | null = null;
 function db(): Promise<IDBDatabase> {
   if (!dbp) dbp = new Promise((res, rej) => {
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' }); };
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    r.onsuccess = () => { conn = r.result; res(r.result); }; r.onerror = () => rej(r.error);
   });
   return dbp;
 }
@@ -33,14 +33,20 @@ export async function load() {
     set({ ready: true, storageError: 'This browser does not allow local storage here (private window?). Work is kept only until the tab closes — export the case to keep it.' });
   }
 }
-const timers: Record<string, number> = {};
-function persist(c: Case) {
-  clearTimeout(timers[c.id]);
-  timers[c.id] = window.setTimeout(() => { delete timers[c.id]; tx('readwrite', s => s.put(c)).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); }, 300);
+const timers: Record<string, number> = {}, waiting = new Set<string>();
+const write = (id: string) => { waiting.delete(id); const c = state.cases[id]; if (c) tx('readwrite', s => s.put(c)).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); };
+/** The first change is saved at once. While someone types, the rest is saved every 0.3 seconds. */
+function persist(id: string) {
+  if (timers[id]) { waiting.add(id); return; }
+  write(id); timers[id] = window.setTimeout(() => { delete timers[id]; if (waiting.has(id)) persist(id); }, 300);
 }
 /** Saves at once what is waiting to be saved, before the browser goes to another page. */
-export async function flush() { await Promise.all(Object.keys(timers).map(id => { clearTimeout(timers[id]); delete timers[id]; const c = state.cases[id]; return c && tx('readwrite', s => s.put(c)); })).catch(() => undefined); }
-export function putCase(c: Case) { set({ cases: { ...state.cases, [c.id]: c } }); persist(c); }
+export async function flush() { await Promise.all([...waiting].map(id => { waiting.delete(id); const c = state.cases[id]; return c && tx('readwrite', s => s.put(c)); })).catch(() => undefined); }
+// Closing or reloading the page must not lose the last change.
+// The browser drops writes that are not under way when the page goes, so nothing here waits for a promise.
+function flushNow() { if (!conn || !waiting.size) return; try { const t = conn.transaction(STORE, 'readwrite'); for (const id of waiting) if (state.cases[id]) t.objectStore(STORE).put(state.cases[id]); t.commit?.(); waiting.clear(); } catch { /* the page is closing */ } }
+if (typeof document !== 'undefined') { addEventListener('pagehide', flushNow); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); }); }
+export function putCase(c: Case) { set({ cases: { ...state.cases, [c.id]: c } }); persist(c.id); }
 export function updateCase(id: string, fn: (c: Case) => void, logWhat?: string, undoLabel?: string) {
   const cur = state.cases[id]; if (!cur) return;
   if (cur.status === 'final' && !logWhat?.startsWith('Reopened')) return;
@@ -55,7 +61,7 @@ export function updateCase(id: string, fn: (c: Case) => void, logWhat?: string, 
 export function undoLast() { const u = state.undo; if (u) { putCase(u.prev); set({ undo: null }); } }
 export const clearUndo = () => set({ undo: null });
 export async function deleteCase(id: string) {
-  const { [id]: _, ...rest } = state.cases; void _;
+  const { [id]: _, ...rest } = state.cases; void _; waiting.delete(id);
   set({ cases: rest });
   await tx('readwrite', s => s.delete(id)).catch(() => undefined);
 }

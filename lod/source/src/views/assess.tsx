@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { ViewProps } from '../App';
 import { contextResult } from '../engine/assess';
-import { COST_TYPES, ELIGIBILITY, engType, FIN_INPUTS, ML_CATEGORIES, MUSTS, PAYROLL_TESTS, PROC_ATTRS, PROC_INDICATORS, RECURRENCE, TXN_ATTRS, ACTION_STATUS } from '../engine/defaults';
+import { COST_TYPES, ELIGIBILITY, engType, FIN_INPUTS, ML_CATEGORIES, MUSTS, RECURRENCE, ACTION_STATUS } from '../engine/defaults';
 import { BEAST } from '../engine/library';
-import { auditAlerts, corruptionMap, COVERAGE_LABEL, deliveryCheck, finIndicators, forwardingTree, sampleNumbers, testingStats, type Coverage } from '../engine/modules';
+import { auditAlerts, corruptionMap, COVERAGE_LABEL, deliveryCheck, finIndicators, forwardingTree, type Coverage } from '../engine/modules';
 import { exceptionDone } from '../engine/decide';
 import { uid } from '../engine/newCase';
 import { tools } from '../engine/steps';
-import type { Case, Recipient, Txn } from '../engine/types';
+import type { Case, Recipient } from '../engine/types';
 import { Area, EditBtn, Empty, Field, Fold, fmtN, More, Num, Panel, pct, Pill, Rate, Seg, Select, Text } from '../ui/kit';
 import { BeastImg } from './Controls';
 import { AuditUpload } from './AuditUpload';
@@ -176,91 +176,3 @@ export function CorruptionMap({ c, ev, up, go }: ViewProps) {
   </>;
 }
 
-// ── Testing ───────────────────────────────────────────────────────────
-const TXN_SHORT = ['Approved', 'Documents', 'Eligible', 'Period', 'Recorded', 'Taxes'];
-export function Testing({ c, up }: ViewProps) {
-  const [tab, setTab] = useState('sample');
-  const st = testingStats(c);
-  const level = contextResult(c).level ?? 'Medium';
-  const need = c.method.sampleSizes[level] ?? 25;
-  const pop = c.testing.population;
-  const ps = (f: keyof typeof pop) => (v: unknown) => up(x => { (x.testing.population as Record<string, unknown>)[f] = v; });
-  const ccy = c.contribution.currency || '';
-  return <>
-    <h1>Testing</h1>
-    <p className="lead">Pick a sample, then record what you tested. A payment counts as tested when all six questions are answered.</p>
-    <Seg aria="Testing section" value={tab} allowClear={false} onChange={v => setTab(String(v))} options={[{ value: 'sample', label: 'Sample' }, { value: 'txn', label: `Payments (${st.complete}/${st.entered})` }, { value: 'proc', label: `Procurement (${st.procComplete}/${st.proc})` }, { value: 'payroll', label: 'Payroll' }, { value: 'cash', label: 'Cash' }, { value: 'assets', label: 'Assets' }]} />
-    <div style={{ height: 14 }} />
-    {tab === 'sample' && <>
-      <Panel title="What you pick from">
-        <div className="grid3">
-          <Field label="Number of payments in the period"><Num value={pop.count} onChange={ps('count')} /></Field>
-          <Field label={`Total value ${ccy && `(${ccy})`}`}><Num value={pop.value} onChange={ps('value')} /></Field>
-          <Field label="Always test amounts above"><Num value={pop.materiality} onChange={ps('materiality')} /></Field>
-          <Field label="Period from"><Text type="date" value={pop.from} onChange={ps('from')} /></Field><Field label="to"><Text type="date" value={pop.to} onChange={ps('to')} /></Field>
-          <Field label="Source" hint="Ledger extract or file name"><Text value={pop.source} onChange={ps('source')} /></Field>
-          <Field label="Does it match the financial report?"><Seg aria="Population complete" value={pop.complete} onChange={v => ps('complete')(v ?? '')} options={YN} /></Field>
-          <Field label="How did you choose?" wide hint="Take all large amounts, some that look risky, and some at random."><Area rows={2} value={pop.method} onChange={ps('method')} /></Field>
-        </div>
-      </Panel>
-      <Panel title="Your sample">
-        <p>Test about <b>{need}</b> payments, {contextResult(c).level ? `because the context risk is ${level.toLowerCase()}` : 'until the context risk is set'}. So far you have tested <b>{st.complete}</b>{st.coverage !== null && <>, or <b>{pct(st.coverage)}</b> of the total value</>}.</p>
-        <div className="row"><Field label="Any text, to draw random numbers from"><Text value={pop.seed} onChange={ps('seed')} placeholder="e.g. date and initials" /></Field>
-          {pop.count ? <p style={{ marginTop: 18 }} className="small">Test these numbers in the list: <span className="mono">{sampleNumbers(pop.count, Math.ceil(need / 3), pop.seed).join(', ')}</span></p> : null}</div>
-        <p className="small faint">The same text always gives the same numbers, so someone else can repeat your selection. Errors in the items you chose yourself say nothing certain about the rest.</p>
-      </Panel>
-    </>}
-    {tab === 'txn' && <>
-      <div className="tiles">
-        <div className="tile"><span className="v">{st.complete}</span><span className="l">Tested</span></div>
-        <div className={'tile ' + (st.incomplete ? 'warn' : '')}><span className="v">{st.incomplete}</span><span className="l">Not finished</span></div>
-        <div className={'tile ' + (st.exceptions ? 'bad' : '')}><span className="v">{pct(st.rate)}</span><span className="l">With errors ({st.exceptions})</span></div>
-        <div className="tile"><span className="v">{fmtN(st.questioned)}</span><span className="l">Amount questioned, {ccy}</span></div>
-      </div>
-      <div className="tablewrap"><table><thead><tr><th>Voucher</th><th>Date</th><th>Payee</th><th>Line</th><th className="num">Amount</th>{TXN_ATTRS.map((a, i) => <th key={i} title={a}>{TXN_SHORT[i]}</th>)}<th className="num">Questioned</th><th></th></tr></thead><tbody>
-        {c.testing.txns.map((t, i) => { const s = (f: keyof Txn) => (v: unknown) => up(x => { (x.testing.txns[i] as unknown as Record<string, unknown>)[f] = v; }); return <tr key={t.id}>
-          <td><Text aria="Voucher" value={t.voucher} onChange={s('voucher')} /></td><td><Text type="date" aria="Date" value={t.date} onChange={s('date')} /></td><td><Text aria="Payee" value={t.payee} onChange={s('payee')} /></td><td><Text aria="Line" value={t.line} onChange={s('line')} /></td>
-          <td style={{ width: 110 }}><Num aria="Amount" value={t.amount} onChange={s('amount')} /></td>
-          {TXN_ATTRS.map((a, k) => <td key={k}><Select aria={a} value={t.attrs[k] ?? ''} blank="?" bad={!t.attrs[k]} options={[{ value: 'pass', label: 'Pass' }, { value: 'fail', label: 'Fail' }, { value: 'na', label: 'N/A' }]} onChange={v => up(x => { const at = [...(x.testing.txns[i].attrs ?? [])]; at[k] = v; for (let j = 0; j < 6; j++) at[j] = at[j] ?? ''; x.testing.txns[i].attrs = at; })} /></td>)}
-          <td style={{ width: 110 }}><Num aria="Questioned" value={t.questioned} onChange={s('questioned')} /></td><td><EditBtn small onClick={() => up(x => { x.testing.txns.splice(i, 1); }, undefined, 'Payment removed')}>Remove</EditBtn></td></tr>; })}
-      </tbody></table></div>
-      <div className="row" style={{ marginTop: 10 }}><EditBtn kind="primary" onClick={() => up(x => { x.testing.txns.push({ id: uid('t'), voucher: '', date: '', payee: '', line: '', amount: null, basis: '', attrs: ['', '', '', '', '', ''], questioned: null, findingId: '' }); })}>Add a payment</EditBtn>
-        </div>
-      <More label="What the six columns mean"><dl className="src">{TXN_ATTRS.map((a, i) => <div key={a}><dt>{TXN_SHORT[i]}</dt><dd>{a}</dd></div>)}</dl></More>
-    </>}
-    {tab === 'proc' && <>
-      {c.testing.proc.map((p, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.proc[i] as unknown as Record<string, unknown>)[f] = v; }); return <Panel key={p.id} title={p.ref || 'New procurement file'} right={<EditBtn small onClick={() => up(x => { x.testing.proc.splice(i, 1); }, undefined, 'Procurement file removed')}>Remove</EditBtn>}>
-        <div className="grid3"><Field label="Reference"><Text value={p.ref} onChange={s('ref')} /></Field><Field label="Method"><Select value={p.method} onChange={s('method')} options={['Direct purchase', 'Request for quotations', 'Restricted tender', 'Open tender', 'Single source (justified)', 'Framework agreement']} /></Field><Field label="Value"><Num value={p.value} onChange={s('value')} /></Field></div>
-        <table style={{ marginTop: 10 }}><tbody>{PROC_ATTRS.map((a, k) => <tr key={k}><td>{a}</td><td><Seg aria={a} value={p.attrs[k] ?? ''} onChange={v => up(x => { const at = [...x.testing.proc[i].attrs]; for (let j = 0; j < 7; j++) at[j] = at[j] ?? ''; at[k] = (v ?? '') as string; x.testing.proc[i].attrs = at; })} options={[{ value: 'pass', label: 'Pass' }, { value: 'fail', label: 'Fail' }, { value: 'na', label: 'N/A' }]} /></td></tr>)}</tbody></table>
-        <h3>Fraud indicators seen</h3>
-        <div className="grid2">{PROC_INDICATORS.map(ind => <label key={ind} className="row small" style={{ gap: 6 }}><input type="checkbox" checked={p.indicators.includes(ind)} disabled={c.status === 'final'} onChange={e => up(x => { const l = x.testing.proc[i].indicators; x.testing.proc[i].indicators = e.target.checked ? [...l, ind] : l.filter(y => y !== ind); })} />{ind}</label>)}</div>
-        <Field label="Note"><Text value={p.note} onChange={s('note')} /></Field>
-      </Panel>; })}
-      <EditBtn kind="primary" onClick={() => up(x => { x.testing.proc.push({ id: uid('p'), ref: '', method: '', value: null, attrs: ['', '', '', '', '', '', ''], indicators: [], note: '' }); })}>Add a procurement file</EditBtn>
-    </>}
-    {tab === 'payroll' && <Panel title="Whole-population payroll tests">
-      <p className="soft">Run these on the full payroll and HR export where the data allows (Crookbook does several for QuickBooks partners). Record what you did and found.</p>
-      <table><tbody>{PAYROLL_TESTS.map((p, i) => { const v = c.testing.payroll[i] ?? { done: '', result: '' }; return <tr key={i}><td>{p}</td>
-        <td><Seg aria={p} value={v.done} onChange={x => up(y => { y.testing.payroll[i] = { ...v, done: (x ?? '') as string }; })} options={[{ value: 'clean', label: 'No exceptions' }, { value: 'exception', label: 'Exceptions' }, { value: 'notdone', label: 'Not done' }]} /></td>
-        <td><Text aria="Result" value={v.result} onChange={x => up(y => { y.testing.payroll[i] = { ...v, result: x }; })} /></td></tr>; })}</tbody></table>
-    </Panel>}
-    {tab === 'cash' && <Panel title="Unannounced cash counts">
-      <div className="scroll"><table><thead><tr><th>Location</th><th>Date</th><th>Custodian</th><th>Counted by</th><th className="num">Book balance</th><th className="num">Cash counted</th><th className="num">Unreimbursed vouchers</th><th>Result</th><th></th></tr></thead><tbody>
-        {c.testing.cash.map((k, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.cash[i] as unknown as Record<string, unknown>)[f] = v; }); const r = st.cash.find(y => y.x.id === k.id); return <tr key={k.id}>
-          <td><Text aria="Location" value={k.location} onChange={s('location')} /></td><td><Text type="date" aria="Date" value={k.date} onChange={s('date')} /></td><td><Text aria="Custodian" value={k.custodian} onChange={s('custodian')} /></td><td><Text aria="Counted by" value={k.counter} onChange={s('counter')} /></td>
-          <td><Num aria="Book" value={k.book} onChange={s('book')} /></td><td><Num aria="Cash" value={k.cash} onChange={s('cash')} /></td><td><Num aria="Vouchers" value={k.vouchers} onChange={s('vouchers')} /></td>
-          <td>{r ? <Pill tone={r.flag === 'OK' ? 'good' : 'bad'}>{r.flag} {fmtN(r.diff)}</Pill> : '–'}</td><td><EditBtn small onClick={() => up(x => { x.testing.cash.splice(i, 1); }, undefined, 'Cash count removed')}>Remove</EditBtn></td></tr>; })}
-      </tbody></table></div>
-      <div style={{ marginTop: 10 }}><EditBtn onClick={() => up(x => { x.testing.cash.push({ id: uid('k'), location: '', date: '', custodian: '', counter: '', book: null, cash: null, vouchers: null }); })}>Add a count</EditBtn></div>
-      <p className="small faint" style={{ marginTop: 8 }}>A difference above 1% of the book balance is High; above 5% Critical. The custodian is present but does not handle the cash.</p>
-    </Panel>}
-    {tab === 'assets' && <Panel title="Assets — register to floor and floor to register">
-      <div className="scroll"><table><thead><tr><th>Tag</th><th>Description</th><th>Location in register</th><th>Found at</th><th>Donor-funded?</th><th>Match?</th><th>Note</th><th></th></tr></thead><tbody>
-        {c.testing.assets.map((a, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.assets[i] as unknown as Record<string, unknown>)[f] = v; }); return <tr key={a.id}>
-          <td><Text aria="Tag" value={a.tag} onChange={s('tag')} /></td><td><Text aria="Description" value={a.description} onChange={s('description')} /></td><td><Text aria="Register location" value={a.registerLocation} onChange={s('registerLocation')} /></td><td><Text aria="Found at" value={a.foundLocation} onChange={s('foundLocation')} /></td>
-          <td>{yn(a.donor, s('donor'), 'Donor-funded')}</td><td>{yn(a.match, s('match'), 'Match')}</td><td><Text aria="Note" value={a.note} onChange={s('note')} /></td><td><EditBtn small onClick={() => up(x => { x.testing.assets.splice(i, 1); }, undefined, 'Asset removed')}>Remove</EditBtn></td></tr>; })}
-      </tbody></table></div>
-      <div style={{ marginTop: 10 }}><EditBtn onClick={() => up(x => { x.testing.assets.push({ id: uid('as'), tag: '', description: '', registerLocation: '', foundLocation: '', donor: '', match: '', note: '' }); })}>Add an asset</EditBtn></div>
-    </Panel>}
-  </>;
-}

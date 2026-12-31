@@ -1,4 +1,6 @@
 // Invented demo case: Tamarind Development Initiative (the same invented partner as Crookbook's demo).
+import { blankItem } from './spot';
+import { SPOT } from './spotAreas';
 import { applies, emptyRating } from './assess';
 import { CONTEXT_FACTORS, ELIGIBILITY, GATE, MUSTS } from './defaults';
 import { exceptions } from './decide';
@@ -110,8 +112,14 @@ export function demoCase(): Case {
     { what: 'Second-step forwarding and advances', how: 'Spot check with transaction sample', who: 'Controller', when: 'Twice a year' },
   ];
   c.testing.proc = [
-    { id: 'p1', ref: 'PR-2025-014', method: 'Request for quotations', value: 240_000, attrs: ['pass', 'fail', 'pass', 'na', 'pass', 'pass', 'pass'], indicators: ['Repeated emergency or single-source buying'], note: 'Single quote; urgency before trade fair' },
-    { id: 'p2', ref: 'PR-2025-021', method: 'Open tender', value: 980_000, attrs: ['pass', 'pass', 'pass', 'pass', 'pass', 'pass', 'pass'], indicators: [], note: '' },
+    { id: 'p1', ref: 'PR-2025-014', method: 'Request for quotations', value: 9_200, attrs: ['pass', 'fail', 'pass', 'na', 'pass', 'pass', 'pass'], indicators: ['Repeated emergency or single-source buying'], note: 'Single quote; urgency before trade fair' },
+    { id: 'p2', ref: 'PR-2025-021', method: 'Open tender', value: 21_400, attrs: ['pass', 'pass', 'pass', 'pass', 'pass', 'pass', 'pass'], indicators: [], note: '' },
+  ];
+  const seen = (area: string, no: Record<string, 'bad' | 'none' | 'na'> = {}) => Object.fromEntries(SPOT[area].qs.map(q => [q.key, no[q.key] ?? 'ok' as const]));
+  c.testing.items = [
+    blankItem('s-1', 'pay', { ref: 'PV-2025-118', date: '2025-06-12', who: 'Kivu Office Supplies (invented)', what: 'Laptops, 4 pieces', line: '4.1 Equipment', amount: 5_600, basis: 'Large amount', checks: seen('pay'), place: 'Binder 6, voucher 118' }),
+    blankItem('s-2', 'goods', { ref: 'PV-2025-118', date: '2025-06-12', who: 'Kivu Office Supplies (invented)', what: 'Laptops, 4 pieces', line: '4.1 Equipment', amount: 5_600, basis: 'Followed from payments and invoices', from: 's-1', checks: seen('goods'), a: 4, b: 4, place: 'Photos 3 to 6, Kigali office' }),
+    blankItem('s-3', 'events', { ref: 'PV-2025-203', date: '2025-09-19', who: 'Hotel in Rubavu (invented)', what: 'Traders’ training, 17 to 19 September', line: '2.3 Training', amount: 4_800, basis: 'Warning sign: round amount', checks: seen('events', { cost: 'bad' }), a: 40, b: 35, questioned: 600, note: 'The hotel charged meals for 40 people. The lists show 35 on each of the three days, and five participants who were called confirm that they came.', place: 'Hotel invoice, lists for each day' }),
   ];
   c.tranches = [{ id: 't1', label: 'First disbursement', amount: 600_000, date: '2027-02-01', note: '', answers: { accounted: { a: 'na', note: 'New agreement' }, conditions: { a: 'no', note: 'A-01, A-02 open' }, critical: { a: 'yes', note: '' }, bank: { a: 'yes', note: 'Bank certificate verified' }, advances: { a: 'yes', note: '' }, cash: { a: 'yes', note: '' }, audit: { a: 'yes', note: '' }, forecast: { a: 'yes', note: '' } } }];
   const dig = (id: string, level: number, note: string, said: [v: 'good' | 'part' | 'weak', note?: string][]) => { (c.deep ??= {})[id] = { level, note, a: Object.fromEntries(DEEP_AREA[id].qs.slice(0, said.length).map((q, i) => [q.key, { v: said[i][0], note: said[i][1] ?? '' }])) }; };
@@ -119,7 +127,7 @@ export function demoCase(): Case {
   dig('H-advert', 2, 'Outsiders seldom hear about vacancies in the field.', [['weak', 'Website and a notice board in the capital. The last two posts were open for five days.'], ['part', 'Salary is never shown, and no reason is given.'], ['good', 'Applications are logged on arrival.']]);
   for (const e of exceptions(c)) {
     const findingFor: Record<string, string> = { 'budget:sitting': 'F-01', 'fwd:steps': 'F-02', 'fwd:dd:fw3': 'F-02', 'fwd:scr:fw3': 'F-02', 'fwd:aud:fw3': 'F-02', 'aud:rec:o2': 'F-03', 'proc:p1': 'F-04' };
-    c.exceptions[e.id] = findingFor[e.id] ? { disposition: 'finding', note: '', findingId: findingFor[e.id] } : { disposition: 'accepted', note: 'Demo: explained by the partner and reflected in the rating.', findingId: '' };
+    c.exceptions[e.id] = findingFor[e.id] ? { disposition: 'finding', note: '', findingId: findingFor[e.id] } : { disposition: 'accepted', note: e.id === 's-3' ? 'Demo: the partner has paid back the 600.' : 'Demo: explained by the partner and reflected in the rating.', findingId: '' };
   }
   c.log.push({ at: new Date().toISOString(), who: 'Lod', what: 'Demo case created with invented data' });
   return c;

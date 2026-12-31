@@ -12,7 +12,7 @@ A personal project by Elies Bazine. It does not represent my employer. It is not
 
 1. **Set up** — the basics, the basic requirements and the context risk.
 2. **Rate controls** — one question at a time, key controls first.
-3. **Extra checks** — forwarding, audits, budget, financial health, testing, delivery and the corruption map, with the ones that fit first.
+3. **Extra checks** — forwarding, audits, budget, financial health, a spot check, delivery and the corruption map, with the ones that fit first.
 4. **Decide what to do** — red flags, findings, the action plan, risks and disbursement.
 5. **Conclude** — the recommendation, lists to copy, the report and the sign-off.
 
@@ -45,7 +45,7 @@ Audit reports and management letters (PDF, scan or photo, in English) can be upl
 - **Ratings capped by evidence.** Design and operating effectiveness are rated separately; the effective rating is the lower of the two, capped by the evidence status.
 - **Weakest-link conclusions.** A floor or critical control at 1 makes a domain inadequate; averages are shown for information only.
 - **Readiness checks** that must all pass before any positive recommendation. Negative conclusions and escalation are possible at any stage.
-- **Modules:** forwarding of funds (as a tree, counted once), audits and management letters (recurrence alerts), budget screen, financial health, delivery check, corruption map linked to [The Bestiary](https://ebazine.github.io/bestiary/), and testing (transactions, procurement, payroll, cash, assets).
+- **Modules:** forwarding of funds (as a tree, counted once), audits and management letters (recurrence alerts), budget screen, financial health, delivery check, corruption map linked to [The Bestiary](https://ebazine.github.io/bestiary/), and a spot check of real items in 16 areas, with a sample from the ledger (Excel or CSV), working papers in Word, cash counts, assets and payroll tests.
 - **Red flags** — every warning sign from the checks needs a recorded decision.
 - **Findings in five parts** with several actions each, closed only on verified evidence.
 - **Outputs:** conditions precedent, special conditions, dialogue issues, Information Request List, review scope, management-letter points; a printable report; a draft decision summary.

@@ -1,14 +1,16 @@
 // Exceptions register, readiness checks, verdict, outputs and the decision summary.
 import { allDomains, allStates, CONCLUSION_LABEL, contextResult, overallConclusion, type Conclusion, type CtrlState, type DomainResult } from './assess';
 import { ACTION_TYPES, CLOSED, CONTEXT_FACTORS, ELIGIBILITY, engType, GATE, MUSTS, PAYROLL_TESTS } from './defaults';
-import { DOMAIN } from './library';
+import { CONTROL, DOMAIN } from './library';
 import { auditAlerts, corruptionMap, deliveryCheck, disbursement, finIndicators, forwardingTree, testingStats } from './modules';
+import { failed, hasProblem, isDone, isNamed, nameOf, problemShort, problemText, spotItems, spotLimit, spotStats } from './spot';
+import { SPOT } from './spotAreas';
 import type { Action, Case, Finding } from './types';
 
 export const today = () => new Date().toISOString().slice(0, 10);
 
 // ── Exceptions (red flags from every module) ──────────────────────────
-export interface Exception { id: string; view: string; source: string; text: string; weight: 'high' | 'medium' }
+export interface Exception { id: string; view: string; source: string; text: string; weight: 'high' | 'medium'; sub?: string; /** For the finding, if it becomes one. */ condition?: string; amount?: number | null; controls?: string[] }
 export function exceptions(c: Case, states: CtrlState[] = allStates(c)): Exception[] {
   const out: Exception[] = [];
   const add = (id: string, view: string, source: string, text: string, weight: 'high' | 'medium' = 'medium') => out.push({ id, view, source, text, weight });
@@ -43,11 +45,11 @@ export function exceptions(c: Case, states: CtrlState[] = allStates(c)): Excepti
     if (a.alert && a.confirmed) add(`aud:rec:${a.o.id}`, 'audits', 'Audits', `Recurring observation confirmed: ${a.o.category} (${a.o.fy})`, 'high');
   }
   const t = testingStats(c);
-  for (const x of c.testing.txns) if (x.voucher.trim() && x.attrs.includes('fail')) add(`txn:${x.id}`, 'testing', 'Testing', `Voucher ${x.voucher}: failed ${x.attrs.filter(a => a === 'fail').length} attribute(s)`, 'high');
-  for (const p of c.testing.proc) if (p.ref.trim() && (p.attrs.includes('fail') || p.indicators.length)) add(`proc:${p.id}`, 'testing', 'Testing', `Procurement ${p.ref}: ${p.attrs.filter(a => a === 'fail').length} failed test(s), ${p.indicators.length} fraud indicator(s)`, 'high');
-  for (const k of t.cash) if (k.flag === 'High' || k.flag === 'Critical') add(`cash:${k.x.id}`, 'testing', 'Testing', `Cash count ${k.x.location || k.x.id}: difference ${fmt(k.diff)} (${k.flag})`, 'high');
-  for (const a of c.testing.assets) if (a.match === 'no') add(`asset:${a.id}`, 'testing', 'Testing', `Asset ${a.tag || a.id} does not match the register`);
-  PAYROLL_TESTS.forEach((p, i) => { if (c.testing.payroll[i]?.done === 'exception') add(`pay:${i}`, 'testing', 'Testing', `Payroll test found exceptions: ${p}`, 'high'); });
+  for (const x of spotItems(c)) if (isNamed(x) && hasProblem(x)) out.push({ id: x.id, view: 'testing', sub: x.id, source: 'Spot check', text: `${SPOT[x.area].title}: ${nameOf(x)}. ${problemShort(x).replace(/^./, y => y.toUpperCase())}`, weight: 'high',
+    condition: `${nameOf(x)}. ${problemText(x)}`, amount: x.questioned, controls: [...new Set(failed(x).flatMap(q => q.ctl))].filter(id => CONTROL[id]) });
+  for (const k of t.cash) if (k.flag === 'High' || k.flag === 'Critical') add(`cash:${k.x.id}`, 'testing', 'Spot check', `Cash count ${k.x.location || k.x.id}: difference ${fmt(k.diff)} (${k.flag})`, 'high');
+  for (const a of c.testing.assets) if (a.match === 'no') add(`asset:${a.id}`, 'testing', 'Spot check', `Asset ${a.tag || a.id} does not match the register`);
+  PAYROLL_TESTS.forEach((p, i) => { if (c.testing.payroll[i]?.done === 'exception') add(`pay:${i}`, 'testing', 'Spot check', `Payroll test found exceptions: ${p}`, 'high'); });
   for (const f of finIndicators(c)) if (f.level === 'concern') add(`fin:${f.id}`, 'finance', 'Financial health', `${f.label} at a level of concern`);
   const d = deliveryCheck(c);
   if (d.flag) add('delivery:gap', 'delivery', 'Delivery', d.text, 'high');
@@ -79,13 +81,13 @@ export const overdueDays = (a: Action, on = today()) => {
 export interface Check { id: string; label: string; ok: boolean; detail: string; view: string }
 export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] {
   const et = engType(c.engagement.type);
-  const appraisal = !!et?.appraisal;
+  const appraisal = !!et?.appraisal, spot = et?.id === 'spot';
   const checks: Check[] = [];
   const add = (id: string, label: string, ok: boolean, detail: string, view: string) => checks.push({ id, label, ok, detail: ok ? '' : detail, view });
   const e = c.engagement, p = c.partner, k = c.contribution;
   const missing = [
     !e.type && 'engagement type', !e.date && 'date', !e.controller.trim() && 'controller', !p.name.trim() && 'partner name',
-    !p.legalForm.trim() && 'legal form', !p.country.trim() && 'country', appraisal && !p.ownership.trim() && 'ownership and control',
+    !spot && !p.legalForm.trim() && 'legal form', !p.country.trim() && 'country', spot && !(e.periodFrom && e.periodTo) && 'the period', appraisal && !p.ownership.trim() && 'ownership and control',
     appraisal && !k.supportForm && 'support form', appraisal && !k.ceiling && 'ceiling', !e.modules.forwarding && 'whether funds are forwarded',
     e.type === 'simplified' && !e.simplifiedGround && 'ground for simplified appraisal',
   ].filter(Boolean) as string[];
@@ -95,15 +97,15 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
     add('gate', 'Basic requirements passed', !bad.length, `Not passed: ${bad.map(g => g.label.split(':')[0]).join('; ')}`, 'gate');
   }
   const ctx = contextResult(c);
-  add('context', 'Context profile complete', ctx.complete && !ctx.overrideInvalid, ctx.overrideInvalid ? 'The override needs a reason' : `${CONTEXT_FACTORS.length - ctx.rated - ctx.unknown} factor(s) not rated`, 'context');
+  if (!spot || ctx.overrideInvalid) add('context', 'Context profile complete', ctx.complete && !ctx.overrideInvalid, ctx.overrideInvalid ? 'The override needs a reason' : `${CONTEXT_FACTORS.length - ctx.rated - ctx.unknown} factor(s) not rated`, 'context');
   const inScope = states.filter(s => s.inScope || s.status === 'na' || s.issues.length);
   const unaddressed = states.filter(s => s.inScope && s.status === 'unaddressed');
-  add('controls', 'All applicable controls addressed', !unaddressed.length, `${unaddressed.length} of ${states.filter(s => s.inScope).length} open: ${unaddressed.slice(0, 8).map(s => s.ctrl.id).join(', ')}${unaddressed.length > 8 ? '…' : ''}`, 'controls');
+  if (!spot) add('controls', 'All applicable controls addressed', !unaddressed.length, `${unaddressed.length} of ${states.filter(s => s.inScope).length} open: ${unaddressed.slice(0, 8).map(s => s.ctrl.id).join(', ')}${unaddressed.length > 8 ? '…' : ''}`, 'controls');
   const integrity = inScope.filter(s => s.issues.length);
-  add('integrity', 'Ratings meet the evidence rules', !integrity.length, `${integrity.length} control(s): ${integrity.slice(0, 6).map(s => s.ctrl.id).join(', ')}`, 'controls');
+  if (!spot) add('integrity', 'Ratings meet the evidence rules', !integrity.length, `${integrity.length} control(s): ${integrity.slice(0, 6).map(s => s.ctrl.id).join(', ')}`, 'controls');
   const floors = states.filter(s => s.inScope && s.ctrl.tier === 'floor');
   const fEv = floors.filter(s => s.status === 'rated' && (s.evidenceUsed === 'verified' || s.evidenceUsed === 'partly'));
-  add('floors', 'Every floor control evidenced', fEv.length === floors.length, `${fEv.length} of ${floors.length} evidenced`, 'controls');
+  if (!spot) add('floors', 'Every floor control evidenced', fEv.length === floors.length, `${fEv.length} of ${floors.length} evidenced`, 'controls');
   const ex = exceptions(c, states).filter(x => !exceptionDone(c, x));
   add('exceptions', 'Every red flag has a decision', !ex.length, `${ex.length} red flag(s) without a decision`, 'exceptions');
   const crit = openCritical(c);
@@ -111,14 +113,14 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
   const badF = c.findings.filter(f => !f.title.trim() || !f.condition.trim() || !f.severity || !findingActions(c, f).length);
   const badA = c.actions.filter(a => !a.type || !a.text.trim() || !a.owner.trim() || !dueOf(a));
   add('findings', 'Findings and actions complete', !badF.length && !badA.length, `${badF.length} finding(s) and ${badA.length} action(s) incomplete`, 'findings');
-  const ts = testingStats(c);
-  if (ts.entered) add('testing', 'Transaction tests complete', ts.incomplete === 0, `${ts.incomplete} transaction(s) with unanswered attributes`, 'testing');
-  if (e.type === 'followup') {
-    const level = ctx.level ?? 'Medium';
-    const need = Math.min(c.method.sampleSizes[level] ?? 25, c.testing.population.count ?? Infinity);
-    const pop = c.testing.population;
-    add('sample', 'Sample documented and tested', !!(pop.count && pop.source.trim() && pop.complete === 'yes') && ts.complete >= need,
-      `${ts.complete} of ${need} tested; population count, source and completeness ${pop.count && pop.source.trim() && pop.complete === 'yes' ? 'recorded' : 'not recorded'}`, 'testing');
+  const ts = spotStats(c);
+  // Procurement files from earlier versions did not have to be complete.
+  const open = ts.items.filter(x => !isDone(x) && !(x.old && x.area === 'proc')).length;
+  if (ts.entered) add('testing', 'Spot check items finished', !open, `${open} of ${ts.entered} item(s) not finished`, 'testing');
+  if (e.type === 'followup' || spot) {
+    const pop = c.testing.population, known = !!(pop.count && pop.source.trim() && pop.complete === 'yes');
+    add('sample', 'Enough payments checked, from the full ledger', known && ts.tested >= ts.need,
+      [ts.tested < ts.need && `${ts.tested} of ${ts.need} payments checked`, !known && 'the number of payments, the source and whether it matches the financial report are not all recorded'].filter(Boolean).join('; ').replace(/^./, x => x.toUpperCase()), 'testing');
   }
   if (appraisal) {
     const badR = c.risks.filter(r => !r.name.trim() || !r.description.trim() || !r.likelihood || !r.consequence || !r.response || !r.measure.trim() || !r.owner.trim() || !r.when.trim());
@@ -169,9 +171,21 @@ export function evaluate(c: Case): Evaluation {
   const gateNo = appraisal && GATE.some(g => c.gate[g.id]?.status === 'no');
   const conditionsIssued = c.actions.some(a => (a.type === 'cp' || a.type === 'sc') && !CLOSED(a.status));
   const openActions = c.actions.some(a => !CLOSED(a.status));
+  const spot = c.engagement.type === 'spot', ts = spotStats(c);
   if (!c.engagement.type) v = 'NOT_STARTED';
   else if (gateNo) { v = 'REJECT_GATE'; reasons.push(...GATE.filter(g => c.gate[g.id]?.status === 'no').map(g => g.label)); }
   else if (crit.length) { v = 'ESCALATE'; reasons.push(...crit.map(f => `${f.id} ${f.title}`)); }
+  else if (spot) {
+    const n = (x: number) => fmt(x), over = ts.share !== null && ts.share * 100 >= spotLimit(c);
+    if (!ts.entered) v = 'NOT_STARTED';
+    else if (!ready) { v = 'INCOMPLETE'; reasons.push(...checks.filter(x => !x.ok).map(x => `${x.label}: ${x.detail}`)); }
+    else {
+      v = over ? 'UNSATISFACTORY' : ts.problems || openActions ? 'SATISFACTORY_ACTIONS' : 'SATISFACTORY';
+      reasons.push(`${ts.problems} of ${ts.complete} item(s) had a problem`);
+      if (ts.questioned) reasons.push(`${n(ts.questioned)} ${c.contribution.currency} questioned${ts.share !== null ? `, or ${(ts.share * 100).toFixed(1)}% of the ${n(ts.value)} that was looked at (the limit is ${spotLimit(c)}%)` : ''}`);
+      if (openActions) reasons.push('Actions are open');
+    }
+  }
   else if (overall === 'inadequate') { v = appraisal ? 'NOT_RECOMMENDED' : 'UNSATISFACTORY'; reasons.push(...domains.filter(d => d.conclusion === 'inadequate').map(d => `${DOMAIN[d.code].name}: ${d.reasons.join('; ') || 'overridden as inadequate'}`)); }
   else if (overall === 'notStarted') v = 'NOT_STARTED';
   else if (!ready) { v = 'INCOMPLETE'; reasons.push(...checks.filter(x => !x.ok).map(x => `${x.label}: ${x.detail}`)); }
@@ -188,7 +202,7 @@ export function evaluate(c: Case): Evaluation {
 
 export function followUpIntensity(c: Case, overall: Conclusion): string {
   const level = contextResult(c).level;
-  if (!level || ['notStarted', 'incomplete'].includes(overall)) return '';
+  if (!level || c.engagement.type === 'spot' || ['notStarted', 'incomplete'].includes(overall)) return '';
   const col = overall === 'adequate' ? 0 : overall === 'conditions' ? 1 : 2;
   return c.method.fuMatrix[level]?.[col] ?? '';
 }
@@ -230,9 +244,19 @@ export function topRisks(c: Case, n = 3) {
   return c.risks.filter(r => r.name.trim() && lvl(r)).map(r => ({ r, level: lvl(r) }))
     .sort((a, b) => rank(b.level) - rank(a.level) || (b.r.likelihood! * b.r.consequence!) - (a.r.likelihood! * a.r.consequence!)).slice(0, n);
 }
+/** What the spot check covered and showed, in a few sentences for a memo or report. */
+export function spotSummary(c: Case): string {
+  const s = spotStats(c), ccy = c.contribution.currency, e = c.engagement, used = s.areas.filter(a => a.done), not = s.areas.filter(a => !a.picked);
+  if (!s.complete) return 'No items have been checked yet.';
+  return [`${s.complete} item(s) were checked${e.periodFrom && e.periodTo ? ` for the period ${e.periodFrom} to ${e.periodTo}` : ''}, in these areas: ${used.map(a => a.area.title.toLowerCase()).join('; ')}.`,
+    s.value ? `They cover ${fmt(s.value)} ${ccy}${s.coverage !== null ? `, or ${Math.round(s.coverage * 100)}% of the spending of ${fmt(c.testing.population.value)} ${ccy}` : ''}.` : '',
+    `${s.problems ? `${s.problems} of them had a problem` : 'No problems were found'}${s.questioned ? `, and ${fmt(s.questioned)} ${ccy} is questioned${s.share !== null ? ` (${(s.share * 100).toFixed(1)}% of what was looked at)` : ''}` : ''}.`,
+    'The items were picked partly because they were large or looked risky, so the share cannot be carried over to all spending.', not.length ? `Not looked at: ${not.map(a => a.area.title.toLowerCase()).join('; ')}.` : ''].filter(Boolean).join(' ').replace(/(\d+) item\(s\) were/, (_, n) => n === '1' ? '1 item was' : `${n} items were`);
+}
 export function summary(c: Case, ev: Evaluation) {
   const p = c.partner, fw = forwardingTree(c), ctx = contextResult(c).level;
   const risks = topRisks(c);
+  if (c.engagement.type === 'spot') return { en: [spotSummary(c), `Recommendation: ${VERDICT[ev.verdict].text}.`].join(' ') };
   const en = [
     `The partner is ${p.name || '[name]'}, ${p.legalForm || '[legal form]'}, registered in ${p.country || '[country]'}; ownership and control: ${p.ownership || '[to be stated]'}.`,
     `The controller's overall conclusion on the partner's internal control is: ${CONCLUSION_LABEL[ev.overall].toLowerCase()}. Context risk is assessed as ${ctx ? ctx.toLowerCase() : '[not rated]'}.`,

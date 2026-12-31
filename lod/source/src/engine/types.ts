@@ -1,6 +1,6 @@
 // Lod — case model. Everything a controller records lives in one Case object, stored on the user's own machine.
 
-export type EngType = 'full' | 'simplified' | 'amendment' | 'followup' | 'auditreview' | 'completion';
+export type EngType = 'full' | 'simplified' | 'amendment' | 'followup' | 'spot' | 'auditreview' | 'completion';
 export type Stage = 'A' | 'S' | 'M' | 'F' | 'R' | 'C';
 export type Tier = 'floor' | 'critical' | 'standard';
 export type Authority = 'Law' | 'Agreement' | 'Donor rule' | 'Donor guidance' | 'Own methodology' | 'Good practice';
@@ -51,6 +51,15 @@ export interface AuditYear { id: string; fy: number | null; period: string; firm
 export interface Observation { id: string; fy: number | null; category: string; text: string; priority: string; response: string; status: string; recurrence: string }
 export interface Txn { id: string; voucher: string; date: string; payee: string; line: string; amount: number | null; basis: string; attrs: string[]; questioned: number | null; findingId: string }
 export interface ProcFile { id: string; ref: string; method: string; value: number | null; attrs: string[]; indicators: string[]; note: string }
+/** Not in order, or could not be shown at all. */
+export type SpotAnswer = 'ok' | 'bad' | 'none' | 'na';
+export interface SpotItem {
+  id: string; area: string; ref: string; date: string; who: string; what: string; line: string; amount: number | null;
+  /** Why it was picked. */ basis: string;
+  checks: Record<string, SpotAnswer>; a: number | null; b: number | null; signs: string[]; note: string; place: string; questioned: number | null;
+  /** The item it was followed from. */ from?: string;
+  /** From an earlier version, with fewer checks. */ old?: boolean;
+}
 export interface CashCount { id: string; location: string; date: string; custodian: string; counter: string; book: number | null; cash: number | null; vouchers: number | null }
 export interface AssetCheck { id: string; tag: string; description: string; registerLocation: string; foundLocation: string; donor: string; match: string; note: string }
 export interface Finding {
@@ -84,6 +93,8 @@ export interface Method {
   sampleSizes: Record<string, number>;
   qaRequired: boolean;
   deliveryGap: number;
+  /** Percent. Left out until changed, so that finished assessments keep their fingerprint. */
+  spotLimit?: number;
   fin: Record<string, { watch: number | null; concern: number | null }>;
 }
 
@@ -114,6 +125,8 @@ export interface Case {
   corruption: Record<string, { comment: string; response: string }>;
   testing: {
     population: { count: number | null; value: number | null; from: string; to: string; source: string; complete: string; materiality: number | null; method: string; seed: string };
+    /** What was picked and checked. The two lists after it come from earlier versions. */
+    items?: SpotItem[];
     txns: Txn[]; proc: ProcFile[]; cash: CashCount[]; assets: AssetCheck[]; payroll: Record<string, { done: string; result: string }>;
   };
   exceptions: Record<string, { disposition: string; note: string; findingId: string }>;

@@ -61,18 +61,7 @@ export const recurringConfirmed = (c: Case) => auditAlerts(c).filter(a => a.aler
 
 // ── Testing ───────────────────────────────────────────────────────────
 export function testingStats(c: Case) {
-  const t = c.testing.txns.filter(x => x.voucher.trim());
-  const complete = t.filter(x => x.attrs.length === 6 && x.attrs.every(a => a === 'pass' || a === 'fail' || a === 'na'));
-  const exc = complete.filter(x => x.attrs.includes('fail'));
-  const proc = c.testing.proc.filter(p => p.ref.trim());
-  const procComplete = proc.filter(p => p.attrs.length === 7 && p.attrs.every(a => a === 'pass' || a === 'fail' || a === 'na'));
   return {
-    entered: t.length, complete: complete.length, incomplete: t.length - complete.length, exceptions: exc.length,
-    rate: complete.length ? exc.length / complete.length : null,
-    amountTested: complete.reduce((a, x) => a + num(x.amount), 0), questioned: t.reduce((a, x) => a + num(x.questioned), 0),
-    coverage: c.testing.population.value ? complete.reduce((a, x) => a + num(x.amount), 0) / num(c.testing.population.value) : null,
-    attrFails: [0, 1, 2, 3, 4, 5].map(i => complete.filter(x => x.attrs[i] === 'fail').length),
-    proc: proc.length, procComplete: procComplete.length, procExceptions: procComplete.filter(p => p.attrs.includes('fail') || p.indicators.length).length,
     cash: c.testing.cash.filter(x => x.book !== null && x.cash !== null).map(x => {
       const total = num(x.cash) + num(x.vouchers), diff = total - num(x.book);
       const pct = num(x.book) ? Math.abs(diff) / num(x.book) : null;

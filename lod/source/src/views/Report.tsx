@@ -1,7 +1,7 @@
 import { aiNote } from '../ai/ask';
 import type { ViewProps } from '../App';
 import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
-import { dueOf, findingActions, followUpIntensity, kpis, outputs, summary, topRisks, VERDICT } from '../engine/decide';
+import { dueOf, findingActions, followUpIntensity, kpis, outputs, spotSummary, summary, topRisks, VERDICT } from '../engine/decide';
 import { ACTION_TYPES, engType } from '../engine/defaults';
 import { DEEP, deepState, LEVELS, weakPoints } from '../engine/deep';
 import { analyse } from '../engine/analysis';
@@ -10,16 +10,23 @@ import { forwardingTree } from '../engine/modules';
 import { partnerPlan, planOrder, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
 import { WordBtn } from './Plan';
 import { LogoBtn, ReportLogo } from './Brand';
+import { SpotProblems, SpotTable } from './SpotCheck';
+import { spotStats } from '../engine/spot';
 import { DepthTable, FocusBars, ScoreTable } from './Analysis';
 import { Btn, fmtN, pct } from '../ui/kit';
 
+function Spot({ c }: { c: ViewProps['c'] }) {
+  const q = c.testing.population;
+  return <>{q.count ? <p>Picked from {fmtN(q.count)} payments{q.value ? ` with a total of ${fmtN(q.value)} ${c.contribution.currency}` : ''} ({q.source || 'source not recorded'}). {q.complete === 'yes' ? 'The total matched the financial report.' : q.complete === 'no' ? 'The total did not match the financial report.' : 'It is not recorded whether the total matched the financial report.'} {q.method}</p> : null}
+    <SpotTable c={c} /><h3>Items with problems</h3><SpotProblems c={c} /></>;
+}
 export function Report({ c, ev }: ViewProps) {
   const k = kpis(c, ev), sm = summary(c, ev), o = outputs(c, ev), fw = forwardingTree(c), ctx = contextResult(c);
   const ccy = c.contribution.currency || '';
   const limits = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided' || s.status === 'na');
   const overrides = ev.domains.filter(d => d.overridden);
   const dug = DEEP.map(a => ({ a, s: deepState(c, a) })).filter(x => x.s.started);
-  const an = analyse(c, ev);
+  const an = analyse(c, ev), spot = c.engagement.type === 'spot', ss = spotStats(c);
   const secret = partnerPlan(c).secret, dates = schedule(c);
   const tl = Object.fromEntries(ACTION_TYPES.map(t => [t.id, t.label]));
   return <>
@@ -34,15 +41,15 @@ export function Report({ c, ev }: ViewProps) {
       <h2>1. Recommendation</h2>
       <p><b>{VERDICT[ev.verdict].text}.</b></p>
       {ev.reasons.length > 0 && <ul>{ev.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}
-      <p>Overall conclusion on internal control: <b>{CONCLUSION_LABEL[ev.overall]}</b>. Context risk: <b>{ctx.level ?? 'not rated'}</b>{ctx.overridden && ` (override: ${c.context.override.reason})`}. Assessment completion {pct(k.completion)}; ratings with verified evidence {pct(k.verified)}; floor controls evidenced {k.floorsEvidenced}/{k.floors}.</p>
+      {!spot && <p>Overall conclusion on internal control: <b>{CONCLUSION_LABEL[ev.overall]}</b>. Context risk: <b>{ctx.level ?? 'not rated'}</b>{ctx.overridden && ` (override: ${c.context.override.reason})`}. Assessment completion {pct(k.completion)}; ratings with verified evidence {pct(k.verified)}; floor controls evidenced {k.floorsEvidenced}/{k.floors}.</p>}
       {followUpIntensity(c, ev.overall) && <p>Follow-up: {followUpIntensity(c, ev.overall)}</p>}
       <h2>2. Decision-memo summary</h2>
       <p>{sm.en}</p>
-      <h2>3. Domain conclusions</h2>
+      {spot ? <><h2>3. What the spot check showed</h2><Spot c={c} /></> : <><h2>3. Domain conclusions</h2>
       <table><thead><tr><th>Domain</th><th>Controls</th><th>Average</th><th>Conclusion</th><th>Reasons</th></tr></thead><tbody>
         {ev.domains.filter(d => d.inScope).map(d => <tr key={d.code}><td>{DOMAIN[d.code].name}</td><td>{d.addressed}/{d.inScope}</td><td>{d.average?.toFixed(2) ?? '–'}</td><td>{CONCLUSION_LABEL[d.conclusion]}{d.overridden ? ' (override)' : ''}</td><td>{d.reasons.join('; ')}</td></tr>)}
       </tbody></table>
-      {overrides.length > 0 && <><h3>Overrides</h3><ul>{overrides.map(d => { const ov = c.overrides[d.code]; return <li key={d.code}>{DOMAIN[d.code].name}: {CONCLUSION_LABEL[d.computed]} → {CONCLUSION_LABEL[d.conclusion]}. {ov.reason} Approved by {ov.approver}, {ov.date}.</li>; })}</ul></>}
+      {overrides.length > 0 && <><h3>Overrides</h3><ul>{overrides.map(d => { const ov = c.overrides[d.code]; return <li key={d.code}>{DOMAIN[d.code].name}: {CONCLUSION_LABEL[d.computed]} → {CONCLUSION_LABEL[d.conclusion]}. {ov.reason} Approved by {ov.approver}, {ov.date}.</li>; })}</ul></>}</>}
       <h2>4. Findings and actions</h2>
       {!c.findings.length ? <p>None.</p> : c.findings.map(f => <div key={f.id} style={{ marginBottom: 12, breakInside: 'avoid' }}>
         <h3>{f.id} {f.title} — {f.severity || 'unrated'}{f.amount ? ` · ${fmtN(f.amount)} ${ccy}` : ''}</h3>
@@ -68,7 +75,8 @@ export function Report({ c, ev }: ViewProps) {
       {aiNote(c) && <p>{aiNote(c)}</p>}
       <h2>9. Evidence relied on</h2>
       <table><tbody>{c.evidence.map(d => <tr key={d.id}><td>{d.id}</td><td>{d.title}</td><td>{d.date}</td><td>{d.source}</td><td>{d.classification}</td></tr>)}</tbody></table>
-      {an.text.length > 0 && <><h2>Annex. Analysis of the review</h2>
+      {!spot && ss.entered > 0 && <><h2>Annex. Spot check</h2><p>{spotSummary(c)}</p><Spot c={c} /></>}
+      {!spot && an.text.length > 0 && <><h2>Annex. Analysis of the review</h2>
         <p>What the review scored and what it focused on. It describes the work done and does not affect the conclusions.</p>
         <ul>{an.text.map((x, i) => <li key={i}>{x}</li>)}</ul>
         {an.rated > 0 && <><h3>Scores</h3><ScoreTable a={an} /></>}
@@ -80,10 +88,10 @@ export function Report({ c, ev }: ViewProps) {
         <table><thead><tr><th>Sub-topic</th><th>Level</th><th>Answered</th><th>Strong / partly / weak</th><th>Summary and weak points</th></tr></thead><tbody>
           {dug.map(({ a, s }) => <tr key={a.id}><td>{DOMAIN[a.domain].name}: {a.title}</td><td>{s.level ? `${s.level} ${LEVELS[s.level - 1]}` : '–'}{s.previous ? ` (last time ${s.previous})` : ''}</td><td>{s.answered}/{s.total}</td><td>{s.good} / {s.part} / {s.weak}</td><td>{s.note}{weakPoints(c, a).map((x, i) => <div key={i}>• {x}</div>)}</td></tr>)}
         </tbody></table></>}
-      <h2>Annex. Control ratings</h2>
+      {!spot && <><h2>Annex. Control ratings</h2>
       <table><thead><tr><th>ID</th><th>Control</th><th>Design</th><th>Operation</th><th>Evidence</th><th>Effective</th></tr></thead><tbody>
         {ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return <tr key={s.ctrl.id}><td>{s.ctrl.id}{s.ctrl.tier === 'floor' ? ' ★' : s.ctrl.tier === 'critical' ? ' ◆' : ''}</td><td>{s.ctrl.title}</td><td>{r?.design ?? '–'}</td><td>{r?.oe === 'nt' ? 'n/t' : r?.oe ?? '–'}</td><td>{s.evidenceUsed || '–'}</td><td>{s.effective ?? (s.status === 'unaddressed' ? 'open' : s.status)}</td></tr>; })}
-      </tbody></table>
+      </tbody></table></>}
       <p style={{ marginTop: 24, fontSize: 11 }}>Prepared with Lod, a personal tool by Elies Bazine. Requirements should be checked against the donor's current rules and the signed agreement.</p>
     </article>
   </>;

@@ -76,6 +76,16 @@ Documents, the control library, method settings and the audit trail sit in the t
 - The user's logo (`src/logo.ts`) is kept in the browser's local storage and not in the case, so it never affects a fingerprint. It is drawn anew as a PNG, which removes scripts and hidden details.
 - Reporting dates run from the first one until every open deadline has been covered. An action can have an earlier date of its own.
 
+## Spot check
+
+`src/engine/spotAreas.ts` holds the 16 areas and their checks; each check names the controls it shows in practice. `src/engine/spot.ts` works out what is finished, the difference between two figures, the totals and `inPractice`. `src/spot/ledger.ts` reads the ledger, marks warning signs and picks the sample. The view is `src/views/SpotCheck.tsx`.
+
+- Items are in `testing.items`, which is left out until first used. `txns` and `proc` come from earlier versions: `spotItems` shows them as items, and `adopt` moves them at the first change. A finished assessment is therefore never altered, and its fingerprint holds. `method.spotLimit` is left out for the same reason.
+- An item followed from another has `from`. Such a chain counts as one payment, and its questioned amount is at most the amount paid.
+- The assessment type `spot` has no controls in scope. Its verdict rests on the items: the questioned share of the money looked at, against `spotLimit`.
+- The ledger is never stored, only the chosen payments and the totals.
+- The type is not on the paper form, since a new box would make printed forms unreadable.
+
 ## Management response form
 
 `src/respond` asks the partner for their part of the action plan and reads it back, without any network connection.
@@ -126,7 +136,7 @@ Documents are treated as material and not as instructions, but a text could stil
 The engine (`src/engine`) has no UI code and is tested on its own.
 
 - `assess.ts` — context result, control states, domain conclusions, overall conclusion.
-- `modules.ts` — forwarding tree, audit alerts, testing statistics, sampling, financial indicators, delivery check, corruption map, disbursement.
+- `modules.ts` — forwarding tree, audit alerts, cash counts, sampling, financial indicators, delivery check, corruption map, disbursement.
 - `decide.ts` — exceptions, readiness checks, verdict, follow-up intensity, outputs, KPIs, decision summary.
 - `steps.ts` — the five steps, the next thing to do and suggestions for the context questions. Reads the evaluation and changes nothing.
 - `newCase.ts` — case creation, normalisation of older files, fingerprint.

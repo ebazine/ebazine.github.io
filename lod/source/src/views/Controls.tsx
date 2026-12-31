@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ViewProps } from '../App';
 import { applies, CONCLUSION_LABEL, emptyRating, isExtendedDepth, moduleOn, type CtrlState } from '../engine/assess';
 import { engType } from '../engine/defaults';
+import { held, inPractice, practiceText } from '../engine/spot';
 import { DEEP, deepFor, deepInScope, deepState, homeOf, LEVELS, type DeepArea } from '../engine/deep';
 import { BEAST, DOMAIN, DOMAINS } from '../engine/library';
 import type { Method, Rating } from '../engine/types';
@@ -132,6 +133,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
     ctrl.appliesIf && !moduleOn(c, ctrl.appliesIf) && `it only matters with ${MODULE_LABEL[ctrl.appliesIf]}`,
   ].filter(Boolean) as string[] : [];
   const rateable = ['verified', 'partly', 'asserted'].includes(r.evidence) || (!r.evidence && (r.design !== null || r.oe !== null));
+  const seen = inPractice(c).find(p => p.id === ctrl.id);
   const done = s.status !== 'unaddressed', link = LINKS[ctrl.domain], strict = isKey(s);
   const addDoc = () => { const id = nextId('D', c.evidence.map(d => d.id)), title = doc.trim(); if (!title) return;
     up(x => { x.evidence.push({ id, title, type: '', date: '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' }); const cur = x.ratings[ctrl.id] ?? emptyRating(); x.ratings[ctrl.id] = { ...cur, refs: [...cur.refs, { doc: id, location: '' }] }; }); setDoc(''); };
@@ -179,6 +181,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
         <h3>Ask for</h3><ul>{ctrl.evidence.split(/;\s*/).filter(Boolean).map((x, i) => <li key={i}>{x.replace(/^./, y => y.toUpperCase())}</li>)}</ul>
         <h3>Test</h3><p>{ctrl.test}</p>
         {ctrl.redFlags && <><h3>Watch out for</h3><p>{ctrl.redFlags}</p></>}
+        {seen && <><h3>Seen in the spot check</h3><p>{held(seen).replace(/^./, x => x.toUpperCase())}. <button className="link" onClick={() => go('testing', 'shows')}>See the items</button></p>{why.length === 0 && rateable && !r.observation.includes(practiceText(seen)) && <EditBtn small onClick={() => set({ observation: [r.observation.trim(), practiceText(seen)].filter(Boolean).join(' ') })}>Add to what you saw</EditBtn>}</>}
         {deepFor(ctrl.id).length > 0 && <><h3>Questions that help</h3><ul className="digs">{deepFor(ctrl.id).map(a => { const d = deepState(c, a); return <li key={a.id}><button className="link" onClick={() => go('deep', a.id)}>{a.title}</button> <span className="small soft">{d.level ? `level ${d.level}, ${LEVELS[d.level - 1].toLowerCase()}${d.weak ? `, ${d.weak} weak` : ''}` : d.answered ? `${d.answered} of ${d.total} answered` : `${d.total} questions`}</span></li>; })}</ul></>}
         {link && <p><a href={link[0]} target="_blank" rel="noreferrer">{link[1]} ↗</a></p>}
         <More label="Where this rule comes from"><dl className="src"><dt>Authority</dt><dd>{ctrl.authority}</dd><dt>Source</dt><dd>{ctrl.source}</dd><dt>COSO 2013</dt><dd>{ctrl.coso || '–'}</dd><dt>Other frameworks</dt><dd>{ctrl.frameworks || '–'}</dd>{ctrl.country && <><dt>Country</dt><dd>{ctrl.country}</dd></>}<dt>Who leads</dt><dd>{ctrl.lead}</dd><dt>Typical donor response</dt><dd>{ctrl.response || '–'}</dd></dl></More>

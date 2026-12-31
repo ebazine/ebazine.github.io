@@ -13,11 +13,11 @@ export const priorityTone = (p: string) => p === 'Urgent' ? 'bad' as const : p =
 const NOREPLY = { view: '' as const, text: '', by: '', date: '', reply: '' };
 
 /** Makes a Word file. The writer is large, so it is fetched only when it is needed. */
-export function WordBtn({ kind, c, label, primary }: { kind: 'report' | 'plan' | 'response'; c?: Case; label: string; primary?: boolean }) {
+export function WordBtn({ kind, c, label, primary }: { kind: 'report' | 'plan' | 'response' | 'spot'; c?: Case; label: string; primary?: boolean }) {
   const [busy, setBusy] = useState(false), logo = useLogo(), [err, setErr] = useState(false);
   const make = async () => { setBusy(true); setErr(false);
-    try { const w = await import('../word/make'), bytes = await (kind === 'report' ? w.reportDocx(c, logo) : kind === 'plan' ? w.planDocx(c, logo) : w.responseDocx(c, logo)); const who = c ? `_${(c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40)}` : '_template';
-      download(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${kind === 'report' ? 'Final_report' : kind === 'plan' ? 'Action_plan' : 'Management_response'}${who}.docx`); } catch { setErr(true); }
+    try { const w = await import('../word/make'), bytes = await (kind === 'report' ? w.reportDocx(c, logo) : kind === 'plan' ? w.planDocx(c, logo) : kind === 'spot' ? w.spotDocx(c, logo) : w.responseDocx(c, logo)); const who = c ? `_${(c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40)}` : '_template';
+      download(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${kind === 'report' ? 'Final_report' : kind === 'plan' ? 'Action_plan' : kind === 'spot' ? 'Spot_check' : 'Management_response'}${who}.docx`); } catch { setErr(true); }
     setBusy(false); };
   return <><Btn kind={primary ? 'primary' : undefined} disabled={busy} onClick={make}>{busy ? 'Making the file…' : label}</Btn>{err && <span className="small" role="alert">The file could not be made. Reload the page and try again.</span>}</>;
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { spotStats } from '../src/engine/spot';
 import { applies, contextResult, controlState, domainResult, emptyRating } from '../src/engine/assess';
 import { CONTEXT_FACTORS, GATE } from '../src/engine/defaults';
 import { evaluate, exceptions, readiness } from '../src/engine/decide';
 import { CONTROL, CONTROLS } from '../src/engine/library';
-import { auditAlerts, corruptionMap, disbursement, forwardingTree, testingStats } from '../src/engine/modules';
+import { auditAlerts, corruptionMap, disbursement, forwardingTree } from '../src/engine/modules';
 import { fingerprint, newCase, stable, uid } from '../src/engine/newCase';
 import type { Case, Rating } from '../src/engine/types';
 
@@ -138,7 +139,7 @@ describe('modules', () => {
     const c = base();
     c.testing.txns = [{ id: 't1', voucher: 'V1', date: '', payee: '', line: '', amount: 100, basis: '', attrs: ['pass', 'pass', 'pass', 'pass', 'pass', 'fail'], questioned: null, findingId: '' },
       { id: 't2', voucher: 'V2', date: '', payee: '', line: '', amount: 100, basis: '', attrs: [], questioned: null, findingId: '' }];
-    const s = testingStats(c);
+    const s = spotStats(c);
     expect(s.complete).toBe(1); expect(s.incomplete).toBe(1); expect(s.rate).toBe(1);
     expect(readiness(c).find(x => x.id === 'testing')?.ok).toBe(false);
   });

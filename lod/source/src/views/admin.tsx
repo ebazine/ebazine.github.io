@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SPOT_LIMIT } from '../engine/spot';
 import type { ViewProps } from '../App';
 import { CONTEXT_FACTORS, DEFAULT_METHOD, FIN_INDICATORS } from '../engine/defaults';
 import { CONTROLS, DOMAINS } from '../engine/library';
@@ -19,6 +20,7 @@ export function Method({ c, up }: ViewProps) {
         <Field label="Inadequate when this share of rated controls is at 2 or below" hint="0.5 = half"><Num value={m.inadequateShare} onChange={v => v !== null && set('inadequate share', x => { x.inadequateShare = v; }, m.inadequateShare, v)} /></Field>
         <Field label="Conditions when this share of standard controls is at 2 or below"><Num value={m.conditionsShare} onChange={v => v !== null && set('conditions share', x => { x.conditionsShare = v; }, m.conditionsShare, v)} /></Field>
         <Field label="Delivery gap that raises a red flag (points)"><Num value={m.deliveryGap} onChange={v => v !== null && set('delivery gap', x => { x.deliveryGap = v; }, m.deliveryGap, v)} /></Field>
+        <Field label="Spot check: questioned share that makes the result unsatisfactory (%)"><Num value={m.spotLimit ?? SPOT_LIMIT} onChange={v => v !== null && v > 0 && set('spot check limit', x => { x.spotLimit = v; }, m.spotLimit ?? SPOT_LIMIT, v)} /></Field>
         <Field label="Quality review"><Check checked={m.qaRequired} onChange={v => set('quality review required', x => { x.qaRequired = v; }, m.qaRequired, v)} label="A second reviewer must sign before finalising" /></Field>
       </div>
     </Panel>

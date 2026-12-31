@@ -49,6 +49,8 @@ export function moduleOn(c: Case, key: string): boolean {
   }
 }
 export function applies(ctrl: Control, c: Case): boolean {
+  // A spot check looks at items, not at the system behind them.
+  if (c.engagement.type === 'spot') return false;
   const stage = engType(c.engagement.type)?.stage;
   if (!stage || !ctrl.stages.includes(stage)) return false;
   if (ctrl.depth === 'extended' && !isExtendedDepth(c)) return false;

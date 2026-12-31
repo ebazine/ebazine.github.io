@@ -4,7 +4,8 @@ export const ENG_TYPES: { id: EngType; label: string; stage: Stage; appraisal: b
   { id: 'full', label: 'Full appraisal', stage: 'A', appraisal: true, hint: 'New contribution: every core control, all modules that apply' },
   { id: 'simplified', label: 'Simplified appraisal', stage: 'S', appraisal: true, hint: 'Only on a ground the rules of the donor permit. Floor controls, budget and structure — never skipped' },
   { id: 'amendment', label: 'Amendment', stage: 'M', appraisal: true, hint: 'Major amendment: the controls the change touches; revalidate the register' },
-  { id: 'followup', label: 'Follow-up / spot check', stage: 'F', appraisal: false, hint: 'During implementation: controls that can be tested in transactions' },
+  { id: 'spot', label: 'Spot check', stage: 'F', appraisal: false, hint: 'During implementation: follow the money to real invoices, goods, people and activities. No rating of controls' },
+  { id: 'followup', label: 'Follow-up of controls', stage: 'F', appraisal: false, hint: 'During implementation: rate the controls again, with a spot check of payments' },
   { id: 'auditreview', label: 'Audit & report review', stage: 'R', appraisal: false, hint: 'Annual audit, management letter and financial report' },
   { id: 'completion', label: 'Completion review', stage: 'C', appraisal: false, hint: 'Final audit, unspent funds and interest, assets, open findings' },
 ];

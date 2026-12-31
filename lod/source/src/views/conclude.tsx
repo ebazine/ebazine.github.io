@@ -11,6 +11,7 @@ import type { Action, Case, Finding, Risk } from '../engine/types';
 import { updateCase } from '../store';
 import { Area, Btn, Check, Choice, EditBtn, Empty, Field, Fold, fmtN, More, nextId, Note, Num, Panel, Pill, Seg, Select, Text } from '../ui/kit';
 import { Reason, toneOf, Verdict } from './Overview';
+import { SpotTable } from './SpotCheck';
 
 const blankFinding = (id: string, p: Partial<Finding> = {}): Finding => ({ id, controls: [], title: '', criteria: '', condition: '', cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' }, ...p });
 
@@ -26,11 +27,11 @@ export function Exceptions({ c, ev, up, go }: ViewProps) {
     <div className="row toolbar"><span>{open.length ? <b>{open.length} to decide on</b> : ev.exceptions.length ? <b>All {ev.exceptions.length} decided</b> : null}</span>{ev.exceptions.length > open.length && <Check checked={all} onChange={setAll} label={`Show decided ones (${ev.exceptions.length - open.length})`} />}</div>
     {!list.length && <Empty title={ev.exceptions.length ? 'Every red flag has a decision' : 'No red flags so far'}>{!ev.exceptions.length && 'They appear here when an answer or a test points to a problem.'}</Empty>}
     {list.map(e => { const d = c.exceptions[e.id] ?? { disposition: '', note: '', findingId: '' }; const set = (p: Partial<typeof d>) => { setKept(k => k.includes(e.id) ? k : [...k, e.id]); up(x => { x.exceptions[e.id] = { ...d, ...p }; }); };
-      const make = () => { const id = nextId('F-', c.findings.map(f => f.id)); setKept(k => [...k, e.id]); up(x => { x.findings.push(blankFinding(id, { title: e.text.slice(0, 90), condition: e.text })); x.exceptions[e.id] = { ...d, disposition: 'finding', findingId: id }; }, `Finding ${id} raised from red flag`); };
+      const make = () => { const id = nextId('F-', c.findings.map(f => f.id)); setKept(k => [...k, e.id]); up(x => { x.findings.push(blankFinding(id, { title: e.text.slice(0, 90), condition: e.condition ?? e.text, amount: e.amount ?? null, controls: e.controls ?? [] })); x.exceptions[e.id] = { ...d, disposition: 'finding', findingId: id }; }, `Finding ${id} raised from red flag`); };
       const explain = d.disposition === 'accepted' || d.disposition === 'not';
       return <section key={e.id} className="panel flag">
         <div className="spread"><h2>{e.text}</h2>{exceptionDone(c, e) ? <Pill tone="good">Decided</Pill> : e.weight === 'high' && <Pill tone="warn">Significant</Pill>}</div>
-        <p className="small soft">From <button className="link" onClick={() => go(e.view)}>{e.source.toLowerCase()}</button></p>
+        <p className="small soft">From <button className="link" onClick={() => go(e.view, e.sub)}>{e.source.toLowerCase()}</button></p>
         <Choice aria={`Decision: ${e.text}`} cols={4} value={d.disposition} onChange={v => set({ disposition: v ?? '' })} options={[{ value: 'finding', label: 'It is a finding', text: 'Something must be done' }, { value: 'rating', label: 'Already counted', text: 'A rating reflects it' }, { value: 'accepted', label: 'We accept it', text: 'Explain why' }, { value: 'not', label: 'Not a problem', text: 'Explain why' }]} />
         {d.disposition === 'finding' && <div className="row gap"><Select aria="Finding" value={d.findingId} bad={!exceptionDone(c, e)} blank="Choose a finding…" onChange={v => set({ findingId: v })} options={c.findings.map(f => ({ value: f.id, label: `${f.id} ${f.title}` }))} />
           {!d.findingId ? <EditBtn onClick={make}>Create a new finding</EditBtn> : <Btn onClick={() => go('findings', d.findingId)}>Open it</Btn>}</div>}
@@ -182,7 +183,7 @@ export function Conclusions({ c, ev, up, go }: ViewProps) {
       {!c.followUp.length && <p>Think of the conditions, the annual audit, the risk measures and the dialogue issues. At least one line is needed.</p>}
       <EditBtn onClick={() => up(x => { x.followUp.push({ what: '', how: '', who: '', when: '' }); })}>Add a line</EditBtn>
     </Panel>}
-    <h2>Topic by topic</h2>
+    {c.engagement.type === 'spot' ? <Panel title="By area"><div className="scroll"><SpotTable c={c} go={go} /></div></Panel> : <h2>Topic by topic</h2>}
     {ev.domains.filter(d => d.inScope).map(d => { const o = c.overrides[d.code] ?? { conclusion: '', reason: '', approver: '', date: '' }; const so = (p: Partial<typeof o>, log?: string) => up(x => { x.overrides[d.code] = { ...o, ...p }; }, log); const pending = !!o.conclusion && !d.overridden;
       return <Fold key={d.code} head={<><b>{DOMAIN[d.code].name}</b><Pill tone={toneOf(d.conclusion)}>{CONCLUSION_LABEL[d.conclusion]}</Pill>{d.overridden && <span className="small soft">changed by hand</span>}{pending && <Pill tone="warn">Change not justified yet</Pill>}</>}>
         <p>{d.reasons.length ? d.reasons.map((r, k) => <span key={k}>{k > 0 && '; '}<Reason text={r} go={go} /></span>) : 'No weaknesses that affect the conclusion.'}</p>

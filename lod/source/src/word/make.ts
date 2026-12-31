@@ -4,10 +4,12 @@ import { AlignmentType, Bookmark, BorderStyle, convertMillimetersToTwip as mm, D
 import JSZip from 'jszip';
 import { analyse } from '../engine/analysis';
 import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
-import { dueOf, evaluate, followUpIntensity, kpis, outputs, today, VERDICT } from '../engine/decide';
+import { dueOf, evaluate, followUpIntensity, kpis, outputs, spotSummary, today, VERDICT } from '../engine/decide';
 import { ACTION_TYPES, CLOSED, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
+import { blankItem, gapOf, hasProblem, nameOf, problemText, questions, spotStats } from '../engine/spot';
+import { SIGNS, SPOT, SPOT_AREAS } from '../engine/spotAreas';
 import { newCase } from '../engine/newCase';
 import { findingOf, partnerPlan, planOrder, planStats, PRIORITIES, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
 import type { Action, Case, Finding } from '../engine/types';
@@ -122,9 +124,9 @@ const sign = (who: [string, string][], width: number) => table([3000, 3300, widt
 
 // ── Final report ──────────────────────────────────────────────────────
 export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
-  const c = given ?? blank(), t = !given, ev = evaluate(c), k = kpis(c, ev), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement;
+  const c = given ?? blank(), t = !given, ev = evaluate(c), k = kpis(c, ev), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement, spot = e.type === 'spot', ss = spotStats(c);
   const name = c.partner.name, type = engType(e.type)?.label, final = c.status === 'final', kind = (a: Action) => ACTION_TYPES.find(x => x.id === a.type)?.label ?? '';
-  const names = ['Executive summary', 'Background and purpose', 'Scope, method and limitations', 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t ? [] : ['Annex C. Control ratings'])];
+  const names = ['Executive summary', 'Background and purpose', 'Scope, method and limitations', spot ? 'What the spot check showed' : 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t || spot ? [] : ['Annex C. Control ratings'])];
   const label = (i: number) => names[i].startsWith('Annex') ? names[i] : `${i + 1}. ${names[i]}`;
   const h1 = (i: number, breakBefore = false) => new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: breakBefore, children: [new Bookmark({ id: `s${i}`, children: [new TextRun(label(i))] })] });
   const g = (x: string) => t ? [guide(x)] : [];
@@ -141,7 +143,7 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
   const first: Block[] = [
     h1(0), ...g('One page. A reader who stops here must know the conclusion, the reasons, the most serious findings and what happens next.'),
     p([b('Recommendation: '), t ? val('', 'Your recommendation in one sentence') : `${VERDICT[ev.verdict].text.replace(/^Recommend /, '').replace(/^./, x => x.toUpperCase()).replace(' — ', ': ')}.`]),
-    p([b('Internal control: '), t ? val('', 'Adequate, adequate subject to conditions, or inadequate') : `${CONCLUSION_LABEL[ev.overall]}.`, ...(t || !ctx.level ? [] : [' ', b('Context risk: '), `${ctx.level}.`])]),
+    ...(spot ? [p([b('What was checked: '), spotSummary(c)])] : [p([b('Internal control: '), t ? val('', 'Adequate, adequate subject to conditions, or inadequate') : `${CONCLUSION_LABEL[ev.overall]}.`, ...(t || !ctx.level ? [] : [' ', b('Context risk: '), `${ctx.level}.`])])]),
     ...(ev.reasons.length && !t ? [p('Main reasons:', { after: 60, keep: true }), ...ev.reasons.map(r => li(plain(r)))] : t ? [p('Main reasons:', { after: 60, keep: true }), li(val('', 'Reason, with a reference to the finding'))] : []),
     ...(t ? [] : [p([b('Findings: '), c.findings.length ? `${plural(c.findings.length, 'finding')} (${bySev || 'not yet rated'}), with ${plural(st.all, 'recommendation')}. ${st.open} of them ${st.open === 1 ? 'is' : 'are'} still open${st.late ? `, and ${st.late} ${st.late === 1 ? 'is' : 'are'} late` : ''}.` : 'none.'])]),
     ...(st.asked && !t ? [p([b('Management response: '), `${st.answered} of ${st.asked} recommendations to the partner have been answered${st.disagreed ? `, and ${st.disagreed} ${st.disagreed === 1 ? 'was' : 'were'} not agreed` : ''}.`])] : []),
@@ -150,21 +152,22 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
     h1(1), ...g('Say who the partner is, what the money is for and why the review was made. Keep to what the reader needs for the conclusions.'),
     p([val(name, 'Name of the partner'), ' (', val(c.partner.legalForm, 'legal form'), ') is registered in ', val(c.partner.country, 'country'), '. Ownership and control: ', val(c.partner.ownership.replace(/\.$/, ''), 'who owns and controls it'), '.']),
     ...(c.partner.history.trim() ? [p(c.partner.history)] : []),
-    p('The purpose of the review is to assess whether the partner can manage the funds as agreed: that its internal control is suitable, works in practice and gives reliable reports.'),
+    p(spot ? 'The purpose of the spot check is to see whether the money was used as agreed and reported. It follows payments to the invoices, goods, people and activities behind them.' : 'The purpose of the review is to assess whether the partner can manage the funds as agreed: that its internal control is suitable, works in practice and gives reliable reports.'),
     ...(fw.count ? [p(`The partner forwards funds to ${plural(fw.count, 'recipient')} in up to ${plural(fw.maxStep, 'step')}: ${n(fw.firstPlanned)} ${ccy}${fw.firstShare !== null ? `, or ${pct(fw.firstShare)} of the amount` : ''}.`)] : []),
 
     h1(2), ...g('Say what was covered, how, and above all what was not. A limitation that is left out makes the conclusion look safer than it is.'),
-    p([t ? val('', 'Number of controls or areas covered, and how they were chosen') : `The review covered ${an.controlsDone} of ${an.controls} applicable controls in ${ev.domains.filter(d => d.inScope).length} areas.${an.controlsDone ? ` ${pct((an.proof.verified) / an.controlsDone)} of the answers rest on documents that were read and tested.` : ''}`]),
+    ...(spot ? sampling(c) : [p([t ? val('', 'Number of controls or areas covered, and how they were chosen') : `The review covered ${an.controlsDone} of ${an.controls} applicable controls in ${ev.domains.filter(d => d.inScope).length} areas.${an.controlsDone ? ` ${pct((an.proof.verified) / an.controlsDone)} of the answers rest on documents that were read and tested.` : ''}`]),
     p('Each control was judged twice: whether the rule is suitable, and whether it is followed. The lower of the two counts, and weak evidence lowers the rating. A failed key control is not made up for by good results elsewhere.'),
+    ...(ss.entered ? sampling(c) : [])]),
     p('The work was done as a review and not as an audit. It does not give the assurance of an audit opinion.'),
     ...(!t && aiNote(c) ? [p(aiNote(c))] : []),
     p([b('Limitations')], { after: 60, keep: true }),
-    ...(t ? [li(val('', 'What could not be tested, why, and what it means for the conclusion'))] : (() => { const l = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided'), left = an.controls - an.controlsDone; const out = [...l.map(s => li(`${s.ctrl.id} ${s.ctrl.title}: ${s.status === 'scope' ? `could not be tested. ${c.ratings[s.ctrl.id].scopeReason}` : 'the partner was asked but did not provide evidence.'}`)), ...(left ? [li(`${plural(left, 'control')} not yet reviewed.`)] : [])]; return out.length ? out : [p('None that affect the conclusions.')]; })()),
+    ...(t ? [li(val('', 'What could not be tested, why, and what it means for the conclusion'))] : (() => { const l = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided'), left = an.controls - an.controlsDone; const out = [...l.map(s => li(`${s.ctrl.id} ${s.ctrl.title}: ${s.status === 'scope' ? `could not be tested. ${c.ratings[s.ctrl.id].scopeReason}` : 'the partner was asked but did not provide evidence.'}`)), ...(left ? [li(`${plural(left, 'control')} not yet reviewed.`)] : [])]; const miss = spot || ss.entered ? ss.areas.filter(a => !a.picked).map(a => a.area.title.toLowerCase()) : []; if (miss.length) out.push(li(`The spot check did not look at: ${miss.join('; ')}.`)); return out.length ? out : [p('None that affect the conclusions.')]; })()),
 
     h1(3), ...g('One line for each area. Explain every conclusion that is not “Adequate”.'),
-    t ? table([3300, 2000, 4338], ['Area', 'Conclusion', 'Main reasons'], ['Governance', 'Financial management', 'Procurement', 'Human resources and payroll', 'Anti-corruption', 'Safeguarding'].map(x => [x, val('', 'Conclusion'), val('', 'Reasons')]), 20)
+    ...(spot ? spotResults(c) : [t ? table([3300, 2000, 4338], ['Area', 'Conclusion', 'Main reasons'], ['Governance', 'Financial management', 'Procurement', 'Human resources and payroll', 'Anti-corruption', 'Safeguarding'].map(x => [x, val('', 'Conclusion'), val('', 'Reasons')]), 20)
       : table([2750, 1080, 1020, 1900, 2888], ['Area', 'Reviewed', 'Average', 'Conclusion', 'Main reasons'], ev.domains.filter(d => d.inScope).map(d => [DOMAIN[d.code].name, `${d.addressed} of ${d.inScope}`, d.average?.toFixed(1) ?? '–', `${CONCLUSION_LABEL[d.conclusion]}${d.overridden ? ` (changed from “${CONCLUSION_LABEL[d.computed]}”, approved by ${c.overrides[d.code].approver}: ${c.overrides[d.code].reason})` : ''}`, d.reasons.map(plain).join('; ') || '–'])),
-    gap(), ...(t ? [] : [p('Ratings run from 1 (missing) to 5 (leading). The average is for information and does not decide the conclusion.')]),
+    gap(), ...(t ? [] : [p('Ratings run from 1 (missing) to 5 (leading). The average is for information and does not decide the conclusion.')]), ...(ss.entered ? [h2('What the spot check showed'), p(spotSummary(c)), ...spotResults(c)] : [])]),
 
     h1(4, true), ...g('One table for each finding. Build it in five parts: what you found, what it should have been, why it happened, what it leads to, and what you recommend. Recommend something that removes the cause, that one function can do, and that can be checked afterwards.'),
     ...(order.length ? order.flatMap(f => findingBlock(c, f, kind, ccy)) : [p('No findings.')]),
@@ -180,7 +183,7 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
     h2('Sign-off'), sign([['Prepared by', e.controller], ['Quality review', c.qa.reviewer || e.reviewer], ['Approved by', '']], PORTRAIT),
     h1(8, true), h2('Severity of a finding'), table([1500, 8138], null, SEVERITY.map(([x, y]) => [{ x: b(x), fill: TONE[x] }, y]), 20), h2('Priority of a recommendation'), table([1500, 8138], null, PRIORITIES.map(x => [{ x: b(x.id), fill: TONE[x.id] }, x.text]), 20),
     h1(9), ...(c.evidence.length || t ? [table([900, 4838, 1400, 2500], ['No.', 'Document', 'Date', 'Source'], c.evidence.length ? c.evidence.map(d => [d.id, d.title, d.date, d.source]) : [['D01', val('', 'Title'), val('', 'Date'), val('', 'Who provided it')]])] : [p('None registered.')]),
-    ...(t ? [] : [h1(10), table([900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating'], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return [s.ctrl.id, s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–']; }), 17)]),
+    ...(t || spot ? [] : [h1(10), table([900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating'], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return [s.ctrl.id, s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–']; }), 17)]),
   ];
   return pack(t ? 'Final report' : `${final ? 'Final' : 'Draft'} report: ${name || 'partner'}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: first }, { wide: true, children: plan }, { wide: false, children: last }]);
 }
@@ -195,6 +198,35 @@ function findingBlock(c: Case, f: Finding, kind: (a: Action) => string, ccy: str
       ...(needsReply(c, a) ? [row('Management response', [val(responseLabel(a), 'Agree, agree in part or disagree'), ...(a.response?.text ? [`. ${a.response.text}`] : []), ...(a.response?.by ? [{ t: ` (${[a.response.by, a.response.date].filter(Boolean).join(', ')})`, soft: true }] : [])]), row('Agreed action', val(a.plan, 'What the partner will do, in steps that can be checked'))] : []),
       row('Responsible, deadline', [val(a.owner, 'Function'), ', ', val(dueOf(a), 'date')]), ...(a.response?.reply ? [row('Our comment', a.response.reply)] : []),
     ], 20, true), gap()])];
+}
+
+function sampling(c: Case): Block[] {
+  const q = c.testing.population, s = spotStats(c), ccy = c.contribution.currency;
+  return [p([b('Spot check. '), q.count ? `The items were picked from ${n(q.count)} payments${q.value ? ` with a total of ${n(q.value)} ${ccy}` : ''} (${q.source || 'source not recorded'}). ` : `${plural(s.entered, 'item')} were picked. `, q.complete === 'yes' ? 'The total matched the financial report. ' : q.complete === 'no' ? 'The total did not match the financial report. ' : '', q.method, ' Each item was followed to the real thing where that was possible.'])];
+}
+function spotResults(c: Case): Block[] {
+  const s = spotStats(c), bad = s.items.filter(hasProblem);
+  return [table([3638, 1400, 1500, 1600, 1500], ['Area', 'Checked', 'With problems', 'Amount checked', 'Questioned'], s.areas.filter(a => a.picked).map(a => [a.area.title, `${a.done} of ${a.picked}`, `${a.problems}`, a.area.money ? n(a.value) : '–', n(a.questioned)]), 20), gap(),
+    ...(bad.length ? [h2('Items with problems'), table([2900, 5238, 1500], ['Item', 'What was seen', 'Questioned'], bad.map(x => [[b(nameOf(x)), { t: `\n${SPOT[x.area].title}${x.place ? `. ${x.place}` : ''}`, soft: true }], problemText(x), x.questioned ? n(x.questioned) : '–']), 19), gap()] : [p('No problems were found in the items.')])];
+}
+
+// ── Working papers for the spot check ─────────────────────────────────
+/** One page for each item, to take along and tick by hand. With a case, what is already known and answered is filled in. */
+export async function spotDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
+  const t = !given, c = given ?? blank(), s = spotStats(c), items = t ? SPOT_AREAS.map(a => blankItem('', a.id)) : s.items, ccy = c.contribution.currency, mark = `INTERNAL${c.demo ? ' · INVENTED DATA' : ''}`, e = c.engagement, q = c.testing.population;
+  const front: Block[] = [
+    ...cover('Spot check', [[val(c.partner.name, 'Name of the partner'), ...(c.contribution.title || t ? [': ', val(c.contribution.title, 'Project')] : [])], ...(c.demo ? [['Example with invented data.']] : [])], mark, false, logo),
+    facts([['Period', e.periodFrom || e.periodTo ? `${e.periodFrom || '–'} to ${e.periodTo || '–'}` : val('', 'From and to')], ['Checked by', val(e.controller, 'Name')], ['Picked from', q.source ? `${q.source}${q.count ? `, ${n(q.count)} payments` : ''}${q.value ? `, ${n(q.value)} ${ccy}` : ''}` : val('', 'Ledger, with number of payments and total')], ['How they were picked', val(q.method, 'Large, risky and random')]]), gap(),
+    ...['Ask for original papers, and go and look at the real thing. Do not say in advance what you will look at.', 'Mark each check: yes, no, not shown (the partner could not show it) or not relevant.', 'Write facts: what you looked at, where, and what you saw. Do not write down who told you something in confidence.', 'If you suspect corruption, do not confront anyone. Report it to the donor’s investigation function first.'].map(x => li(x)), gap(),
+    ...(t ? [h2('Contents'), ...SPOT_AREAS.map(a => li(a.title))] : [table([700, 4738, 2700, 1500], ['No.', 'Item', 'Kind', `Amount${ccy ? ` ${ccy}` : ''}`], items.map((x, i) => [`${i + 1}`, nameOf(x), SPOT[x.area].title, x.amount === null ? '–' : n(x.amount)]), 19)]),
+  ];
+  const w = [5038, 1150, 1150, 1150, 1150], tick = (on: boolean) => on ? '☒' : '☐';
+  const body = items.flatMap((x, i): Block[] => { const a = SPOT[x.area], g = gapOf(x), blankLine = '\n';
+    return [new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: i > 0, children: [new TextRun(clean(t ? a.title : `${i + 1}. ${nameOf(x)}`))] }), ...(t ? [guide(a.pick)] : [p([{ t: `${a.title}${x.basis ? `. Picked because: ${x.basis.replace(/^[A-Z](?=[a-z])/, y => y.toLowerCase())}` : ''}`, soft: true }])]),
+      table([1500, 3319, 1500, 3319], null, [[{ x: 'Voucher', head: true }, x.ref || blankLine, { x: 'Date', head: true }, x.date], [{ x: a.who, head: true }, x.who || blankLine, { x: 'Amount', head: true }, x.amount === null ? '' : `${n(x.amount)} ${ccy}`], [{ x: a.what, head: true }, x.what || blankLine, { x: 'Budget line', head: true }, x.line], ...(a.count ? [[{ x: a.count.a, head: true }, x.a === null ? '' : x.a.toLocaleString('en-GB'), { x: a.count.b, head: true }, x.b === null ? '' : `${x.b.toLocaleString('en-GB')}${g ? ` (difference ${g.toLocaleString('en-GB')})` : ''}`] as Cell[]] : [])], 18), gap(),
+      table(w, ['Check', 'Yes', 'No', 'Not shown', 'Not relevant'], questions(x).map(y => [[b(y.q), { t: `\n${y.look}`, soft: true }], ...(['ok', 'bad', 'none', 'na'] as const).map(v => tick(x.checks[y.key] === v))]), 17), gap(),
+      table([2700, PORTRAIT - 2700], null, [[{ x: 'What you saw', head: true }, x.note || '\n\n\n'], [{ x: 'Where the proof is', head: true }, x.place || blankLine], [{ x: 'Amount questioned', head: true }, x.questioned === null ? blankLine : `${n(x.questioned)} ${ccy}`], [{ x: 'Warning signs', head: true }, t || !x.signs.length ? (a.signs ?? SIGNS).map(y => `☐ ${y.replace(/ /g, '\u00a0')}`).join('   ') : x.signs.map(y => `☒ ${y}`).join('\n')]], 17)]; });
+  return pack(`Spot check${c.partner.name ? `: ${c.partner.name}` : ''}`, mark, logo, [{ wide: false, cover: true, children: front }, ...(items.length ? [{ wide: false, children: body }] : [])]);
 }
 
 // ── Management response form ──────────────────────────────────────────
