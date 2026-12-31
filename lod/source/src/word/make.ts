@@ -10,11 +10,13 @@ import { CONTROL, DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
 import { blankItem, gapOf, hasProblem, nameOf, problemText, questions, spotStats } from '../engine/spot';
 import { SIGNS, SPOT, SPOT_AREAS } from '../engine/spotAreas';
+import { ownQuestions, ownText, topicsOf } from '../engine/own';
 import { newCase } from '../engine/newCase';
 import { findingOf, partnerPlan, planOrder, planStats, PRIORITIES, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
 import type { Action, Case, Finding } from '../engine/types';
 import type { Logo } from '../logo';
 import { BY, FIELDS, formRows, given as answered, HOW, ON, PROPOSAL, proposal, REC, REF, type Key } from '../respond/form';
+import { ANSWER, ANSWERS, FACTS, fieldName, known, QUESTION, SELF_HEADS, SELF_HOW, SELF_INTRO, showAsk, SHOWS, WORKS, type Fact } from '../respond/self';
 import { bytes, FONTS, LOD_MARK } from './brand';
 
 // The same colours and typefaces as the website: see styles.css.
@@ -70,12 +72,12 @@ function cover(title: string, lines: Bit[][], mark: string, wide: boolean, logo?
   ];
 }
 /** A field to fill in. The library cannot write Word's form fields, so a mark is put in the text and exchanged afterwards. */
-interface Slot { tag: string; name: string; ask: string; value: string; kind: 'text' | 'long' | 'date' | 'choice' }
+interface Slot { tag: string; name: string; ask: string; value: string; kind: 'text' | 'long' | 'date' | 'choice'; /** For a choice. */ options?: string[] }
 const xmlSafe = (s: string) => clean(s).replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`);
 function withSlots(xml: string, slots: Slot[]): string {
   return xml.replace(/<w:r>(?:<w:rPr>(?:(?!<\/w:rPr>).)*<\/w:rPr>)?<w:t[^>]*>⟦(\d+)⟧<\/w:t><\/w:r>/g, (_, i) => {
     const f = slots[Number(i)], day = /^\d{4}-\d\d-\d\d$/.test(f.value), text = f.value || f.ask;
-    const kind = f.kind === 'choice' ? `<w:dropDownList>${['Agree', 'Agree in part', 'Disagree'].map(x => `<w:listItem w:displayText="${x}" w:value="${x}"/>`).join('')}</w:dropDownList>`
+    const kind = f.kind === 'choice' ? `<w:dropDownList>${(f.options ?? ['Agree', 'Agree in part', 'Disagree']).map(x => `<w:listItem w:displayText="${xmlSafe(x)}" w:value="${xmlSafe(x)}"/>`).join('')}</w:dropDownList>`
       : f.kind === 'date' ? `<w:date${day ? ` w:fullDate="${f.value}T00:00:00Z"` : ''}><w:dateFormat w:val="yyyy-MM-dd"/><w:lid w:val="en-GB"/><w:storeMappedDataAs w:val="dateTime"/><w:calendar w:val="gregorian"/></w:date>` : `<w:text${f.kind === 'long' ? ' w:multiLine="1"' : ''}/>`;
     const run = text.split(/\r?\n/).map((t, k) => `${k ? '<w:br/>' : ''}<w:t xml:space="preserve">${xmlSafe(t)}</w:t>`).join('');
     return `<w:sdt><w:sdtPr><w:alias w:val="${xmlSafe(f.name)}"/><w:tag w:val="${xmlSafe(f.tag)}"/><w:id w:val="${71000 + Number(i)}"/><w:lock w:val="sdtLocked"/>${f.value ? '' : '<w:showingPlcHdr/>'}${kind}</w:sdtPr><w:sdtContent><w:r><w:rPr>${f.value ? '' : `<w:color w:val="${SOFT}"/>`}<w:sz w:val="20"/></w:rPr>${run}</w:r></w:sdtContent></w:sdt>`; });
@@ -161,6 +163,7 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
     p('Each control was judged twice: whether the rule is suitable, and whether it is followed. The lower of the two counts, and weak evidence lowers the rating. A failed key control is not made up for by good results elsewhere.'),
     ...(ss.entered ? sampling(c) : [])]),
     p('The work was done as a review and not as an audit. It does not give the assurance of an audit opinion.'),
+    ...(!t && ownText(c, ev) ? [p(ownText(c, ev))] : []),
     ...(!t && aiNote(c) ? [p(aiNote(c))] : []),
     p([b('Limitations')], { after: 60, keep: true }),
     ...(t ? [li(val('', 'What could not be tested, why, and what it means for the conclusion'))] : (() => { const l = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided'), left = an.controls - an.controlsDone; const out = [...l.map(s => li(`${s.ctrl.id} ${s.ctrl.title}: ${s.status === 'scope' ? `could not be tested. ${c.ratings[s.ctrl.id].scopeReason}` : 'the partner was asked but did not provide evidence.'}`)), ...(left ? [li(`${plural(left, 'control')} not yet reviewed.`)] : [])]; const miss = spot || ss.entered ? ss.areas.filter(a => !a.picked).map(a => a.area.title.toLowerCase()) : []; if (miss.length) out.push(li(`The spot check did not look at: ${miss.join('; ')}.`)); return out.length ? out : [p('None that affect the conclusions.')]; })()),
@@ -249,6 +252,27 @@ export async function responseDocx(given?: Case, logo?: Logo | null, o: { until?
       ], 20, true), gap()]; })]),
   ];
   return pack(`Management response${who ? `: ${who}` : ''}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: body }], slots);
+}
+
+// ── Self-assessment form ──────────────────────────────────────────────
+/** What the partner says about itself, before the review. Without a case it is a blank form with every question. See respond/self.ts. */
+export async function selfDocx(c?: Case, logo?: Logo | null, o: { until?: string } = {}): Promise<Uint8Array> {
+  const slots: Slot[] = [], w = [2700, PORTRAIT - 2700], now = c ? known(c) : {}, who = c?.partner.name ?? '', mark = `CONFIDENTIAL${c?.demo ? ' · INVENTED DATA' : ''}`;
+  const slot = (tag: string, name: string, ask: string, kind: Slot['kind'], value = '', options?: string[]): Cell => ({ x: `⟦${slots.push({ tag, name, ask, value, kind, options }) - 1}⟧`, fill: 'FBF6E6' }), row = (k: string, v: Cell): Cell[] => [{ x: k, head: true }, v];
+  const about = (f: Fact): Cell[] => row(f.label, slot(`f/${f.key}`, f.label, f.ask, f.options ? 'choice' : f.lines > 1 ? 'long' : 'text', now[f.key], f.options));
+  const front: Block[] = [
+    ...cover('Self-assessment', [[who || 'For partner organisations', ...(c?.contribution.title ? [`: ${c.contribution.title}`] : [])], ...(c?.demo ? [['Example with invented data.']] : [])], mark, false, logo),
+    p(SELF_INTRO), ...SELF_HOW.map(x => li(x)), gap(),
+    table(w, null, [...(o.until ? [row('Please answer by', o.until)] : []), row(BY.label, slot('by', BY.label, BY.ask, 'text')), row(ON.label, slot('on', ON.label, ON.ask, 'date')), ...(c ? [row(REF, { t: c.id, soft: true })] : [])], 20),
+  ], h1 = (t: string) => new Paragraph({ text: t, heading: HeadingLevel.HEADING_1 });
+  const body: Block[] = [
+    h1(SELF_HEADS.about), table(w, null, FACTS.filter(f => !f.end).map(about), 20),
+    ...topicsOf(ownQuestions(c)).flatMap(t => [h1(t.name), ...t.list.flatMap(q => [table(w, null, [
+      row(`${QUESTION} ${q.id}`, b(q.q)), row(ANSWER.label, slot(fieldName(q.id, 'v'), `${q.id} ${ANSWER.label}`, ANSWER.ask, 'choice', '', ANSWERS)), row(WORKS.label, slot(fieldName(q.id, 'text'), `${q.id} ${WORKS.label}`, WORKS.ask, 'long')), row(SHOWS.label, slot(fieldName(q.id, 'doc'), `${q.id} ${SHOWS.label}`, showAsk(q), 'text')),
+    ], 20, true), gap()])]),
+    h1(SELF_HEADS.end), table(w, null, FACTS.filter(f => f.end).map(about), 20),
+  ];
+  return pack(`Self-assessment${who ? `: ${who}` : ''}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: body }], slots);
 }
 
 // ── Action plan for the partner ───────────────────────────────────────

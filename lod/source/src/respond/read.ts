@@ -25,15 +25,18 @@ export function wordRows(xml: string): [string, string][] {
 
 const LABELS = new Set([...FIELDS.map(f => f.label), BY.label, ON.label, REF, PROPOSAL, 'Priority', 'Partner', 'Project', 'Please answer by']);
 const isLabel = (s: string) => LABELS.has(s) || /^Recommendation A-\d+$/.test(s);
+/** How to find the answers on the page: what is a label, which text shows where the labels begin, and what ends an answer. */
+export interface Marks { label: (s: string) => boolean; first: RegExp; stop: (s: string) => boolean }
+const REPLY: Marks = { label: isLabel, first: /^Recommendation\b/, stop: s => /^(F-\d+|\d\. )/.test(s) };
 /** The same rows from the pages of a PDF, by where the words stand. Needed when a filled form was saved or printed as an ordinary PDF. */
-export function pageRows(pages: (Page & { h: number })[]): [string, string][] {
-  const first = pages.flatMap(p => p.items).find(i => /^Recommendation\b/.test(i.s.trim())); if (!first) return [];
+export function pageRows(pages: (Page & { h: number })[], k: Marks = REPLY): [string, string][] {
+  const first = pages.flatMap(p => p.items).find(i => k.first.test(i.s.trim())); if (!first) return [];
   const edge = first.x + 118, out: [string, string][] = []; let cur: [string, string] | null = null, at: unknown = null;
   for (const p of pages) {
     const items = p.items.filter(i => i.y > 58 && i.y < p.h - 48).sort((a, b) => a.y - b.y || a.x - b.x), lines: { y: number; items: typeof items }[] = [];
     for (const i of items) { const l = lines.findLast(l => Math.abs(l.y - i.y) < 3); if (l) l.items.push(i); else lines.push({ y: i.y, items: [i] }); }
     const join = (l: typeof items) => { let t = '', end = 0; for (const i of l.sort((a, b) => a.x - b.x)) { t += (t && (i.x - end > 0.12 * i.h) ? ' ' : '') + i.s.trim(); end = i.x + i.w; } return t.replace(/\s+/g, ' ').trim(); };
-    const parts = lines.map(l => ({ y: l.y, left: join(l.items.filter(i => i.x < edge)), right: join(l.items.filter(i => i.x >= edge)) })), marks = parts.filter(l => isLabel(l.left)), stops = parts.filter(l => /^(F-\d+|\d\. )/.test(l.left));
+    const parts = lines.map(l => ({ y: l.y, left: join(l.items.filter(i => i.x < edge)), right: join(l.items.filter(i => i.x >= edge)) })), marks = parts.filter(l => k.label(l.left)), stops = parts.filter(l => k.stop(l.left));
     for (const l of parts) {
       // In a filled-in field the words may stand a little higher than the label beside them.
       const mark = marks.findLast(m => m.y <= l.y + 5), stop = stops.findLast(m => m.y <= l.y); if (stop && (!mark || stop.y > mark.y)) { cur = at = null; continue; }

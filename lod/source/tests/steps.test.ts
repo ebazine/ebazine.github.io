@@ -82,7 +82,7 @@ describe('the context risk', () => {
 
 it('the basic requirements are optional for an amendment, but an answer still counts', () => {
   const c = setUp('amendment'), gate = () => evaluate(c).checks.find(x => x.id === 'gate'); c.gate = newCase().gate;
-  expect(gate()).toBeUndefined(); expect(next(c).view).toBe('controls'); expect(steps(c, evaluate(c))[0].sections.map(s => !!s.optional)).toEqual([false, true, true]);
+  expect(gate()).toBeUndefined(); expect(next(c).view).toBe('controls'); expect(steps(c, evaluate(c))[0].sections.map(s => !!s.optional)).toEqual([false, true, true, true]);
   c.gate.funds.status = 'yes'; expect(gate()).toBeUndefined(); c.gate.funds.status = 'pending'; expect(gate()?.ok).toBe(false);
   c.gate.funds.status = 'no'; expect(evaluate(c).verdict).toBe('REJECT_GATE');
   for (const type of ['full', 'simplified'] as const) { c.engagement.type = type; c.gate = newCase().gate; expect(gate()?.ok).toBe(false); }

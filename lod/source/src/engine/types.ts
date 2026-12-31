@@ -47,6 +47,8 @@ export interface Rating {
 
 export interface DeepAnswer { v: '' | 'good' | 'part' | 'weak' | 'na'; note: string }
 export interface DeepRecord { level: number | null; previous?: number | null; note: string; a: Record<string, DeepAnswer> }
+/** What the partner says about itself on one control. A claim, never a rating. */
+export interface OwnAnswer { v: '' | 'yes' | 'part' | 'no' | 'na'; text: string; doc: string }
 /** One time that proposals from AI help were added. */
 export interface AiUse { at: string; service: string; model: string; docs: string[]; answers: number; /** Suggested payments for the spot check, from a ledger. */ kind?: 'ledger' }
 export interface Doc { id: string; title: string; type: string; date: string; source: string; received: string; classification: string; note: string }
@@ -128,6 +130,8 @@ export interface Case {
   ratings: Record<string, Rating>;
   /** Answers to the questions in each sub-topic. Left out until used, so that the fingerprint of older final cases still holds. */
   deep?: Record<string, DeepRecord>;
+  /** The partner's self-assessment. Left out until used. */
+  own?: { by: string; on: string; answers: Record<string, OwnAnswer>; stopped: string; improve: string };
   /** What AI help has drafted. Left out until used. */
   ai?: AiUse[];
   forwarding: Recipient[];

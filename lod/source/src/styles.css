@@ -315,3 +315,5 @@ input.file { flex: 1 1 320px; padding: 7px }
 /* Parts of a control, and the real case to ask for */
 .parts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-2) } .parts li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--rule-2) } .parts li > span:first-child { flex: 1 1 220px } .parts small { display: block; color: var(--soft) }
 .lastcase { background: var(--sheet); border: 1px solid var(--rule); border-left: 4px solid var(--brass); border-radius: 8px; padding: 10px 14px; margin: 14px 0 } .pair + .seg, .two + .seg, .grid2 + .seg { margin-top: 12px }
+.ownfact { padding: 8px 0; border-top: 1px solid var(--rule-2) } .ownfact > .small { margin-left: 30px }
+.ownlist { list-style: none; padding: 0; margin: 0 } .ownlist > li { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 9px 0; border-top: 1px solid var(--rule-2) } .ownlist p { margin: 4px 0 0 } .ownlist .pill { flex: none }

@@ -96,6 +96,13 @@ Documents, the control library, method settings and the audit trail sit in the t
 - `read.ts`: reads rows of a label and the text beside it. That works for Word with or without its controls, since other programs drop them. In a PDF the field values count; if the file was printed to an ordinary PDF, the text is put back into rows by its place on the page. So the labels must stay on one line and must not change.
 - `open.ts` opens the file. Handwriting is not recognised, for the same reason as on the paper form.
 
+## Self-assessment form
+
+- `src/engine/own.ts` holds the questions, one for a control and never more than 40, and compares the answers with the ratings. `src/respond/self.ts` holds the facts, the labels, the reading and the way into the case. It shares `sheet.ts` (the page the PDF forms are drawn on), `read.ts` and `open.ts` with the management response. PDF field names start with `q/` and `f/`, so that neither form can be taken for the other.
+- The answers are in `Case.own`, which is left out until used, so older fingerprints hold. They are claims: nothing in `assess.ts` or `decide.ts` reads them. Keep it that way.
+- The form is filled in beforehand only with name, type, legal form, country and registration number. Ownership, leaders and history can hold the reviewer's own remarks and are never sent.
+- Income is taken over only in the currency of the assessment. Lod does not convert.
+
 ## Type of organisation and type of support
 
 `src/engine/dac.ts` holds both lists, with names and codes from the OECD development finance code lists. `partner.type` and `contribution.supportForm` store the code. Answers from before version 3.1 are names, not codes; they are shown as they are and never changed for the user. `own: true` marks an explanation that is Lod's and not the DAC's. On paper the two questions have a page of their own, stored as the page kind `basics` with 1 in the first number, since all eight page kinds are used.

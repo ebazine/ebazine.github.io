@@ -32,11 +32,15 @@ export const proposal = (a: Action) => a.response?.view ? '' : [a.owner.trim(), 
 export type Answer = Record<Key, string> & { id: string; rec: string };
 export interface Reply { ref: string; by: string; on: string; answers: Answer[] }
 
-const norm = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '');
-const EMPTY = new Set(['Click or tap here to enter text', 'Choose an item', 'Click or tap to enter a date', ...FIELDS.map(f => f.ask), BY.ask, ON.ask].map(norm));
-const tidy = (s: string) => { const t = s.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); if (EMPTY.has(norm(t)) || /^\[[^\]]*\]$/.test(t)) return '';
-  // Some programs turn the grey help text into ordinary text, and the answer is then written before or after it.
-  for (const e of [...FIELDS.map(f => f.ask), BY.ask, ON.ask]) if (t.startsWith(e)) return t.slice(e.length).replace(/^[.\s]+/, ''); else if (t.endsWith(e)) return t.slice(0, -e.length).trim(); return t; };
+export const norm = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '');
+/** Cleans what was read from a field, and takes away the help text that stood in it. */
+export function tidier(asks: string[]) {
+  const empty = new Set(['Click or tap here to enter text', 'Choose an item', 'Click or tap to enter a date', ...asks].map(norm));
+  return (s: string) => { const t = s.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); if (empty.has(norm(t)) || /^\[[^\]]*\]$/.test(t)) return '';
+    // Some programs turn the grey help text into ordinary text, and the answer is then written before or after it.
+    for (const e of asks) if (t.startsWith(e)) return t.slice(e.length).replace(/^[.\s]+/, ''); else if (t.endsWith(e)) return t.slice(0, -e.length).trim(); return t; };
+}
+const tidy = tidier([...FIELDS.map(f => f.ask), BY.ask, ON.ask]);
 
 /** Rows of a label and what stands beside it. Word, PDF and the older action plan all end up here. */
 export function fromRows(rows: [string, string][]): Reply {

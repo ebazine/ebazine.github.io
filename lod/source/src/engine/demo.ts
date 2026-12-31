@@ -7,7 +7,8 @@ import { exceptions } from './decide';
 import { DEEP_AREA } from './deep';
 import { CONTROLS } from './library';
 import { newCase } from './newCase';
-import type { Action, Case, Recipient } from './types';
+import { ownQuestions } from './own';
+import type { Action, Case, OwnAnswer, Recipient } from './types';
 
 const hash = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
@@ -57,6 +58,10 @@ export function demoCase(): Case {
     if (ctrl.parts) r.parts = Object.fromEntries(ctrl.parts.map((p, i) => [p.key, n <= 2 && i === must ? 'part' : 'yes']));
     if (ctrl.tier !== 'standard') { const of = MANY[ctrl.id] ?? 20, t = ctrl.whole ? of : sampleFor(of, false) ?? of; r.tested = { of, n: t, bad: n <= 2 ? Math.ceil(t * 0.3) : 0, what: n <= 2 ? 'Demo: approval or support was missing.' : '' }; r.asked = { a: 'Finance manager', b: 'Field officer', same: 'yes' as const }; } }
   c.ratings['T.07'] = { ...emptyRating(), evidence: 'notprovided' };
+
+  const own = (v: OwnAnswer['v'], text = '', doc = ''): OwnAnswer => ({ v, text, doc });
+  c.own = { by: 'TDI director', on: '2026-10-20', stopped: 'None', improve: 'Follow-up of the member groups that receive money. We would like training for two field officers.',
+    answers: { ...Object.fromEntries(ownQuestions(c).map(q => [q.id, own('yes', '', q.show)])), 'F.10': own('yes', 'Advances are settled within 30 days.', 'Finance manual, section 7'), 'P.02': own('yes', 'We ask for three quotations.', 'Procurement guidelines 2025'), 'S.06': own('part', 'We visit the larger groups, but not all of them.', 'Two visit reports'), 'L.01': own('part', 'There is a register. The last count was in 2024.', 'Asset register') } };
 
   const r = (id: string, parentId: string, name: string, planned: number, extra: Partial<Recipient> = {}): Recipient => ({
     id, parentId, name, legalForm: 'Cooperative', country: 'Rwanda', relationship: 'Implementing member group', sameEntity: 'no', commonStructure: 'no', procurementPayment: 'no',

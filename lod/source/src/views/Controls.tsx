@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { OWN_LABEL } from '../engine/own';
 import type { ViewProps } from '../App';
 import { applies, CONCLUSION_LABEL, emptyRating, contextResult, isExtendedDepth, moduleOn, sampleFor, testText, weakParts, type CtrlState } from '../engine/assess';
 import { engType } from '../engine/defaults';
@@ -154,6 +155,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
   const raise = () => { const id = nextId('F-', c.findings.map(f => f.id)); up(x => { x.findings.push({ id, controls: [ctrl.id], title: ctrl.title, criteria: '', condition: [r.observation.trim(), ctrl.unit ? testText(r, ctrl) : '', ...weakParts(r, ctrl)].filter(Boolean).join('\n'), cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' } }); }, `Finding ${id} raised on ${ctrl.id}`); go('findings', id); };
   const t = r.tested ?? { of: null, n: null, bad: null, what: '' }, asked = r.asked ?? { a: '', b: '', same: '' as const }, setT = (p: Partial<typeof t>) => set({ tested: { ...t, ...p } }), setA = (p: Partial<typeof asked>) => set({ asked: { ...asked, ...p } });
   const high = ['High', 'Very high'].includes(contextResult(c).level ?? ''), advise = ctrl.whole ? t.of : sampleFor(t.of, high), two = !!ctrl.paper && !!ctrl.practice;
+  const said = c.own?.answers[ctrl.id];
   const raised = c.findings.filter(f => f.controls.includes(ctrl.id));
   const forward = () => after ? go('controls', after.ctrl.id, keyMode ? 'key' : undefined) : nextTopic ? go('controls', nextTopic) : go('controls');
   return <>
@@ -166,6 +168,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
         {strict && <p className="small"><TierTag tier={ctrl.tier} /> <span className="soft">{ctrl.tier === 'floor' ? 'This must hold on its own. Strengths elsewhere cannot make up for it.' : 'Essential for protecting the money. If it fails, the whole topic fails.'}</span></p>}
         {why.length > 0 ? <div className="notice info">Not part of this assessment: {why.join('; ')}.</div> : <>
           {ctrl.last && <p className="lastcase"><b>Ask for the last real case:</b> {ctrl.last}</p>}
+          {said && <div className="lastcase"><b>The partner says: {OWN_LABEL[said.v].toLowerCase()}.</b> {said.text}{said.doc && <> <span className="soft">Names this document: {said.doc}.</span></>} <span className="soft">This is their own answer, not proof.</span></div>}
           <section className="part"><h2>What did you see?</h2>
             <Choice aria="Evidence" cols={2} value={r.evidence} onChange={v => set({ evidence: (v ?? '') as Rating['evidence'] })} options={evidenceOptions(m)} />
             {r.evidence === 'notprovided' && <p className="small soft gap">Added to the information request list: {ctrl.evidence}.</p>}

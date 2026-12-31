@@ -10,13 +10,14 @@ import { Area, Check, Choice, EditBtn, Empty, Field, Fold, More, nextId, Note, N
 type Up = ViewProps['up'];
 const setter = <K extends keyof Case>(up: Up, key: K) => (field: string) => (v: unknown) => up(c => { (c[key] as Record<string, unknown>)[field] = v; });
 
-export function Engagement({ c, up }: ViewProps) {
+export function Engagement({ c, up, go }: ViewProps) {
   const e = setter(up, 'engagement'), p = setter(up, 'partner'), k = setter(up, 'contribution');
   const type = engType(c.engagement.type), appraisal = type?.appraisal, m = c.engagement.modules, x = c.contribution;
   const mod = (key: keyof typeof m) => (v: unknown) => up(y => { (y.engagement.modules as Record<string, unknown>)[key] = v; });
   return <>
     <h1>The basics</h1>
     <p className="lead">Only what the assessment needs. Fields with a gold edge still need an answer.</p>
+    {type && type.id !== 'spot' && !c.own && c.status !== 'final' && <div className="notice info">The partner can tell you much of this. <button className="link" onClick={() => go('own')}>Send a self-assessment form</button></div>}
     <Panel title="The assessment">
       <div className="grid2">
         <Field label="Type of assessment" hint={type?.hint}><Select value={c.engagement.type} bad={!c.engagement.type} onChange={v => up(y => { y.engagement.type = v as Case['engagement']['type']; }, `Engagement type set to ${engType(v)?.label ?? 'none'}`)} options={ENG_TYPES.map(t => ({ value: t.id, label: t.label }))} /></Field>

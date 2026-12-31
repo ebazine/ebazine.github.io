@@ -1,4 +1,5 @@
 // What the review scored and where it put its weight. It describes the work done, and never changes a rating or the recommendation.
+import { ownGaps } from './own';
 import type { Conclusion } from './assess';
 import type { Evaluation } from './decide';
 import { areasOf, deepInScope, deepState, homeOf } from './deep';
@@ -100,6 +101,7 @@ function looks(c: Case, ev: Evaluation, a: Analysis): Look[] {
     if (t.average <= 2.5) out.push({ text: `${t.name} scores low (${t.average.toFixed(1)}) after only a light review. The cause may not be found yet.`, view: 'controls', sub: t.code });
     else if (t.average >= 3.5) out.push({ text: `${t.name} scores high (${t.average.toFixed(1)}) after only a light review.`, view: 'controls', sub: t.code });
   }
+  for (const g of ownGaps(c, ev)) out.push({ text: `${g.text}: ${g.ids.join(', ')}.`, view: 'controls', sub: g.ids[0] });
   const bare = ev.states.filter(s => s.inScope && s.ctrl.tier !== 'standard' && (s.status === 'notprovided' || s.status === 'scope' || s.status === 'rated' && s.evidenceUsed === 'asserted'));
   if (bare.length) out.push({ text: `${some(bare.length, 'key control has', 'key controls have')} no documents behind ${bare.length === 1 ? 'it' : 'them'}: ${bare.map(s => s.ctrl.id).join(', ')}.`, view: 'controls', sub: bare[0].ctrl.id });
   if (a.held.length) out.push({ text: `${some(a.held.length, 'rating is', 'ratings are')} held down only by thin evidence, and could rise with documents: ${a.held.join(', ')}.`, view: 'controls', sub: a.held[0] });

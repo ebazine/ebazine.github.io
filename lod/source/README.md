@@ -26,6 +26,10 @@ Each of the 14 topics is split into sub-topics with three or four short question
 
 `Conclude → Analysis` shows how the ratings are spread, which types of area the review focused on, how deep each topic was reviewed, what the ratings rest on, and where these do not fit together. It is worked out from the answers and is included in the report. See `docs/DESIGN.md`.
 
+## Self-assessment by the partner
+
+Optional. The partner answers up to 36 basic questions and some facts about itself in a form, as Word or fillable PDF, and Lod reads the returned file. The facts fill in the basics after you have checked them. The answers stand beside the controls, show where to start and where the partner's picture differs from yours. They never set a rating.
+
 ## Final report and action plan
 
 Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. The partner answers in a form, as Word or fillable PDF, and Lod reads the returned file into the action plan. Lod makes the final report and an action plan for the partner as Word files, and blank templates of them. They have the look of Lod, and carry your own logo if you add one. See `docs/DESIGN.md`.

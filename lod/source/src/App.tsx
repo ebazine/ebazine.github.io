@@ -14,6 +14,7 @@ import { LogoBtn, LogoDialog } from './views/Brand';
 import { Analysis } from './views/Analysis';
 import { Controls } from './views/Controls';
 import { Deep } from './views/Deep';
+import { Own } from './views/Own';
 import { Overview } from './views/Overview';
 import { Context, Engagement, Evidence, Gate } from './views/prepare';
 import { Audits, Budget, Checks, CorruptionMap, Delivery, Finance, Forwarding } from './views/assess';
@@ -36,6 +37,7 @@ export interface ViewProps {
 const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Element }> = {
   overview: { label: 'Overview', C: Overview },
   engagement: { label: 'The basics', C: Engagement }, gate: { label: 'Basic requirements', C: Gate }, context: { label: 'Context risk', C: Context },
+  own: { label: 'Self-assessment', C: Own },
   controls: { label: 'Rate controls', C: Controls }, deep: { label: 'Rate controls', C: Deep },
   checks: { label: 'Extra checks', C: Checks }, forwarding: { label: 'Forwarding of funds', C: Forwarding }, audits: { label: 'Audits', C: Audits }, budget: { label: 'Budget', C: Budget },
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Spot check', C: SpotCheck },
@@ -163,7 +165,7 @@ function followOn(c: Case, ev: Evaluation) {
   for (const [k, r] of Object.entries(n.ratings)) { const prev = ev.states.find(x => x.ctrl.id === k)?.effective ?? null; n.ratings[k] = { ...r, previous: prev, design: null, oe: null, evidence: '', refs: [], observation: '', testRef: '', self: null, scopeReason: '' }; for (const x of ['parts', 'tested', 'asked', 'why'] as const) delete n.ratings[k][x]; }
   if (n.deep) for (const [k, r] of Object.entries(n.deep)) n.deep[k] = { level: null, previous: r.level, note: '', a: {} };
   n.questions = 2; for (const k of Object.keys(n.deep ?? {})) if (!DEEP_AREA[k]) delete n.deep![k];
-  delete n.ai; n.engagement.type = ''; n.log = [{ at: n.createdAt, who: n.engagement.controller, what: `Started from ${c.partner.acronym || c.partner.name} ${c.engagement.date}; previous ratings carried over` }];
+  delete n.ai; delete n.own; n.engagement.type = ''; n.log = [{ at: n.createdAt, who: n.engagement.controller, what: `Started from ${c.partner.acronym || c.partner.name} ${c.engagement.date}; previous ratings carried over` }];
   putCase(n); nav('c', n.id, 'engagement');
 }
 
@@ -181,7 +183,7 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
         <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
         <div className="row"><Btn kind="primary" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div>
         <p className="small aside">Prefer pen and paper? <a href="#/paper">Print the questions, or upload a form you have filled in</a>.</p></div>
-      <More label="Blank Word templates and your logo"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /><WordBtn kind="response" label="Management response" /><WordBtn kind="spot" label="Spot check" /><LogoBtn /></div></More>
+      <More label="Blank Word templates and your logo"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="self" label="Self-assessment" /><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /><WordBtn kind="response" label="Management response" /><WordBtn kind="spot" label="Spot check" /><LogoBtn /></div></More>
       {s.storageError && <div className="notice bad">{s.storageError}</div>}
       {cases.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">
