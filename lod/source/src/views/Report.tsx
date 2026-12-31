@@ -8,6 +8,7 @@ import { DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
 import { partnerPlan, planOrder, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
 import { WordBtn } from './Plan';
+import { LogoBtn, ReportLogo } from './Brand';
 import { DepthTable, FocusBars, ScoreTable } from './Analysis';
 import { Btn, fmtN, pct } from '../ui/kit';
 
@@ -21,11 +22,11 @@ export function Report({ c, ev }: ViewProps) {
   const secret = partnerPlan(c).secret, dates = schedule(c);
   const tl = Object.fromEntries(ACTION_TYPES.map(t => [t.id, t.label]));
   return <>
-    <div className="row noprint" style={{ marginBottom: 14 }}><WordBtn kind="report" c={c} label="Final report (Word)" primary /><WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" /><Btn onClick={() => print()}>Print this page</Btn></div>
+    <div className="row noprint" style={{ marginBottom: 14 }}><WordBtn kind="report" c={c} label="Final report (Word)" primary /><WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" /><Btn onClick={() => print()}>Print this page</Btn><LogoBtn /></div>
     <p className="soft small noprint">The Word report follows a standard structure and includes the action plan. You can edit it in Word or Google Docs. Empty fields are yellow.</p>
     {secret.length > 0 && <div className="notice bad noprint"><b>Do not send the report to the partner.</b> It describes {secret.map(f => f.id).join(', ')}, where a suspicion is being reported. The action plan for the partner leaves it out.</div>}
     <article className="report">
-      <div className="class">INTERNAL — CONTAINS SENSITIVE ASSESSMENT INFORMATION{c.demo ? ' · DEMO WITH INVENTED DATA' : ''}</div>
+      <div className="report-top"><ReportLogo /><b className="class">Internal. Contains sensitive assessment information.{c.demo && ' Invented data.'}</b></div>
       <h1>{engType(c.engagement.type)?.label ?? 'Assessment'}: {c.partner.name}</h1>
       <p>{c.contribution.title} {c.contribution.number && `(${c.contribution.number})`} · ceiling {fmtN(c.contribution.ceiling)} {ccy} · period under review {c.engagement.periodFrom || '–'} to {c.engagement.periodTo || '–'}<br />
         Controller: {c.engagement.controller || '–'} · Programme officer: {c.engagement.programmeOfficer || '–'} · Date: {c.engagement.date} · Status: {c.status}{c.finalised && ` · fingerprint ${c.finalised.hash}`}</p>

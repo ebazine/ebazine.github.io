@@ -4,6 +4,7 @@ import { dueOf, overdueDays } from '../engine/decide';
 import { ACTION_TYPES, CLOSED } from '../engine/defaults';
 import { findingOf, FREQUENCIES, partnerPlan, planGaps, planOrder, planStats, priorityOf, reportDue, RESPONSES, responseLabel, schedule } from '../engine/plan';
 import type { Action, Case } from '../engine/types';
+import { useLogo } from '../logo';
 import { download } from '../store';
 import { Area, Btn, Empty, Field, Fold, Panel, Pill, Seg, Select, Text } from '../ui/kit';
 
@@ -12,9 +13,9 @@ const NOREPLY = { view: '' as const, text: '', by: '', date: '', reply: '' };
 
 /** Makes a Word file. The writer is large, so it is fetched only when it is needed. */
 export function WordBtn({ kind, c, label, primary }: { kind: 'report' | 'plan'; c?: Case; label: string; primary?: boolean }) {
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false), logo = useLogo(), [err, setErr] = useState(false);
   const make = async () => { setBusy(true); setErr(false);
-    try { const w = await import('../word/make'), bytes = await (kind === 'report' ? w.reportDocx(c) : w.planDocx(c)); const who = c ? `_${(c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40)}` : '_template';
+    try { const w = await import('../word/make'), bytes = await (kind === 'report' ? w.reportDocx(c, logo) : w.planDocx(c, logo)); const who = c ? `_${(c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40)}` : '_template';
       download(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${kind === 'report' ? 'Final_report' : 'Action_plan'}${who}.docx`); } catch { setErr(true); }
     setBusy(false); };
   return <><Btn kind={primary ? 'primary' : undefined} disabled={busy} onClick={make}>{busy ? 'Making the file…' : label}</Btn>{err && <span className="small" role="alert">The file could not be made. Reload the page and try again.</span>}</>;

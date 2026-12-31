@@ -9,6 +9,7 @@ import type { Case } from './engine/types';
 import { clearUndo, deleteCase, download, exportCase, fileName, load, putCase, readFile, undoLast, updateCase, useStore } from './store';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, More, Pill, PlumbMark, Text } from './ui/kit';
 import { ActionPlan, WordBtn } from './views/Plan';
+import { LogoBtn, LogoDialog } from './views/Brand';
 import { Analysis } from './views/Analysis';
 import { Controls } from './views/Controls';
 import { Deep } from './views/Deep';
@@ -73,7 +74,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   const { storageError } = useStore();
   const up: ViewProps['up'] = (fn, log, undo) => updateCase(c.id, fn, log, undo);
   const go: ViewProps['go'] = (v, s, m) => nav('c', c.id, v, s ?? '', s && m ? m : '');
-  const [exp, setExp] = useState(false);
+  const [exp, setExp] = useState(false), [logoOpen, setLogoOpen] = useState(false);
   const main = useRef<HTMLElement>(null), first = useRef(true);
   useEffect(() => { document.title = `${VIEWS[view].label} · ${c.partner.acronym || c.partner.name || 'Assessment'} · Lod`; }, [view, c.partner.name, c.partner.acronym]);
   useEffect(() => { if (first.current) { first.current = false; return; } scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [view, sub]);
@@ -93,6 +94,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
       <button aria-current={view === 'evidence' ? 'page' : undefined} onClick={() => go('evidence')}>Documents</button>
       <Menu label="More">
         <button onClick={() => setExp(true)}>Save a copy to a file</button>
+        <button onClick={() => setLogoOpen(true)}>Your logo</button>
         <button onClick={() => go('paper')}>Paper form</button>
         <button onClick={() => nav('library')}>Control library</button>
         <a href="guide.html">Guide</a>
@@ -102,6 +104,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
         <button onClick={() => nav('')}>All assessments</button>
       </Menu>
     </header>
+    <LogoDialog open={logoOpen} onClose={() => setLogoOpen(false)} />
     <nav className="steps" aria-label="Steps">
       <button className="ov" aria-current={view === 'overview' ? 'step' : undefined} onClick={() => go('overview')}>Overview</button>
       {st.map(s => <button key={s.id} className={s.status} aria-current={step?.id === s.id ? 'step' : undefined} onClick={() => go(s.sections[0].view)}>
@@ -163,7 +166,7 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
         <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
         <div className="row"><Btn kind="primary" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div>
         <p className="small aside">Prefer pen and paper? <a href="#/paper">Print the questions, or upload a form you have filled in</a>.</p></div>
-      <More label="Blank Word templates"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /></div></More>
+      <More label="Blank Word templates and your logo"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /><LogoBtn /></div></More>
       {s.storageError && <div className="notice bad">{s.storageError}</div>}
       {cases.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">

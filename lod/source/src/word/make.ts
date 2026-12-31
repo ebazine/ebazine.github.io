@@ -1,5 +1,5 @@
 // The Word files: the final report and the action plan. Without a case they come out as blank templates, with yellow fields and guidance.
-import { AlignmentType, Bookmark, BorderStyle, convertMillimetersToTwip as mm, Document, Footer, Header, HeadingLevel, InternalHyperlink, LevelFormat, Packer, PageNumber, PageOrientation, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TextRun, VerticalAlign, WidthType, type ISectionOptions } from 'docx';
+import { AlignmentType, Bookmark, BorderStyle, convertMillimetersToTwip as mm, Document, Footer, Header, HeadingLevel, ImageRun, InternalHyperlink, LevelFormat, LineRuleType, Packer, PageNumber, PageOrientation, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TabStopType, TextRun, VerticalAlign, WidthType, type ISectionOptions } from 'docx';
 import JSZip from 'jszip';
 import { analyse } from '../engine/analysis';
 import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
@@ -10,9 +10,12 @@ import { forwardingTree } from '../engine/modules';
 import { newCase } from '../engine/newCase';
 import { findingOf, partnerPlan, planOrder, planStats, PRIORITIES, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
 import type { Action, Case, Finding } from '../engine/types';
+import type { Logo } from '../logo';
+import { bytes, FONTS, LOD_MARK } from './brand';
 
-const INK = '1B2430', BLUE = '1F4E79', RULE = 'B8C1CC', HEAD = 'E4EAF1', FONT = 'Calibri';
-const TONE: Record<string, string> = { Critical: 'F6CFCB', Urgent: 'F6CFCB', High: 'FBE0C2', Medium: 'FBF0C4', Low: 'E3EDDC' };
+// The same colours and typefaces as the website: see styles.css.
+const INK = '18212B', SLATE = '17202A', BRASS = 'B9802C', LINK = '275B8C', SOFT = '56606B', RULE = 'C3C8C4', WELL = 'F3F4F2', FONT = 'Atkinson Hyperlegible Next', HEADFONT = 'Barlow Condensed';
+const TONE: Record<string, string> = { Critical: 'F2C5BC', Urgent: 'F2C5BC', High: 'F6DBC3', Medium: 'F3EBC6', Low: 'D9EACF' };
 const PORTRAIT = 9638, LANDSCAPE = 14570;
 const SEVERITY = [['Critical', 'Fraud, illegality or loss is likely or has happened, or a control that must exist is missing. Needs a decision by management at once.'], ['High', 'A key control does not work. Money or people are exposed.'], ['Medium', 'A control works only in part. The exposure is limited.'], ['Low', 'An improvement that makes a working control better.']];
 const n = (x: number | null | undefined) => x == null ? '' : Math.round(x).toLocaleString('en-GB');
@@ -25,33 +28,50 @@ type Bit = string | { t: string; bold?: boolean; soft?: boolean; ask?: boolean }
 /** The value, or a yellow field that says what belongs there. */
 const val = (v: string | null | undefined, ask: string): Bit => v?.trim() ? v : { t: `[${ask}]`, ask: true };
 const b = (t: string): Bit => ({ t, bold: true });
-const runs = (x: Bit | Bit[], size?: number, bold?: boolean) => (Array.isArray(x) ? x : [x]).flatMap(y => { const o = typeof y === 'string' ? { t: y } : y; return clean(o.t).split(/\r?\n/).map((t, i) => new TextRun({ text: t, break: i ? 1 : undefined, bold: bold || o.bold, size, highlight: o.ask ? 'yellow' : undefined, color: o.soft ? '5B6673' : undefined })); });
+const runs = (x: Bit | Bit[], size?: number, bold?: boolean, color?: string) => (Array.isArray(x) ? x : [x]).flatMap(y => { const o = typeof y === 'string' ? { t: y } : y; return clean(o.t).split(/\r?\n/).map((t, i) => new TextRun({ text: t, break: i ? 1 : undefined, bold: bold || o.bold, size, highlight: o.ask ? 'yellow' : undefined, color: color ?? (o.soft ? SOFT : undefined) })); });
 const p = (x: Bit | Bit[], o: { after?: number; size?: number; keep?: boolean } = {}) => new Paragraph({ children: runs(x, o.size), spacing: { after: o.after ?? 120 }, keepNext: o.keep });
 const li = (x: Bit | Bit[]) => new Paragraph({ children: runs(x), numbering: { reference: 'dots', level: 0 }, spacing: { after: 60 } });
-const guide = (x: string) => new Paragraph({ children: [new TextRun({ text: x, italics: true, color: '5B6673' })], spacing: { after: 120 }, border: { left: { style: BorderStyle.SINGLE, size: 12, color: RULE, space: 8 } } });
+const guide = (x: string) => new Paragraph({ children: [new TextRun({ text: x, italics: true, color: SOFT })], spacing: { after: 120 }, border: { left: { style: BorderStyle.SINGLE, size: 18, color: BRASS, space: 8 } } });
 const h2 = (t: string) => new Paragraph({ text: clean(t), heading: HeadingLevel.HEADING_2 });
 type Cell = Bit | Bit[] | { x: Bit | Bit[]; fill?: string; span?: number; head?: boolean };
-const line = { style: BorderStyle.SINGLE, size: 4, color: RULE }, borders = { top: line, bottom: line, left: line, right: line };
+const line = { style: BorderStyle.SINGLE, size: 4, color: RULE }, none = { style: BorderStyle.NONE, size: 0, color: 'auto' }, borders = { top: line, bottom: line, left: none, right: none }, bare = { top: none, bottom: none, left: none, right: none };
 function table(widths: number[], head: string[] | null, rows: Cell[][], size = 19, together = false) {
   const total = widths.reduce((x, y) => x + y, 0);
   const row = (r: Cell[], isHead: boolean, last = false) => { let at = 0; return new TableRow({ tableHeader: isHead, cantSplit: true, children: r.map(c => {
-    const o = typeof c === 'object' && 'x' in c ? c : { x: c as Bit | Bit[] }, span = o.span ?? 1, w = widths.slice(at, at + span).reduce((x, y) => x + y, 0); at += span; const h = isHead || o.head, fill = o.fill ?? (h ? HEAD : undefined);
-    return new TableCell({ columnSpan: span, width: { size: w, type: WidthType.DXA }, borders, verticalAlign: VerticalAlign.TOP, margins: { top: 60, bottom: 60, left: 90, right: 90 }, shading: fill ? { type: ShadingType.CLEAR, fill, color: 'auto' } : undefined, children: [new Paragraph({ children: runs(o.x, size, h), keepNext: isHead || together && !last })] });
+    const o = typeof c === 'object' && 'x' in c ? c : { x: c as Bit | Bit[] }, span = o.span ?? 1, w = widths.slice(at, at + span).reduce((x, y) => x + y, 0); at += span; const h = isHead || o.head, fill = o.fill ?? (isHead ? SLATE : h ? WELL : undefined);
+    return new TableCell({ columnSpan: span, width: { size: w, type: WidthType.DXA }, borders, verticalAlign: VerticalAlign.TOP, margins: { top: 60, bottom: 60, left: 90, right: 90 }, shading: fill ? { type: ShadingType.CLEAR, fill, color: 'auto' } : undefined, children: [new Paragraph({ children: runs(o.x, size, h, isHead ? 'FFFFFF' : undefined), keepNext: isHead || together && !last })] });
   }) }); };
-  return new Table({ width: { size: total, type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED, rows: [...(head ? [row(head, true)] : []), ...rows.map((r, i) => row(r, false, i === rows.length - 1))] });
+  return new Table({ width: { size: total, type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [...(head ? [row(head, true)] : []), ...rows.map((r, i) => row(r, false, i === rows.length - 1))] });
 }
 const gap = () => new Paragraph({ children: [], spacing: { after: 100 } });
 const facts = (rows: [string, Bit | Bit[]][], width = PORTRAIT) => table([2700, width - 2700], null, rows.map(([k, v]) => [{ x: k, head: true }, v]), 20);
 
 type Block = Paragraph | Table;
-const page = (wide: boolean) => ({ size: { width: mm(210), height: mm(297), orientation: wide ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134, header: 567, footer: 567 } });
-async function pack(title: string, mark: string, parts: { wide: boolean; children: Block[] }[]): Promise<Uint8Array> {
-  const head = (s: number, before: number, after: number, color = BLUE) => ({ run: { font: FONT, size: s, bold: true, color }, paragraph: { spacing: { before, after }, keepNext: true } });
-  const sections: ISectionOptions[] = parts.map(x => ({ properties: { page: page(x.wide) }, children: x.children,
-    headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: clean(mark), size: 17, color: '5B6673' })] })] }) },
-    footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ size: 17, color: '5B6673', children: [`${clean(title)}   `, PageNumber.CURRENT, ' of ', PageNumber.TOTAL_PAGES] })] })] }) } }));
-  const doc = new Document({ title: clean(title), creator: 'Lod', description: '', sections,
-    styles: { default: { document: { run: { font: FONT, size: 22, color: INK, language: { value: 'en-GB' } }, paragraph: { spacing: { line: 264 } } }, title: head(44, 0, 80), heading1: head(30, 360, 120), heading2: head(24, 240, 80) } },
+const page = (wide: boolean, cover: boolean) => ({ size: { width: mm(210), height: mm(297), orientation: wide ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT }, margin: { top: cover ? 560 : 1360, bottom: 1134, left: 1134, right: 1134, header: cover ? 0 : 480, footer: 567 } });
+/** The logo, as large as fits in the box. Sizes are in points. */
+function picture(l: Logo, w: number, h: number) { const k = Math.min(w / l.w, h / l.h) * 96 / 72; return new ImageRun({ type: 'png', data: bytes(l.src), transformation: { width: Math.max(1, l.w * k), height: Math.max(1, l.h * k) }, altText: { name: 'Logo', title: 'Logo', description: 'Logo' } }); }
+const emblem = (l: Logo | null | undefined, w: number, h: number) => l ? [picture(l, w, h)] : [picture(LOD_MARK, w, h), new TextRun({ text: ' LOD', font: HEADFONT, bold: true, size: Math.round(h * 1.4), color: SLATE })];
+/** The top of the first page: the logo on white, then a dark band across the page with the title. */
+function cover(title: string, lines: Bit[][], mark: string, wide: boolean, logo?: Logo | null): Block[] {
+  const paper = wide ? 16838 : 11906, over = 200, inner = paper - 2268, cell = { verticalAlign: VerticalAlign.CENTER, borders: bare };
+  return [
+    new Table({ width: { size: inner, type: WidthType.DXA }, columnWidths: [Math.round(inner * 0.6), inner - Math.round(inner * 0.6)], layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [
+      new TableCell({ ...cell, width: { size: Math.round(inner * 0.6), type: WidthType.DXA }, margins: { left: 0 }, children: [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, children: emblem(logo, 190, 54) })] }),
+      new TableCell({ ...cell, width: { size: inner - Math.round(inner * 0.6), type: WidthType.DXA }, margins: { right: 0 }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: clean(mark), size: 17, bold: true, color: SOFT })] })] })] })] }),
+    new Paragraph({ children: [], spacing: { after: 0, line: 200 } }),
+    new Table({ width: { size: paper + 2 * over, type: WidthType.DXA }, indent: { size: -1134 - over, type: WidthType.DXA }, columnWidths: [paper + 2 * over], layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [
+      new TableCell({ width: { size: paper + 2 * over, type: WidthType.DXA }, shading: { type: ShadingType.CLEAR, fill: SLATE, color: 'auto' }, margins: { top: 480, bottom: 420, left: 1134 + over, right: 1134 + over }, borders: { ...bare, bottom: { style: BorderStyle.SINGLE, size: 36, color: BRASS } },
+        children: [new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: clean(title), color: 'FFFFFF' })] }), ...lines.map((x, i) => new Paragraph({ children: runs(x, i ? 22 : 28, false, x.some(y => typeof y === 'object' && y.ask) ? undefined : 'DFE4E9'), spacing: { after: 40 } }))] })] })] }),
+    new Paragraph({ children: [], spacing: { after: 160 } }),
+  ];
+}
+async function pack(title: string, mark: string, logo: Logo | null | undefined, parts: { wide: boolean; cover?: boolean; children: Block[] }[]): Promise<Uint8Array> {
+  const head = (s: number, before: number, after: number, color = INK) => ({ run: { font: HEADFONT, size: s, bold: true, color }, paragraph: { spacing: { before, after, line: 240, lineRule: LineRuleType.AUTO }, keepNext: true } });
+  const sections: ISectionOptions[] = parts.map(x => { const width = x.wide ? LANDSCAPE : PORTRAIT; return { properties: { page: page(x.wide, !!x.cover) }, children: x.children,
+    headers: { default: new Header({ children: x.cover ? [new Paragraph({ children: [], spacing: { line: 20 } })] : [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, tabStops: [{ type: TabStopType.RIGHT, position: width }], border: { bottom: { ...line, space: 5 } }, children: [...emblem(logo, 110, 20), new TextRun({ text: `\t${clean(mark)}`, size: 17, bold: true, color: SOFT })] })] }) },
+    footers: { default: new Footer({ children: [new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: width }], children: [new TextRun({ size: 17, color: SOFT, children: [clean(title), '\t', PageNumber.CURRENT, ' of ', PageNumber.TOTAL_PAGES] })] })] }) } }; });
+  const doc = new Document({ title: clean(title), creator: 'Lod', description: '', sections, fonts: FONTS() as never,
+    styles: { default: { document: { run: { font: FONT, size: 22, color: INK, language: { value: 'en-GB' } }, paragraph: { spacing: { line: 264, lineRule: LineRuleType.AUTO } } }, title: head(68, 0, 60), heading1: { ...head(36, 400, 140), paragraph: { ...head(36, 400, 140).paragraph, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: BRASS, space: 3 } } } }, heading2: head(27, 260, 80) } },
     numbering: { config: [{ reference: 'dots', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 425, hanging: 283 } } } }] }] } });
   // Word has refused files with folder entries in the ZIP, so they are left out.
   const from = await JSZip.loadAsync(await Packer.toArrayBuffer(doc)), to = new JSZip();
@@ -88,7 +108,7 @@ function reporting(c: Case, width: number): Block[] {
 const sign = (who: [string, string][], width: number) => table([3000, 3300, width - 8300, 2000], ['Function', 'Name', 'Signature', 'Date'], who.map(([f, name]) => [f, val(name, 'Name'), '\n', '']), 20);
 
 // ── Final report ──────────────────────────────────────────────────────
-export async function reportDocx(given?: Case): Promise<Uint8Array> {
+export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
   const c = given ?? blank(), t = !given, ev = evaluate(c), k = kpis(c, ev), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement;
   const name = c.partner.name, type = engType(e.type)?.label, final = c.status === 'final', kind = (a: Action) => ACTION_TYPES.find(x => x.id === a.type)?.label ?? '';
   const names = ['Executive summary', 'Background and purpose', 'Scope, method and limitations', 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t ? [] : ['Annex C. Control ratings'])];
@@ -98,15 +118,15 @@ export async function reportDocx(given?: Case): Promise<Uint8Array> {
   const sev = (s: string) => c.findings.filter(f => f.severity === s).length, bySev = ['Critical', 'High', 'Medium', 'Low'].filter(s => sev(s)).map(s => `${sev(s)} ${s.toLowerCase()}`).join(', ');
   const order = [...c.findings].sort((x, y) => ['Critical', 'High', 'Medium', 'Low', ''].indexOf(x.severity) - ['Critical', 'High', 'Medium', 'Low', ''].indexOf(y.severity)), top = order.filter(f => f.severity === 'Critical' || f.severity === 'High');
 
-  const first: Block[] = [
-    new Paragraph({ heading: HeadingLevel.TITLE, children: runs(t ? 'Final report' : final ? 'Final report' : 'Draft report') }),
-    p([val(type, 'Type of review'), ': ', val(name, 'Name of the partner')], { size: 28, after: 200 }),
-    ...(c.demo ? [p([b('Example with invented data.')])] : []),
+  const mark = `INTERNAL${final || t ? '' : ' · DRAFT'}${c.demo ? ' · INVENTED DATA' : ''}`;
+  const front: Block[] = [
+    ...cover(t || final ? 'Final report' : 'Draft report', [[val(type, 'Type of review'), ': ', val(name, 'Name of the partner')], ...(c.demo ? [['Example with invented data.']] : [])], mark, false, logo),
     facts([['Project', [val(c.contribution.title, 'Title'), c.contribution.number ? ` (${c.contribution.number})` : '']], ['Amount', c.contribution.ceiling ? `${n(c.contribution.ceiling)} ${ccy}` : val('', 'Amount and currency')], ['Period reviewed', e.periodFrom || e.periodTo ? `${e.periodFrom || '–'} to ${e.periodTo || '–'}` : val('', 'From and to')], ['Date of the report', val(t ? '' : c.finalised?.date || today(), 'Date')], ['Prepared by', val(e.controller, 'Name and function')], ['Programme officer', val(e.programmeOfficer, 'Name')], ['Version', t ? val('', 'Draft for comments, or final') : final ? 'Final' : 'Draft'], ['Classification', 'Internal. Contains sensitive assessment information.']]), gap(),
     ...g('Fill in the yellow fields, and delete the notes in italics before you send the report. Send a draft to the partner for comments first, so that factual errors are corrected and management can respond. Leave out anything that could identify a whistleblower or a survivor, or warn someone under suspicion.'),
-    h2('Contents'), ...names.map((_, i) => new Paragraph({ spacing: { after: 30 }, children: [new InternalHyperlink({ anchor: `s${i}`, children: [new TextRun({ text: label(i), color: BLUE })] })] })),
-
-    h1(0, true), ...g('One page. A reader who stops here must know the conclusion, the reasons, the most serious findings and what happens next.'),
+    h2('Contents'), ...names.map((_, i) => new Paragraph({ spacing: { after: 30 }, children: [new InternalHyperlink({ anchor: `s${i}`, children: [new TextRun({ text: label(i), color: LINK })] })] })),
+  ];
+  const first: Block[] = [
+    h1(0), ...g('One page. A reader who stops here must know the conclusion, the reasons, the most serious findings and what happens next.'),
     p([b('Recommendation: '), t ? val('', 'Your recommendation in one sentence') : `${VERDICT[ev.verdict].text.replace(/^Recommend /, '').replace(/^./, x => x.toUpperCase()).replace(' — ', ': ')}.`]),
     p([b('Internal control: '), t ? val('', 'Adequate, adequate subject to conditions, or inadequate') : `${CONCLUSION_LABEL[ev.overall]}.`, ...(t || !ctx.level ? [] : [' ', b('Context risk: '), `${ctx.level}.`])]),
     ...(ev.reasons.length && !t ? [p('Main reasons:', { after: 60, keep: true }), ...ev.reasons.map(r => li(plain(r)))] : t ? [p('Main reasons:', { after: 60, keep: true }), li(val('', 'Reason, with a reference to the finding'))] : []),
@@ -129,7 +149,7 @@ export async function reportDocx(given?: Case): Promise<Uint8Array> {
 
     h1(3), ...g('One line for each area. Explain every conclusion that is not “Adequate”.'),
     t ? table([3300, 2000, 4338], ['Area', 'Conclusion', 'Main reasons'], ['Governance', 'Financial management', 'Procurement', 'Human resources and payroll', 'Anti-corruption', 'Safeguarding'].map(x => [x, val('', 'Conclusion'), val('', 'Reasons')]), 20)
-      : table([2800, 1050, 900, 1900, 2988], ['Area', 'Reviewed', 'Average', 'Conclusion', 'Main reasons'], ev.domains.filter(d => d.inScope).map(d => [DOMAIN[d.code].name, `${d.addressed} of ${d.inScope}`, d.average?.toFixed(1) ?? '–', `${CONCLUSION_LABEL[d.conclusion]}${d.overridden ? ` (changed from “${CONCLUSION_LABEL[d.computed]}”, approved by ${c.overrides[d.code].approver}: ${c.overrides[d.code].reason})` : ''}`, d.reasons.map(plain).join('; ') || '–'])),
+      : table([2750, 1080, 1020, 1900, 2888], ['Area', 'Reviewed', 'Average', 'Conclusion', 'Main reasons'], ev.domains.filter(d => d.inScope).map(d => [DOMAIN[d.code].name, `${d.addressed} of ${d.inScope}`, d.average?.toFixed(1) ?? '–', `${CONCLUSION_LABEL[d.conclusion]}${d.overridden ? ` (changed from “${CONCLUSION_LABEL[d.computed]}”, approved by ${c.overrides[d.code].approver}: ${c.overrides[d.code].reason})` : ''}`, d.reasons.map(plain).join('; ') || '–'])),
     gap(), ...(t ? [] : [p('Ratings run from 1 (missing) to 5 (leading). The average is for information and does not decide the conclusion.')]),
 
     h1(4, true), ...g('One table for each finding. Build it in five parts: what you found, what it should have been, why it happened, what it leads to, and what you recommend. Recommend something that removes the cause, that one function can do, and that can be checked afterwards.'),
@@ -148,11 +168,11 @@ export async function reportDocx(given?: Case): Promise<Uint8Array> {
     h1(9), ...(c.evidence.length || t ? [table([900, 4838, 1400, 2500], ['No.', 'Document', 'Date', 'Source'], c.evidence.length ? c.evidence.map(d => [d.id, d.title, d.date, d.source]) : [['D01', val('', 'Title'), val('', 'Date'), val('', 'Who provided it')]])] : [p('None registered.')]),
     ...(t ? [] : [h1(10), table([900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating'], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return [s.ctrl.id, s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–']; }), 17)]),
   ];
-  return pack(t ? 'Final report' : `${final ? 'Final' : 'Draft'} report: ${name || 'partner'}`, `INTERNAL${final || t ? '' : ' · DRAFT'}${c.demo ? ' · INVENTED DATA' : ''}`, [{ wide: false, children: first }, { wide: true, children: plan }, { wide: false, children: last }]);
+  return pack(t ? 'Final report' : `${final ? 'Final' : 'Draft'} report: ${name || 'partner'}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: first }, { wide: true, children: plan }, { wide: false, children: last }]);
 }
 
 function findingBlock(c: Case, f: Finding, kind: (a: Action) => string, ccy: string): Block[] {
-  const w = [2200, PORTRAIT - 2200], row = (k: string, v: Bit | Bit[]): Cell[] => [{ x: k, head: true }, v];
+  const w = [2560, PORTRAIT - 2560], row = (k: string, v: Bit | Bit[]): Cell[] => [{ x: k, head: true }, v];
   return [h2(`${f.id}${f.title ? ` ${f.title}` : ' [Title: what is wrong, in one line]'}`),
     table(w, null, [[{ x: 'Severity', head: true }, tone(f.severity, 'Critical, High, Medium or Low')], row('What we found', val(f.condition, 'The facts, with document and page')), row('What it should be', val(f.criteria, 'The rule, policy or clause')), row('Cause', val(f.cause.replace(/^[—–-]$/, ''), 'Why it happened')), row('Consequence', val(f.consequence, 'What it leads to, in money if possible')), ...(f.amount ? [row('Amount', `${n(f.amount)} ${ccy}`)] : []), ...(f.decision.text ? [row('Decision by management', `${f.decision.text} (${f.decision.by}, ${f.decision.date})`)] : [])], 20, true), gap(),
     ...c.actions.filter(a => a.findingId === f.id).flatMap(a => [table(w, null, [
@@ -164,17 +184,20 @@ function findingBlock(c: Case, f: Finding, kind: (a: Action) => string, ccy: str
 }
 
 // ── Action plan for the partner ───────────────────────────────────────
-export async function planDocx(given?: Case): Promise<Uint8Array> {
+export async function planDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
   const t = !given, all = given ?? blank(), rows = t ? all.actions.map(a => ({ a, f: findingOf(all, a)! })) : partnerPlan(all).rows;
   // Everything below sees only what the partner may see. What was left out is not mentioned either.
   const c: Case = { ...all, findings: all.findings.filter(f => rows.some(x => x.f === f)), actions: rows.map(x => x.a) };
   const w = [2700, LANDSCAPE - 2700], row = (k: string, v: Bit | Bit[]): Cell[] => [{ x: k, head: true }, v], write = (v: string | undefined, ask: string) => val(v, ask);
-  const body: Block[] = [
-    new Paragraph({ heading: HeadingLevel.TITLE, children: runs('Action plan') }), p([val(c.partner.name, 'Name of the partner'), ...(c.contribution.title || t ? [': ', val(c.contribution.title, 'Project')] : [])], { size: 28, after: 160 }), ...(c.demo ? [p([b('Example with invented data.')])] : []),
+  const mark = `CONFIDENTIAL${c.demo ? ' · INVENTED DATA' : ''}`;
+  const front: Block[] = [
+    ...cover('Action plan', [[val(c.partner.name, 'Name of the partner'), ...(c.contribution.title || t ? [': ', val(c.contribution.title, 'Project')] : [])], ...(c.demo ? [['Example with invented data.']] : [])], mark, true, logo),
     p('The review led to the recommendations below. For each one, please fill in the yellow fields:', { after: 60, keep: true }),
     li([b('Response. '), 'Agree, agree in part or disagree. If you do not agree fully, say why.']), li([b('Agreed action. '), 'What you will do, in steps that can be checked.']), li([b('Responsible function. '), 'One function that answers for it, such as the finance manager.']), li([b('Deadline. '), 'A date that you can keep. The priority shows how long it may take.']), li([b('Proof. '), 'The document or test that will show that it is done.']), gap(),
     table([1500, LANDSCAPE - 1500], ['Priority', 'Meaning'], PRIORITIES.map(x => [{ x: b(x.id), fill: TONE[x.id] }, x.text]), 20),
-    new Paragraph({ text: '1. Your response to each recommendation', heading: HeadingLevel.HEADING_1, pageBreakBefore: true }),
+  ];
+  const body: Block[] = [
+    new Paragraph({ text: '1. Your response to each recommendation', heading: HeadingLevel.HEADING_1 }),
     ...(rows.length ? c.findings.flatMap(f => [h2(`${f.id}${f.title ? ` ${f.title}` : ' [Finding]'}`), p([val(f.condition, 'What was found'), ...(f.consequence ? [` ${f.consequence}`] : [])], { keep: true }),
       ...c.actions.filter(a => a.findingId === f.id).flatMap(a => [table(w, null, [
         row(`Recommendation ${a.id}`, val(a.text, 'What should be done')), [{ x: 'Priority', head: true }, tone(priorityOf(c, a), PRI)],
@@ -185,5 +208,5 @@ export async function planDocx(given?: Case): Promise<Uint8Array> {
     new Paragraph({ text: '3. Reporting to the donor', heading: HeadingLevel.HEADING_1 }), ...reporting(c, LANDSCAPE), p('A recommendation is closed when the reviewer has checked the proof. If you need a new deadline, ask before the old one has passed and give the reason.'),
     new Paragraph({ text: '4. Approval by the partner', heading: HeadingLevel.HEADING_1 }), sign([['Head of the organisation', ''], ['Finance manager', '']], LANDSCAPE),
   ];
-  return pack(`Action plan${c.partner.name ? `: ${c.partner.name}` : ''}`, `CONFIDENTIAL${c.demo ? ' · INVENTED DATA' : ''}`, [{ wide: true, children: body }]);
+  return pack(`Action plan${c.partner.name ? `: ${c.partner.name}` : ''}`, mark, logo, [{ wide: true, cover: true, children: front }, { wide: true, children: body }]);
 }

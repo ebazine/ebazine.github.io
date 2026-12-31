@@ -28,7 +28,7 @@ Each of the 14 topics is split into sub-topics with three broad questions. Each 
 
 ## Final report and action plan
 
-Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. Lod makes the final report and an action plan for the partner as Word files, and blank templates of both. See `docs/DESIGN.md`.
+Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. Lod makes the final report and an action plan for the partner as Word files, and blank templates of both. They have the look of Lod, and carry your own logo if you add one. See `docs/DESIGN.md`.
 
 ## Paper form
 

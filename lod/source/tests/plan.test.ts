@@ -33,3 +33,14 @@ describe('Word files', () => {
   });
   it('survives an empty case and characters that Word refuses', async () => { const c = demoCase(); c.findings[0].condition = 'Bad\u0000 and\u000b <b>&'; const x = await text(await reportDocx(c)); expect(x).toContain('Bad and &lt;b&gt;&amp;'); for (const f of [reportDocx, planDocx]) await text(await f(newCase())); });
 });
+
+describe('the look of the Word files', () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  it('carries its typefaces and the mark of Lod, or the logo of the user', async () => {
+    for (const make of [reportDocx, planDocx]) {
+      const plain = await JSZip.loadAsync(await make(demoCase())), own = await JSZip.loadAsync(await make(demoCase(), { src: png, w: 400, h: 100 })), heads = async (z: JSZip) => (await Promise.all(Object.keys(z.files).filter(n => /^word\/(header\d|document)\.xml$/.test(n)).map(n => z.file(n)!.async('string')))).join('');
+      expect(await plain.file('word/fontTable.xml')!.async('string')).toMatch(/Atkinson Hyperlegible Next[\s\S]*Barlow Condensed/); expect(await heads(plain)).toMatch(/> LOD</); const x = await heads(own); expect(x).not.toMatch(/> LOD</); expect(x.match(/<pic:pic/g)!.length).toBeGreaterThan(1);
+      expect(Object.keys(own.files).filter(n => /^word\/media\//.test(n)).length).toBe(1);
+    }
+  });
+});

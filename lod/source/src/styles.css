@@ -271,14 +271,15 @@ input.file { flex: 1 1 320px; padding: 7px }
 
 /* report (printable) */
 .report { background: #fff; color: #111; max-width: 900px; padding: 40px 48px; margin: 0 auto; border: 1px solid var(--rule) }
-.report h1 { font-size: 30px } .report h2 { font-size: 21px; border-bottom: 2px solid #111; padding-bottom: 4px } .report table { font-size: 12.5px }
-.report .class { border: 2px solid #a12a1e; color: #a12a1e; font-weight: 700; text-align: center; padding: 4px; margin-bottom: 18px; letter-spacing: .06em }
+.report h1 { font-size: 34px; background: #17202a; color: #fff; margin: 0 -48px 18px; padding: 24px 48px; border-bottom: 5px solid #b9802c; print-color-adjust: exact } .report h2 { font-size: 24px; border-bottom: 2px solid #b9802c; padding-bottom: 4px } .report table { font-size: 12.5px } .report thead th { background: #17202a; color: #fff; print-color-adjust: exact }
+.report-top { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: -16px 0 20px } .report .class { color: #56606b; font-size: 13px; text-align: right } .own-logo { max-width: 240px; max-height: 72px } .lod-logo { display: inline-flex; align-items: center; gap: 8px; color: #17202a; font: 700 30px/1 var(--head) }
+.logo-box { display: grid; place-items: center; min-height: 130px; padding: 18px; margin: 14px 0; background: #fff; color: #56606b; border: 1px solid var(--rule); border-radius: 8px; text-align: center } .logo-box img { max-width: 100%; max-height: 110px } .logo-box .soft { color: #56606b }
 @media print {
   @page { size: A4; margin: 16mm }
   body { background: #fff }
   .top, .steps, .tabs, .dock, .toast-wrap, .noprint { display: none !important }
   .page { padding: 0; max-width: none }
-  .report { border: 0; padding: 0; max-width: none } .report h2 { break-after: avoid } .report tr { break-inside: avoid }
+  .report { border: 0; padding: 0; max-width: none } .report h1 { margin-inline: 0; padding-inline: 20px } .report-top { margin-top: 0 } .report h2 { break-after: avoid } .report tr { break-inside: avoid }
 }
 @media (max-width: 1080px) { .steps { justify-content: flex-start; overflow-x: auto } .steps button { padding-inline: 12px } .steps small { display: none } }
 @media (max-width: 900px) {
@@ -294,6 +295,6 @@ input.file { flex: 1 1 320px; padding: 7px }
   .q { font-size: 21px } .lh, .lr { grid-template-columns: 30px minmax(0, 1fr) 50px 50px; gap: 8px; padding: 8px } .lad { width: 44px; height: 44px } .lh { font-size: 12.5px }
   .docrow, .docrow.add:not(:has(select)) { grid-template-columns: 1fr } .docrow .btn { justify-self: start } .toolbar input[type=search] { width: 100% }
   .dock-in { flex-wrap: wrap; padding: 9px 14px } .sum { flex: 1 0 100%; margin: 0 } .dock .btn { padding-inline: 12px } .toast-wrap { bottom: 130px; width: calc(100% - 24px) }
-  .tree { margin-left: calc(var(--lv) * 14px) } .case { flex-wrap: wrap } .case-main { flex: 1 0 100% } .report { padding: 20px 16px; overflow-x: auto } .answer { top: 52px }
+  .tree { margin-left: calc(var(--lv) * 14px) } .case { flex-wrap: wrap } .case-main { flex: 1 0 100% } .report { padding: 20px 16px; overflow-x: auto } .report h1 { margin-inline: -16px; padding-inline: 16px } .report-top { margin-top: 0 } .own-logo { max-width: 150px } .answer { top: 52px }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }

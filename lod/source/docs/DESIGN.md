@@ -72,6 +72,8 @@ Documents, the control library, method settings and the audit trail sit in the t
 - The new fields on an action are optional. They are absent until used, so that the fingerprint of older final cases still holds.
 - A missing management response does not block finalising. The report shows it as a yellow field.
 - A finding with the action "Reporting obligation" never reaches the partner's file, and nor do its dates. The file does not say that something was left out. A test checks this.
+- The files use the colours and typefaces of the app. The typefaces are embedded, so that they show on a computer without them. `src/word/fonts` holds fixed weights made from the web fonts in `src/fonts`, and `src/word/brand.ts` puts them in the program, because the page may not fetch anything.
+- The user's logo (`src/logo.ts`) is kept in the browser's local storage and not in the case, so it never affects a fingerprint. It is drawn anew as a PNG, which removes scripts and hidden details.
 - Reporting dates run from the first one until every open deadline has been covered. An action can have an earlier date of its own.
 
 ## Paper form
