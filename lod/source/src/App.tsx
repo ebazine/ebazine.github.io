@@ -101,7 +101,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   // The page order, for the Continue button at the foot of each page.
   const order = st.flatMap(s => s.sections).filter(x => x.view !== 'deep' && (!x.optional || x.view === view));
   const at = order.findIndex(x => x.view === view), after = at >= 0 ? order[at + 1] : undefined;
-  const wide = view === 'method' || view === 'testing' && sub === 'counts';
+  const wide = view === 'method' || view === 'controls' && !sub || view === 'testing' && sub === 'counts';
   const places: Entry[] = [{ label: 'With the partner', view: 'partner', act: () => go('partner') }, { label: 'Fill in from a file', view: 'fill', act: () => go('fill') }, { label: 'Documents', view: 'evidence', act: () => go('evidence') }];
   const more: Entry[] = [{ label: 'Save a copy to a file', act: () => setExp(true) }, { label: 'Your logo', act: () => setLogoOpen(true) }, { label: 'Control library', act: () => nav('library') }, { label: 'Method settings', act: () => go('method') }, { label: 'Audit trail', act: () => go('trail') }, { label: theme === 'dark' ? 'Light theme' : 'Dark theme', act: toggle }, { label: 'All assessments', act: () => nav('') }];
   const frame = { c, ev, go, view, st, step, places, more, saved: storageError ? 'Not saved' : c.status === 'final' ? 'Final, locked' : 'Saved on this computer' };

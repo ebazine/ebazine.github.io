@@ -47,6 +47,7 @@ Version 4.0 gave the later features a place of their own. The decision rules and
 - *The rail* (`src/ui/Shell.tsx`) holds the steps on a line, with the pages of the open step under it. The plumb hangs at the step of `nextStep()`, not at the page that is open. Below 1080 px the rail becomes a bar, a row of steps and a menu.
 - *With the partner* and *Fill in from a file* (`src/views/Exchange.tsx`) gather what is spread over the steps. They show how far each part has come and lead on. The work is done on the page of each part, so that there is one place for each thing. Every upload says whether the file stays in the browser or goes to an AI service.
 - *The Overview* shows the results by topic once topics are rated. Colour follows the conclusion of a topic, not its average, because one weak key control can decide a topic.
+- *All controls on one page* (`src/views/Board.tsx`, version 4.1). Every control stands there by name and rating, because a list of topics hid them one level down. `src/engine/board.ts` puts each control in exactly one group. The filter, the view and the last control opened are remembered while Lod is open.
 - Documents sits beside these two. The rest (control library, method settings, audit trail, logo) is under More.
 
 ## Topics, sub-topics and questions
