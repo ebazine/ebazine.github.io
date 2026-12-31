@@ -1,5 +1,5 @@
 // Exceptions register, readiness checks, verdict, outputs and the decision summary.
-import { allDomains, allStates, CONCLUSION_LABEL, contextNeeded, contextResult, overallConclusion, type Conclusion, type CtrlState, type DomainResult } from './assess';
+import { allDomains, allStates, CONCLUSION_LABEL, contextNeeded, contextResult, gateNeeded, overallConclusion, type Conclusion, type CtrlState, type DomainResult } from './assess';
 import { ACTION_TYPES, CLOSED, CONTEXT_FACTORS, ELIGIBILITY, engType, GATE, MUSTS, PAYROLL_TESTS } from './defaults';
 import { CONTROL, DOMAIN } from './library';
 import { auditAlerts, corruptionMap, deliveryCheck, disbursement, finIndicators, forwardingTree, testingStats } from './modules';
@@ -93,8 +93,8 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
   ].filter(Boolean) as string[];
   add('info', 'Engagement information complete', !missing.length, `Missing: ${missing.join(', ')}`, 'engagement');
   if (appraisal) {
-    const bad = GATE.filter(g => { const s = c.gate[g.id]; return !(s?.status === 'yes' || (g.na && s?.status === 'na' && s.note.trim())); });
-    add('gate', 'Basic requirements passed', !bad.length, `Not passed: ${bad.map(g => g.label.split(':')[0]).join('; ')}`, 'gate');
+    const must = gateNeeded(c), bad = GATE.filter(g => { const s = c.gate[g.id]; return (must || !!s?.status) && !(s?.status === 'yes' || (g.na && s?.status === 'na' && s.note.trim())); });
+    if (must || bad.length) add('gate', 'Basic requirements passed', !bad.length, `Not passed: ${bad.map(g => g.label.split(':')[0]).join('; ')}`, 'gate');
   }
   const ctx = contextResult(c);
   if (contextNeeded(c) || ctx.overrideInvalid) add('context', 'Context profile complete', ctx.complete && !ctx.overrideInvalid, ctx.overrideInvalid ? 'The override needs a reason' : `${CONTEXT_FACTORS.length - ctx.rated - ctx.unknown} factor(s) not rated`, 'context');

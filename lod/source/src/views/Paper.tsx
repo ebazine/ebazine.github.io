@@ -44,7 +44,7 @@ function Sheet({ c, done }: { c?: Case; done: () => void }) {
 // ── Print ─────────────────────────────────────────────────────────────
 function Print({ c }: { c?: Case }) {
   const open = useMemo(() => { if (!c) return null; const st = steps(c, evaluate(c)); return st[0].status === 'done' ? ['controls'] : null; }, [c]);
-  const [parts, setParts] = useState<Part[]>((open as Part[]) ?? PARTS.map(p => p.id).filter(p => p !== 'context' || !c || contextNeeded(c))), [subs, setSubs] = useState<string[]>([]), [skip, setSkip] = useState(!!c), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [parts, setParts] = useState<Part[]>((open as Part[]) ?? PARTS.map(p => p.id).filter(p => !['context', 'gate'].includes(p) || !c || contextNeeded(c))), [subs, setSubs] = useState<string[]>([]), [skip, setSkip] = useState(!!c), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const n = useMemo(() => formPages(parts, c, skip, subs).length, [parts, c, skip, subs]);
   const make = async () => { setBusy(true); setErr(''); try { const { makeCaseForm } = await import('../form/pdf'); const b = await makeCaseForm(parts, c, skip, subs); download(new Blob([b as BlobPart], { type: 'application/pdf' }), `Lod_paper_form${c ? '_' + (c.partner.acronym || c.partner.name).replace(/[^\w-]+/g, '_').slice(0, 40) : ''}.pdf`); } catch { setErr('The PDF could not be made. Reload the page and try again.'); } setBusy(false); };
   return <Panel title="1. Print">

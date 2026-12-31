@@ -10,7 +10,7 @@ A personal project by Elies Bazine. It does not represent my employer. It is not
 
 ## Five steps
 
-1. **Set up** — the basics, the basic requirements and, for a new appraisal, the context risk (optional for amendments, spot checks, follow-ups and reviews).
+1. **Set up** — the basics and, for a new appraisal, the basic requirements and the context risk. Both are optional for amendments, and the context risk also for spot checks, follow-ups and reviews.
 2. **Rate controls** — one question at a time, key controls first.
 3. **Extra checks** — forwarding, audits, budget, financial health, a spot check, delivery and the corruption map, with the ones that fit first.
 4. **Decide what to do** — red flags, findings, the action plan, risks and disbursement.

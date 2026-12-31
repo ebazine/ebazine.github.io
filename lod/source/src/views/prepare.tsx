@@ -1,5 +1,5 @@
 import { openAi, type ViewProps } from '../App';
-import { contextNeeded, contextResult } from '../engine/assess';
+import { contextNeeded, contextResult, gateNeeded } from '../engine/assess';
 import { AUDIT_REGIME, CONTEXT_FACTORS, CONTEXT_LEVELS, ENG_TYPES, engType, GATE, PARTNER_TYPES, SIMPLIFIED_GROUNDS, SUPPORT_FORMS } from '../engine/defaults';
 import { contextSuggestion } from '../engine/steps';
 import type { Case } from '../engine/types';
@@ -73,6 +73,7 @@ export function Gate({ c, up }: ViewProps) {
   return <>
     <h1>Basic requirements</h1>
     <p className="lead">Every one must be met. A single “no” means the recommendation is rejection, and you can stop there.</p>
+    {!gateNeeded(c) && <div className="notice"><b>You can skip this for an amendment.</b> The requirements were checked at the appraisal. Use it if something has changed, such as the registration, the sanctions lists or the funds available. You can answer only the ones that matter, but a “no” still means rejection, and a “not yet” has to be settled first.</div>}
     {no.length > 0 && <div className="notice bad"><b>Not met.</b> The recommendation is now rejection.</div>}
     <Panel>{GATE.map(g => { const s = c.gate[g.id] ?? { status: '', note: '' }; const [head, ...rest] = g.label.split(': '); return <div key={g.id} className="qrow tall">
       <span><b>{head}</b>{rest.length > 0 && <small>{rest.join(': ').replace(/^./, y => y.toUpperCase())}</small>}</span>

@@ -11,6 +11,8 @@ export const emptyRating = (): Rating => ({
 // ── Context ───────────────────────────────────────────────────────────
 /** The context risk is needed for a new appraisal. Amendments, spot checks, follow-ups and reviews can do without it. */
 export const contextNeeded = (c: Case) => ['', 'full', 'simplified'].includes(c.engagement.type);
+/** The same goes for the basic requirements: an amendment may use them, but does not have to. */
+export const gateNeeded = contextNeeded;
 export interface ContextResult { complete: boolean; rated: number; unknown: number; index: number | null; computed: ContextLevel | null; level: ContextLevel | null; overridden: boolean; overrideInvalid: boolean }
 export function contextResult(c: Case): ContextResult {
   let sum = 0, w = 0, rated = 0, unknown = 0, missing = 0;

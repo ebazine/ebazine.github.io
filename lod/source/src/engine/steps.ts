@@ -1,6 +1,6 @@
 // The guided process: five steps, how far each has come, and the one thing to do next.
 // Reads the evaluation only; it never changes a rating, a conclusion or a verdict.
-import { contextNeeded } from './assess';
+import { contextNeeded, gateNeeded } from './assess';
 import { exceptionDone, findingOpen, type Check, type Evaluation } from './decide';
 import { CONTEXT_FACTORS, engType } from './defaults';
 import { spotStats } from './spot';
@@ -47,8 +47,8 @@ export function steps(c: Case, ev: Evaluation): Step[] {
   const setupDone = total('setup') - o.setup.length;
   const resolveNothing = !ev.exceptions.length && !c.findings.length && !c.risks.length && addressed < scope.length;
   const all: Step[] = [
-    { id: 'setup', n: 1, label: 'Set up', about: contextNeeded(c) ? 'The partner, the basic requirements and the risk around them' : appraisal ? 'The partner and the basic requirements' : 'The partner and the period', open: o.setup,
-      sections: [{ view: 'engagement', label: 'The basics' }, ...(appraisal ? [{ view: 'gate', label: 'Basic requirements' }] : []), contextNeeded(c) ? { view: 'context', label: 'Context risk' } : { view: 'context', label: 'Context risk (optional)', optional: true }],
+    { id: 'setup', n: 1, label: 'Set up', about: contextNeeded(c) ? 'The partner, the basic requirements and the risk around them' : appraisal ? 'The partner and the agreement' : 'The partner and the period', open: o.setup,
+      sections: [{ view: 'engagement', label: 'The basics' }, ...(appraisal ? [gateNeeded(c) ? { view: 'gate', label: 'Basic requirements' } : { view: 'gate', label: 'Basic requirements (optional)', optional: true }] : []), contextNeeded(c) ? { view: 'context', label: 'Context risk' } : { view: 'context', label: 'Context risk (optional)', optional: true }],
       status: !o.setup.length ? 'done' : 'active', progress: setupDone / total('setup'), detail: !o.setup.length ? 'Done' : `${setupDone} of ${total('setup')} parts done` },
     { id: 'controls', n: 2, label: 'Rate controls', about: 'Topic by topic: ask the questions, then rate', open: o.controls, sections: [{ view: 'controls', label: 'Controls' }, { view: 'deep', label: '' }],
       status: scope.length && !o.controls.length ? 'done' : addressed ? 'active' : 'todo', progress: scope.length ? addressed / scope.length : 0,
