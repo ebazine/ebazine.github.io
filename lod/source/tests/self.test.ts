@@ -5,6 +5,7 @@ import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { itemsOf } from '../src/audit/pdftext';
 import { evaluate } from '../src/engine/decide';
+import { ENG_TYPES } from '../src/engine/defaults';
 import { demoCase } from '../src/engine/demo';
 import { CONTROL } from '../src/engine/library';
 import { newCase } from '../src/engine/newCase';
@@ -77,6 +78,9 @@ describe('what the partner says about itself', () => {
     const c = demoCase(), g = ownGaps(c, evaluate(c)), high = g.find(x => x.text.includes('2 or lower'))!; expect(high.ids).toContain('F.10'); expect(high.ids).toContain('P.02'); expect(high.ids).not.toContain('S.06'); expect(ownText(c, evaluate(c))).toContain('not proof'); expect(await xml(await reportDocx(c))).toContain('filled in a self-assessment');
     delete c.ratings['S.06']; expect(ownGaps(c, evaluate(c))[0].ids).toEqual(['S.06']); delete c.own; expect(ownGaps(c, evaluate(c))).toEqual([]); expect(ownText(c, evaluate(c))).toBe('');
   });
-  it('is not part of a spot check, and is optional elsewhere', () => { const c = demoCase(), views = () => steps(c, evaluate(c)).flatMap(s => s.sections).filter(s => s.view === 'own'); expect(views()).toMatchObject([{ optional: true }]); c.engagement.type = 'spot'; expect(views()).toEqual([]); });
+  it('is only for full appraisals and amendments', () => {
+    for (const { id } of ENG_TYPES) { const c = demoCase(); c.engagement.type = id; const ev = evaluate(c), on = id === 'full' || id === 'amendment';
+      expect(steps(c, ev).flatMap(s => s.sections).filter(s => s.view === 'own').map(s => s.optional), id).toEqual(on ? [true] : []); expect(!!ownText(c, ev), id).toBe(on); if (!on) expect(ownGaps(c, ev)).toEqual([]); expect(c.own).toBeTruthy(); }
+  });
   it('keeps every label on one line', () => { for (const l of [...FACTS.map(f => f.label), ANSWER.label, WORKS.label, SHOWS.label]) expect(l.length).toBeLessThan(23); expect(readFileSync('src/engine/newCase.ts', 'utf8')).not.toMatch(/\bown:/); });
 });

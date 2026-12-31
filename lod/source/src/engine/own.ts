@@ -48,6 +48,10 @@ export const OWN: OwnQuestion[] = [
   Q('R.03', 'Do you deduct payroll tax and withholding tax, and pay it on time?', 'Last tax receipts'),
 ];
 
+/** Only a full appraisal and an amendment use it. If the type is changed, the answers stay in the case but are not shown or used. */
+export const ownUsed = (c: Case) => c.engagement.type === 'full' || c.engagement.type === 'amendment';
+export const ownOf = (c: Case) => ownUsed(c) ? c.own : undefined;
+
 /** The questions that can matter in this assessment. Forwarding and mobile money are asked until we know that they do not. */
 export function ownQuestions(c?: Case): OwnQuestion[] {
   if (!c) return OWN; const t = engType(c.engagement.type), by = Object.fromEntries(controlsOf(c).map(x => [x.id, x]));
@@ -59,7 +63,7 @@ export const OWN_LABEL: Record<OwnAnswer['v'], string> = { yes: 'Yes', part: 'Pa
 export interface OwnGap { ids: string[]; text: string }
 /** Where the partner's answer and the review do not fit together, and where the partner itself points to a gap. */
 export function ownGaps(c: Case, ev: Evaluation): OwnGap[] {
-  const own = c.own?.answers; if (!own) return [];
+  const own = ownOf(c)?.answers; if (!own) return [];
   const pick = (f: (v: OwnAnswer['v'], s: Evaluation['states'][number]) => boolean) => ev.states.filter(s => s.inScope && own[s.ctrl.id] && f(own[s.ctrl.id].v, s)).map(s => s.ctrl.id), rated = (s: Evaluation['states'][number]) => s.status === 'rated' ? s.effective as number : null;
   return [
     { ids: pick((v, s) => (v === 'no' || v === 'part') && s.status === 'unaddressed'), text: 'The partner itself says that something is missing. Start here' },
@@ -72,6 +76,6 @@ export function ownGaps(c: Case, ev: Evaluation): OwnGap[] {
 export const ownCount = (c: Case) => { const v = Object.values(c.own?.answers ?? {}).map(a => a.v); return { all: v.length, yes: v.filter(x => x === 'yes').length, part: v.filter(x => x === 'part').length, no: v.filter(x => x === 'no').length, na: v.filter(x => x === 'na').length }; };
 /** For the report. Empty when there is no self-assessment. */
 export function ownText(c: Case, ev: Evaluation): string {
-  if (!c.own) return ''; const n = ownCount(c), high = ev.states.filter(s => s.inScope && s.status === 'rated' && (s.effective as number) <= 2 && c.own!.answers[s.ctrl.id]?.v === 'yes').map(s => s.ctrl.id);
-  return `The partner filled in a self-assessment${c.own.on ? ` (${c.own.on})` : ''} with ${n.all} ${n.all === 1 ? 'answer' : 'answers'}: ${n.yes} yes, ${n.part} partly, ${n.no} no and ${n.na} not applicable. The answers guided the review, but they are not proof and did not set any rating.${high.length ? ` The partner answered yes about ${high.length} ${high.length === 1 ? 'control' : 'controls'} that the review rates 2 or lower: ${high.map(id => `${id} ${controlOf(c, id)?.title ?? ''}`.trim()).join('; ')}.` : ''}`;
+  const own = ownOf(c); if (!own) return ''; const n = ownCount(c), high = ev.states.filter(s => s.inScope && s.status === 'rated' && (s.effective as number) <= 2 && own.answers[s.ctrl.id]?.v === 'yes').map(s => s.ctrl.id);
+  return `The partner filled in a self-assessment${own.on ? ` (${own.on})` : ''} with ${n.all} ${n.all === 1 ? 'answer' : 'answers'}: ${n.yes} yes, ${n.part} partly, ${n.no} no and ${n.na} not applicable. The answers guided the review, but they are not proof and did not set any rating.${high.length ? ` The partner answered yes about ${high.length} ${high.length === 1 ? 'control' : 'controls'} that the review rates 2 or lower: ${high.map(id => `${id} ${controlOf(c, id)?.title ?? ''}`.trim()).join('; ')}.` : ''}`;
 }

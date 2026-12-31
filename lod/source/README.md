@@ -28,7 +28,7 @@ Each of the 14 topics is split into sub-topics with three or four short question
 
 ## Self-assessment by the partner
 
-Optional. The partner answers up to 36 basic questions and some facts about itself in a form, as Word or fillable PDF, and Lod reads the returned file. The facts fill in the basics after you have checked them. The answers stand beside the controls, show where to start and where the partner's picture differs from yours. They never set a rating.
+Optional, and only for full appraisals and amendments. The partner answers up to 36 basic questions and some facts about itself in a form, as Word or fillable PDF, and Lod reads the returned file. The facts fill in the basics after you have checked them. The answers stand beside the controls, show where to start and where the partner's picture differs from yours. They never set a rating.
 
 ## Final report and action plan
 

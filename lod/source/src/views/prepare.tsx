@@ -3,6 +3,7 @@ import { contextNeeded, contextResult, gateNeeded } from '../engine/assess';
 import { CONTEXT_FACTORS, CONTEXT_LEVELS, ENG_TYPES, engType, GATE, SIMPLIFIED_GROUNDS } from '../engine/defaults';
 import { auditHint, misfit, ORG_TYPES, SUPPORT_TYPES, type DacType } from '../engine/dac';
 import { newQuestions } from '../engine/library';
+import { ownUsed } from '../engine/own';
 import { contextSuggestion } from '../engine/steps';
 import type { Case } from '../engine/types';
 import { Area, Check, Choice, EditBtn, Empty, Field, Fold, More, nextId, Note, Num, Panel, Pill, Seg, Select, Text } from '../ui/kit';
@@ -17,7 +18,7 @@ export function Engagement({ c, up, go }: ViewProps) {
   return <>
     <h1>The basics</h1>
     <p className="lead">Only what the assessment needs. Fields with a gold edge still need an answer.</p>
-    {type && type.id !== 'spot' && !c.own && c.status !== 'final' && <div className="notice info">The partner can tell you much of this. <button className="link" onClick={() => go('own')}>Send a self-assessment form</button></div>}
+    {ownUsed(c) && !c.own && c.status !== 'final' && <div className="notice info">The partner can tell you much of this. <button className="link" onClick={() => go('own')}>Send a self-assessment form</button></div>}
     <Panel title="The assessment">
       <div className="grid2">
         <Field label="Type of assessment" hint={type?.hint}><Select value={c.engagement.type} bad={!c.engagement.type} onChange={v => up(y => { y.engagement.type = v as Case['engagement']['type']; }, `Engagement type set to ${engType(v)?.label ?? 'none'}`)} options={ENG_TYPES.map(t => ({ value: t.id, label: t.label }))} /></Field>

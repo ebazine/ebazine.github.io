@@ -3,6 +3,7 @@
 import { contextNeeded, gateNeeded } from './assess';
 import { exceptionDone, findingOpen, type Check, type Evaluation } from './decide';
 import { CONTEXT_FACTORS, engType } from './defaults';
+import { ownUsed } from './own';
 import { spotStats } from './spot';
 import type { Case } from './types';
 
@@ -48,7 +49,7 @@ export function steps(c: Case, ev: Evaluation): Step[] {
   const resolveNothing = !ev.exceptions.length && !c.findings.length && !c.risks.length && addressed < scope.length;
   const all: Step[] = [
     { id: 'setup', n: 1, label: 'Set up', about: contextNeeded(c) ? 'The partner, the basic requirements and the risk around them' : appraisal ? 'The partner and the agreement' : 'The partner and the period', open: o.setup,
-      sections: [{ view: 'engagement', label: 'The basics' }, ...(c.engagement.type && c.engagement.type !== 'spot' ? [{ view: 'own', label: 'Self-assessment (optional)', optional: true }] : []), ...(appraisal ? [gateNeeded(c) ? { view: 'gate', label: 'Basic requirements' } : { view: 'gate', label: 'Basic requirements (optional)', optional: true }] : []), contextNeeded(c) ? { view: 'context', label: 'Context risk' } : { view: 'context', label: 'Context risk (optional)', optional: true }],
+      sections: [{ view: 'engagement', label: 'The basics' }, ...(ownUsed(c) ? [{ view: 'own', label: 'Self-assessment (optional)', optional: true }] : []), ...(appraisal ? [gateNeeded(c) ? { view: 'gate', label: 'Basic requirements' } : { view: 'gate', label: 'Basic requirements (optional)', optional: true }] : []), contextNeeded(c) ? { view: 'context', label: 'Context risk' } : { view: 'context', label: 'Context risk (optional)', optional: true }],
       status: !o.setup.length ? 'done' : 'active', progress: setupDone / total('setup'), detail: !o.setup.length ? 'Done' : `${setupDone} of ${total('setup')} parts done` },
     { id: 'controls', n: 2, label: 'Rate controls', about: 'Topic by topic: ask the questions, then rate', open: o.controls, sections: [{ view: 'controls', label: 'Controls' }, { view: 'deep', label: '' }],
       status: scope.length && !o.controls.length ? 'done' : addressed ? 'active' : 'todo', progress: scope.length ? addressed / scope.length : 0,

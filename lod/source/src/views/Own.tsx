@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ViewProps } from '../App';
-import { OWN_LABEL, ownCount, ownGaps, ownQuestions, topicsOf, OWN } from '../engine/own';
+import { OWN_LABEL, ownCount, ownGaps, ownQuestions, ownUsed, topicsOf, OWN } from '../engine/own';
 import { uid } from '../engine/newCase';
 import type { Case, OwnAnswer } from '../engine/types';
 import { useLogo } from '../logo';
@@ -20,7 +20,7 @@ const many = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 export function Own({ c, ev, up, go }: ViewProps) {
   const logo = useLogo(), [until, setUntil] = useState(''), [making, setMaking] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), pick = useRef<HTMLInputElement>(null);
   const [cards, setCards] = useState<Card[]>(() => saved.owner === c.id ? saved.cards : []), set = (f: (x: Card[]) => Card[]) => setCards(x => { const y = f(x); saved = { owner: c.id, cards: y }; return y; });
-  if (c.engagement.type === 'spot') return <><h1>Self-assessment</h1><Empty title="Not used in a spot check">A spot check looks at payments and what they paid for, not at the system.</Empty></>;
+  if (!ownUsed(c)) return <><h1>Self-assessment</h1><Empty title="Not used here">The self-assessment is for full appraisals and amendments.{c.own && ' The answers you added are kept, and come back if you change the type of assessment.'}</Empty></>;
   const n = ownQuestions(c).length;
   const make = async (kind: 'docx' | 'pdf') => { setMaking(kind); setErr('');
     try { const b = kind === 'docx' ? await (await import('../word/make')).selfDocx(c, logo, { until }) : await (await import('../respond/pdf')).selfPdf(c, logo, { until });

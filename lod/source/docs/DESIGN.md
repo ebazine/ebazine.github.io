@@ -99,6 +99,7 @@ Documents, the control library, method settings and the audit trail sit in the t
 ## Self-assessment form
 
 - `src/engine/own.ts` holds the questions, one for a control and never more than 40, and compares the answers with the ratings. `src/respond/self.ts` holds the facts, the labels, the reading and the way into the case. It shares `sheet.ts` (the page the PDF forms are drawn on), `read.ts` and `open.ts` with the management response. PDF field names start with `q/` and `f/`, so that neither form can be taken for the other.
+- Only full appraisals and amendments use it: `ownUsed`. Read the answers through `ownOf`, which gives nothing for other types. If the type is changed, the answers stay in the case.
 - The answers are in `Case.own`, which is left out until used, so older fingerprints hold. They are claims: nothing in `assess.ts` or `decide.ts` reads them. Keep it that way.
 - The form is filled in beforehand only with name, type, legal form, country and registration number. Ownership, leaders and history can hold the reviewer's own remarks and are never sent.
 - Income is taken over only in the currency of the assessment. Lod does not convert.
