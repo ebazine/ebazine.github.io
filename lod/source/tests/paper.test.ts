@@ -6,7 +6,7 @@ import { demoCase } from '../src/engine/demo';
 import { CONTROL, CONTROLS } from '../src/engine/library';
 import { newCase } from '../src/engine/newCase';
 import { applyForm, current, parseNumber, problem } from '../src/form/apply';
-import { BOX, caseTag, CODE, decode, encode, formPages, hash, layout, MARK, MARKS, PAGE, signature, type Desc, type Part } from '../src/form/layout';
+import { BOX, caseTag, CODE, decode, encode, formPages, hash, layout, MARK, MARKS, PAGE, signature, TYPES, type Desc, type Part } from '../src/form/layout';
 import { fieldName } from '../src/form/names';
 import { makeCaseForm } from '../src/form/pdf';
 import { readPage } from '../src/form/read';
@@ -21,7 +21,7 @@ const got = (r: ReturnType<typeof readPage>) => { if (!r.ok) throw new Error(r.w
 describe('the pages', () => {
   const pages = formPages(ALL);
   it('ask about every control once, and nothing falls off the page', () => {
-    expect(pages.flatMap(p => p.ids)).toEqual(CONTROLS.map(c => c.id));
+    expect(pages.filter(p => p.kind === 'controls').flatMap(p => p.ids)).toEqual(CONTROLS.map(c => c.id));
     for (const p of pages) { const l = layout(p); for (const w of l.writes) expect(w.rect.y + w.rect.h).toBeLessThan(806); for (const g of l.groups) for (const o of g.options) { expect(o.y + BOX).toBeLessThan(806); expect(o.x + BOX).toBeLessThan(550); } }
   });
   it('carry a code that comes back unchanged, and notice every single damaged cell', () => {
@@ -29,7 +29,8 @@ describe('the pages', () => {
   });
   it('keep their place: forms already printed stay readable', () => {
     // If this fails, printed forms can no longer be read. Update the number only when that is intended.
-    expect(hash(pages.map(p => signature(layout(p))).join())).toBe(SIGN);
+    // The page with the OECD DAC types came in version 3.1; all other pages are as in 3.0.
+    expect(hash(pages.filter(p => p.ids[0] !== TYPES).map(p => signature(layout(p))).join())).toBe(SIGN);
   });
   it('for one assessment hold only its own questions, and can leave out what is answered', () => {
     const c = newCase({ type: 'followup' }), scope = CONTROLS.filter(x => controlState(x, c).inScope).map(x => x.id);

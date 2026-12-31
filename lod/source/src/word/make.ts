@@ -4,7 +4,7 @@ import { AlignmentType, Bookmark, BorderStyle, convertMillimetersToTwip as mm, D
 import JSZip from 'jszip';
 import { analyse } from '../engine/analysis';
 import { CONCLUSION_LABEL, contextResult, testText, weakParts } from '../engine/assess';
-import { dueOf, evaluate, followUpIntensity, kpis, outputs, spotSummary, today, VERDICT } from '../engine/decide';
+import { dacLine, dueOf, evaluate, followUpIntensity, kpis, outputs, spotSummary, today, VERDICT } from '../engine/decide';
 import { ACTION_TYPES, CLOSED, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
@@ -151,6 +151,7 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
 
     h1(1), ...g('Say who the partner is, what the money is for and why the review was made. Keep to what the reader needs for the conclusions.'),
     p([val(name, 'Name of the partner'), ' (', val(c.partner.legalForm, 'legal form'), ') is registered in ', val(c.partner.country, 'country'), '. Ownership and control: ', val(c.partner.ownership.replace(/\.$/, ''), 'who owns and controls it'), '.']),
+    ...(t ? [p([b('Type of organisation (OECD DAC): '), val('', 'Name and code'), '. ', b('Type of support (OECD DAC): '), val('', 'Name and code'), '.'])] : dacLine(c) ? [p(dacLine(c).trim())] : []),
     ...(c.partner.history.trim() ? [p(c.partner.history)] : []),
     p(spot ? 'The purpose of the spot check is to see whether the money was used as agreed and reported. It follows payments to the invoices, goods, people and activities behind them.' : 'The purpose of the review is to assess whether the partner can manage the funds as agreed: that its internal control is suitable, works in practice and gives reliable reports.'),
     ...(fw.count ? [p(`The partner forwards funds to ${plural(fw.count, 'recipient')} in up to ${plural(fw.maxStep, 'step')}: ${n(fw.firstPlanned)} ${ccy}${fw.firstShare !== null ? `, or ${pct(fw.firstShare)} of the amount` : ''}.`)] : []),

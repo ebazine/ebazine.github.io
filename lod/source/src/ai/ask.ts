@@ -4,6 +4,7 @@ import { emptyRating } from '../engine/assess';
 import type { Evaluation } from '../engine/decide';
 import { answerOf, areasOf, DEEP_AREA, deepInScope, deepOf, VERDICTS } from '../engine/deep';
 import { CONTROL, DOMAINS } from '../engine/library';
+import { ORG_TYPES, orgType } from '../engine/dac';
 import type { AiUse, Case, DeepAnswer } from '../engine/types';
 import { nextId } from '../ui/kit';
 import type { Doc } from './docs';
@@ -13,6 +14,7 @@ export interface Item { id: string; topic: string; kind: 'q' | 'c' | 'f'; title:
 export interface Topic { id: string; name: string; items: Item[] }
 
 const FACTS: [string, string, string][] = [
+  ['type', 'Type of organisation (OECD DAC)', `The type of organisation. Write only the code that fits in the note:\n${ORG_TYPES.map(o => `  ${o.code} = ${o.name}: ${o.about}`).join('\n')}`],
   ['name', 'Legal name', 'The full legal name of the organisation'], ['acronym', "Partner's short name", 'The short name or acronym the organisation uses'], ['legalForm', 'Legal form', 'The legal form, such as national NGO, foundation, company or public agency'],
   ['country', 'Country of registration', 'The country where the organisation is registered'], ['regNo', 'Registration number and date', 'The registration number, and the date of registration'],
   ['ownership', 'Who owns and controls the partner?', 'Who owns or controls the organisation: members, founders, controlling bodies and related organisations'], ['leaders', 'Director, board chair and head of finance', 'The names of the director, the board chair and the head of finance'],
@@ -93,7 +95,7 @@ export function readReply(text: string, ids: Record<string, Item>, find: ReturnT
   const found: Proposal[] = [], seen = new Set<string>(); let lost = 0;
   for (const a of list) {
     const item = ids[String(a?.id ?? '').trim()], note = String(a?.note ?? '').trim(), v = String(a?.answer ?? '').toLowerCase(); if (!item || seen.has(item.id)) continue;
-    const answer = item.kind === 'q' ? WORD[v] : item.kind === 'c' ? (/^[1-5]$/.test(v) ? v : undefined) : /\[(hidden|number|phone|e-mail|account)\]/.test(note) ? undefined : note.slice(0, 600); if (!answer) continue;
+    const answer = item.kind === 'q' ? WORD[v] : item.kind === 'c' ? (/^[1-5]$/.test(v) ? v : undefined) : /\[(hidden|number|phone|e-mail|account)\]/.test(note) ? undefined : item.field === 'type' ? orgType(note.match(/\b\d{5}\b/)?.[0] ?? '')?.code : note.slice(0, 600); if (!answer) continue;
     const sources: Source[] = []; for (const q of Array.isArray(a.quotes) ? a.quotes.slice(0, 4) : []) { const s = find(String(q?.page ?? ''), String(q?.text ?? '')); if (s && !sources.some(x => x.text === s.text && x.label === s.label)) sources.push(s); }
     if (!sources.length) { lost++; continue; }
     seen.add(item.id); found.push({ item, answer, note: item.kind === 'f' ? '' : note.slice(0, 1500), sources });

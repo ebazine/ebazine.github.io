@@ -20,7 +20,7 @@ export const problem = (kind: string, s: string) => !s.trim() ? '' : kind === 'n
 export function current(c: Case, id: string): string {
   const [k, a, f] = id.split(':'), r = c.ratings[a];
   switch (k) {
-    case 'type': return c.engagement.type; case 'ground': return c.engagement.simplifiedGround; case 'fwd': return c.engagement.modules.forwarding;
+    case 'type': return c.engagement.type; case 'org': return c.partner.type; case 'support': return c.contribution.supportForm; case 'ground': return c.engagement.simplifiedGround; case 'fwd': return c.engagement.modules.forwarding;
     case 'g': return c.gate[a]?.status ?? ''; case 'x': return c.context.scores[a]?.unknown ? 'unknown' : String(c.context.scores[a]?.score ?? '');
     case 'c': return /^p\d$/.test(f) ? r?.parts?.[f] ?? '' : f === 'same' ? r?.asked?.same ?? '' : f === 'ev' ? r?.evidence ?? '' : f === 'd' ? String(r?.design ?? '') : f === 'o' ? String(r?.oe ?? '') : '';
     case 'd': return f === 'level' ? String(c.deep?.[a]?.level ?? '') : (q => q ? answerOf(c, DEEP_AREA[a], q).v : '')(DEEP_AREA[a]?.qs.find(q => q.key === f));
@@ -34,6 +34,7 @@ export function applyForm(c: Case, { checks, texts }: Answers): void {
   put(e, 'type', one('type')); put(e, 'simplifiedGround', one('ground')); put(e, 'overlay', one('overlay')); put(e.modules, 'forwarding', one('fwd'));
   for (const m of checks.mod ?? []) (e.modules as Record<string, unknown>)[m] = true;
   put(e, 'controller', txt('controller')); if (validDate(txt('date'))) e.date = txt('date');
+  put(c.partner, 'type', one('org')); put(c.contribution, 'supportForm', one('support'));
   for (const k of ['name', 'legalForm', 'country', 'ownership']) put(c.partner, k, txt(k));
   put(c.contribution, 'title', txt('title')); put(c.contribution, 'currency', txt('currency').toUpperCase());
   for (const k of ['ceiling', 'donorAnnual', 'partnerIncome']) put(c.contribution, k, parseNumber(txt(k)));

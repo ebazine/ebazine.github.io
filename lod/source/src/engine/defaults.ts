@@ -17,16 +17,6 @@ export const SIMPLIFIED_GROUNDS = [
   { id: 'iii', label: '(iii) Exceptional unforeseeable urgency — decided and documented, controller signs' },
 ];
 
-export const PARTNER_TYPES = ['National NGO', 'International NGO', 'Faith-based organisation', 'Microfinance institution',
-  'Private sector or membership body', 'Public agency', 'Multilateral organisation', 'Other'];
-export const SUPPORT_FORMS = ['Project / programme support', 'Core support', 'State-to-state', 'Short / small contribution'];
-export const AUDIT_REGIME: Record<string, string> = {
-  'Project / programme support': 'Annual audit of the financial report (ISA 800/805) with agreed-upon procedures (ISRS 4400), a management letter and a management response.',
-  'Core support': 'Statutory audit if to international or equivalent standards; management letter and management response still required.',
-  'State-to-state': 'Supreme audit institution as starting point, with an explicit assessment of its capacity and timeliness; complementary audit where needed.',
-  'Short / small contribution': 'Up to 23 months: a final audit may suffice. For small grants other forms of control may replace audit if risk-justified and decided.',
-};
-
 export const GATE = [
   { id: 'relevance', label: 'Strategic relevance: a defensible results chain to a goal area of the governing strategy', na: false },
   { id: 'funds', label: 'Funds available within the budget or authorisation of the donor', na: false },

@@ -19,10 +19,12 @@ export function Num({ value, onChange, placeholder, aria, step }: { value: numbe
   return <input type="number" inputMode="decimal" step={step ?? 'any'} value={txt} placeholder={placeholder} aria-label={aria} disabled={useLocked()} className="num"
     onChange={e => { setTxt(e.target.value); const n = e.target.value === '' ? null : Number(e.target.value); if (n === null || isFinite(n)) { last.current = n; onChange(n); } }} />;
 }
-export function Select({ value, onChange, options, blank = '—', aria, bad }: { value: string; onChange: (v: string) => void; options: (string | { value: string; label: string })[]; blank?: string | null; aria?: string; bad?: boolean }) {
+export function Select({ value, onChange, options, blank = '—', aria, bad }: { value: string; onChange: (v: string) => void; options: (string | { value: string; label: string; group?: string })[]; blank?: string | null; aria?: string; bad?: boolean }) {
+  const one = (o: string | { value: string; label: string }) => typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>;
+  const groups = [...new Set(options.map(o => typeof o === 'string' ? '' : o.group ?? ''))];
   return <select value={value ?? ''} aria-label={aria} disabled={useLocked()} className={bad ? 'bad' : ''} onChange={e => onChange(e.target.value)}>
     {blank !== null && <option value="">{blank}</option>}
-    {options.map(o => typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}
+    {groups.map(g => { const own = options.filter(o => (typeof o === 'string' ? '' : o.group ?? '') === g).map(one); return g ? <optgroup key={g} label={g}>{own}</optgroup> : own; })}
   </select>;
 }
 export function Seg<T extends string | number>({ value, onChange, options, rating, aria, allowClear = true }: { value: T | null | ''; onChange: (v: T | null) => void; options: { value: T; label: string; title?: string }[]; rating?: boolean; aria: string; allowClear?: boolean }) {

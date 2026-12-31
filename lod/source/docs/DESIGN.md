@@ -96,6 +96,10 @@ Documents, the control library, method settings and the audit trail sit in the t
 - `read.ts`: reads rows of a label and the text beside it. That works for Word with or without its controls, since other programs drop them. In a PDF the field values count; if the file was printed to an ordinary PDF, the text is put back into rows by its place on the page. So the labels must stay on one line and must not change.
 - `open.ts` opens the file. Handwriting is not recognised, for the same reason as on the paper form.
 
+## Type of organisation and type of support
+
+`src/engine/dac.ts` holds both lists, with names and codes from the OECD development finance code lists. `partner.type` and `contribution.supportForm` store the code. Answers from before version 3.1 are names, not codes; they are shown as they are and never changed for the user. `own: true` marks an explanation that is Lod's and not the DAC's. On paper the two questions have a page of their own, stored as the page kind `basics` with 1 in the first number, since all eight page kinds are used.
+
 ## Two sets of questions
 
 `Case.questions` is 2 for assessments started in version 3 or later, and absent before that. `controlsOf(c)` and `areasOf(c)` give the set an assessment uses; never read `CONTROLS` or `DEEP` directly where a case is at hand. A control's `was` holds the fields that changed, `since: 2` marks a control that did not exist, and `src/data/old` holds the recruitment sub-topics that were merged. `tests/older/first.json` is an assessment made with version 2.14: its fingerprint, ratings and conclusion must never change. `moveOn` moves an open case over.

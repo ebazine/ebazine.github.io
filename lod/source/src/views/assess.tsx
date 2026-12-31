@@ -7,6 +7,7 @@ import { auditAlerts, corruptionMap, COVERAGE_LABEL, deliveryCheck, finIndicator
 import { exceptionDone } from '../engine/decide';
 import { uid } from '../engine/newCase';
 import { tools } from '../engine/steps';
+import { ORG_TYPES, orgType } from '../engine/dac';
 import type { Case, Recipient } from '../engine/types';
 import { Area, EditBtn, Empty, Field, Fold, fmtN, More, Num, Panel, pct, Pill, Rate, Seg, Select, Text } from '../ui/kit';
 import { BeastImg } from './Controls';
@@ -53,6 +54,7 @@ export function Forwarding({ c, up }: ViewProps) {
         <div className="grid2"><Field label="How is their use of the money audited?"><Text value={r.audit} onChange={set(i, 'audit')} /></Field><Field label="Who passes them the money?"><Select value={r.parentId} blank="The partner" onChange={set(i, 'parentId')} options={c.forwarding.filter(x => x.id !== r.id).map(x => ({ value: x.id, label: x.name || 'Unnamed recipient' }))} /></Field>
           <Field label="Paid out so far"><Num value={r.transferred} onChange={set(i, 'transferred')} /></Field><Field label="Accounted for so far"><Num value={r.liquidated} onChange={set(i, 'liquidated')} /></Field></div>
         <More label="More details"><div className="grid3">
+          <Field label="Type of organisation (OECD DAC)" hint={orgType(r.type ?? '')?.about}><Select value={r.type ?? ''} onChange={set(i, 'type')} options={ORG_TYPES.map(x => ({ value: x.code, label: `${x.name} (${x.code})`, group: x.group }))} /></Field>
           <Field label="Legal form"><Text value={r.legalForm} onChange={set(i, 'legalForm')} /></Field><Field label="Country and area"><Text value={r.country} onChange={set(i, 'country')} /></Field><Field label="Relationship"><Text value={r.relationship} onChange={set(i, 'relationship')} /></Field>
           <Field label="Fee kept"><Num value={r.fee} onChange={set(i, 'fee')} /></Field><Field label="Date of the check"><Text type="date" value={r.ddDate} onChange={set(i, 'ddDate')} /></Field><Field label="Audit received and read"><Text value={r.auditReceived} onChange={set(i, 'auditReceived')} /></Field>
           <Field label="Risk"><Select value={r.risk} onChange={set(i, 'risk')} options={['Low', 'Medium', 'High', 'Very high']} /></Field><Field label="Open findings"><Text value={r.openFindings} onChange={set(i, 'openFindings')} /></Field><Field label="Next visit"><Text type="date" value={r.nextMonitoring} onChange={set(i, 'nextMonitoring')} /></Field></div></More>

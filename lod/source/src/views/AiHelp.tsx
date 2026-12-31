@@ -8,6 +8,7 @@ import { AiError, ask, models, serviceOf, SERVICES, type ServiceId } from '../ai
 import { loadAi, saveAi, type AiSettings } from '../ai/settings';
 import { unsaved } from '../ai/unsaved';
 import { VERDICTS } from '../engine/deep';
+import { ORG_TYPES, orgLabel, orgType } from '../engine/dac';
 import { newQuestions } from '../engine/library';
 import { MoveOn } from './MoveOn';
 import { Area, Btn, Check, EditBtn, Empty, Field, fmtN, Fold, Meter, More, Panel, Pill, Select, Text } from '../ui/kit';
@@ -112,12 +113,12 @@ function Reader({ c, ev, up, go }: ViewProps) {
     {found.length > 0 && <section className="panel read"><h2>5. Check the drafts</h2>
       <p className="soft">Read the quote, change the answer if you disagree, and tick what you accept. Lod has checked that each quote is in the document, but not that it proves the answer. A manual shows the rule, not whether people follow it.</p>
       {groups.map(g => { const every = g.list.every(p => on[p.item.id]); return <div key={g.id}><div className="spread"><h4>{names[g.id]} ({g.list.length})</h4><Btn small onClick={() => setOn(x => ({ ...x, ...Object.fromEntries(g.list.map(p => [p.item.id, !every])) }))}>{every ? 'Tick none' : 'Tick all'}</Btn></div>
-        {g.list.map(p => { const { item } = p, id = item.id, say = item.kind === 'q' ? VERDICTS.find(v => v.value === p.answer)?.label : item.kind === 'c' ? `Level ${p.answer}` : p.answer;
+        {g.list.map(p => { const { item } = p, id = item.id, say = item.kind === 'q' ? VERDICTS.find(v => v.value === p.answer)?.label : item.kind === 'c' ? `Level ${p.answer}` : item.field === 'type' ? orgLabel(p.answer) : p.answer;
           return <div key={id} className={'pickline' + (on[id] ? '' : ' off')}><input type="checkbox" aria-label={`Accept: ${item.title}`} checked={!!on[id]} onChange={e => setOn(x => ({ ...x, [id]: e.target.checked }))} />
             <Fold head={<><b>{item.title}</b><span className="small"><Pill tone={item.kind === 'f' ? 'neutral' : p.answer === 'good' || Number(p.answer) >= 3 ? 'good' : p.answer === 'part' || p.answer === '2' ? 'warn' : 'bad'}>{say}</Pill> <span className="soft">{item.kind === 'c' ? 'What the rules say. ' : ''}{p.note}</span></span></>}><div className="stack">
               {p.sources.map((s, i) => <span key={i} className="source">{cite(s)}</span>)}
-              {item.now && <p className="small">Lod now has <b>{item.kind === 'c' ? `level ${item.now}` : item.now}</b>. Accepting replaces it. Your notes stay.</p>}
-              {item.kind === 'f' ? <Field label={item.title}><Text value={p.answer} onChange={v => edit(id, { answer: v })} /></Field> : <>
+              {item.now && <p className="small">Lod now has <b>{item.kind === 'c' ? `level ${item.now}` : item.field === 'type' ? orgLabel(item.now) : item.now}</b>. Accepting replaces it. Your notes stay.</p>}
+              {item.field === 'type' ? <Field label={item.title} hint={orgType(p.answer)?.about}><Select blank={null} value={p.answer} onChange={v => edit(id, { answer: v })} options={ORG_TYPES.map(o => ({ value: o.code, label: `${o.name} (${o.code})`, group: o.group }))} /></Field> : item.kind === 'f' ? <Field label={item.title}><Text value={p.answer} onChange={v => edit(id, { answer: v })} /></Field> : <>
                 <Field label={item.kind === 'c' ? 'Level for what the rules say' : 'Answer'}><Select blank={null} value={p.answer} onChange={v => edit(id, { answer: v })} options={item.kind === 'c' ? item.prompt.split('\n').slice(1).map((l, i) => ({ value: String(i + 1), label: l.trim().replace(' = ', '. ') })) : VERDICTS.filter(v => v.value !== 'na')} /></Field>
                 <Field label="Note" hint="The sources above are added below your note."><Area rows={3} value={p.note} onChange={v => edit(id, { note: v })} /></Field></>}
             </div></Fold></div>; })}</div>; })}

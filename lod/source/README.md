@@ -30,6 +30,10 @@ Each of the 14 topics is split into sub-topics with three or four short question
 
 Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. The partner answers in a form, as Word or fillable PDF, and Lod reads the returned file into the action plan. Lod makes the final report and an action plan for the partner as Word files, and blank templates of them. They have the look of Lod, and carry your own logo if you add one. See `docs/DESIGN.md`.
 
+## Type of organisation and support
+
+Both follow the OECD DAC: the channels of delivery for the organisation and the co-operation modalities for the support. The lists are in `src/engine/dac.ts`.
+
 ## Key controls
 
 Each floor and critical control has its own scale for the rules and another for what people do, a list of parts to tick, a real case to ask for, and room for the test: how many there were, how many were tested, how many failed and why. Without the test result it does not count as verified. A part that must hold limits the rating. Assessments made before version 3 keep the questions and scoring they were made with, and an open one can be moved over. See `docs/DESIGN.md`.

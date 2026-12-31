@@ -3,7 +3,7 @@ import { contextNeeded } from '../engine/assess';
 import { nav, type ViewProps } from '../App';
 import { applyForm, current, problem, type Answers } from '../form/apply';
 import type { Scan } from '../form/files';
-import { caseTag, deepChoices, formPages, KINDS, PAGE, type Group, type Layout, type Part, type Rect, type Write } from '../form/layout';
+import { caseTag, deepChoices, formPages, KINDS, PAGE, type Group, type Layout, type Part, type Rect, type Write, TYPES } from '../form/layout';
 import { DEEP, DEEP_AREA } from '../engine/deep';
 import { CONTROL, CONTROLS, DOMAIN, DOMAINS, newQuestions } from '../engine/library';
 import { MoveOn } from './MoveOn';
@@ -16,7 +16,7 @@ import { Btn, Check, Field, Fold, Meter, More, Panel, Pill, Seg } from '../ui/ki
 
 const PARTS: { id: Part; label: string }[] = [{ id: 'basics', label: 'The basics' }, { id: 'gate', label: 'Basic requirements (appraisals)' }, { id: 'context', label: 'Context risk' }, { id: 'controls', label: 'Controls' }, { id: 'budget', label: 'Budget' }, { id: 'finance', label: 'Financial health' }];
 const TITLE: Record<string, string> = { cover: 'Cover', basics: 'The basics', docs: 'Documents', gate: 'Basic requirements', context: 'Context risk', budget: 'Budget', finance: 'Financial health' };
-const pageTitle = (l: Layout) => { const [id, no] = l.desc.ids; return l.desc.kind === 'deep' ? `${DOMAIN[DEEP_AREA[id].domain].name}: ${DEEP_AREA[id].title}${no === '1' ? '' : `, page ${no}`}` : l.desc.kind === 'controls' ? `Controls ${l.desc.ids.join(', ')}` : TITLE[l.desc.kind]; };
+const pageTitle = (l: Layout) => { const [id, no] = l.desc.ids; return id === TYPES ? 'The partner and the support' : l.desc.kind === 'deep' ? `${DOMAIN[DEEP_AREA[id].domain].name}: ${DEEP_AREA[id].title}${no === '1' ? '' : `, page ${no}`}` : l.desc.kind === 'controls' ? `Controls ${l.desc.ids.join(', ')}` : TITLE[l.desc.kind]; };
 const pageKey = (l: Layout) => l.desc.kind + l.desc.ids.join();
 /** The same order as in the printed form: topic by topic, first the controls and then the sub-topics. */
 const rank = (l: Layout) => {

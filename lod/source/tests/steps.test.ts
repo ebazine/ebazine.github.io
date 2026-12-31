@@ -13,7 +13,7 @@ const next = (c: Case) => nextStep(c, evaluate(c));
 const status = (c: Case) => Object.fromEntries(steps(c, evaluate(c)).map(s => [s.id, s.status]));
 function setUp(type: Case['engagement']['type'] = 'full') {
   const c = newCase({ type, partner: 'Example NGO', controller: 'Controller' });
-  c.partner.legalForm = 'NGO'; c.partner.ownership = 'Members'; c.contribution.ceiling = 1e6; c.engagement.modules.forwarding = 'no';
+  c.partner.legalForm = 'NGO'; c.partner.type = '23000'; c.contribution.supportForm = 'C01'; c.partner.ownership = 'Members'; c.contribution.ceiling = 1e6; c.engagement.modules.forwarding = 'no';
   for (const g of GATE) c.gate[g.id] = { status: 'yes', note: '' };
   for (const f of CONTEXT_FACTORS) c.context.scores[f.id] = { score: 1, unknown: false, note: '' };
   return c;

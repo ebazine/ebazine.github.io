@@ -1,7 +1,8 @@
 // Exceptions register, readiness checks, verdict, outputs and the decision summary.
 import { allDomains, allStates, CONCLUSION_LABEL, contextNeeded, contextResult, gateNeeded, overallConclusion, type Conclusion, type CtrlState, type DomainResult } from './assess';
 import { ACTION_TYPES, CLOSED, CONTEXT_FACTORS, ELIGIBILITY, engType, GATE, MUSTS, PAYROLL_TESTS } from './defaults';
-import { CONTROL, DOMAIN } from './library';
+import { orgLabel, orgType, supportLabel, supportType } from './dac';
+import { CONTROL, DOMAIN, newQuestions } from './library';
 import { auditAlerts, corruptionMap, deliveryCheck, disbursement, finIndicators, forwardingTree, testingStats } from './modules';
 import { failed, hasProblem, isDone, isNamed, nameOf, problemShort, problemText, spotItems, spotLimit, spotStats } from './spot';
 import { SPOT } from './spotAreas';
@@ -87,8 +88,8 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
   const e = c.engagement, p = c.partner, k = c.contribution;
   const missing = [
     !e.type && 'engagement type', !e.date && 'date', !e.controller.trim() && 'controller', !p.name.trim() && 'partner name',
-    !spot && !p.legalForm.trim() && 'legal form', !p.country.trim() && 'country', spot && !(e.periodFrom && e.periodTo) && 'the period', appraisal && !p.ownership.trim() && 'ownership and control',
-    appraisal && !k.supportForm && 'support form', appraisal && !k.ceiling && 'ceiling', !e.modules.forwarding && 'whether funds are forwarded',
+    !spot && !p.type && newQuestions(c) && c.status !== 'final' && 'type of organisation', !spot && !p.legalForm.trim() && 'legal form', !p.country.trim() && 'country', spot && !(e.periodFrom && e.periodTo) && 'the period', appraisal && !p.ownership.trim() && 'ownership and control',
+    appraisal && !k.supportForm && 'type of support', appraisal && !k.ceiling && 'ceiling', !e.modules.forwarding && 'whether funds are forwarded',
     e.type === 'simplified' && !e.simplifiedGround && 'ground for simplified appraisal',
   ].filter(Boolean) as string[];
   add('info', 'Engagement information complete', !missing.length, `Missing: ${missing.join(', ')}`, 'engagement');
@@ -253,12 +254,14 @@ export function spotSummary(c: Case): string {
     `${s.problems ? `${s.problems} of them had a problem` : 'No problems were found'}${s.questioned ? `, and ${fmt(s.questioned)} ${ccy} is questioned${s.share !== null ? ` (${(s.share * 100).toFixed(1)}% of what was looked at)` : ''}` : ''}.`,
     'The items were picked partly because they were large or looked risky, so the share cannot be carried over to all spending.', not.length ? `Not looked at: ${not.map(a => a.area.title.toLowerCase()).join('; ')}.` : ''].filter(Boolean).join(' ').replace(/(\d+) item\(s\) were/, (_, n) => n === '1' ? '1 item was' : `${n} items were`);
 }
+/** The OECD DAC types in a sentence. Earlier answers are left out, so older summaries read as before. */
+export const dacLine = (c: Case) => { const o = orgType(c.partner.type), s = supportType(c.contribution.supportForm); return !o && !s ? '' : ` By OECD DAC definitions ${[o && `the type of organisation is: ${orgLabel(o.code)}`, s && `the type of support is: ${supportLabel(s.code)}`].filter(Boolean).join('; ')}.`; };
 export function summary(c: Case, ev: Evaluation) {
   const p = c.partner, fw = forwardingTree(c), ctx = contextResult(c).level;
   const risks = topRisks(c);
   if (c.engagement.type === 'spot') return { en: [spotSummary(c), `Recommendation: ${VERDICT[ev.verdict].text}.`].join(' ') };
   const en = [
-    `The partner is ${p.name || '[name]'}, ${p.legalForm || '[legal form]'}, registered in ${p.country || '[country]'}; ownership and control: ${p.ownership || '[to be stated]'}.`,
+    `The partner is ${p.name || '[name]'}, ${p.legalForm || '[legal form]'}, registered in ${p.country || '[country]'}; ownership and control: ${p.ownership || '[to be stated]'}.${dacLine(c)}`,
     `The controller's overall conclusion on the partner's internal control is: ${CONCLUSION_LABEL[ev.overall].toLowerCase()}.${ctx || contextNeeded(c) ? ` Context risk is assessed as ${ctx ? ctx.toLowerCase() : '[not rated]'}.` : ''}`,
     fw.count ? `The contribution involves forwarding of funds in ${fw.maxStep} step(s); ${fw.firstShare !== null ? Math.round(fw.firstShare * 100) + '% of the ceiling is forwarded by the agreement partner' : 'the forwarded share is to be established'}, and the decision must include an assessment of transaction costs.`
       : 'The contribution involves no forwarding of funds.',

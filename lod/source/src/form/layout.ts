@@ -1,5 +1,6 @@
 // The paper form. A page is a pure function of its descriptor, and the descriptor is printed on the page as a code.
 // The reader decodes it, lays the page out again and knows where every box is. Units: PDF points, origin at the top left of A4.
+import { ORG_TYPES, SUPPORT_TYPES, type DacType } from '../engine/dac';
 import { applies, controlState } from '../engine/assess';
 import { CONTEXT_FACTORS, ELIGIBILITY, ENG_TYPES, engType, FIN_INPUTS, GATE, MUSTS, SIMPLIFIED_GROUNDS } from '../engine/defaults';
 import { DEEP, DEEP_AREA, deepInScope, deepState, LEVELS, VERDICTS, type DeepArea } from '../engine/deep';
@@ -156,7 +157,8 @@ const BUILD: Record<Kind, (p: Pen, ids: string[]) => void> = {
     p.y += 12; p.para('Keep it safe', 14, { bold: true, gap: 6 });
     p.para('A filled-in form can be sensitive. Store and destroy it as your organisation requires. Never write down the identity of a survivor or whistleblower.', 11);
   },
-  basics(p) {
+  basics(p, [no]) {
+    if (no === TYPES) return types(p);
     p.para('The basics', 18, { bold: true, gap: 8 });
     const pair = (a: [string, string, Write['kind']?], b?: [string, string, Write['kind']?]) => { p.field(a[0], a[1], L, b ? 240 : W, 21, a[2]); if (b) p.field(b[0], b[1], L + 259, 240, 21, b[2]); p.y += 40; };
     p.band('The assessment');
@@ -208,6 +210,24 @@ const BUILD: Record<Kind, (p: Pen, ids: string[]) => void> = {
   },
 };
 
+/** The second page of the basics: what the partner is, and what kind of support it gets. */
+export const TYPES = 'types';
+function types(p: Pen) {
+  p.para('The partner and the support', 18, { bold: true, gap: 4 }); p.para('The names, codes and groups follow the OECD Development Assistance Committee (DAC). Cross one box in each part.', 10, { tone: 'soft', gap: 10 });
+  const part = (title: string, id: string, list: DacType[], about: boolean) => {
+    p.band(title); const g = p.group(id, title);
+    for (const name of new Set(list.map(x => x.group))) {
+      p.text(name, L, p.y + 8, 8.3, { bold: true }); p.y += 12; const own = list.filter(x => x.group === name), say = (x: DacType) => x.code === 'other' ? x.name : `${x.code}  ${x.name}`;
+      if (about) for (const x of own) { p.box(g, x.code, say(x), L, p.y, true, 8.3, 470); p.y += 14; }
+      else { own.forEach((x, i) => p.box(g, x.code, say(x), L + (i % 2) * 259, p.y + Math.floor(i / 2) * 15, true, 7.8, 236)); p.y += Math.ceil(own.length / 2) * 15; }
+      p.y += 3;
+    }
+    p.y += 6;
+  };
+  part('Type of organisation', 'org', ORG_TYPES, false); part('Type of support', 'support', SUPPORT_TYPES, true);
+  p.para('An NGO is international if it is organised on an international level. A national NGO is donor country-based or developing country-based, after the country where it is based and works. Core support (B01) is used at the partner\'s own discretion. A project (C01) has agreed objectives, activities, time and budget. Lod explains each choice on screen.', 8.5, { tone: 'soft' });
+}
+
 const cache = new Map<string, Layout>();
 export function layout(desc: Desc): Layout {
   const key = desc.kind + desc.ids.join(); let l = cache.get(key);
@@ -217,7 +237,7 @@ export function layout(desc: Desc): Layout {
 
 /** Changes when a page's questions or positions change, so an outdated printout is refused rather than misread. */
 export function signature(l: Layout): number {
-  const s = JSON.stringify([l.groups.map(g => [g.id, g.options.map(o => [o.value, Math.round(o.x * 2), Math.round(o.y * 2)])]), l.writes.map(w => [w.id, Math.round(w.rect.x), Math.round(w.rect.y)]), l.desc.kind === 'deep' ? DEEP_AREA[l.desc.ids[0]].levels : l.desc.ids.map(id => [CONTROL[id].question, CONTROL[id].paper ?? CONTROL[id].levels, CONTROL[id].practice, CONTROL[id].parts])]);
+  const s = JSON.stringify([l.groups.map(g => [g.id, g.options.map(o => [o.value, Math.round(o.x * 2), Math.round(o.y * 2)])]), l.writes.map(w => [w.id, Math.round(w.rect.x), Math.round(w.rect.y)]), l.desc.kind === 'deep' ? DEEP_AREA[l.desc.ids[0]].levels : l.desc.kind !== 'controls' ? [] : l.desc.ids.map(id => [CONTROL[id].question, CONTROL[id].paper ?? CONTROL[id].levels, CONTROL[id].practice, CONTROL[id].parts])]);
   return hash(s) & 0xfff;
 }
 export function hash(s: string): number { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h ^ (h >>> 15)) >>> 0; }
@@ -230,18 +250,19 @@ const take = (a: number[], at: number, n: number) => a.slice(at, at + n).reduce(
 export function encode(d: Desc, tag: number): number[] {
   const b: number[] = [], far = d.kind === 'deep'; push(b, KINDS.indexOf(d.kind === 'deep' ? 'controls' : d.kind), 3);
   if (far) { push(b, DEEP_MARK, 7); push(b, DEEP.findIndex(a => a.id === d.ids[0]) * 8 + Number(d.ids[1]), 14); }
-  else for (let i = 0; i < 3; i++) push(b, d.ids[i] ? CONTROLS.findIndex(c => c.id === d.ids[i]) + 1 : 0, 7);
+  else for (let i = 0; i < 3; i++) push(b, d.ids[i] === TYPES ? 1 : d.ids[i] ? CONTROLS.findIndex(c => c.id === d.ids[i]) + 1 : 0, 7);
   push(b, signature(layout(d)), 12); push(b, tag, 12); push(b, crc16(b), 16); return b;
 }
 export type Decoded = { desc: Desc; tag: number } | 'outdated' | null;
 export function decode(b: number[]): Decoded {
   if (b.length !== CODE.bits || crc16(b.slice(0, 48)) !== take(b, 48, 16)) return null;
   const kind = KINDS[take(b, 0, 3)], idx = [3, 10, 17].map(i => take(b, i, 7)).filter(Boolean);
-  if ((kind === 'controls') !== idx.length > 0) return null;
+  const second = kind === 'basics' && idx.length === 1 && idx[0] === 1;
+  if (!second && (kind === 'controls') !== idx.length > 0) return null;
   let far: Desc | undefined;
   if (kind === 'controls' && idx[0] === DEEP_MARK) { const n = take(b, 10, 14), a = DEEP[n >> 3]; far = a && deepPages(a.id)[(n & 7) - 1]; if (!far) return 'outdated'; }
   else if (idx.some(i => !CONTROLS[i - 1])) return 'outdated';
-  const desc: Desc = far ?? { kind, ids: idx.map(i => CONTROLS[i - 1].id) };
+  const desc: Desc = second ? { kind, ids: [TYPES] } : far ?? { kind, ids: idx.map(i => CONTROLS[i - 1].id) };
   return signature(layout(desc)) === take(b, 24, 12) ? { desc, tag: take(b, 36, 12) } : 'outdated';
 }
 
@@ -261,7 +282,7 @@ export function deepChoices(c?: Case, skipAnswered = false): DeepArea[] {
 /** The pages to print: for one assessment only its own questions, without a case all of them. With sub-topics, the pages go topic by topic: first its controls, then its sub-topics. */
 export function formPages(parts: Part[], c?: Case, skipAnswered = false, subs: string[] = []): Desc[] {
   const page = (kind: Kind): Desc => ({ kind, ids: [] }), has = (p: Part) => parts.includes(p), out = [page('cover')];
-  if (has('basics')) out.push(page('basics'));
+  if (has('basics')) out.push(page('basics'), { kind: 'basics', ids: [TYPES] });
   if (has('gate') && (!c || !c.engagement.type || engType(c.engagement.type)?.appraisal)) out.push(page('gate'));
   if (has('context')) out.push(page('context'));
   const controls = !has('controls') ? [] : CONTROLS.filter(x => !c || !c.engagement.type || applies(x, c)).filter(x => !(c && skipAnswered) || ['unaddressed', 'out'].includes(controlState(x, c).status));

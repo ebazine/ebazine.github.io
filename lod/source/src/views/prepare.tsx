@@ -1,6 +1,8 @@
 import { openAi, type ViewProps } from '../App';
 import { contextNeeded, contextResult, gateNeeded } from '../engine/assess';
-import { AUDIT_REGIME, CONTEXT_FACTORS, CONTEXT_LEVELS, ENG_TYPES, engType, GATE, PARTNER_TYPES, SIMPLIFIED_GROUNDS, SUPPORT_FORMS } from '../engine/defaults';
+import { CONTEXT_FACTORS, CONTEXT_LEVELS, ENG_TYPES, engType, GATE, SIMPLIFIED_GROUNDS } from '../engine/defaults';
+import { auditHint, misfit, ORG_TYPES, SUPPORT_TYPES, type DacType } from '../engine/dac';
+import { newQuestions } from '../engine/library';
 import { contextSuggestion } from '../engine/steps';
 import type { Case } from '../engine/types';
 import { Area, Check, Choice, EditBtn, Empty, Field, Fold, More, nextId, Note, Num, Panel, Pill, Seg, Select, Text } from '../ui/kit';
@@ -26,7 +28,8 @@ export function Engagement({ c, up }: ViewProps) {
     <Panel title="The partner">
       <div className="grid2">
         <Field label="Legal name"><Text value={c.partner.name} bad={!c.partner.name.trim()} onChange={p('name')} /></Field>
-        <Field label="Legal form" hint="Such as national NGO, company or public agency"><Text value={c.partner.legalForm} bad={!c.partner.legalForm.trim()} onChange={p('legalForm')} /></Field>
+        <DacField label="Type of organisation" list={ORG_TYPES} value={c.partner.type} need={type?.id !== 'spot' && newQuestions(c)} onChange={p('type')} />
+        <Field label="Legal form" hint="What it is registered as, such as association, foundation, company or public agency"><Text value={c.partner.legalForm} bad={!c.partner.legalForm.trim()} onChange={p('legalForm')} /></Field>
         <Field label="Country of registration"><Text value={c.partner.country} bad={!c.partner.country.trim()} onChange={p('country')} /></Field>
         <Field label="Country rules to include"><Select value={c.engagement.overlay} blank={null} onChange={e('overlay')} options={['Rwanda', 'None']} /></Field>
         <Field label="Who owns and controls the partner?" wide hint="Name controlling bodies and related organisations."><Area value={c.partner.ownership} bad={appraisal && !c.partner.ownership.trim()} onChange={p('ownership')} rows={2} /></Field>
@@ -35,6 +38,8 @@ export function Engagement({ c, up }: ViewProps) {
     <Panel title="The money">
       <div className="grid2">
         <Field label="Name of the contribution"><Text value={x.title} onChange={k('title')} /></Field>
+        <DacField label="Type of support" list={SUPPORT_TYPES} value={x.supportForm} need={!!appraisal} onChange={k('supportForm')} more={auditHint(x.supportForm)} />
+        {misfit(c) && <p className="notice small" role="status" style={{ gridColumn: '1 / -1' }}>{misfit(c)}</p>}
         <div className="grid-amt"><Field label="Largest amount (ceiling)"><Num value={x.ceiling} onChange={k('ceiling')} /></Field><Field label="Currency"><Text value={x.currency} onChange={k('currency')} /></Field></div>
         <Field label="Grant per year"><Num value={x.donorAnnual} onChange={k('donorAnnual')} /></Field>
         <Field label="Partner's total income per year" hint={x.partnerIncome && x.donorAnnual ? `The grant is ${Math.round(x.donorAnnual / x.partnerIncome * 100)}% of the partner's income` : 'Used to suggest answers under Context risk'}><Num value={x.partnerIncome} onChange={k('partnerIncome')} /></Field>
@@ -53,18 +58,23 @@ export function Engagement({ c, up }: ViewProps) {
       <div className="grid2">
         <Field label="Period reviewed, from"><Text type="date" value={c.engagement.periodFrom} onChange={e('periodFrom')} /></Field><Field label="Period reviewed, to"><Text type="date" value={c.engagement.periodTo} onChange={e('periodTo')} /></Field>
         <Field label="Programme officer"><Text value={c.engagement.programmeOfficer} onChange={e('programmeOfficer')} /></Field><Field label="Quality reviewer"><Text value={c.engagement.reviewer} onChange={e('reviewer')} /></Field>
-        <Field label="Partner's short name"><Text value={c.partner.acronym} onChange={p('acronym')} /></Field><Field label="Partner type"><Select value={c.partner.type} onChange={p('type')} options={PARTNER_TYPES} /></Field>
-        <Field label="Registration number and date"><Text value={c.partner.regNo} onChange={p('regNo')} /></Field>
+        <Field label="Partner's short name"><Text value={c.partner.acronym} onChange={p('acronym')} /></Field><Field label="Registration number and date"><Text value={c.partner.regNo} onChange={p('regNo')} /></Field>
         {m.mfi && <Field label="Financial regulator"><Text value={c.partner.regulator} onChange={p('regulator')} placeholder={c.engagement.overlay === 'Rwanda' ? 'National Bank of Rwanda (BNR)' : ''} /></Field>}
         <Field label="Director, board chair and head of finance" wide><Area value={c.partner.leaders} onChange={p('leaders')} rows={2} /></Field>
         <Field label="Earlier work with the donor and earlier assessments" wide><Area value={c.partner.history} onChange={p('history')} rows={2} /></Field>
         <Field label="Contribution number"><Text value={x.number} onChange={k('number')} /></Field><Field label="Agreement period"><Text value={x.period} onChange={k('period')} /></Field>
         <Field label="Strategy and goal area"><Text value={x.strategy} onChange={k('strategy')} /></Field><Field label="Agreement template"><Text value={x.template} onChange={k('template')} /></Field>
-        <Field label="Form of support" hint={AUDIT_REGIME[x.supportForm]}><Select value={x.supportForm} onChange={k('supportForm')} options={SUPPORT_FORMS} /></Field>
         <Field label="Depth" hint="Extended adds about 20 questions. It is automatic when the context risk is high."><Select value={c.engagement.depthChoice} blank={null} onChange={v => up(y => { y.engagement.depthChoice = v as 'auto'; }, `Depth set to ${v}`)} options={[{ value: 'auto', label: 'Follows the context risk' }, { value: 'extended', label: 'Extended' }]} /></Field>
       </div>
     </More>
   </>;
+}
+
+/** A question answered from an OECD DAC list. The definition of the answer shows under it. */
+function DacField({ label, list, value, need, onChange, more }: { label: string; list: DacType[]; value: string; need: boolean; onChange: (v: string) => void; more?: string }) {
+  const t = list.find(x => x.code === value), old = value && !t;
+  return <Field wide label={label} hint={t ? <>{t.own ? '' : <b>OECD DAC: </b>}{t.about}{more && <><br /><b>Usual audit: </b>{more}</>}</> : old ? 'From the earlier list. Choose the OECD DAC type that fits.' : 'The list follows the OECD Development Assistance Committee (DAC). Choose one to see what it means.'}>
+    <Select value={value} bad={need && !value} blank="Choose…" onChange={onChange} options={[...(old ? [{ value, label: `${value} (earlier list)` }] : []), ...list.map(x => ({ value: x.code, label: x.code === 'other' ? x.name : `${x.name} (${x.code})`, group: x.group }))]} /></Field>;
 }
 
 export function Gate({ c, up }: ViewProps) {

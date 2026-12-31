@@ -53,7 +53,7 @@ export interface Doc { id: string; title: string; type: string; date: string; so
 
 export type GateStatus = '' | 'yes' | 'no' | 'pending' | 'na';
 export interface Recipient {
-  id: string; parentId: string; name: string; legalForm: string; country: string; relationship: string;
+  id: string; parentId: string; name: string; /** OECD DAC code. Left out until used. */ type?: string; legalForm: string; country: string; relationship: string;
   sameEntity: string; commonStructure: string; procurementPayment: string; // 'yes' | 'no' | ''
   planned: number | null; transferred: number | null; liquidated: number | null; fee: number | null;
   conditions: string; dueDiligence: string; ddDate: string; screened: string; audit: string; auditReceived: string;

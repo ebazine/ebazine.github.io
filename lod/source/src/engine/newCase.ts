@@ -13,7 +13,7 @@ export function newCase(init: { type?: EngType | ''; partner?: string; controlle
       modules: { forwarding: '', procurement: false, mobile: false, delivery: false, mfi: false },
     },
     partner: { name: init.partner ?? '', acronym: '', type: '', legalForm: '', country: 'Rwanda', regNo: '', ownership: '', leaders: '', history: '', regulator: '' },
-    contribution: { title: '', number: '', strategy: '', supportForm: 'Project / programme support', template: '', ceiling: null, currency: 'EUR', period: '', partnerIncome: null, donorAnnual: null },
+    contribution: { title: '', number: '', strategy: '', supportForm: '', template: '', ceiling: null, currency: 'EUR', period: '', partnerIncome: null, donorAnnual: null },
     gate: Object.fromEntries(GATE.map(g => [g.id, { status: '', note: '' }])),
     context: { scores: Object.fromEntries(CONTEXT_FACTORS.map(f => [f.id, { score: null, unknown: false, note: '' }])), override: { level: '', reason: '' } },
     evidence: [], ratings: {}, forwarding: [], audits: { years: [], observations: [] },

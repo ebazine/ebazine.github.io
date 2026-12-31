@@ -20,13 +20,13 @@ export function demoCase(): Case {
   Object.assign(c.engagement, { date: '2026-11-24', periodFrom: '2024-01-01', periodTo: '2025-12-31', programmeOfficer: 'Demo Programme Officer', reviewer: '' });
   c.engagement.modules = { forwarding: 'yes', procurement: true, mobile: true, delivery: false, mfi: false };
   Object.assign(c.partner, {
-    acronym: 'TDI', type: 'National NGO', legalForm: 'National non-governmental organisation', country: 'Rwanda', regNo: 'Invented 0000/2016',
+    acronym: 'TDI', type: '23000', legalForm: 'National non-governmental organisation', country: 'Rwanda', regNo: 'Invented 0000/2016',
     ownership: 'Member association; general assembly elects a board of seven; no controlling entity', leaders: 'Invented names only',
     history: 'Invented partner for demonstration. Two earlier projects funded by the same donor, both audited without modification.',
   });
   Object.assign(c.contribution, {
     title: 'Women traders’ market access (invented)', number: 'DEMO-0001', strategy: 'Strategy goal area: inclusive economic development (invented)',
-    supportForm: 'Project / programme support', template: 'NGO project/programme', ceiling: 1_800_000, currency: 'USD', period: '2027–2029',
+    supportForm: 'C01', template: 'NGO project/programme', ceiling: 1_800_000, currency: 'USD', period: '2027–2029',
     partnerIncome: 1_450_000, donorAnnual: 600_000,
   });
   for (const g of GATE) c.gate[g.id] = { status: g.id === 'stateaid' ? 'na' : 'yes', note: g.id === 'stateaid' ? 'No economic activity supported; legal unit consulted on the template.' : '' };

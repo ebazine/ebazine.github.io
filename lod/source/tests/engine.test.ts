@@ -13,7 +13,7 @@ const good = (n = 4): Rating => ({ ...emptyRating(), design: n, oe: n, evidence:
 
 function base(type: Case['engagement']['type'] = 'full'): Case {
   const c = newCase({ type, partner: 'Example NGO', controller: 'Controller' });
-  c.partner.legalForm = 'NGO'; c.partner.ownership = 'Members'; c.contribution.ceiling = 10_000_000;
+  c.partner.legalForm = 'NGO'; c.partner.type = '23000'; c.contribution.supportForm = 'C01'; c.partner.ownership = 'Members'; c.contribution.ceiling = 10_000_000;
   c.engagement.modules.forwarding = 'no'; c.evidence.push(doc);
   for (const f of CONTEXT_FACTORS) c.context.scores[f.id] = { score: 1, unknown: false, note: '' };
   return c;
