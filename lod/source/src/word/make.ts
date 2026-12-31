@@ -1,4 +1,5 @@
 // The Word files: the final report and the action plan. Without a case they come out as blank templates, with yellow fields and guidance.
+import { aiNote } from '../ai/ask';
 import { AlignmentType, Bookmark, BorderStyle, convertMillimetersToTwip as mm, Document, Footer, Header, HeadingLevel, ImageRun, InternalHyperlink, LevelFormat, LineRuleType, Packer, PageNumber, PageOrientation, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TabStopType, TextRun, VerticalAlign, WidthType, type ISectionOptions } from 'docx';
 import JSZip from 'jszip';
 import { analyse } from '../engine/analysis';
@@ -144,6 +145,7 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
     p([t ? val('', 'Number of controls or areas covered, and how they were chosen') : `The review covered ${an.controlsDone} of ${an.controls} applicable controls in ${ev.domains.filter(d => d.inScope).length} areas.${an.controlsDone ? ` ${pct((an.proof.verified) / an.controlsDone)} of the answers rest on documents that were read and tested.` : ''}`]),
     p('Each control was judged twice: whether the rule is suitable, and whether it is followed. The lower of the two counts, and weak evidence lowers the rating. A failed key control is not made up for by good results elsewhere.'),
     p('The work was done as a review and not as an audit. It does not give the assurance of an audit opinion.'),
+    ...(!t && aiNote(c) ? [p(aiNote(c))] : []),
     p([b('Limitations')], { after: 60, keep: true }),
     ...(t ? [li(val('', 'What could not be tested, why, and what it means for the conclusion'))] : (() => { const l = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided'), left = an.controls - an.controlsDone; const out = [...l.map(s => li(`${s.ctrl.id} ${s.ctrl.title}: ${s.status === 'scope' ? `could not be tested. ${c.ratings[s.ctrl.id].scopeReason}` : 'the partner was asked but did not provide evidence.'}`)), ...(left ? [li(`${plural(left, 'control')} not yet reviewed.`)] : [])]; return out.length ? out : [p('None that affect the conclusions.')]; })()),
 

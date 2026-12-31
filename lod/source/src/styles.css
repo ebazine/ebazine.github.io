@@ -298,3 +298,7 @@ input.file { flex: 1 1 320px; padding: 7px }
   .tree { margin-left: calc(var(--lv) * 14px) } .case { flex-wrap: wrap } .case-main { flex: 1 0 100% } .report { padding: 20px 16px; overflow-x: auto } .report h1 { margin-inline: -16px; padding-inline: 16px } .report-top { margin-top: 0 } .own-logo { max-width: 150px } .answer { top: 52px }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+
+.ai-doc { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px } .ai-doc > .fold { flex: 1; min-width: 0 } .ai-doc > button { margin-top: 10px }
+.ai-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; font-size: 14px; border: 1px solid var(--rule-2); border-radius: 8px; padding: 12px; margin: 8px 0 0 }
+.ai label.row { flex-wrap: nowrap; align-items: flex-start } .ai label.row input { flex: none; margin-top: 3px } .ai .pickline.off .fold { opacity: 1 }

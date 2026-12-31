@@ -99,6 +99,17 @@ Handwriting is deliberately not recognised: results in the browser are poor, and
 
 `tests/reports` holds twelve invented reports in different layouts, as pdf.js reads them. When a real layout fails, add an invented report with the same layout there first.
 
+## AI help
+
+`src/ai` lets an AI service draft answers from the partner's manuals. It is a page of its own, `ai.html`, with the same app but another content policy: `connect-src` names the four services. `index.html` keeps `connect-src 'none'`, so nothing on the other pages can send anything. `App.tsx` moves between the two pages and saves first.
+
+- `services.ts`: one function for all services. Claude goes through Anthropic's own library, streamed, with the documents cached and with a fallback model when the first one declines. The others are plain requests (OpenAI Responses with `store: false`, Gemini `generateContent`, Mistral chat). All are held to the same JSON schema. Mistral refuses browsers that send further headers, so only `Authorization` and `Content-Type` are sent. The list of models comes from the service, with one preferred model each.
+- `settings.ts`: service, model and key in `sessionStorage`, or in `localStorage` if the user asks. Never in the case.
+- `docs.ts`: reads PDF and scans through `src/audit/open.ts`, and Word and text files; hides names and numbers before anything is sent.
+- `ask.ts`: one request for each topic and each part of the documents (360,000 characters at most). Each quote is looked up in the text that was sent; without one true quote the answer is dropped. Accepted answers fill the sub-topic questions, facts about the partner and `design`. `evidence` and `oe` are never touched, so a control stays unanswered until the user has said what they saw. `Case.ai` records service, model, documents and number of answers, and the reports quote it.
+
+Documents are treated as material and not as instructions, but a text could still try to steer the AI. That is why nothing is accepted without the user.
+
 ## Engine
 
 The engine (`src/engine`) has no UI code and is tested on its own.
@@ -114,7 +125,7 @@ Verdict order: not started → reject (gate) → escalate → not recommended / 
 ## Data and integrity
 
 - IndexedDB store `lod/cases`; no server.
-- CSP: `connect-src 'none'`, scripts only from the page's own origin.
+- CSP: `connect-src 'none'`, except on `ai.html`; scripts only from the page's own origin.
 - Export as JSON, optionally encrypted (AES-256-GCM, PBKDF2-SHA256, 310,000 iterations, random salt and IV).
 - A file opened with an ID that already exists becomes a copy with a new ID; nothing is overwritten.
 - Finalising locks editing and records a SHA-256 fingerprint of the case content (excluding the log, timestamps and ID). Reopening needs a reason that goes into the trail.

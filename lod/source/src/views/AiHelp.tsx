@@ -1,0 +1,137 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ViewProps } from '../App';
+import { applyProposals, batches, finder, merge, readReply, SCHEMA, SYSTEM, taskOf, topicsOf, type Proposal, type Topic } from '../ai/ask';
+import { hide, readDoc, type Doc } from '../ai/docs';
+import { AiError, ask, models, serviceOf, SERVICES, type ServiceId } from '../ai/services';
+import { loadAi, saveAi, type AiSettings } from '../ai/settings';
+import { unsaved } from '../ai/unsaved';
+import { VERDICTS } from '../engine/deep';
+import { Area, Btn, Check, EditBtn, Empty, Field, fmtN, Fold, Meter, More, Panel, Pill, Select, Text } from '../ui/kit';
+
+const n = (x: number, one: string, many = one + 's') => `${fmtN(x)} ${x === 1 ? one : many}`;
+const tokens = (chars: number) => Math.ceil(chars / 4 / 1000) * 1000;
+
+export function AiHelp({ c, ev, up, go }: ViewProps) {
+  const [ai, setAi] = useState<AiSettings | null>(loadAi), [docs, setDocs] = useState<Doc[]>([]), [bad, setBad] = useState<string[]>([]);
+  const [busy, setBusy] = useState(''), [share, setShare] = useState(0), [running, setRunning] = useState(false);
+  const [words, setWords] = useState(''), [numbers, setNumbers] = useState(true), [all, setAll] = useState(false), [off, setOff] = useState<Record<string, boolean>>({}), [ok, setOk] = useState(false);
+  const [found, setFound] = useState<Proposal[]>([]), [on, setOn] = useState<Record<string, boolean>>({}), [failed, setFailed] = useState<{ name: string; ids: string[]; why: string }[]>([]), [sum, setSum] = useState(''), [added, setAdded] = useState('');
+  const stop = useRef<AbortController | null>(null), halt = useRef(false), pick = useRef<HTMLInputElement>(null);
+  useEffect(() => { halt.current = false; return () => { halt.current = true; stop.current?.abort(); }; }, []);
+  // The documents and drafts live on this page only, so ask before they are lost.
+  const open = running || found.length > 0;
+  useEffect(() => { unsaved.open = open; const f = (e: BeforeUnloadEvent) => { if (unsaved.open) e.preventDefault(); }; if (open) addEventListener('beforeunload', f); return () => { unsaved.open = false; removeEventListener('beforeunload', f); }; }, [open]);
+
+  const topics = useMemo(() => topicsOf(c, ev, all), [c, ev, all]), chosen = topics.filter(t => !off[t.id]);
+  const sent = useMemo(() => { const w = [...words.split(/[\n,;]+/)]; return docs.map(d => ({ ...d, title: hide(d.title, w, numbers), parts: d.parts.map(p => ({ ...p, text: hide(p.text, w, numbers) })) })); }, [docs, words, numbers]);
+  const parts = useMemo(() => batches(sent), [sent]), service = ai && serviceOf(ai.service);
+  const size = parts.reduce((s, p) => s + p.text.length, 0) * chosen.length + parts.length * chosen.reduce((s, t) => s + taskOf(t).text.length + SYSTEM.length, 0);
+
+  const read = async (list: FileList | null) => {
+    setAdded(''); setBad([]);
+    for (const f of [...(list ?? [])]) { setBusy(`Opening ${f.name}…`); setShare(0);
+      try { const d = await readDoc(f, (t, s) => { setBusy(`${f.name}: ${t}`); setShare(s); }, () => halt.current); if (!d) break; setDocs(x => [...x.filter(y => y.name !== d.name), d]); setOk(false); }
+      catch (e) { setBad(x => [...x, `${f.name}: ${(e as Error)?.constructor?.name && /password|Lod reads|No text|cannot be opened/.test((e as Error).message) ? (e as Error).message : 'This file could not be read.'}`]); } }
+    await import('../audit/open').then(m => m.closeRecogniser()).catch(() => undefined); setBusy(''); halt.current = false; if (pick.current) pick.current.value = '';
+  };
+
+  const run = async (which: Topic[]) => {
+    if (!ai || !service) return; const ctl = stop.current = new AbortController(), find = finder(sent, docs.map(d => d.title)), jobs = parts.flatMap((p, i) => which.map(t => ({ p, i, t })));
+    let done = 0, lost = 0, got = 0, inTok = 0, outTok = 0; const errors = new Map<string, { name: string; ids: string[]; why: string }>(); let dead = '';
+    setRunning(true); setFailed([]); setSum(''); setAdded(''); setShare(0); setBusy(`Asking ${service.name} about ${which[0].name.toLowerCase()}…`);
+    const one = async ({ p, t }: typeof jobs[number]) => { if (dead || ctl.signal.aborted) return; const { text, ids } = taskOf(t);
+      try { const r = await ask(ai.service, ai.key, ai.model, { system: SYSTEM, documents: p.text, task: text, schema: SCHEMA }, ctl.signal); inTok += r.sent; outTok += r.received;
+        let x; try { x = readReply(r.text, ids, find); } catch { throw new AiError('The answer did not have the right form. Try this topic again.'); }
+        lost += x.lost; got += x.found.length; setFound(old => merge(old, x.found)); }
+      catch (e) { if (ctl.signal.aborted) return; const why = e instanceof AiError ? e.message : 'Something went wrong. Try this topic again.'; if (e instanceof AiError && e.stop) dead = why; else errors.set(t.id, { name: t.name, ids: [t.id], why }); }
+      done++; setShare(done / jobs.length); setBusy(`${done} of ${n(jobs.length, 'request')} answered`); };
+    // The first request of each part goes alone, so that the service can store the documents and reuse them for the rest.
+    for (let i = 0; i < parts.length; i++) { const mine = jobs.filter(j => j.i === i); await one(mine[0]); const rest = mine.slice(1); await Promise.all([0, 1].map(async () => { for (let j; (j = rest.shift());) await one(j); })); }
+    setFailed([...(dead ? [{ name: 'Stopped', ids: [], why: dead }] : []), ...errors.values()]); setBusy(''); setRunning(false);
+    setSum(`${ctl.signal.aborted ? 'Stopped. ' : ''}${service.name} drafted ${n(got, 'answer')}.${lost ? ` Lod left out ${n(lost, 'more', 'more')}, because the quote is not in the documents.` : ''}${inTok ? ` Used ${fmtN(inTok)} tokens in and ${fmtN(outTok)} out.` : ''}`);
+  };
+
+  const edit = (id: string, p: Partial<Proposal>) => setFound(x => x.map(y => y.item.id === id ? { ...y, ...p } : y));
+  const take = found.filter(p => on[p.item.id] && p.answer.trim());
+  const apply = () => { const count = take.length; up(x => applyProposals(x, take, { service: service!.name, model: ai!.model }), `${n(count, 'answer')} drafted by AI (${service!.name}, ${ai!.model}) and accepted by the controller`, `${n(count, 'answer')} added`);
+    setFound(x => x.filter(p => !take.includes(p))); setOn({}); setAdded(`${n(count, 'answer')} added. For each control, still say what you saw and whether people follow the rule.`); };
+
+  if (c.status === 'final') return <><h1>AI help</h1><Empty title="This assessment is final">AI help cannot change it.</Empty></>;
+  const stopBtn = <Btn onClick={() => { halt.current = true; stop.current?.abort(); setBusy('Stopping…'); }}>Stop</Btn>, groups = [...new Set(found.map(p => p.item.topic))].map(id => ({ id, list: found.filter(p => p.item.topic === id) })), names = Object.fromEntries(topicsOf(c, ev, true).map(t => [t.id, t.name]));
+  return <div className="ai">
+    <h1>AI help</h1>
+    <p className="lead">Optional. An AI service reads the partner's manuals and guidelines and drafts answers. You check every draft before it is added.</p>
+    <div className="notice"><b>This is the only page in Lod that sends anything.</b> The text of the documents you choose goes to the service you choose, under your own account with it. Your own answers and notes are not sent. Never use documents that could identify a whistleblower or a survivor.</div>
+
+    <Connect ai={ai} disabled={running} set={s => { saveAi(s); setAi(s); setOk(false); }} />
+
+    <Panel title="2. Choose the documents">
+      <p className="soft">Manuals, policies, guidelines or statutes, as PDF, Word (.docx), text or scans. They are read here first. Scans must be in English.</p>
+      <div className="row"><input ref={pick} type="file" className="file" multiple disabled={!!busy} aria-label="Manuals and guidelines" accept=".pdf,.docx,.txt,.md,application/pdf,image/*" onChange={e => read(e.target.files)} />{busy && !running && stopBtn}</div>
+      {busy && !running && <div className="gap" role="status"><p className="small">{busy}</p><Meter value={share} /></div>}
+      {bad.map(b => <div key={b} className="notice bad gap" role="alert">{b}</div>)}
+      {docs.map((d, i) => <div key={d.name} className="ai-doc"><Fold head={<><b>{d.title}</b><span className="small soft">{n(d.parts.length, /\.docx$/i.test(d.name) ? 'section' : /\.(txt|md|csv)$/i.test(d.name) ? 'part' : 'page')}, about {n(Math.round(d.parts.reduce((s, p) => s + p.text.length, 0) / 6 / 100) * 100, 'word')}{d.scanned > 0 && ', scanned'}</span></>}>
+        <p className="small soft">This is exactly the text that is sent.</p><pre className="ai-text" tabIndex={0}>{sent[i].parts.map(p => `[${p.label}]\n${p.text}`).join('\n\n')}</pre></Fold><Btn small disabled={running} onClick={() => { setDocs(x => x.filter(y => y !== d)); setOk(false); }}>Remove</Btn></div>)}
+      {docs.length > 0 && <More label="Hide names and numbers before sending"><div className="stack">
+        <Check checked={numbers} onChange={v => { setNumbers(v); setOk(false); }} label={<span>Hide e-mail addresses, phone numbers, account numbers and other long numbers</span>} />
+        <Field label="Words to hide" hint="Such as people's names. One on each line, or with commas between them. Open a document above to see the result."><Area rows={3} value={words} onChange={v => { setWords(v); setOk(false); }} /></Field></div></More>}
+    </Panel>
+
+    <Panel title="3. Choose what to fill in">
+      <div className="checks-col two">{topics.map(t => <Check key={t.id} checked={!off[t.id]} onChange={v => { setOff(x => ({ ...x, [t.id]: !v })); setOk(false); }} label={<span>{t.name} <span className="small soft">({t.items.length})</span></span>} />)}</div>
+      {!topics.length && <p className="soft">Everything has an answer already.</p>}
+      <div className="row gap"><Btn small onClick={() => { setOff({}); setOk(false); }}>Tick all</Btn><Btn small onClick={() => { setOff(Object.fromEntries(topics.map(t => [t.id, true]))); setOk(false); }}>Tick none</Btn></div>
+      <div className="gap"><Check checked={all} onChange={v => { setAll(v); setOk(false); }} label={<span>Include questions that already have an answer. Nothing changes unless you accept it.</span>} /></div>
+    </Panel>
+
+    <Panel title="4. Send and wait for the drafts">
+      {!ai || !docs.length || !chosen.length ? <p className="soft">{!ai ? 'Connect to a service first.' : !docs.length ? 'Choose at least one document first.' : 'Tick at least one topic first.'}</p> : <>
+        <p>{n(docs.length, 'document')} and {n(chosen.reduce((s, t) => s + t.items.length, 0), 'question')} go to <b>{service!.company}</b> ({service!.host}) in {n(parts.length * chosen.length, 'request')}, one for each topic{parts.length > 1 ? ` and each of ${parts.length} parts of the documents` : ''}. That is about {fmtN(tokens(size))} tokens in all, which {service!.company} charges to your account. Fewer topics or documents cost less.</p>
+        <Check checked={ok} onChange={setOk} label={<span>I may send these documents to {service!.company}. The partner, my employer's rules and the data protection rules allow it.</span>} />
+        <div className="row gap"><Btn kind="primary" disabled={!ok || running || !!busy} onClick={() => run(chosen)}>Send to {service!.name}</Btn>{running && stopBtn}</div></>}
+      {running && <div className="gap" role="status"><p className="small">{busy}{share === 0 && ' The first answer can take a few minutes.'}</p><Meter value={share} /></div>}
+      {sum && <p className="gap" role="status">{sum}</p>}
+      {failed.map(f => <div key={f.name} className="notice bad gap" role="alert"><b>{f.name}</b><br />{f.why}{f.ids.length > 0 && <> <Btn small disabled={running || !ok} onClick={() => run(chosen.filter(t => f.ids.includes(t.id)))}>Try again</Btn></>}</div>)}
+      {added && <div className="notice info gap" role="status">{added} <Btn small onClick={() => go('controls')}>Go to the questions</Btn></div>}
+    </Panel>
+
+    {found.length > 0 && <section className="panel read"><h2>5. Check the drafts</h2>
+      <p className="soft">Read the quote, change the answer if you disagree, and tick what you accept. Lod has checked that each quote is in the document, but not that it proves the answer. A manual shows the rule, not whether people follow it.</p>
+      {groups.map(g => { const every = g.list.every(p => on[p.item.id]); return <div key={g.id}><div className="spread"><h4>{names[g.id]} ({g.list.length})</h4><Btn small onClick={() => setOn(x => ({ ...x, ...Object.fromEntries(g.list.map(p => [p.item.id, !every])) }))}>{every ? 'Tick none' : 'Tick all'}</Btn></div>
+        {g.list.map(p => { const { item } = p, id = item.id, say = item.kind === 'q' ? VERDICTS.find(v => v.value === p.answer)?.label : item.kind === 'c' ? `Level ${p.answer}` : p.answer;
+          return <div key={id} className={'pickline' + (on[id] ? '' : ' off')}><input type="checkbox" aria-label={`Accept: ${item.title}`} checked={!!on[id]} onChange={e => setOn(x => ({ ...x, [id]: e.target.checked }))} />
+            <Fold head={<><b>{item.title}</b><span className="small"><Pill tone={item.kind === 'f' ? 'neutral' : p.answer === 'good' || Number(p.answer) >= 3 ? 'good' : p.answer === 'part' || p.answer === '2' ? 'warn' : 'bad'}>{say}</Pill> <span className="soft">{item.kind === 'c' ? 'What the rules say. ' : ''}{p.note}</span></span></>}><div className="stack">
+              {p.sources.map((s, i) => <span key={i} className="source">{s.doc}, {s.label}: “{s.text}”</span>)}
+              {item.now && <p className="small">Lod now has <b>{item.kind === 'c' ? `level ${item.now}` : item.now}</b>. Accepting replaces it. Your notes stay.</p>}
+              {item.kind === 'f' ? <Field label={item.title}><Text value={p.answer} onChange={v => edit(id, { answer: v })} /></Field> : <>
+                <Field label={item.kind === 'c' ? 'Level for what the rules say' : 'Answer'}><Select blank={null} value={p.answer} onChange={v => edit(id, { answer: v })} options={item.kind === 'c' ? item.prompt.split('\n').slice(1).map((l, i) => ({ value: String(i + 1), label: l.trim().replace(' = ', '. ') })) : VERDICTS.filter(v => v.value !== 'na')} /></Field>
+                <Field label="Note"><Area rows={3} value={p.note} onChange={v => edit(id, { note: v })} /></Field></>}
+            </div></Fold></div>; })}</div>; })}
+      <div className="finish"><EditBtn kind="primary" disabled={!take.length || running} onClick={apply}>Add {n(take.length, 'answer')} to the assessment</EditBtn><Btn disabled={running} onClick={() => { if (confirm('Discard all drafts that you have not added?')) { setFound([]); setOn({}); setSum(''); } }}>Discard the rest</Btn></div>
+    </section>}
+  </div>;
+}
+
+function Connect({ ai, set, disabled }: { ai: AiSettings | null; set: (s: AiSettings | null) => void; disabled: boolean }) {
+  const [id, setId] = useState<ServiceId>(ai?.service ?? 'claude'), [key, setKey] = useState(''), [keep, setKeep] = useState(false), [list, setList] = useState<string[]>([]), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const s = serviceOf(ai?.service ?? id);
+  const test = async (service: ServiceId, k: string, then: (m: string[]) => void) => { setErr(''); setBusy(true);
+    try { const m = await models(service, k, AbortSignal.timeout(60000)); if (!m.length) throw new AiError('This key gives no access to any suitable model.'); setList(m); then(m); }
+    catch (e) { setErr(e instanceof AiError ? e.message : `${serviceOf(service).company} did not answer in time. Try again.`); } setBusy(false); };
+  const connect = () => { const k = key.trim(); test(id, k, m => { set({ service: id, key: k, keep, model: serviceOf(id).prefer.find(p => m.includes(p)) ?? m[0] }); setKey(''); }); };
+  return <Panel title="1. Connect to an AI service">
+    {ai ? <>
+      <div className="grid2"><Field label={`Connected to ${s.name}. Model`} hint="Larger models read better and cost more."><Select blank={null} value={ai.model} onChange={v => set({ ...ai, model: v })} options={[...new Set([ai.model, ...list])]} /></Field></div>
+      <div className="row gap">{!list.length && <Btn small disabled={busy || disabled} onClick={() => test(ai.service, ai.key, () => undefined)}>{busy ? 'Loading…' : 'Show all models'}</Btn>}<Btn small disabled={disabled} onClick={() => { setId(ai.service); setList([]); setErr(''); set(null); }}>Disconnect and forget the key</Btn></div>
+      <p className="small soft gap">{ai.keep ? 'Your key is saved in this browser until you disconnect.' : 'Your key is forgotten when you close this tab.'}</p>
+    </> : <div className="stack">
+      <Field label="Service"><Select blank={null} value={id} onChange={v => { setId(v as ServiceId); setErr(''); }} options={SERVICES.map(x => ({ value: x.id, label: `${x.name} (${x.company})` }))} /></Field>
+      <Field label="Your API key" hint={`You get one at ${s.keys}. It is not the same as a subscription to the ${s.name} app, and ${s.company} charges for what you use.`}><input type="password" autoComplete="off" spellCheck={false} value={key} onChange={e => setKey(e.target.value)} /></Field>
+      <Check checked={keep} onChange={setKeep} label={<span>Remember the key in this browser. Do not tick this on a shared computer.</span>} />
+      <div className="row"><Btn kind="primary" disabled={!key.trim() || busy} onClick={connect}>{busy ? 'Connecting…' : 'Connect'}</Btn></div>
+      <p className="small soft">The key goes only to {s.company}. It is never part of an assessment, a saved file or a report.</p>
+    </div>}
+    {s.note && <div className="notice gap">{s.note}</div>}
+    {err && <div className="notice bad gap" role="alert">{err}</div>}
+  </Panel>;
+}

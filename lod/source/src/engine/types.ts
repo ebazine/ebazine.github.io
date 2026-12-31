@@ -35,6 +35,8 @@ export interface Rating {
 
 export interface DeepAnswer { v: '' | 'good' | 'part' | 'weak' | 'na'; note: string }
 export interface DeepRecord { level: number | null; previous?: number | null; note: string; a: Record<string, DeepAnswer> }
+/** One time that proposals from AI help were added. */
+export interface AiUse { at: string; service: string; model: string; docs: string[]; answers: number }
 export interface Doc { id: string; title: string; type: string; date: string; source: string; received: string; classification: string; note: string }
 
 export type GateStatus = '' | 'yes' | 'no' | 'pending' | 'na';
@@ -102,6 +104,8 @@ export interface Case {
   ratings: Record<string, Rating>;
   /** Answers to the questions in each sub-topic. Left out until used, so that the fingerprint of older final cases still holds. */
   deep?: Record<string, DeepRecord>;
+  /** What AI help has drafted. Left out until used. */
+  ai?: AiUse[];
   forwarding: Recipient[];
   audits: { years: AuditYear[]; observations: Observation[] };
   budget: { items: Record<string, { found: string; amount: number | null; ref: string; action: string }>; costs: Record<string, number | null>; musts: Record<string, string> };

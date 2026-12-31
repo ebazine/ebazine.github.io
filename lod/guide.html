@@ -36,7 +36,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <header><div class="in"><a href="./">← Back to Lod</a><h1>Controller's guide</h1><div>How to plan, carry out and conclude a partner control assessment with Lod — and what the results mean.</div></div></header>
 <main>
 <nav class="toc"><b>Contents</b>
-<a href="#steps">The five steps</a><a href="#deep">Topics and questions</a><a href="#analysis">Analysis</a><a href="#plan">Report and action plan</a><a href="#paper">On paper</a><a href="#auditfiles">Uploading audit reports</a><a href="#how">1. How Lod reaches a conclusion</a><a href="#roles">2. Roles</a><a href="#plan">3. Planning an engagement</a><a href="#evidence">4. Evidence and ratings</a><a href="#sample">5. Sampling and testing</a><a href="#interview">6. Interviews and site visits</a><a href="#findings">7. Findings, actions and closure</a><a href="#fraud">8. When you suspect fraud or abuse</a><a href="#assurance">9. Audit, review and agreed-upon procedures</a><a href="#lines">10. The Three Lines, used correctly</a><a href="#data">11. Data protection</a><a href="#qa">12. Quality review and finalising</a><a href="#errors">13. Common errors</a><a href="#authority">14. Authority of each control</a></nav>
+<a href="#steps">The five steps</a><a href="#deep">Topics and questions</a><a href="#analysis">Analysis</a><a href="#plan">Report and action plan</a><a href="#paper">On paper</a><a href="#auditfiles">Uploading audit reports</a><a href="#ai">AI help</a><a href="#how">1. How Lod reaches a conclusion</a><a href="#roles">2. Roles</a><a href="#plan">3. Planning an engagement</a><a href="#evidence">4. Evidence and ratings</a><a href="#sample">5. Sampling and testing</a><a href="#interview">6. Interviews and site visits</a><a href="#findings">7. Findings, actions and closure</a><a href="#fraud">8. When you suspect fraud or abuse</a><a href="#assurance">9. Audit, review and agreed-upon procedures</a><a href="#lines">10. The Three Lines, used correctly</a><a href="#data">11. Data protection</a><a href="#qa">12. Quality review and finalising</a><a href="#errors">13. Common errors</a><a href="#authority">14. Authority of each control</a></nav>
 
 <h2 id="steps">The five steps</h2>
 <p>Lod takes you through five steps. The Overview always shows the one thing to do next, so you can simply follow the gold button. You can also open any step at any time; everything is saved as you go.</p>
@@ -99,6 +99,16 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <li>The kind of problem is a suggestion based on words in the text. Read it before you rely on it.</li>
 <li>The accounts of a single project are not used for Financial health.</li></ul>
 <p>Lod reads English only, and Word files must be saved as PDF first. The report is read in your browser, is not sent anywhere and is not kept.</p>
+
+<h2 id="ai">AI help (optional)</h2>
+<p>An AI service can read the partner's manuals, policies and guidelines and draft answers for you. It is off until you use it. Open it under <b>More, AI help</b>, or from the list of documents.</p>
+<ol><li><b>Connect.</b> Choose Claude, ChatGPT, Gemini or Mistral, and enter your own API key. You get a key on the service's site for developers, and the service charges you for what you use. A subscription to the chat app is not enough. Lod forgets the key when you close the tab, unless you ask it to remember it.</li>
+<li><b>Choose the documents.</b> PDF, Word (.docx), text files and scans. You can see the exact text that will be sent, and hide names and numbers first.</li>
+<li><b>Choose the topics.</b> Lod shows how much text goes to the service. Each topic is one request, and the documents go along each time.</li>
+<li><b>Check the drafts.</b> Every draft has a quote and a page. Lod looks up each quote and drops answers whose quote is not in the document. Correct what you disagree with, and tick what you accept.</li></ol>
+<p><b>What it fills in:</b> facts about the partner, the questions under each sub-topic, and for each control the level for what the rules say. <b>What it never fills in:</b> whether people follow the rules, what you have verified, the basic requirements, the context risk, findings and conclusions. A manual cannot show those.</p>
+<p>AI makes mistakes even when the quote is right, so read the quote before you accept. The audit trail and the reports say how many answers were drafted with AI and from which documents.</p>
+<p><b>Before you send:</b> check that the partner, your employer and the data protection rules allow it. Look up how the service stores and uses what you send. Free plans may use it to improve the service. Never send a document that could identify a survivor or a whistleblower. If a service cannot be reached, your employer's network may block it, or the service may refuse requests from web pages.</p>
 
 <h2 id="how">1. How Lod reaches a conclusion</h2>
 <p>Lod follows the sequence most donors use. It checks the basic requirements first, then assesses the partner's capacity and internal control, and from that recommends a decision with conditions and follow-up. Three ideas run through the whole tool.</p>
@@ -189,7 +199,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p>The external auditor, the donor and public audit bodies are <b>external assurance providers</b>, not a line inside the partner. Do not credit a partner with a third line because it has an external audit.</p>
 
 <h2 id="data">11. Data protection</h2>
-<ul><li>Lod stores cases only in this browser. Nothing is sent anywhere; the page is not allowed to make network connections.</li>
+<ul><li>Lod stores cases only in this browser. Nothing is sent anywhere, and the browser does not let the pages make network connections. The one exception is <a href="#ai">AI help</a>, a page of its own that sends the documents you choose to the AI service you choose.</li>
 <li>Export a case to keep a copy or move it. Encrypt the file with a passphrase of at least 12 characters when it holds personal or sensitive information (AES-256-GCM, key derived with PBKDF2).</li>
 <li>Clearing your browser data deletes the cases. Export what you need to keep, and store it where your organisation's records rules require.</li>
 <li>Record facts about controls, not about individuals. Use roles ("the finance manager") rather than names where you can. Never record the identity of a survivor or whistleblower.</li></ul>

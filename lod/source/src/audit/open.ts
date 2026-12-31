@@ -52,7 +52,8 @@ async function recognise(c: HTMLCanvasElement, n: number): Promise<Page> {
   return { n, items, scanned: true };
 }
 
-export async function readReport(f: File, say: Say, stopped: () => boolean): Promise<AuditRead | null> {
+/** The words on every page of a PDF or picture. Null when the person stopped it. */
+export async function readPages(f: File, say: Say, stopped: () => boolean): Promise<Page[] | null> {
   const pages: Page[] = []; way = 0;
   if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
     const task = pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()), useWasm: false, useWorkerFetch: false, wasmUrl: new URL('pdf/', document.baseURI).href, verbosity: 0 });
@@ -76,7 +77,11 @@ export async function readReport(f: File, say: Say, stopped: () => boolean): Pro
     const b = await createImageBitmap(f).catch(() => { throw new Unreadable('This picture cannot be opened. Use PDF, JPG or PNG.'); }), s = LONG / Math.max(b.width, b.height), { c, g } = canvas(b.width * s, b.height * s);
     g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height); b.close(); say('Recognising the text…', 0.3); pages.push(await recognise(c, 1));
   }
-  if (stopped()) return null;
+  return stopped() ? null : pages;
+}
+
+export async function readReport(f: File, say: Say, stopped: () => boolean): Promise<AuditRead | null> {
+  const pages = await readPages(f, say, stopped); if (!pages) return null;
   const r = extract(pages); if (r.words < 25) throw new Unreadable('No text could be found in this file.');
   return r;
 }

@@ -1,3 +1,4 @@
+import { aiNote } from '../ai/ask';
 import type { ViewProps } from '../App';
 import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
 import { dueOf, findingActions, followUpIntensity, kpis, outputs, summary, topRisks, VERDICT } from '../engine/decide';
@@ -64,6 +65,7 @@ export function Report({ c, ev }: ViewProps) {
       <h2>8. Scope limitations and red flags</h2>
       {!limits.length ? <p>None.</p> : <ul>{limits.map(s => { const r = c.ratings[s.ctrl.id]; return <li key={s.ctrl.id}>{s.ctrl.id} {s.ctrl.title}: {s.status === 'scope' ? `not tested — ${r.scopeReason}` : s.status === 'na' ? `not applicable — ${r.naReason}${r.naApprover ? ` (authorised by ${r.naApprover}, ${r.naDate})` : ''}` : 'no evidence provided'}</li>; })}</ul>}
       <p>{ev.exceptions.length} red flag(s) raised by the checks, each with a recorded decision{ev.exceptions.some(e => !(c.exceptions[e.id]?.disposition)) ? ' (some still open)' : ''}.</p>
+      {aiNote(c) && <p>{aiNote(c)}</p>}
       <h2>9. Evidence relied on</h2>
       <table><tbody>{c.evidence.map(d => <tr key={d.id}><td>{d.id}</td><td>{d.title}</td><td>{d.date}</td><td>{d.source}</td><td>{d.classification}</td></tr>)}</tbody></table>
       {an.text.length > 0 && <><h2>Annex. Analysis of the review</h2>

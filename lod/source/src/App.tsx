@@ -6,7 +6,7 @@ import { demoCase } from './engine/demo';
 import { newCase } from './engine/newCase';
 import { nextStep, steps, tools, type Step } from './engine/steps';
 import type { Case } from './engine/types';
-import { clearUndo, deleteCase, download, exportCase, fileName, load, putCase, readFile, undoLast, updateCase, useStore } from './store';
+import { clearUndo, deleteCase, download, exportCase, fileName, load, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, More, Pill, PlumbMark, Text } from './ui/kit';
 import { ActionPlan, WordBtn } from './views/Plan';
 import { LogoBtn, LogoDialog } from './views/Brand';
@@ -18,6 +18,8 @@ import { Context, Engagement, Evidence, Gate } from './views/prepare';
 import { Audits, Budget, Checks, CorruptionMap, Delivery, Finance, Forwarding, Testing } from './views/assess';
 import { Conclusions, Disbursement, Exceptions, Findings, Outputs, Risks } from './views/conclude';
 import { Report } from './views/Report';
+import { unsaved } from './ai/unsaved';
+import { AiHelp } from './views/AiHelp';
 import { Paper, PaperPage } from './views/Paper';
 import { Library, Method, Trail } from './views/admin';
 
@@ -36,16 +38,22 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Testing', C: Testing },
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, plan: { label: 'Action plan', C: ActionPlan }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
-  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper },
+  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, ai: { label: 'AI help', C: AiHelp },
 };
 const toneOfVerdict = (t: string) => t === 'good' || t === 'bad' || t === 'warn' ? t : 'neutral';
 
 function useHash() {
   const [h, setH] = useState(location.hash);
-  useEffect(() => { const f = () => setH(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEffect(() => { let last = location.hash; const f = () => {
+    if (unsaved.open) { if (!confirm('Leave AI help? The drafts you have not added will be lost.')) { history.replaceState(null, '', last); return; } unsaved.open = false; }
+    last = location.hash; setH(last); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   return h.replace(/^#\/?/, '').split('/');
 }
 export const nav = (...parts: string[]) => { location.hash = '/' + parts.filter(Boolean).join('/'); };
+
+/** AI help stands on a page of its own, ai.html. The browser lets only that page connect to the AI services, so the rest of Lod cannot send anything. */
+const AI_PAGE = /\/ai\.html$/.test(location.pathname);
+export async function openAi(id: string) { await flush(); location.assign(`ai.html#/c/${id}/ai`); }
 
 function useTheme() {
   const [t, setT] = useState(() => { try { return localStorage.getItem('lod-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { return 'light'; } });
@@ -58,7 +66,9 @@ export default function App() {
   const [theme, toggle] = useTheme();
   useEffect(() => { load(); }, []);
   const [route, id, view = 'overview', sub, mode] = useHash();
-  if (!s.ready) return <Empty title="Opening…" />;
+  const wrong = s.ready && AI_PAGE !== (route === 'c' && !!s.cases[id] && view === 'ai');
+  useEffect(() => { if (wrong) flush().then(() => location.replace((AI_PAGE ? './' : 'ai.html') + location.hash)); }, [wrong]);
+  if (!s.ready || wrong) return <Empty title="Opening…" />;
   if (route === 'library') return <><header className="top"><a className="brand" href="#/"><PlumbMark size={26} /><b>LOD</b></a><span className="grow" /><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header><main className="page wide"><Library /></main></>;
   if (route === 'paper') return <><header className="top"><a className="brand" href="#/"><PlumbMark size={26} /><b>LOD</b></a><span className="grow" /><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header><main className="page"><a className="link back" href="#/">← All assessments</a><PaperPage /></main></>;
   const c = route === 'c' ? s.cases[id] : undefined;
@@ -96,6 +106,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
         <button onClick={() => setExp(true)}>Save a copy to a file</button>
         <button onClick={() => setLogoOpen(true)}>Your logo</button>
         <button onClick={() => go('paper')}>Paper form</button>
+        <button onClick={() => openAi(c.id)}>AI help (optional)</button>
         <button onClick={() => nav('library')}>Control library</button>
         <a href="guide.html">Guide</a>
         <button onClick={() => go('method')}>Method settings</button>
@@ -148,7 +159,7 @@ function followOn(c: Case, ev: Evaluation) {
   const n = structuredClone(c); n.id = newCase().id; n.status = 'draft'; n.finalised = null; n.createdAt = n.updatedAt = new Date().toISOString();
   for (const [k, r] of Object.entries(n.ratings)) { const prev = ev.states.find(x => x.ctrl.id === k)?.effective ?? null; n.ratings[k] = { ...r, previous: prev, design: null, oe: null, evidence: '', refs: [], observation: '', testRef: '', self: null, scopeReason: '' }; }
   if (n.deep) for (const [k, r] of Object.entries(n.deep)) n.deep[k] = { level: null, previous: r.level, note: '', a: {} };
-  n.engagement.type = ''; n.log = [{ at: n.createdAt, who: n.engagement.controller, what: `Started from ${c.partner.acronym || c.partner.name} ${c.engagement.date}; previous ratings carried over` }];
+  delete n.ai; n.engagement.type = ''; n.log = [{ at: n.createdAt, who: n.engagement.controller, what: `Started from ${c.partner.acronym || c.partner.name} ${c.engagement.date}; previous ratings carried over` }];
   putCase(n); nav('c', n.id, 'engagement');
 }
 
@@ -178,7 +189,7 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
             <button className="danger" onClick={() => { if (confirm(`Delete the assessment of ${c.partner.name || 'this partner'} from this computer? This cannot be undone. Save a copy first if you need it.`)) deleteCase(c.id); }}>Delete</button></Menu>
         </article>; })}</div></>}
       <div className="promise"><h2>Your data stays here</h2>
-        <p>Everything is stored in this browser on this computer. Nothing is sent anywhere, and the page cannot make network connections. Clearing your browser data deletes your assessments, so save a copy to a file. Never record the identity of a survivor or whistleblower.</p>
+        <p>Everything is stored in this browser on this computer. Nothing is sent anywhere, and these pages cannot make network connections. The one exception is AI help, which is optional: if you use it, the documents you choose go to the AI service you choose. Clearing your browser data deletes your assessments, so save a copy to a file. Never record the identity of a survivor or whistleblower.</p>
         <p className="small soft">A personal project by Elies Bazine. It does not represent my employer. Check every requirement against your donor's rules and the signed agreement.</p></div>
       <NewCase open={newOpen} onClose={() => setNew(false)} /><ImportCase open={imp} onClose={() => setImp(false)} />
     </main></>;

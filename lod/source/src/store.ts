@@ -36,8 +36,10 @@ export async function load() {
 const timers: Record<string, number> = {};
 function persist(c: Case) {
   clearTimeout(timers[c.id]);
-  timers[c.id] = window.setTimeout(() => { tx('readwrite', s => s.put(c)).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); }, 300);
+  timers[c.id] = window.setTimeout(() => { delete timers[c.id]; tx('readwrite', s => s.put(c)).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); }, 300);
 }
+/** Saves at once what is waiting to be saved, before the browser goes to another page. */
+export async function flush() { await Promise.all(Object.keys(timers).map(id => { clearTimeout(timers[id]); delete timers[id]; const c = state.cases[id]; return c && tx('readwrite', s => s.put(c)); })).catch(() => undefined); }
 export function putCase(c: Case) { set({ cases: { ...state.cases, [c.id]: c } }); persist(c); }
 export function updateCase(id: string, fn: (c: Case) => void, logWhat?: string, undoLabel?: string) {
   const cur = state.cases[id]; if (!cur) return;
