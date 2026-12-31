@@ -97,7 +97,7 @@ export interface Case {
   context: { scores: Record<string, { score: number | null; unknown: boolean; note: string }>; override: { level: string; reason: string } };
   evidence: Doc[];
   ratings: Record<string, Rating>;
-  /** In-depth questions. Left out until used, so that the fingerprint of older final cases still holds. */
+  /** Answers to the questions in each sub-topic. Left out until used, so that the fingerprint of older final cases still holds. */
   deep?: Record<string, DeepRecord>;
   forwarding: Recipient[];
   audits: { years: AuditYear[]; observations: Observation[] };

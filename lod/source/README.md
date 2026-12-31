@@ -18,9 +18,9 @@ A personal project by Elies Bazine. It does not represent my employer. It is not
 
 The Overview always names the one thing to do next.
 
-## In-depth questions
+## Topics, sub-topics and questions
 
-Under `Dig deeper`, the 14 topics are split into sub-areas with detailed questions, what a good answer looks like, whom to ask, what to see, warning signs and a description of five levels of maturity. They support the ratings and never change them. The texts are in `src/data/deep`, one file per topic. See `docs/DESIGN.md`.
+Each of the 14 topics is split into sub-topics with three broad questions. Each question has points to follow up and what a good answer looks like. A sub-topic also says whom to ask, what to see, the warning signs, and what to expect at five levels of maturity. The answers support the ratings and never change them. The texts are in `src/data/deep`, one file per topic. See `docs/DESIGN.md`.
 
 ## Paper form
 

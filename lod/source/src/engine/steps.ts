@@ -48,7 +48,7 @@ export function steps(c: Case, ev: Evaluation): Step[] {
     { id: 'setup', n: 1, label: 'Set up', about: 'The partner, the basic requirements and the risk around them', open: o.setup,
       sections: [{ view: 'engagement', label: 'The basics' }, ...(appraisal ? [{ view: 'gate', label: 'Basic requirements' }] : []), { view: 'context', label: 'Context risk' }],
       status: !o.setup.length ? 'done' : 'active', progress: setupDone / total('setup'), detail: !o.setup.length ? 'Done' : `${setupDone} of ${total('setup')} parts done` },
-    { id: 'controls', n: 2, label: 'Rate controls', about: 'One question at a time, topic by topic', open: o.controls, sections: [{ view: 'controls', label: 'Controls' }, { view: 'deep', label: 'Dig deeper' }],
+    { id: 'controls', n: 2, label: 'Rate controls', about: 'Topic by topic: ask the questions, then rate', open: o.controls, sections: [{ view: 'controls', label: 'Controls' }, { view: 'deep', label: '' }],
       status: scope.length && !o.controls.length ? 'done' : addressed ? 'active' : 'todo', progress: scope.length ? addressed / scope.length : 0,
       detail: !scope.length ? 'Choose the type of assessment first' : addressed < scope.length ? `${addressed} of ${scope.length} answered` : o.controls.length ? 'Some need better evidence' : `All ${scope.length} answered` },
     { id: 'checks', n: 3, label: 'Extra checks', about: 'Forwarding, audits, budget and testing, where they matter', open: o.checks, sections: [{ view: 'checks', label: 'Extra checks' }],

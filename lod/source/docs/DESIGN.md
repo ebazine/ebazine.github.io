@@ -43,13 +43,16 @@ Version 2.0 replaced a sidebar with 21 equal entries by a guided process. The de
 
 Documents, the control library, method settings and the audit trail sit in the top bar, because they serve every step.
 
-## In-depth questions
+## Topics, sub-topics and questions
 
-`src/data/deep/<topic>.txt` holds the content as plain text, so that it can be edited without touching code: `##` starts an area (`slug | title | controls`), then `why`, `small` (what is fair to expect of a small organisation), `who`, `see`, `1` to `5` (levels), `red` (warning signs) and one `?` line per question with what to look for after `>>`. `src/engine/deep.ts` reads it.
+`src/data/deep/<topic>.txt` holds the content as plain text, so that it can be edited without touching code: `##` starts a sub-topic (`slug | title | controls`), then `why`, `small` (what is fair to expect of a small organisation), `who`, `see`, `1` to `5` (levels), `red` (warning signs), and three `?` lines, each a broad question. The `-` lines after a question are points to follow up, with what a good answer looks like after `>>`. `src/engine/deep.ts` reads it.
 
-- Answers are stored under a key made from the words of the question. Rewording a question drops its old answers rather than putting them under another question. Never change a slug, and add new areas last in their file: printed pages carry the area's place in the list.
+- Keep it at three questions. Add detail as a point under a question, not as a new question.
+- A control is listed under one sub-topic: within its own topic, where it is marked with a star (`H.01*`), or else first where it is named first.
+- Answers are stored under a key made from the words of the question. Rewording a question drops its old answers rather than putting them under another question. Never change a slug, and add new sub-topics last in their file: printed pages carry the place in the list.
+- Version 2.3 stored an answer for each point. `answerOf` reads those as one answer, strong and weak together as partly, without changing the case, so that final cases keep their fingerprint.
 - The answers never feed the engine. A floor control must not be outweighed by a good interview.
-- The suggested level needs half the questions answered, and never exceeds 4.
+- The suggested level needs at least two answers, and never exceeds 4.
 - `Case.deep` is left out until used, so that the fingerprint of older final cases still holds.
 
 ## Paper form

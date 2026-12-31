@@ -28,7 +28,7 @@ export interface ViewProps {
 const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Element }> = {
   overview: { label: 'Overview', C: Overview },
   engagement: { label: 'The basics', C: Engagement }, gate: { label: 'Basic requirements', C: Gate }, context: { label: 'Context risk', C: Context },
-  controls: { label: 'Rate controls', C: Controls }, deep: { label: 'Dig deeper', C: Deep },
+  controls: { label: 'Rate controls', C: Controls }, deep: { label: 'Rate controls', C: Deep },
   checks: { label: 'Extra checks', C: Checks }, forwarding: { label: 'Forwarding of funds', C: Forwarding }, audits: { label: 'Audits', C: Audits }, budget: { label: 'Budget', C: Budget },
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Testing', C: Testing },
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
@@ -79,7 +79,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   const step = st.find(s => s.sections.some(x => x.view === view)) ?? (tool ? st[2] : undefined);
   const V = VIEWS[view].C;
   // The page order, for the Continue button at the foot of each page.
-  const order = st.flatMap(s => s.sections);
+  const order = st.flatMap(s => s.sections).filter(x => x.view !== 'deep');
   const at = order.findIndex(x => x.view === view), after = at >= 0 ? order[at + 1] : undefined;
   const wide = ['testing', 'method'].includes(view);
   return <Locked.Provider value={c.status === 'final'}>
@@ -105,7 +105,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
       {st.map(s => <button key={s.id} className={s.status} aria-current={step?.id === s.id ? 'step' : undefined} onClick={() => go(s.sections[0].view)}>
         <i aria-hidden="true">{mark(s)}</i><span><b>{s.label}</b><small>{s.detail}</small></span></button>)}
     </nav>
-    {step && step.sections.length > 1 && <nav className="tabs" aria-label={step.label}>{step.sections.map(x => <button key={x.view} aria-current={view === x.view ? 'page' : undefined} onClick={() => go(x.view)}>{x.label}</button>)}</nav>}
+    {step && step.id !== 'controls' && step.sections.length > 1 && <nav className="tabs" aria-label={step.label}>{step.sections.map(x => <button key={x.view} aria-current={view === x.view ? 'page' : undefined} onClick={() => go(x.view)}>{x.label}</button>)}</nav>}
     <main className={'page' + (wide ? ' wide' : '')} id="main" ref={main} tabIndex={-1}>
       {storageError && <div className="notice bad" role="alert">{storageError}</div>}
       {tool && <button className="link back" onClick={() => go('checks')}>← Extra checks</button>}

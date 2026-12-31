@@ -53,9 +53,9 @@ export function Report({ c, ev }: ViewProps) {
       <p>{ev.exceptions.length} red flag(s) raised by the checks, each with a recorded decision{ev.exceptions.some(e => !(c.exceptions[e.id]?.disposition)) ? ' (some still open)' : ''}.</p>
       <h2>9. Evidence relied on</h2>
       <table><tbody>{c.evidence.map(d => <tr key={d.id}><td>{d.id}</td><td>{d.title}</td><td>{d.date}</td><td>{d.source}</td><td>{d.classification}</td></tr>)}</tbody></table>
-      {dug.length > 0 && <><h2>Annex. Practice in depth</h2>
-        <p>{dug.length} of {DEEP.length} areas were examined with in-depth questions. The levels run from 1, missing, to 5, leading. They support the control ratings and do not replace them.</p>
-        <table><thead><tr><th>Area</th><th>Level</th><th>Answered</th><th>Strong / partly / weak</th><th>Summary and weak points</th></tr></thead><tbody>
+      {dug.length > 0 && <><h2>Annex. Sub-topics examined</h2>
+        <p>{dug.length} of {DEEP.length} sub-topics were examined with detailed questions. The levels run from 1, missing, to 5, leading. They support the control ratings and do not replace them.</p>
+        <table><thead><tr><th>Sub-topic</th><th>Level</th><th>Answered</th><th>Strong / partly / weak</th><th>Summary and weak points</th></tr></thead><tbody>
           {dug.map(({ a, s }) => <tr key={a.id}><td>{DOMAIN[a.domain].name}: {a.title}</td><td>{s.level ? `${s.level} ${LEVELS[s.level - 1]}` : '–'}{s.previous ? ` (last time ${s.previous})` : ''}</td><td>{s.answered}/{s.total}</td><td>{s.good} / {s.part} / {s.weak}</td><td>{s.note}{weakPoints(c, a).map((x, i) => <div key={i}>• {x}</div>)}</td></tr>)}
         </tbody></table></>}
       <h2>Annex. Control ratings</h2>

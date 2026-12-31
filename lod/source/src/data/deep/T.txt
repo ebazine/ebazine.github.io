@@ -9,17 +9,19 @@ see Statutes; public statements and social media; speakers; recipients; the dono
 4 A routine exists for statements, speakers and complaints. Decisions are noted.
 5 The organisation works actively for equal rights and handles pressure openly.
 red Different messages in different languages; speakers who praise violence; "we do not mix in what members say"
-? How does your donor define anti-democratic activity? >> Can explain it
-? What do your statutes say about equality and human rights? >> Clear
-? How do you examine leaders and spokespersons? >> Public statements, also local language
-? How are recipients and network partners examined? >> Before agreement
-? How are speakers and material approved? >> Beforehand
-? What do you do if someone linked to you spreads hatred? >> Distance, measure, tell the donor
-? Has the organisation been criticised for this? >> Told, answered
-? How do you treat women, religious and sexual minorities in practice? >> Same access, safe
-? Do you cooperate with groups that reject elections or use threats? >> No
-? How do you distinguish legitimate criticism from anti-democratic activity? >> Considered answer that protects free speech
-
+? How does the organisation understand anti-democratic activity, and what do its own rules say?
+- How does your donor define anti-democratic activity? >> Can explain it
+- What do your statutes say about equality and human rights? >> Clear
+- How do you distinguish legitimate criticism from anti-democratic activity? >> Considered answer that protects free speech
+? How are leaders, recipients, speakers and partners examined, by whom and when?
+- How do you examine leaders and spokespersons? >> Public statements, also local language
+- How are recipients and network partners examined? >> Before agreement
+- How are speakers and material approved? >> Beforehand
+- Do you cooperate with groups that reject elections or use threats? >> No
+? How are hatred, criticism and equal treatment handled in practice?
+- What do you do if someone linked to you spreads hatred? >> Distance, measure, tell the donor
+- Has the organisation been criticised for this? >> Told, answered
+- How do you treat women, religious and sexual minorities in practice? >> Same access, safe
 ## seahpolicy | Policy on sexual exploitation, abuse and harassment | T.02
 why Power over help, jobs and grades can be abused by anyone, also in good organisations.
 small Forbid it, teach it and have a safe person to turn to.
@@ -31,17 +33,19 @@ see Policy; code; signatures; agreements with recipients and suppliers
 4 It is taught regularly, and leaders act. Recipients meet the same demands.
 5 Culture and power are discussed, and those concerned help improve it.
 red "It does not happen here"; relations with participants are seen as private; only women attend training
-? What is forbidden? Ask a driver and a consultant. >> Sex for help, sex with children, harassment
-? Who is covered? >> All, also volunteers, board, suppliers
-? Does it apply outside working hours? >> Yes
-? Is it in the languages people read? >> Yes, also in pictures
-? Must staff report suspicions? >> Yes, and they know how
-? What is the penalty? >> Up to dismissal
-? How are recipients bound? >> In agreements, checked
-? What do leaders say and do? >> Example
-? When was it last changed, and why? >> Learning
-? How is power between staff and participants discussed? >> Openly, regularly
-
+? What does the policy forbid, whom does it cover, and what is the penalty?
+- What is forbidden? Ask a driver and a consultant. >> Sex for help, sex with children, harassment
+- Who is covered? >> All, also volunteers, board, suppliers
+- Does it apply outside working hours? >> Yes
+- What is the penalty? >> Up to dismissal
+? How is it made known, revised and passed on to recipients, by whom and when?
+- Is it in the languages people read? >> Yes, also in pictures
+- How are recipients bound? >> In agreements, checked
+- When was it last changed, and why? >> Learning
+? How do leaders and staff talk about power, and does everyone know the duty to report?
+- Must staff report suspicions? >> Yes, and they know how
+- What do leaders say and do? >> Example
+- How is power between staff and participants discussed? >> Openly, regularly
 ## saferecruit | Safe recruitment | T.03 H.01
 why People who abuse look for organisations with weak checks.
 small Two questions to references about conduct.
@@ -53,17 +57,19 @@ see Files for posts with contact; reference questions; disclosure requests
 4 Volunteers, consultants and recipients are covered. Doubts stop hiring.
 5 Takes part in schemes for sharing information about misconduct.
 red Began "temporarily" without checks; gap in the CV unexplained; moved from another office after complaints
-? Which posts have contact with children or people in need? >> A list
-? What does the advertisement say about safeguarding? >> Clear
-? Which questions are asked at interview? >> Real situations
-? What do you ask former employers? >> Misconduct, direct question
-? Is a criminal record required? >> For risk posts, where law allows
-? Does anyone start before checks are done? >> Never alone with participants
-? How are volunteers and interns checked? >> By risk
-? What was done about the last doubt? >> Reasoned decision
-? How are staff moved between offices checked? >> History follows
-? Do recipients do the same? >> Demanded
-
+? Which posts have contact with people at risk, and what is asked and checked?
+- Which posts have contact with children or people in need? >> A list
+- What does the advertisement say about safeguarding? >> Clear
+- Which questions are asked at interview? >> Real situations
+- What do you ask former employers? >> Misconduct, direct question
+- Is a criminal record required? >> For risk posts, where law allows
+? Does anyone start before the checks are done, also volunteers and moved staff?
+- Does anyone start before checks are done? >> Never alone with participants
+- How are volunteers and interns checked? >> By risk
+- How are staff moved between offices checked? >> History follows
+? What was done when a doubt arose, and do recipients do the same?
+- What was done about the last doubt? >> Reasoned decision
+- Do recipients do the same? >> Demanded
 ## seahtrain | Focal points, training and risk | T.04 T.02
 why People act when they know what to do and whom to call.
 small One trained person and a short talk before each activity.
@@ -75,17 +81,19 @@ see Training list; tasks and time for focal points; risk assessment per activity
 4 Men and women as focal points in all offices. Training uses real cases.
 5 Results are tested, and activities are designed so that risk falls.
 red The focal point is the director's assistant; drivers and guards not trained
-? Who is focal point, and how were they chosen? >> Trusted, not in the line
-? How much time and training do they have? >> Set
-? Who has been trained in the last year? >> All, list
-? How do you check that people understood? >> Cases
-? Which activities have the greatest risk? >> Named: distribution, transport, home visits
-? What did you change to lower it? >> Two staff, light, day time
-? Are suppliers and builders told? >> Before starting
-? How do participants learn what staff may not do? >> Talks, pictures
-? What do focal points meet in practice? >> Told without names
-? Who supports the focal points? >> Outside help
-
+? Who are the focal points, how were they chosen, and what time and support do they have?
+- Who is focal point, and how were they chosen? >> Trusted, not in the line
+- How much time and training do they have? >> Set
+- What do focal points meet in practice? >> Told without names
+- Who supports the focal points? >> Outside help
+? Who has been trained, when, and did they understand?
+- Who has been trained in the last year? >> All, list
+- How do you check that people understood? >> Cases
+- Are suppliers and builders told? >> Before starting
+? Which activities carry the greatest risk, and what was changed?
+- Which activities have the greatest risk? >> Named: distribution, transport, home visits
+- What did you change to lower it? >> Two staff, light, day time
+- How do participants learn what staff may not do? >> Talks, pictures
 ## seahreport | Reporting abuse | T.05 M.05
 why Survivors report only if it is safe and leads somewhere.
 small A woman and a man people trust, and a number outside the organisation.
@@ -97,17 +105,19 @@ see Channels; information; register without names; test of the route
 4 Those concerned chose the routes. Obstacles are examined.
 5 Trust grows, and the number and type of reports are followed with care.
 red No reports; the form asks for the name first; interpreters from the same village
-? How can a participant report? >> Several ways, free
-? How can a child or someone who cannot read do it? >> Adapted
-? Who gets the report? >> Trained, few
-? How is the identity protected? >> Codes, locked
-? What does a staff member do who hears something? >> Listen, do not investigate, report
-? How fast is something done? >> Within a day for safety
-? What prevents people from reporting here? >> Shame, fear, loss of help; handled
-? Are reports about other organisations passed on? >> Yes, safely
-? How are channels tested? >> Regularly
-? What is told to the community about results? >> General, without names
-
+? How can participants report, also children and people who cannot read?
+- How can a participant report? >> Several ways, free
+- How can a child or someone who cannot read do it? >> Adapted
+- What prevents people from reporting here? >> Shame, fear, loss of help; handled
+- How are channels tested? >> Regularly
+? Who receives a report, what is done, and how fast?
+- Who gets the report? >> Trained, few
+- How is the identity protected? >> Codes, locked
+- What does a staff member do who hears something? >> Listen, do not investigate, report
+- How fast is something done? >> Within a day for safety
+? How are other organisations and the community told?
+- Are reports about other organisations passed on? >> Yes, safely
+- What is told to the community about results? >> General, without names
 ## survivor | Support and follow-up of cases | T.05 T.06
 why The person harmed comes first, before reputation and money.
 small Know where the nearest health, legal and support services are.
@@ -119,17 +129,19 @@ see Procedure; list of services; time line of cases without identities; reports 
 4 Trained outsiders investigate. The person responsible faces consequences.
 5 Learning changes the work, and survivors' views are asked with care.
 red The accused resigned quietly with a reference; the survivor lost the job; marriage or payment as solution
-? What help is offered, and how quickly? >> Health, safety, law, support
-? What does the survivor decide? >> Consent at each step
-? How is a child's best interest protected? >> Specialists, law on reporting
-? Who investigates, and are they trained? >> Yes, independent
-? What happens to the accused meanwhile? >> No contact, no access
-? How are cases reported to donors? >> At once, without identity
-? How did earlier cases end? >> Consequence stated
-? Are future employers told the truth? >> Within the law
-? Who pays for support? >> Budget
-? What changed afterwards? >> Example
-
+? What help is offered to the person harmed, and what does that person decide?
+- What help is offered, and how quickly? >> Health, safety, law, support
+- What does the survivor decide? >> Consent at each step
+- How is a child's best interest protected? >> Specialists, law on reporting
+- Who pays for support? >> Budget
+? Who investigates, and what happens to the accused meanwhile?
+- Who investigates, and are they trained? >> Yes, independent
+- What happens to the accused meanwhile? >> No contact, no access
+- How are cases reported to donors? >> At once, without identity
+? How did earlier cases end, and what changed?
+- How did earlier cases end? >> Consequence stated
+- Are future employers told the truth? >> Within the law
+- What changed afterwards? >> Example
 ## childsafe | Children and people at risk | T.02 T.04
 why Children, displaced persons and people with disabilities depend more on others.
 small Never one adult alone with a child, and ask before taking a photo.
@@ -141,17 +153,19 @@ see Rules for contact, transport and pictures; consent; risk assessment
 4 Children and people concerned take part in making them.
 5 Protection is built into all planning and influences partners.
 red Pictures of children with names; staff with private chats with youths; overnight stays without leaders of both sexes
-? In which activities do you meet children? >> All known
-? What are staff not allowed to do? >> Can list
-? How are journeys and nights arranged? >> Two adults, both sexes, consent
-? How is consent for pictures obtained? >> Explained, can be withdrawn
-? How do staff communicate with young people digitally? >> Open channels
-? How are children asked what they think? >> Safe, voluntary
-? How do you find children working in the project or at suppliers? >> Checks
-? How are people with disabilities protected? >> Asked, adapted
-? Whom do you call if a child is in danger? >> Number
-? What was last improved? >> Example
-
+? Where do you meet children and people at risk, and what may staff not do?
+- In which activities do you meet children? >> All known
+- What are staff not allowed to do? >> Can list
+- How are people with disabilities protected? >> Asked, adapted
+? How are journeys, pictures and digital contact handled?
+- How are journeys and nights arranged? >> Two adults, both sexes, consent
+- How is consent for pictures obtained? >> Explained, can be withdrawn
+- How do staff communicate with young people digitally? >> Open channels
+? How are children heard and protected when something is wrong?
+- How are children asked what they think? >> Safe, voluntary
+- How do you find children working in the project or at suppliers? >> Checks
+- Whom do you call if a child is in danger? >> Number
+- What was last improved? >> Example
 ## environment | Environment and climate | T.07
 why Projects can harm water, land and people without anyone wanting it.
 small Ten questions before each activity.
@@ -163,17 +177,19 @@ see Environmental assessment; permits; waste; purchases
 4 Followed up in the field. Climate risks influence design.
 5 Own footprint is measured and falls.
 red Permit missing; waste burned behind the office; trees felled
-? How can the work harm the environment? >> Concrete
-? Which permits are needed, and do you have them? >> Valid
-? How are chemicals, medicine and electronics handled? >> Safely
-? How does drought, flood or heat affect the plan? >> Considered
-? What do local people say about land and water? >> Asked
-? How does environment affect purchases? >> Criteria
-? Who follows measures? >> Named
-? How much do you travel, and can it be less? >> Known
-? What did you change after an assessment? >> Example
-? What happens to equipment afterwards? >> Reused, recycled
-
+? How could the work harm the environment, and which permits are needed?
+- How can the work harm the environment? >> Concrete
+- Which permits are needed, and do you have them? >> Valid
+- What do local people say about land and water? >> Asked
+- What did you change after an assessment? >> Example
+? How are waste, purchases, travel and equipment handled?
+- How are chemicals, medicine and electronics handled? >> Safely
+- How does environment affect purchases? >> Criteria
+- How much do you travel, and can it be less? >> Known
+- What happens to equipment afterwards? >> Reused, recycled
+? How does the climate affect the plan, and who follows the measures?
+- How does drought, flood or heat affect the plan? >> Considered
+- Who follows measures? >> Named
 ## equality | Gender equality and inclusion | T.08 M.02
 why Those who are not asked are not reached.
 small Ask women and men separately, and count who takes part.
@@ -185,13 +201,16 @@ see Analysis; data by sex and group; staff and leaders; budget; policy
 4 Women and excluded groups take part in decisions. Violence and extra work are prevented.
 5 Power and norms change, also inside the organisation.
 red Women serve the food and sign the list; no women leaders; "culture" ends the discussion
-? Who does what, owns what and decides what here? >> Analysis
-? What prevents women from taking part? >> Time, travel, permission; handled
-? How are men and boys involved? >> Thought through
-? Which groups are missing? >> Named, sought
-? How accessible are places and information? >> Tested by those concerned
-? How many women lead in the organisation? >> Known, goal
-? What does the work cost women in extra time? >> Considered
-? Can the work lead to violence at home? >> Followed, prevented
-? How much of the budget goes to equality? >> Known
-? What has changed for women, in their words? >> Asked alone
+? Who takes part and decides, and what stands in the way for others?
+- Who does what, owns what and decides what here? >> Analysis
+- What prevents women from taking part? >> Time, travel, permission; handled
+- How are men and boys involved? >> Thought through
+- Which groups are missing? >> Named, sought
+- How accessible are places and information? >> Tested by those concerned
+? How are women represented and budgeted for, inside and outside the organisation?
+- How many women lead in the organisation? >> Known, goal
+- How much of the budget goes to equality? >> Known
+? Can the work add burdens or violence, and what has changed for women?
+- What does the work cost women in extra time? >> Considered
+- Can the work lead to violence at home? >> Followed, prevented
+- What has changed for women, in their words? >> Asked alone

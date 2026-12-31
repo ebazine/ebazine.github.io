@@ -9,17 +9,19 @@ see Certificate; yearly reports; letters from the authority; minutes
 4 Changes in leaders and statutes are reported promptly, and new rules are followed.
 5 Good dialogue with the authority, and others are helped.
 red Certificate without number; other leaders at the authority; warnings not mentioned
-? What type of organisation is it by law? >> Right law and authority
-? Is the certificate valid? Check with the authority. >> Yes
-? Which yearly papers must be sent, and when? >> Proof of last
-? Are leaders registered as they are today? >> Same names
-? Where may you work, and is it registered? >> Districts included
-? Are agreements with districts or ministries needed? >> Valid
-? Have you had remarks from the authority? >> Shown, solved
-? Which new rules came in the last two years? >> Known
-? Who follows changes in law? >> Named
-? Do recipients have valid papers? >> Checked
-
+? Is the organisation validly registered, under the right law and for the right places?
+- What type of organisation is it by law? >> Right law and authority
+- Is the certificate valid? Check with the authority. >> Yes
+- Are leaders registered as they are today? >> Same names
+- Where may you work, and is it registered? >> Districts included
+- Are agreements with districts or ministries needed? >> Valid
+? Which yearly duties apply, who follows them, and when were they last done?
+- Which yearly papers must be sent, and when? >> Proof of last
+- Have you had remarks from the authority? >> Shown, solved
+- Which new rules came in the last two years? >> Known
+- Who follows changes in law? >> Named
+? Do recipients have valid registration too?
+- Do recipients have valid papers? >> Checked
 ## taxreg | Tax registration and standing | R.02
 why Tax debts can freeze accounts, also those with donor money.
 small Ask for a clearance certificate each year.
@@ -31,17 +33,19 @@ see Registration; clearance; account statement from the tax authority; correspon
 4 Own checks before the authority's. Advice is taken in doubtful cases.
 5 No surprises at tax audits.
 red Clearance expired; plan for repayment not mentioned; penalties charged to the project
-? Which taxes are you registered for? >> Right ones
-? Is there a valid clearance certificate? >> Date
-? What does the authority's statement show today? >> No debt, or plan
-? When was the last tax audit, and what was found? >> Shown
-? Which penalties were paid, and with what money? >> Own
-? Are you exempt from anything, and on what paper? >> Decision
-? Who prepares and who checks returns? >> Two persons
-? Is income from own business taxed? >> Reported
-? How are deadlines followed? >> Calendar
-? When did you last get advice? >> When rules changed
-
+? Which taxes is the organisation registered for, and is there a valid clearance?
+- Which taxes are you registered for? >> Right ones
+- Is there a valid clearance certificate? >> Date
+- What does the authority's statement show today? >> No debt, or plan
+- Are you exempt from anything, and on what paper? >> Decision
+- Is income from own business taxed? >> Reported
+? Who prepares, checks and sends returns, and when?
+- Who prepares and who checks returns? >> Two persons
+- How are deadlines followed? >> Calendar
+- When did you last get advice? >> When rules changed
+? What did the last tax audit find, and with what money were penalties paid?
+- When was the last tax audit, and what was found? >> Shown
+- Which penalties were paid, and with what money? >> Own
 ## paye | Salary tax and tax withheld | R.03 H.03
 why Withheld tax belongs to the state, not to the partner's cash.
 small Pay the tax the same day as salaries.
@@ -53,17 +57,19 @@ see Three months of returns against payroll; withheld tax on consultants and ren
 4 Payroll, ledger and returns are reconciled each month.
 5 Changes in the law are applied from the first day.
 red "Net salary" agreements with unclear tax; allowances outside; consultants without deduction
-? Does the tax reported equal payroll? >> Same sum for three months
-? Which benefits and allowances are taxed? >> By law
-? How are short contracts and casual workers handled? >> Right rate
-? How do you check a consultant's tax status? >> Certificate
-? What is withheld on services, rent and payments abroad? >> By current rule
-? Do those paid get a certificate? >> Yes
-? When was the last payment made? >> Before the deadline
-? How are errors corrected? >> New return
-? Which rates apply now, and where did you check? >> Authority's own source
-? Is tax calculated the same for all donors? >> Yes
-
+? Does the tax reported agree with payroll, on all pay and benefits and for all donors?
+- Does the tax reported equal payroll? >> Same sum for three months
+- Which benefits and allowances are taxed? >> By law
+- How are short contracts and casual workers handled? >> Right rate
+- Which rates apply now, and where did you check? >> Authority's own source
+- Is tax calculated the same for all donors? >> Yes
+? What is withheld from consultants, services and rent?
+- How do you check a consultant's tax status? >> Certificate
+- What is withheld on services, rent and payments abroad? >> By current rule
+- Do those paid get a certificate? >> Yes
+? When was tax last paid, and how are errors corrected?
+- When was the last payment made? >> Before the deadline
+- How are errors corrected? >> New return
 ## social | Social security and health insurance | R.04 H.02
 why Unpaid contributions hit staff when they are ill, old or parents.
 small Let each staff member check their own record.
@@ -75,17 +81,19 @@ see Returns against staff list; payments; staff's own records; occupational inju
 4 Reconciled monthly, and staff can follow their records.
 5 Extra protection is offered to those outside the system.
 red Fewer registered than on payroll; same person under two numbers; contributions deducted but not paid
-? Are all staff registered? >> Same number as payroll
-? On which pay are contributions calculated? >> As the law now says
-? Are pension, maternity, injury and health covered? >> All required
-? When was it last paid? >> Before the deadline
-? Let two staff check their records. >> They agree
-? How are new and leaving staff reported? >> Same month
-? What debts exist? >> None, or plan
-? How are casual workers protected? >> By law, insured
-? Is the employer's part budgeted? >> Yes
-? What happened at the last accident at work? >> Reported, paid
-
+? Are all staff registered, on the right pay and for the right cover?
+- Are all staff registered? >> Same number as payroll
+- On which pay are contributions calculated? >> As the law now says
+- Are pension, maternity, injury and health covered? >> All required
+- How are casual workers protected? >> By law, insured
+? When are contributions paid, by whom, and are there debts?
+- When was it last paid? >> Before the deadline
+- Let two staff check their records. >> They agree
+- How are new and leaving staff reported? >> Same month
+- What debts exist? >> None, or plan
+? Is the employer's share budgeted, and what happened at the last accident?
+- Is the employer's part budgeted? >> Yes
+- What happened at the last accident at work? >> Reported, paid
 ## vat | VAT and receipts | R.05 P.08
 why Receipts without the required electronic invoice can be refused, and VAT that can be returned is the project's money.
 small Refuse to pay without a correct receipt.
@@ -97,13 +105,16 @@ see Ten receipts; exemption papers; refund claims; money returned
 4 VAT is booked apart, claims are sent in time and money returns to the project.
 5 Suppliers are chosen and helped so that receipts are always right.
 red Handwritten receipts from large shops; refund to another project; claims never sent
-? Do receipts carry the partner's tax number and required codes? >> Yes, checked
-? How do you check that a receipt is genuine? >> Authority's service
-? What do you do when a seller cannot give one? >> Allowed exception, documented
-? Which purchases are exempt from VAT, and on what decision? >> Paper valid
-? Who sends refund claims, and how often? >> In time
-? How much is waiting to be returned? >> List by age
-? To which project did the last refund go? >> The one that paid
-? Does the donor accept VAT as a cost? >> Agreement read
-? How is VAT shown in reports? >> Without double counting
-? How are purchases in markets and villages handled? >> Simple rule, limit
+? Are receipts correct and genuine, and what is done when a seller cannot give one?
+- Do receipts carry the partner's tax number and required codes? >> Yes, checked
+- How do you check that a receipt is genuine? >> Authority's service
+- What do you do when a seller cannot give one? >> Allowed exception, documented
+- How are purchases in markets and villages handled? >> Simple rule, limit
+? How is VAT exempted or claimed back, by whom and when?
+- Which purchases are exempt from VAT, and on what decision? >> Paper valid
+- Who sends refund claims, and how often? >> In time
+- How much is waiting to be returned? >> List by age
+- To which project did the last refund go? >> The one that paid
+? How is VAT treated in budgets and reports to donors?
+- Does the donor accept VAT as a cost? >> Agreement read
+- How is VAT shown in reports? >> Without double counting

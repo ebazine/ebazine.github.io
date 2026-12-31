@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ViewProps } from '../App';
 import { applies, CONCLUSION_LABEL, emptyRating, isExtendedDepth, moduleOn, type CtrlState } from '../engine/assess';
 import { engType } from '../engine/defaults';
-import { deepFor, deepState, LEVELS } from '../engine/deep';
+import { DEEP, deepFor, deepInScope, deepState, homeOf, LEVELS, type DeepArea } from '../engine/deep';
 import { BEAST, DOMAIN, DOMAINS } from '../engine/library';
 import type { Method, Rating } from '../engine/types';
 import { Area, Btn, Choice, EditBtn, Empty, Field, Meter, More, nextId, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
@@ -31,12 +31,28 @@ function Status({ s }: { s: CtrlState }) {
 
 export function Controls(p: ViewProps) {
   const { ev, sub, mode } = p;
-  if (sub && DOMAIN[sub]) {
-    const own = ev.states.filter(s => s.ctrl.domain === sub && live(s)), s = own.find(x => x.status === 'unaddressed') ?? own[0];
-    if (s) return <Detail key={s.ctrl.id} {...p} s={s} mode={undefined} />;
-  }
+  if (sub && DOMAIN[sub]) return <Topic key={sub} {...p} code={sub} />;
   const s = sub ? ev.states.find(x => x.ctrl.id === sub) : undefined;
   return s ? <Detail key={s.ctrl.id} {...p} s={s} mode={mode} /> : <Topics {...p} />;
+}
+
+const SubRow = ({ a, c, go, note }: Pick<ViewProps, 'c' | 'go'> & { a: DeepArea; note?: string }) => { const s = deepState(c, a);
+  return <button className="sub" onClick={() => go('deep', a.id)}><span><b>{a.title}</b>{(note || s.answered > 0) && <small>{note ?? `${s.answered} of ${s.total} questions answered`}</small>}</span><span className="row">{s.weak > 0 && <Pill tone="warn">{s.weak} weak</Pill>}{s.level && <span className="small soft nowrap" title={LEVELS[s.level - 1]}>Level {s.level}</span>}</span></button>; };
+const mark = (s: CtrlState) => s.ctrl.tier === 'floor' ? ' · ★ floor control' : s.ctrl.tier === 'critical' ? ' · ◆ critical control' : '';
+
+// ── One topic: its sub-topics, each with its questions and controls ───
+function Topic({ c, ev, go, code }: ViewProps & { code: string }) {
+  const own = DEEP.filter(a => a.domain === code), states = ev.states.filter(s => s.ctrl.domain === code && live(s)), of = (a: DeepArea) => states.filter(s => homeOf(s.ctrl)?.id === a.id);
+  const fits = own.filter(a => !c.engagement.type || of(a).length || deepInScope(ev, a)), rest = own.filter(a => !fits.includes(a)), todo = states.filter(s => s.inScope && s.status === 'unaddressed'), scope = states.filter(s => s.inScope);
+  return <>
+    <div className="crumb"><button className="link" onClick={() => go('controls')}>← All topics</button><span className="soft">{scope.length - todo.length} of {scope.length} controls rated</span></div>
+    <h1>{DOMAIN[code].name}</h1>
+    <p className="lead">Open a sub-topic in bold for its questions. Rate the controls listed under it.</p>
+    {todo[0] && <p><Btn kind="primary" onClick={() => go('controls', todo[0].ctrl.id)}>Go straight to rating →</Btn></p>}
+    <ul className="lines boxed subs">{fits.map(a => <li key={a.id}><SubRow a={a} c={c} go={go} />
+      {of(a).map(s => <button key={s.ctrl.id} className="ctl" onClick={() => go('controls', s.ctrl.id)}><span>{s.ctrl.title}<small>{s.ctrl.id}{mark(s)}</small></span><span className="row"><Status s={s} /></span></button>)}</li>)}</ul>
+    {rest.length > 0 && <More label={`Less relevant here (${rest.length})`}><ul className="lines boxed subs">{rest.map(a => <li key={a.id}><SubRow a={a} c={c} go={go} /></li>)}</ul></More>}
+  </>;
 }
 
 // ── The list of topics ────────────────────────────────────────────────
@@ -47,19 +63,21 @@ function Topics({ c, ev, go }: ViewProps) {
   const start = keyTodo[0] ?? todo[0];
   const list = q.trim() ? ev.states.filter(s => `${s.ctrl.id} ${s.ctrl.title} ${s.ctrl.question}`.toLowerCase().includes(q.trim().toLowerCase()))
     : show === 'key' ? ev.states.filter(s => live(s) && isKey(s)) : show === 'todo' ? ev.states.filter(s => s.inScope && (s.status === 'unaddressed' || s.issues.length)) : show === 'weak' ? ev.states.filter(s => s.status === 'rated' && (s.effective as number) <= 2) : null;
+  const find = q.trim().toLowerCase(), subs = find.length < 3 ? [] : DEEP.filter(a => [a.title, ...a.qs.flatMap(x => [x.q, ...x.points.map(y => y.q)])].join(' ').toLowerCase().includes(find));
   return <>
     <h1>Rate controls</h1>
-    <p className="lead">Each control is one question. Say what you saw, pick the description that fits, and move on.</p>
+    <p className="lead">Choose a topic. Its sub-topics hold the questions to ask, and the controls you rate from the answers.</p>
     {start && <section className="next"><div><span className="k">{scope.length - todo.length} of {scope.length} answered</span><h2>{keyTodo.length ? 'Start with the key controls' : 'The key controls are done'}</h2>
       <p>{keyTodo.length ? `${keyTodo.length} left. One key control that fails decides its whole topic, so you learn the most here.` : `${todo.length} standard controls left.`}</p></div>
       <Btn kind="accent" onClick={() => go('controls', start.ctrl.id, keyTodo.length ? 'key' : undefined)}>Rate the next one →</Btn></section>}
     <p className="small soft">Prefer pen and paper? <button className="link" onClick={() => go('paper')}>Print the questions, or upload a form you have filled in</button>.</p>
     <div className="row toolbar"><Seg aria="Show" value={show} allowClear={false} onChange={v => { setShow(String(v)); setQ(''); }} options={[{ value: 'topics', label: 'By topic' }, { value: 'key', label: `Key controls (${key.length})` }, { value: 'todo', label: `To do (${todo.length})` }, { value: 'weak', label: 'Weak' }]} />
-      <input type="search" placeholder="Search controls" value={q} onChange={e => setQ(e.target.value)} aria-label="Search controls" /></div>
-    {list ? !list.length ? <Empty title={q ? 'Nothing matches your search' : show === 'todo' ? 'Nothing left to do here' : 'No weak controls'} /> :
-      <ul className="lines boxed">{list.map(s => <li key={s.ctrl.id}><button onClick={() => go('controls', s.ctrl.id, show === 'key' && !q && isKey(s) ? 'key' : undefined)}><span>{s.ctrl.title}<small>{s.ctrl.id} · {DOMAIN[s.ctrl.domain].name}{s.ctrl.tier === 'floor' ? ' · ★ floor control' : s.ctrl.tier === 'critical' ? ' · ◆ critical control' : ''}</small></span><span className="row"><Status s={s} /></span></button></li>)}</ul>
+      <input type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} aria-label="Search questions and controls" /></div>
+    {subs.length > 0 && <><h2>Sub-topics</h2><ul className="lines boxed subs">{subs.map(a => <li key={a.id}><SubRow a={a} c={c} go={go} note={DOMAIN[a.domain].name} /></li>)}</ul>{list && list.length > 0 && <h2>Controls</h2>}</>}
+    {list ? !list.length ? !subs.length && <Empty title={q ? 'Nothing matches your search' : show === 'todo' ? 'Nothing left to do here' : 'No weak controls'} /> :
+      <ul className="lines boxed">{list.map(s => <li key={s.ctrl.id}><button onClick={() => go('controls', s.ctrl.id, show === 'key' && !q && isKey(s) ? 'key' : undefined)}><span>{s.ctrl.title}<small>{s.ctrl.id} · {DOMAIN[s.ctrl.domain].name}{mark(s)}</small></span><span className="row"><Status s={s} /></span></button></li>)}</ul>
       : <div className="topics">{ev.domains.filter(d => d.inScope).map(d => <button key={d.code} className="topic" onClick={() => go('controls', d.code)}>
-        <b>{DOMAIN[d.code].name}</b><span className="small soft">{d.addressed} of {d.inScope} answered</span><Meter value={d.addressed / d.inScope} />
+        <b>{DOMAIN[d.code].name}</b><span className="small soft">{DEEP.filter(a => a.domain === d.code).length} sub-topics · {d.addressed} of {d.inScope} controls rated</span><Meter value={d.addressed / d.inScope} />
         {d.conclusion !== 'notStarted' && d.conclusion !== 'incomplete' && <Pill tone={toneOf(d.conclusion)}>{CONCLUSION_LABEL[d.conclusion].split(' – ')[0]}</Pill>}</button>)}</div>}
   </>;
 }
@@ -120,7 +138,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
   const raised = c.findings.filter(f => f.controls.includes(ctrl.id));
   const forward = () => after ? go('controls', after.ctrl.id, keyMode ? 'key' : undefined) : nextTopic ? go('controls', nextTopic) : go('controls');
   return <>
-    <div className="crumb"><button className="link" onClick={() => go('controls')}>← All topics</button><span className="soft">{keyMode ? 'Key controls' : DOMAIN[ctrl.domain].name}, {idx + 1} of {list.length}</span></div>
+    <div className="crumb"><button className="link" onClick={() => keyMode ? go('controls') : go('controls', ctrl.domain)}>← {keyMode ? 'All topics' : DOMAIN[ctrl.domain].name}</button><span className="soft">{keyMode ? 'Key controls' : DOMAIN[ctrl.domain].name}, {idx + 1} of {list.length}</span></div>
     <div className="strip" role="group" aria-label="Controls in this list">{list.map((x, i) => <button key={x.ctrl.id} className={`sq r${x.effective ?? 0}${x.status !== 'unaddressed' ? ' did' : ''}`} aria-current={x.ctrl.id === ctrl.id ? 'true' : undefined} title={`${i + 1}. ${x.ctrl.title}`} aria-label={`${i + 1}. ${x.ctrl.title}${x.effective ? `, rated ${x.effective}` : x.status === 'unaddressed' ? ', to do' : ''}`} onClick={() => go('controls', x.ctrl.id, keyMode ? 'key' : undefined)} />)}</div>
     <div className="one">
       <article className="ask" aria-labelledby="ctrl-title">
@@ -160,7 +178,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
         <h3>Ask for</h3><ul>{ctrl.evidence.split(/;\s*/).filter(Boolean).map((x, i) => <li key={i}>{x.replace(/^./, y => y.toUpperCase())}</li>)}</ul>
         <h3>Test</h3><p>{ctrl.test}</p>
         {ctrl.redFlags && <><h3>Watch out for</h3><p>{ctrl.redFlags}</p></>}
-        {deepFor(ctrl.id).length > 0 && <><h3>Dig deeper</h3><ul className="digs">{deepFor(ctrl.id).map(a => { const d = deepState(c, a); return <li key={a.id}><button className="link" onClick={() => go('deep', a.id)}>{a.title}</button> <span className="small soft">{d.level ? `level ${d.level}, ${LEVELS[d.level - 1].toLowerCase()}${d.weak ? `, ${d.weak} weak` : ''}` : d.answered ? `${d.answered} of ${d.total} answered` : `${d.total} questions`}</span></li>; })}</ul></>}
+        {deepFor(ctrl.id).length > 0 && <><h3>Questions that help</h3><ul className="digs">{deepFor(ctrl.id).map(a => { const d = deepState(c, a); return <li key={a.id}><button className="link" onClick={() => go('deep', a.id)}>{a.title}</button> <span className="small soft">{d.level ? `level ${d.level}, ${LEVELS[d.level - 1].toLowerCase()}${d.weak ? `, ${d.weak} weak` : ''}` : d.answered ? `${d.answered} of ${d.total} answered` : `${d.total} questions`}</span></li>; })}</ul></>}
         {link && <p><a href={link[0]} target="_blank" rel="noreferrer">{link[1]} ↗</a></p>}
         <More label="Where this rule comes from"><dl className="src"><dt>Authority</dt><dd>{ctrl.authority}</dd><dt>Source</dt><dd>{ctrl.source}</dd><dt>COSO 2013</dt><dd>{ctrl.coso || '–'}</dd><dt>Other frameworks</dt><dd>{ctrl.frameworks || '–'}</dd>{ctrl.country && <><dt>Country</dt><dd>{ctrl.country}</dd></>}<dt>Who leads</dt><dd>{ctrl.lead}</dd><dt>Typical donor response</dt><dd>{ctrl.response || '–'}</dd></dl></More>
         {ctrl.beasts.length > 0 && <More label="Frauds that thrive here"><div className="beasts">{ctrl.beasts.map(id => { const b = BEAST[id]; return b && <a key={id} className="beast" style={{ ['--c' as string]: b.colour }} href="https://ebazine.github.io/bestiary/" target="_blank" rel="noreferrer">

@@ -1,6 +1,6 @@
 // Puts what was read from a paper form into a case. Empty answers never erase anything.
 import { emptyRating } from '../engine/assess';
-import { DEEP_AREA, deepOf } from '../engine/deep';
+import { answerOf, DEEP_AREA, deepOf } from '../engine/deep';
 import type { Case } from '../engine/types';
 
 const nextDocId = (c: Case) => { let n = 1; const id = () => `D${String(n).padStart(2, '0')}`; while (c.evidence.some(d => d.id === id())) n++; return id(); };
@@ -23,7 +23,7 @@ export function current(c: Case, id: string): string {
     case 'type': return c.engagement.type; case 'ground': return c.engagement.simplifiedGround; case 'fwd': return c.engagement.modules.forwarding;
     case 'g': return c.gate[a]?.status ?? ''; case 'x': return c.context.scores[a]?.unknown ? 'unknown' : String(c.context.scores[a]?.score ?? '');
     case 'c': return f === 'ev' ? r?.evidence ?? '' : f === 'd' ? String(r?.design ?? '') : f === 'o' ? String(r?.oe ?? '') : '';
-    case 'd': return f === 'level' ? String(c.deep?.[a]?.level ?? '') : c.deep?.[a]?.a[f]?.v ?? '';
+    case 'd': return f === 'level' ? String(c.deep?.[a]?.level ?? '') : (q => q ? answerOf(c, DEEP_AREA[a], q).v : '')(DEEP_AREA[a]?.qs.find(q => q.key === f));
     case 'b': return c.budget.items[a]?.found ?? ''; case 'm': return c.budget.musts[a] ?? ''; default: return '';
   }
 }
@@ -58,7 +58,7 @@ export function applyForm(c: Case, { checks, texts }: Answers): void {
     else if (k === 'd') {
       const a = DEEP_AREA[id], lvl = one(`${key}:level`), sum = txt(`${key}:sum`), said = a?.qs.filter(q => one(`${key}:${q.key}`) || txt(`${key}:${q.key}:note`)) ?? []; if (!a || !(lvl || sum || said.length)) continue;
       const r = deepOf(c, id); if (lvl) r.level = Number(lvl); if (sum) r.note = sum;
-      for (const q of said) { const x = r.a[q.key] ??= { v: '', note: '' }; put(x, 'v', one(`${key}:${q.key}`)); put(x, 'note', txt(`${key}:${q.key}:note`)); }
+      for (const q of said) { const x = r.a[q.key] ??= answerOf(c, a, q); put(x, 'v', one(`${key}:${q.key}`)); put(x, 'note', txt(`${key}:${q.key}:note`)); }
     }
     else if (k === 'c') {
       const ev = one(`${key}:ev`), d = one(`${key}:d`), o = one(`${key}:o`), docs = checks[`${key}:doc`] ?? [], obs = txt(`${key}:obs`), page = txt(`${key}:page`);
