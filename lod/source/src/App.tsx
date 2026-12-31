@@ -8,6 +8,7 @@ import { nextStep, steps, tools, type Step } from './engine/steps';
 import type { Case } from './engine/types';
 import { clearUndo, deleteCase, download, exportCase, fileName, load, putCase, readFile, undoLast, updateCase, useStore } from './store';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Pill, PlumbMark, Text } from './ui/kit';
+import { Analysis } from './views/Analysis';
 import { Controls } from './views/Controls';
 import { Deep } from './views/Deep';
 import { Overview } from './views/Overview';
@@ -32,7 +33,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   checks: { label: 'Extra checks', C: Checks }, forwarding: { label: 'Forwarding of funds', C: Forwarding }, audits: { label: 'Audits', C: Audits }, budget: { label: 'Budget', C: Budget },
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Testing', C: Testing },
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
-  conclusions: { label: 'Result', C: Conclusions }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
+  conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
   evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper },
 };
 const toneOfVerdict = (t: string) => t === 'good' || t === 'bad' || t === 'warn' ? t : 'neutral';

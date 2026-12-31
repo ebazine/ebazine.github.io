@@ -3,8 +3,10 @@ import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
 import { dueOf, findingActions, followUpIntensity, kpis, outputs, summary, topRisks, VERDICT } from '../engine/decide';
 import { ACTION_TYPES, engType } from '../engine/defaults';
 import { DEEP, deepState, LEVELS, weakPoints } from '../engine/deep';
+import { analyse } from '../engine/analysis';
 import { DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
+import { DepthTable, FocusBars, ScoreTable } from './Analysis';
 import { Btn, fmtN, pct } from '../ui/kit';
 
 export function Report({ c, ev }: ViewProps) {
@@ -13,6 +15,7 @@ export function Report({ c, ev }: ViewProps) {
   const limits = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided' || s.status === 'na');
   const overrides = ev.domains.filter(d => d.overridden);
   const dug = DEEP.map(a => ({ a, s: deepState(c, a) })).filter(x => x.s.started);
+  const an = analyse(c, ev);
   const tl = Object.fromEntries(ACTION_TYPES.map(t => [t.id, t.label]));
   return <>
     <div className="row noprint" style={{ marginBottom: 14 }}><Btn kind="primary" onClick={() => print()}>Print or save as PDF</Btn><span className="soft small">Uses your browser's print dialog. Choose "Save as PDF" to keep a file.</span></div>
@@ -53,6 +56,13 @@ export function Report({ c, ev }: ViewProps) {
       <p>{ev.exceptions.length} red flag(s) raised by the checks, each with a recorded decision{ev.exceptions.some(e => !(c.exceptions[e.id]?.disposition)) ? ' (some still open)' : ''}.</p>
       <h2>9. Evidence relied on</h2>
       <table><tbody>{c.evidence.map(d => <tr key={d.id}><td>{d.id}</td><td>{d.title}</td><td>{d.date}</td><td>{d.source}</td><td>{d.classification}</td></tr>)}</tbody></table>
+      {an.text.length > 0 && <><h2>Annex. Analysis of the review</h2>
+        <p>What the review scored and what it focused on. It describes the work done and does not affect the conclusions.</p>
+        <ul>{an.text.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        {an.rated > 0 && <><h3>Scores</h3><ScoreTable a={an} /></>}
+        <h3>Focus by type of area</h3><FocusBars a={an} />
+        <h3>Depth by topic</h3><DepthTable a={an} />
+        {an.looks.length > 0 && <><h3>Worth another look</h3><ul>{an.looks.map((l, i) => <li key={i}>{l.text}</li>)}</ul></>}</>}
       {dug.length > 0 && <><h2>Annex. Sub-topics examined</h2>
         <p>{dug.length} of {DEEP.length} sub-topics were examined with detailed questions. The levels run from 1, missing, to 5, leading. They support the control ratings and do not replace them.</p>
         <table><thead><tr><th>Sub-topic</th><th>Level</th><th>Answered</th><th>Strong / partly / weak</th><th>Summary and weak points</th></tr></thead><tbody>

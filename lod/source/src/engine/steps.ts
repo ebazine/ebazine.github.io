@@ -58,7 +58,7 @@ export function steps(c: Case, ev: Evaluation): Step[] {
       status: resolveNothing ? 'todo' : o.resolve.length ? 'active' : 'done', progress: null,
       detail: flags ? `${plural(flags, 'red flag')} to decide on` : resolveNothing ? 'Fills up as you work' : o.resolve.length ? LEFT[o.resolve[0].id] ?? 'Not complete' : finds ? `${plural(finds, 'finding')} to follow up` : 'Done' },
     { id: 'conclude', n: 5, label: 'Conclude', about: 'The recommendation, the report and the sign-off', open: o.conclude,
-      sections: [{ view: 'conclusions', label: 'Result' }, { view: 'outputs', label: 'Lists to copy' }, { view: 'report', label: 'Report' }],
+      sections: [{ view: 'conclusions', label: 'Result' }, { view: 'analysis', label: 'Analysis' }, { view: 'outputs', label: 'Lists to copy' }, { view: 'report', label: 'Report' }],
       status: final ? 'done' : ev.ready ? 'active' : 'todo', progress: null, detail: final ? 'Final and locked' : ev.ready ? 'Ready to finalise' : `${plural(ev.checks.filter(x => !x.ok).length, 'thing')} left` },
   ];
 }

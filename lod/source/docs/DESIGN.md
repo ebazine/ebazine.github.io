@@ -55,6 +55,15 @@ Documents, the control library, method settings and the audit trail sit in the t
 - The suggested level needs at least two answers, and never exceeds 4.
 - `Case.deep` is left out until used, so that the fingerprint of older final cases still holds.
 
+## Analysis
+
+`src/engine/analysis.ts` only reads the case and the evaluation, and nothing in the engine reads it back.
+
+- Focus is the share of all answers, one for each control answered and one for each question answered. It is compared with the share if everything in scope had been answered, because a large topic always gets many answers.
+- Depth follows fixed rules, shown to the user. "Backed by documents" means verified or partly verified, after the evidence rules have been applied.
+- The average is shown for information. A floor control must not be averaged away.
+- The types of area are groups of topics in `AREA_TYPES`. Every topic belongs to exactly one.
+
 ## Paper form
 
 `src/form` prints the questions and reads them back, without any network connection.

@@ -22,6 +22,10 @@ The Overview always names the one thing to do next.
 
 Each of the 14 topics is split into sub-topics with three broad questions. Each question has points to follow up and what a good answer looks like. A sub-topic also says whom to ask, what to see, the warning signs, and what to expect at five levels of maturity. The answers support the ratings and never change them. The texts are in `src/data/deep`, one file per topic. See `docs/DESIGN.md`.
 
+## Analysis
+
+`Conclude → Analysis` shows how the ratings are spread, which types of area the review focused on, how deep each topic was reviewed, what the ratings rest on, and where these do not fit together. It is worked out from the answers and is included in the report. See `docs/DESIGN.md`.
+
 ## Paper form
 
 The questions can be printed, answered with a pen, scanned and read back (`Paper form`). Crosses are read automatically; handwriting is shown beside a field to type in; text typed into the PDF is read exactly. Everything happens in the browser. See `docs/DESIGN.md`.

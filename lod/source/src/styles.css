@@ -248,6 +248,13 @@ input.file { flex: 1 1 320px; padding: 7px }
 .pick { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--rule); border-radius: 9px } .pick li + li { border-top: 1px solid var(--rule-2) }
 .pick-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 14px } .pick-head label { display: flex; align-items: center; gap: 9px; cursor: pointer } .pick-head .link { white-space: nowrap } .pick .checks-col { margin: 0; padding: 4px 14px 16px 40px }
 
+/* ── analysis ─────────────────────────────────────── */
+.scroll { overflow-x: auto } .scroll table { min-width: 640px } th.n, td.n { text-align: center; font-variant-numeric: tabular-nums } .scores .cell { background: var(--rt); border: 2px solid var(--ground); border-radius: 7px; font-weight: 700; print-color-adjust: exact } .scores .total td { border-top: 2px solid var(--rule) } .scroll .link { text-align: left }
+.focus { margin: 0; break-inside: avoid } .focus ul { list-style: none; margin: 0; padding: 0 } .focus li { display: grid; grid-template-columns: minmax(170px, 250px) 1fr 84px; gap: 16px; align-items: center; padding: 8px 0 } .focus small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; line-height: 1.35 }
+.track { position: relative; height: 16px; border-left: 1px solid var(--faint) } .track i { display: block; height: 100%; background: var(--info); border-radius: 0 4px 4px 0; print-color-adjust: exact } .track em { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--ground); print-color-adjust: exact }
+.key-bar { display: inline-block; width: 16px; height: 10px; background: var(--info); border-radius: 0 3px 3px 0; print-color-adjust: exact } .key-tick { display: inline-block; width: 3px; height: 14px; background: var(--ink); margin-left: 16px; vertical-align: -2px; print-color-adjust: exact }
+@media (max-width: 620px) { .focus li { grid-template-columns: 1fr 74px; gap: 4px 12px } .focus li > span { grid-column: 1 / -1 } }
+
 /* ── audit upload ──────────────────────────────────── */
 .read h4 { margin: 26px 0 6px; font-size: 17px }
 .from { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4px 20px; align-items: end; padding: 9px 0; border-bottom: 1px solid var(--rule-2); flex: 1; min-width: 0 } .from .field { margin: 0 } .from p { margin: 6px 0 0 }

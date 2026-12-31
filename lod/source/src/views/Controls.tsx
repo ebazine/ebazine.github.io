@@ -70,6 +70,7 @@ function Topics({ c, ev, go }: ViewProps) {
     {start && <section className="next"><div><span className="k">{scope.length - todo.length} of {scope.length} answered</span><h2>{keyTodo.length ? 'Start with the key controls' : 'The key controls are done'}</h2>
       <p>{keyTodo.length ? `${keyTodo.length} left. One key control that fails decides its whole topic, so you learn the most here.` : `${todo.length} standard controls left.`}</p></div>
       <Btn kind="accent" onClick={() => go('controls', start.ctrl.id, keyTodo.length ? 'key' : undefined)}>Rate the next one →</Btn></section>}
+    {!start && scope.length > 0 && <section className="next"><div><span className="k">All {scope.length} answered</span><h2>See the analysis</h2><p>What the review scored, and which areas it focused on.</p></div><Btn kind="accent" onClick={() => go('analysis')}>Open the analysis →</Btn></section>}
     <p className="small soft">Prefer pen and paper? <button className="link" onClick={() => go('paper')}>Print the questions, or upload a form you have filled in</button>.</p>
     <div className="row toolbar"><Seg aria="Show" value={show} allowClear={false} onChange={v => { setShow(String(v)); setQ(''); }} options={[{ value: 'topics', label: 'By topic' }, { value: 'key', label: `Key controls (${key.length})` }, { value: 'todo', label: `To do (${todo.length})` }, { value: 'weak', label: 'Weak' }]} />
       <input type="search" placeholder="Search" value={q} onChange={e => setQ(e.target.value)} aria-label="Search questions and controls" /></div>
