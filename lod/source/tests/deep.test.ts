@@ -48,7 +48,11 @@ describe('sub-topic questions on paper', () => {
     for (const a of DEEP) { const l = deepPages(a.id).map(layout), ids = l.flatMap(x => x.groups.map(g => g.id)); expect(ids).toEqual([...a.qs.map(q => `d:${a.id}:${q.key}`), `d:${a.id}:level`]); expect(l.flatMap(x => x.writes).filter(w => w.id.endsWith(':sum'))).toHaveLength(1); }
   });
   it('are recognised by their code', () => { for (const p of pages) expect(decode(encode(p, 77))).toEqual({ desc: p, tag: 77 }); });
-  it('are printed only for the chosen topics', () => { expect(formPages(['deep']).length).toBe(1); expect(new Set(formPages(['deep'], undefined, false, ['H']).slice(1).map(p => p.ids[0].split('-')[0]))).toEqual(new Set(['H'])); });
+  it('are printed only when chosen, topic by topic after the controls of their topic', () => {
+    expect(formPages([], undefined, false, ['H-tor', 'S-flow']).map(p => p.ids[0])).toEqual([undefined, 'S-flow', 'H-tor']);
+    const p = formPages(['controls'], undefined, false, DEEP.map(a => a.id)).slice(2), order = p.map(x => [DOMAINS.findIndex(d => x.ids[0].startsWith(d.code)), x.kind === 'deep' ? 1 : 0]);
+    expect(order).toEqual([...order].sort((a, b) => a[0] - b[0] || a[1] - b[1])); expect(p.filter(x => x.kind === 'controls').flatMap(x => x.ids).sort()).toEqual(CONTROLS.map(c => c.id).sort()); expect(p.filter(x => x.kind === 'deep').length).toBe(DEEP.length);
+  });
   it('are read from a scan, also a crooked one', () => {
     for (const id of ['H-tor', 'T-seahpolicy']) for (const d of deepPages(id)) { const l = layout(d), marks: Record<string, 'x'> = {}; l.groups.forEach((g, i) => { marks[`${g.id}=${g.options[i % g.options.length].value}`] = 'x'; });
       const r = readPage(scan(d, marks, [[120, 60], [1200, 130], [1150, 1700], [60, 1640]])); if (!r.ok) throw new Error(r.why); expect(r.page.groups.map(g => [g.values[0], g.unsure])).toEqual(l.groups.map((g, i) => [g.options[i % g.options.length].value, ''])); }

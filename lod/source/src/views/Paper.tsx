@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { nav, type ViewProps } from '../App';
 import { applyForm, current, problem, type Answers } from '../form/apply';
 import type { Scan } from '../form/files';
-import { caseTag, formPages, KINDS, PAGE, type Group, type Layout, type Part, type Rect, type Write } from '../form/layout';
+import { caseTag, deepChoices, formPages, KINDS, PAGE, type Group, type Layout, type Part, type Rect, type Write } from '../form/layout';
 import { DEEP, DEEP_AREA } from '../engine/deep';
-import { CONTROLS, DOMAINS } from '../engine/library';
+import { CONTROL, CONTROLS, DOMAIN, DOMAINS } from '../engine/library';
 import { newCase } from '../engine/newCase';
 import { steps } from '../engine/steps';
 import { evaluate } from '../engine/decide';
@@ -12,11 +12,15 @@ import type { Case } from '../engine/types';
 import { download, putCase, updateCase, useStore } from '../store';
 import { Btn, Check, Field, Fold, Meter, More, Panel, Pill, Seg } from '../ui/kit';
 
-const PARTS: { id: Part; label: string }[] = [{ id: 'basics', label: 'The basics' }, { id: 'gate', label: 'Basic requirements (appraisals)' }, { id: 'context', label: 'Context risk' }, { id: 'controls', label: 'Controls' }, { id: 'deep', label: 'Questions in the sub-topics' }, { id: 'budget', label: 'Budget' }, { id: 'finance', label: 'Financial health' }];
+const PARTS: { id: Part; label: string }[] = [{ id: 'basics', label: 'The basics' }, { id: 'gate', label: 'Basic requirements (appraisals)' }, { id: 'context', label: 'Context risk' }, { id: 'controls', label: 'Controls' }, { id: 'budget', label: 'Budget' }, { id: 'finance', label: 'Financial health' }];
 const TITLE: Record<string, string> = { cover: 'Cover', basics: 'The basics', docs: 'Documents', gate: 'Basic requirements', context: 'Context risk', budget: 'Budget', finance: 'Financial health' };
-const pageTitle = (l: Layout) => l.desc.kind === 'deep' ? `${DEEP_AREA[l.desc.ids[0]].title}, page ${l.desc.ids[1]}` : l.desc.kind === 'controls' ? `Controls ${l.desc.ids.join(', ')}` : TITLE[l.desc.kind];
+const pageTitle = (l: Layout) => { const [id, no] = l.desc.ids; return l.desc.kind === 'deep' ? `${DOMAIN[DEEP_AREA[id].domain].name}: ${DEEP_AREA[id].title}${no === '1' ? '' : `, page ${no}`}` : l.desc.kind === 'controls' ? `Controls ${l.desc.ids.join(', ')}` : TITLE[l.desc.kind]; };
 const pageKey = (l: Layout) => l.desc.kind + l.desc.ids.join();
-const rank = (l: Layout) => l.desc.kind === 'deep' ? 5500 + DEEP.findIndex(a => a.id === l.desc.ids[0]) / 10 + Number(l.desc.ids[1]) / 100 : KINDS.indexOf(l.desc.kind) * 1000 + (l.desc.ids[0] ? CONTROLS.findIndex(x => x.id === l.desc.ids[0]) : 0);
+/** The same order as in the printed form: topic by topic, first the controls and then the sub-topics. */
+const rank = (l: Layout) => {
+  const { kind, ids: [id, no] } = l.desc, topic = (code: string) => 5000 + DOMAINS.findIndex(d => d.code === code) * 10;
+  return kind === 'deep' ? topic(DEEP_AREA[id].domain) + 5 + DEEP.indexOf(DEEP_AREA[id]) / 100 + Number(no) / 10000 : kind === 'controls' ? topic(CONTROL[id].domain) + CONTROLS.indexOf(CONTROL[id]) / 100 : KINDS.indexOf(kind) * 1000;
+};
 
 /** What has been read and corrected so far. It lives only in memory, so that a look at another page does not lose it. */
 interface Draft { owner: string; scans: Scan[]; fixed: Record<string, string[]>; typed: Record<string, string>; foreign: boolean; keep: boolean }
@@ -39,17 +43,31 @@ function Sheet({ c, done }: { c?: Case; done: () => void }) {
 // ── Print ─────────────────────────────────────────────────────────────
 function Print({ c }: { c?: Case }) {
   const open = useMemo(() => { if (!c) return null; const st = steps(c, evaluate(c)); return st[0].status === 'done' ? ['controls'] : null; }, [c]);
-  const [parts, setParts] = useState<Part[]>((open as Part[]) ?? PARTS.map(p => p.id).filter(x => x !== 'deep')), [topics, setTopics] = useState<string[]>([]), [skip, setSkip] = useState(!!c), [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const n = useMemo(() => formPages(parts, c, skip, topics).length, [parts, c, skip, topics]);
-  const make = async () => { setBusy(true); setErr(''); try { const { makeCaseForm } = await import('../form/pdf'); const b = await makeCaseForm(parts, c, skip, topics); download(new Blob([b as BlobPart], { type: 'application/pdf' }), `Lod_paper_form${c ? '_' + (c.partner.acronym || c.partner.name).replace(/[^\w-]+/g, '_').slice(0, 40) : ''}.pdf`); } catch { setErr('The PDF could not be made. Reload the page and try again.'); } setBusy(false); };
+  const [parts, setParts] = useState<Part[]>((open as Part[]) ?? PARTS.map(p => p.id)), [subs, setSubs] = useState<string[]>([]), [skip, setSkip] = useState(!!c), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const n = useMemo(() => formPages(parts, c, skip, subs).length, [parts, c, skip, subs]);
+  const make = async () => { setBusy(true); setErr(''); try { const { makeCaseForm } = await import('../form/pdf'); const b = await makeCaseForm(parts, c, skip, subs); download(new Blob([b as BlobPart], { type: 'application/pdf' }), `Lod_paper_form${c ? '_' + (c.partner.acronym || c.partner.name).replace(/[^\w-]+/g, '_').slice(0, 40) : ''}.pdf`); } catch { setErr('The PDF could not be made. Reload the page and try again.'); } setBusy(false); };
   return <Panel title="1. Print">
     <p className="soft">{c ? 'Only the questions that belong to this assessment.' : 'All questions, for any partner. Start or open an assessment first if you want only the questions it needs.'}</p>
     <div className="checks-col two">{PARTS.map(p => <Check key={p.id} checked={parts.includes(p.id)} onChange={v => setParts(PARTS.map(x => x.id).filter(x => x === p.id ? v : parts.includes(x)))} label={p.label} />)}</div>
-    {parts.includes('deep') && <div className="gap"><p className="small"><b>Sub-topics in which topics?</b></p><div className="checks-col two">{DOMAINS.map(d => <Check key={d.code} checked={topics.includes(d.code)} onChange={v => setTopics(DOMAINS.map(x => x.code).filter(x => x === d.code ? v : topics.includes(x)))} label={d.name} />)}</div></div>}
-    {c && (parts.includes('controls') || parts.includes('deep')) && <div className="gap"><Check checked={skip} onChange={setSkip} label="Leave out what is already answered" /></div>}
-    <div className="row gap"><Btn kind="primary" disabled={busy || !parts.length || (parts.includes('deep') && !topics.length && parts.length === 1)} onClick={make}>{busy ? 'Making the PDF…' : 'Download the PDF'}</Btn><span className="small soft">{n} {n === 1 ? 'page' : 'pages'}, A4</span></div>
+    <h3 className="gap">Questions, by topic</h3>
+    <p className="soft small">Tick a whole topic, or open it and tick single sub-topics. Each takes one page.</p>
+    <SubTopics subs={subs} set={setSubs} c={c} skip={skip} />
+    {c && <div className="gap"><Check checked={skip} onChange={setSkip} label="Leave out what is already answered" /></div>}
+    <div className="row gap"><Btn kind="primary" disabled={busy || n < 2} onClick={make}>{busy ? 'Making the PDF…' : 'Download the PDF'}</Btn><span className="small soft">{n} {n === 1 ? 'page' : 'pages'}, A4</span></div>
     {err && <div className="notice bad gap" role="alert">{err}</div>}
   </Panel>;
+}
+
+/** A tick box for each main topic, with its sub-topics under it. */
+function SubTopics({ subs, set, c, skip }: { subs: string[]; set: (s: string[]) => void; c?: Case; skip: boolean }) {
+  const can = useMemo(() => deepChoices(c, skip), [c, skip]), [open, setOpen] = useState<string[]>([]), all = can.length > 0 && can.every(a => subs.includes(a.id));
+  const tick = (ids: string[], on: boolean) => set(on ? [...new Set([...subs, ...ids])] : subs.filter(x => !ids.includes(x)));
+  if (!can.length) return <p className="small soft">Every sub-topic in this assessment is already answered.</p>;
+  return <><Check checked={all} onChange={v => tick(can.map(a => a.id), v)} label="All topics" />
+    <ul className="pick">{DOMAINS.map(d => { const own = can.filter(a => a.domain === d.code), n = own.filter(a => subs.includes(a.id)).length, shown = open.includes(d.code); if (!own.length) return null;
+      return <li key={d.code}><div className="pick-head"><label><input type="checkbox" checked={n === own.length} ref={e => { if (e) e.indeterminate = n > 0 && n < own.length; }} onChange={() => tick(own.map(a => a.id), n < own.length)} /> <b>{d.name}</b></label>
+        <button type="button" className="link small" aria-expanded={shown} aria-label={`${shown ? 'Hide' : 'Show'} the sub-topics in ${d.name}`} onClick={() => setOpen(shown ? open.filter(x => x !== d.code) : [...open, d.code])}>{n ? `${n} of ${own.length}` : own.length} sub-topics {shown ? '▴' : '▾'}</button></div>
+        {shown && <div className="checks-col two">{own.map(a => <Check key={a.id} checked={subs.includes(a.id)} onChange={v => tick([a.id], v)} label={a.title} />)}</div>}</li>; })}</ul></>;
 }
 
 // ── Upload and check ──────────────────────────────────────────────────

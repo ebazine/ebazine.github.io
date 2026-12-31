@@ -4,7 +4,7 @@ import { applies, controlState } from '../engine/assess';
 import { CONTEXT_FACTORS, ELIGIBILITY, ENG_TYPES, engType, FIN_INPUTS, GATE, MUSTS, SIMPLIFIED_GROUNDS } from '../engine/defaults';
 import { DEEP, DEEP_AREA, deepInScope, deepState, LEVELS, VERDICTS, type DeepArea } from '../engine/deep';
 import { evaluate } from '../engine/decide';
-import { CONTROL, CONTROLS, DOMAIN } from '../engine/library';
+import { CONTROL, CONTROLS, DOMAIN, DOMAINS } from '../engine/library';
 import type { Case } from '../engine/types';
 import { WIDTHS } from './metrics';
 
@@ -231,18 +231,23 @@ export function controlPages(ids: string[]): Desc[] {
   return cur.length ? [...out, { kind: 'controls', ids: cur }] : out;
 }
 
-export type Part = Exclude<Kind, 'cover' | 'docs'>;
-/** The pages to print: for one assessment only its own questions, without a case all of them. */
-export function formPages(parts: Part[], c?: Case, skipAnswered = false, topics: string[] = []): Desc[] {
+export type Part = Exclude<Kind, 'cover' | 'docs' | 'deep'>;
+/** The sub-topics that can be printed: for one assessment only those that belong to it. */
+export function deepChoices(c?: Case, skipAnswered = false): DeepArea[] {
+  const ev = c?.engagement.type ? evaluate(c) : null;
+  return DEEP.filter(a => (!ev || deepInScope(ev, a)) && !(c && skipAnswered && deepState(c, a).answered >= a.qs.length));
+}
+/** The pages to print: for one assessment only its own questions, without a case all of them. With sub-topics, the pages go topic by topic: first its controls, then its sub-topics. */
+export function formPages(parts: Part[], c?: Case, skipAnswered = false, subs: string[] = []): Desc[] {
   const page = (kind: Kind): Desc => ({ kind, ids: [] }), has = (p: Part) => parts.includes(p), out = [page('cover')];
   if (has('basics')) out.push(page('basics'));
   if (has('gate') && (!c || !c.engagement.type || engType(c.engagement.type)?.appraisal)) out.push(page('gate'));
   if (has('context')) out.push(page('context'));
-  if (has('controls')) {
-    const ids = CONTROLS.filter(x => !c || !c.engagement.type || applies(x, c)).filter(x => !(c && skipAnswered) || ['unaddressed', 'out'].includes(controlState(x, c).status)).map(x => x.id);
-    const pages = controlPages(ids); if (pages.length) out.push(page('docs'), ...pages);
-  }
-  if (has('deep')) { const ev = c?.engagement.type ? evaluate(c) : null; for (const a of DEEP) if (topics.includes(a.domain) && (!ev || deepInScope(ev, a)) && !(c && skipAnswered && deepState(c, a).answered >= a.qs.length)) out.push(...deepPages(a.id)); }
+  const controls = !has('controls') ? [] : CONTROLS.filter(x => !c || !c.engagement.type || applies(x, c)).filter(x => !(c && skipAnswered) || ['unaddressed', 'out'].includes(controlState(x, c).status));
+  const deep = subs.length ? deepChoices(c, skipAnswered).filter(a => subs.includes(a.id)) : [];
+  if (controls.length) out.push(page('docs'));
+  if (!deep.length) out.push(...controlPages(controls.map(x => x.id)));
+  else for (const d of DOMAINS) out.push(...controlPages(controls.filter(x => x.domain === d.code).map(x => x.id)), ...deep.filter(a => a.domain === d.code).flatMap(a => deepPages(a.id)));
   if (has('budget')) out.push(page('budget')); if (has('finance')) out.push(page('finance'));
   return out;
 }

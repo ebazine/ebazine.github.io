@@ -244,6 +244,10 @@ input.file { flex: 1 1 320px; padding: 7px }
 .use { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 0 } .use > .link { text-align: left } .digs li { margin-bottom: 4px } .digs .link { text-align: left }
 .lines.boxed.subs .ctl { padding: 9px 14px 9px 34px; border-top: 1px solid var(--rule-2); font-size: .94em }
 
+.pick .checks-col label { flex-wrap: nowrap } .pick .checks-col input { flex: none }
+.pick { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--rule); border-radius: 9px } .pick li + li { border-top: 1px solid var(--rule-2) }
+.pick-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 14px } .pick-head label { display: flex; align-items: center; gap: 9px; cursor: pointer } .pick-head .link { white-space: nowrap } .pick .checks-col { margin: 0; padding: 4px 14px 16px 40px }
+
 /* ── audit upload ──────────────────────────────────── */
 .read h4 { margin: 26px 0 6px; font-size: 17px }
 .from { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4px 20px; align-items: end; padding: 9px 0; border-bottom: 1px solid var(--rule-2); flex: 1; min-width: 0 } .from .field { margin: 0 } .from p { margin: 6px 0 0 }
