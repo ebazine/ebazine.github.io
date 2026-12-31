@@ -14,12 +14,13 @@ Lod sits beside three of my other oversight tools and links to them where the wo
 | Crookbook | Forensic tests on QuickBooks data | Suggested from financial and procurement controls |
 | Varde | Sanctions screening | Suggested from screening controls and forwarding recipients |
 
-Lod borrows Crookbook's condensed display type and dark frame, Varde's calm working layout (one task on the page, help beside it), and the Bestiary's art.
+Lod borrows Varde's calm working layout (one task on the page, help beside it), and the Bestiary's art.
 
 ## Look
 
-- **Palette:** slate (`#17202a`) for the frame, warm paper ground, brass (`#b9802c`) as the single accent, from the plumb bob. Rating colours run red → amber → green and are always paired with a number or glyph, never colour alone.
-- **Type:** Barlow Condensed for headings and figures; Atkinson Hyperlegible Next for text, chosen for reading long control descriptions. Both OFL.
+- **Logo:** the L is a wall and a floor, and a plumb hangs true beside it. `src/ui/Logo.tsx` draws it: `LodName` is the whole name, `Plumb` the plumb alone. On aubergine the letters are white and the plumb lime; on white the letters are aubergine and the plumb plum. Never set the name in another typeface beside the mark. Word and PDF files use `src/word/lod-mark.png`, drawn from the same shapes.
+- **Palette:** aubergine (`#35122f`) for the frame, plum (`#8a3a7c`) for choices and links, and lime (`#d9ef4f`) for the plumb and the one thing to do next. Lime stands on dark ground only. Rating colours run red, amber, green and are always paired with a number or glyph, never colour alone.
+- **Type:** Familjen Grotesk for headings and figures, as on the front page of the site; Atkinson Hyperlegible Next for text, chosen for reading long control descriptions. Both OFL.
 - **Pills** carry a glyph (`✓ ! ✕ ○`) so status reads without colour.
 - **Dark theme** follows the system or a toggle.
 - **Responsive:** down to phone width; the steps shrink to their numbers and the help moves below the question.
@@ -37,11 +38,16 @@ Version 2.0 replaced a sidebar with 21 equal entries by a guided process. The de
 4. *Key controls first.* A floor or critical control at 1 decides its topic, so rating those first shows the outcome earliest.
 5. *Detail on demand.* Sources, frameworks, optional fields and method settings are folded away, never removed.
 6. *Plain words, with the term of art beside them* ("I saw some of the evidence — partly verified"), so the report and the guide still match.
-7. *Calm forms.* A gold edge marks what still needs an answer. Red is kept for real problems.
+7. *Calm forms.* A coloured edge marks what still needs an answer. Red is kept for real problems.
 8. *Undo instead of warnings.* Removing something offers Undo until the next change. Only deleting a whole assessment asks first.
 9. *Suggest, never fill in.* Context answers that follow from the figures are marked "Fits your figures"; the controller still chooses.
 
-Documents, the control library, method settings and the audit trail sit in the top bar, because they serve every step.
+Version 4.0 gave the later features a place of their own. The decision rules and the file format did not change.
+
+- *The rail* (`src/ui/Shell.tsx`) holds the steps on a line, with the pages of the open step under it. The plumb hangs at the step of `nextStep()`, not at the page that is open. Below 1080 px the rail becomes a bar, a row of steps and a menu.
+- *With the partner* and *Fill in from a file* (`src/views/Exchange.tsx`) gather what is spread over the steps. They show how far each part has come and lead on. The work is done on the page of each part, so that there is one place for each thing. Every upload says whether the file stays in the browser or goes to an AI service.
+- *The Overview* shows the results by topic once topics are rated. Colour follows the conclusion of a topic, not its average, because one weak key control can decide a topic.
+- Documents sits beside these two. The rest (control library, method settings, audit trail, logo) is under More.
 
 ## Topics, sub-topics and questions
 

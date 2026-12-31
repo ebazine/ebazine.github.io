@@ -1,3 +1,4 @@
+import { bytes, LOD_MARK } from '../src/word/brand';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { demoCase } from '../src/engine/demo';
@@ -43,7 +44,7 @@ describe('the look of the Word files', () => {
   it('carries its typefaces and the mark of Lod, or the logo of the user', async () => {
     for (const make of [reportDocx, planDocx]) {
       const plain = await JSZip.loadAsync(await make(demoCase())), own = await JSZip.loadAsync(await make(demoCase(), { src: png, w: 400, h: 100 })), heads = async (z: JSZip) => (await Promise.all(Object.keys(z.files).filter(n => /^word\/(header\d|document)\.xml$/.test(n)).map(n => z.file(n)!.async('string')))).join('');
-      expect(await plain.file('word/fontTable.xml')!.async('string')).toMatch(/Atkinson Hyperlegible Next[\s\S]*Barlow Condensed/); expect(await heads(plain)).toMatch(/> LOD</); const x = await heads(own); expect(x).not.toMatch(/> LOD</); expect(x.match(/<pic:pic/g)!.length).toBeGreaterThan(1);
+      expect(await plain.file('word/fontTable.xml')!.async('string')).toMatch(/Atkinson Hyperlegible Next[\s\S]*Familjen Grotesk/); const sizes = async (z: typeof plain) => Promise.all(z.file(/^word\/media\//).map(async f => (await f.async('uint8array')).length)), lod = bytes(LOD_MARK.src).length; expect(await sizes(plain)).toContain(lod); expect(await sizes(own)).not.toContain(lod); const x = await heads(own); expect(x.match(/<pic:pic/g)!.length).toBeGreaterThan(1);
       expect(Object.keys(own.files).filter(n => /^word\/media\//.test(n)).length).toBe(1);
     }
   });

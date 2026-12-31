@@ -5,7 +5,7 @@ import type { Logo } from '../logo';
 import { bytes, FONTS, LOD_MARK } from '../word/brand';
 
 const hex = (h: string) => rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4), 16) / 255);
-const INK = hex('18212B'), SLATE = hex('17202A'), BRASS = hex('B9802C'), SOFT = hex('56606B'), RULE = hex('C3C8C4'), WELL = hex('F3F4F2'), PAPER = hex('FBF6E6'), WHITE = rgb(1, 1, 1), PALE = hex('DFE4E9');
+const INK = hex('291625'), SLATE = hex('35122F'), BRASS = hex('8A3A7C'), SOFT = hex('645660'), RULE = hex('D2C6CF'), WELL = hex('F7F2F6'), PAPER = hex('FBF6E6'), WHITE = rgb(1, 1, 1), PALE = hex('F0E3ED');
 const PW = 595, PH = 842, L = 48, W = PW - 2 * L, LAB = 130, TOP = 74, END = PH - 58;
 
 export async function sheet(o: { title: string; name: string; lines: string; demo?: boolean; logo?: Logo | null }) {
@@ -21,9 +21,9 @@ export async function sheet(o: { title: string; name: string; lines: string; dem
   const rule = (at: number, color = RULE, t = 0.6) => p.drawLine({ start: { x: L, y: PH - at }, end: { x: L + W, y: PH - at }, color, thickness: t });
   const wrap = (s: string, z: number, max: number, f: PDFFont = body) => safe(s).split('\n').flatMap(par => { const out: string[] = []; let line = ''; const wide = (t: string) => f.widthOfTextAtSize(t, z) > max;
     for (let w of par.split(/ +/).filter(Boolean)) { if (line && wide(`${line} ${w}`)) { out.push(line); line = ''; } while (wide(w)) { let n = w.length - 1; while (n > 1 && wide(w.slice(0, n))) n--; out.push(w.slice(0, n)); w = w.slice(n); } line = line ? `${line} ${w}` : w; } return line ? [...out, line] : out; });
-  const emblem = (x: number, at: number, mw: number, mh: number) => { const k = Math.min(mw / size.w, mh / size.h); p.drawImage(pic, { x, y: PH - at - size.h * k, width: size.w * k, height: size.h * k }); if (!logo) put('LOD', x + size.w * k + mh * 0.18, at + mh * 0.8, mh * 0.8, big, SLATE); };
+  const emblem = (x: number, at: number, mw: number, mh: number) => { const k = Math.min(mw / size.w, mh / size.h); p.drawImage(pic, { x, y: PH - at - size.h * k, width: size.w * k, height: size.h * k }); };
   const right = (s: string, at: number, z: number, f: PDFFont) => put(s, L + W - f.widthOfTextAtSize(s, z), at, z, f, SOFT);
-  const page = (cover = false) => { p = doc.addPage([PW, PH]); pages.push(p); if (!cover) { emblem(L, 28, 110, 18); right(mark, 41, 8, bold); rule(52); } y = TOP; if (within) { put(`${within}, continued`, L, y - 2, 9, bold, SOFT); y += 6; rule(y); } };
+  const page = (cover = false) => { p = doc.addPage([PW, PH]); pages.push(p); if (!cover) { emblem(L, logo ? 28 : 30, 110, logo ? 18 : 14); right(mark, 41, 8, bold); rule(52); } y = TOP; if (within) { put(`${within}, continued`, L, y - 2, 9, bold, SOFT); y += 6; rule(y); } };
   const need = (h: number) => { if (y + h > END) page(); };
   /** Running text that may go on to the next page. */
   const flow = (s: string, z = 10, f: PDFFont = body, color = INK, x = L) => { for (const t of wrap(s, z, L + W - x, f)) { need(z * 1.4); y += z * 1.4; put(t, x, y - z * 0.35, z, f, color); } };
@@ -35,14 +35,14 @@ export async function sheet(o: { title: string; name: string; lines: string; dem
   const field = (id: string, k: string, hint: string, value: string, lines: number, tip = `${k}. ${hint}`) => { const h = Math.max(lines * 13 + 14, hint ? 21 + wrap(hint, 7.5, LAB - 14).length * 9.5 : 0, 27); need(h); box(L, y, LAB - 4, h); label(k, hint); input(id, tip, value, h, lines); y += h; rule(y); };
   const list = (id: string, k: string, hint: string, options: string[], value: string, width: number, tip = `${k}. ${hint}`) => { const h = Math.max(36, hint ? 21 + wrap(hint, 7.5, LAB - 14).length * 9.5 : 0); need(h); box(L, y, LAB - 4, h); label(k, hint); const d = form.createDropdown(id); d.addOptions(options); if (value) d.select(value); d.addToPage(p!, { x: L + LAB, y: PH - y - 31, width, height: 26, font: helv, backgroundColor: PAPER, borderColor: BRASS, borderWidth: 0.7, textColor: INK }); d.setFontSize(10); describe(d, tip); y += h; rule(y); };
 
-  page(true); emblem(L, 30, 190, 50); right(mark, 58, 8.5, bold);
-  const sub = [...wrap(o.lines, 13, W).slice(0, 3), ...(o.demo ? ['Example with invented data.'] : [])]; box(0, 96, PW, 74 + sub.length * 18, SLATE); put(o.title, L, 140, 32, big, WHITE); sub.forEach((t, i) => put(t, L, 163 + i * 18, 13, body, PALE)); y = 96 + 74 + sub.length * 18; p!.drawRectangle({ x: 0, y: PH - y - 4, width: PW, height: 4, color: BRASS }); y += 18;
+  page(true); emblem(L, logo ? 30 : 36, 190, logo ? 50 : 36); right(mark, 58, 8.5, bold);
+  const sub = [...wrap(o.lines, 13, W).slice(0, 3), ...(o.demo ? ['Example with invented data.'] : [])]; box(0, 96, PW, 74 + sub.length * 18, SLATE); put(o.title, L, 138, 27, big, WHITE); sub.forEach((t, i) => put(t, L, 163 + i * 18, 13, body, PALE)); y = 96 + 74 + sub.length * 18; p!.drawRectangle({ x: 0, y: PH - y - 4, width: PW, height: 4, color: hex('D9EF4F') }); y += 18;
   return {
     flow, fixed, field, list,
     space: (h: number) => { y += h; }, line: () => rule(y), need: (h: number) => need(Math.min(h, END - TOP)),
     points: (xs: string[]) => { for (const h of xs) { need(16); put('•', L + 2, y + 11, 10, bold, BRASS); flow(h, 10, body, INK, L + 14); y += 2; } },
     /** A heading that keeps `room` below it. */
-    head: (t: string, room: number) => { if (y > END - room) page(); else y += 12; for (const x of wrap(t, 18, W, big)) { y += 22; put(x, L, y - 4, 18, big); } rule(y + 3, BRASS, 1.5); y += 9; },
+    head: (t: string, room: number) => { if (y > END - room) page(); else y += 12; for (const x of wrap(t, 16, W, big)) { y += 22; put(x, L, y - 4, 16, big); } rule(y + 3, BRASS, 1.5); y += 9; },
     /** How high a fixed row with strong text will be. */
     tall: (s: string) => wrap(s, 10.5, W - LAB - 12, bold).length * 14 + 9,
     /** What the page breaks belong to, for the line “continued”. */

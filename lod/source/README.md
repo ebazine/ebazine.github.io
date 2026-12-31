@@ -16,7 +16,7 @@ A personal project by Elies Bazine. It does not represent my employer. It is not
 4. **Decide what to do** — red flags, findings, the action plan, risks and disbursement.
 5. **Conclude** — the recommendation, lists to copy, the report and the sign-off.
 
-The Overview always names the one thing to do next.
+The Overview always names the one thing to do next. On wide screens the steps hang on a line at the left, and the plumb marks where the next work is. **With the partner** gathers what is sent and what comes back. **Fill in from a file** gathers everything Lod can read.
 
 ## Topics, sub-topics and questions
 
@@ -44,7 +44,7 @@ Each floor and critical control has its own scale for the rules and another for 
 
 ## Paper form
 
-The questions can be printed, answered with a pen, scanned and read back (`Paper form`). Crosses are read automatically; handwriting is shown beside a field to type in; text typed into the PDF is read exactly. Everything happens in the browser. See `docs/DESIGN.md`.
+The questions can be printed, answered with a pen, scanned and read back (`Fill in from a file`, or the first page). Crosses are read automatically; handwriting is shown beside a field to type in; text typed into the PDF is read exactly. Everything happens in the browser. See `docs/DESIGN.md`.
 
 ## Audit reports
 
@@ -100,4 +100,4 @@ See [docs/DESIGN.md](docs/DESIGN.md) and [docs/REVIEW-RESPONSE.md](docs/REVIEW-R
 
 ## Licence
 
-Code: MIT. Fonts: SIL Open Font License 1.1 (Barlow Condensed, Atkinson Hyperlegible Next).
+Code: MIT. Fonts: SIL Open Font License 1.1 (Familjen Grotesk, Atkinson Hyperlegible Next).

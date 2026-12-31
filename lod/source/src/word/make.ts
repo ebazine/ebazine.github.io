@@ -20,7 +20,7 @@ import { ANSWER, ANSWERS, FACTS, fieldName, known, QUESTION, SELF_HEADS, SELF_HO
 import { bytes, FONTS, LOD_MARK } from './brand';
 
 // The same colours and typefaces as the website: see styles.css.
-const INK = '18212B', SLATE = '17202A', BRASS = 'B9802C', LINK = '275B8C', SOFT = '56606B', RULE = 'C3C8C4', WELL = 'F3F4F2', FONT = 'Atkinson Hyperlegible Next', HEADFONT = 'Barlow Condensed';
+const INK = '291625', SLATE = '35122F', BRASS = '8A3A7C', LINK = '7A2F6D', LIME = 'D9EF4F', SOFT = '645660', RULE = 'D2C6CF', WELL = 'F7F2F6', FONT = 'Atkinson Hyperlegible Next', HEADFONT = 'Familjen Grotesk';
 const TONE: Record<string, string> = { Critical: 'F2C5BC', Urgent: 'F2C5BC', High: 'F6DBC3', Medium: 'F3EBC6', Low: 'D9EACF' };
 const PORTRAIT = 9638, LANDSCAPE = 14570;
 const SEVERITY = [['Critical', 'Fraud, illegality or loss is likely or has happened, or a control that must exist is missing. Needs a decision by management at once.'], ['High', 'A key control does not work. Money or people are exposed.'], ['Medium', 'A control works only in part. The exposure is limited.'], ['Low', 'An improvement that makes a working control better.']];
@@ -56,18 +56,18 @@ type Block = Paragraph | Table;
 const page = (wide: boolean, cover: boolean) => ({ size: { width: mm(210), height: mm(297), orientation: wide ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT }, margin: { top: cover ? 560 : 1360, bottom: 1134, left: 1134, right: 1134, header: cover ? 0 : 480, footer: 567 } });
 /** The logo, as large as fits in the box. Sizes are in points. */
 function picture(l: Logo, w: number, h: number) { const k = Math.min(w / l.w, h / l.h) * 96 / 72; return new ImageRun({ type: 'png', data: bytes(l.src), transformation: { width: Math.max(1, l.w * k), height: Math.max(1, l.h * k) }, altText: { name: 'Logo', title: 'Logo', description: 'Logo' } }); }
-const emblem = (l: Logo | null | undefined, w: number, h: number) => l ? [picture(l, w, h)] : [picture(LOD_MARK, w, h), new TextRun({ text: ' LOD', font: HEADFONT, bold: true, size: Math.round(h * 1.4), color: SLATE })];
+const emblem = (l: Logo | null | undefined, w: number, h: number) => l ? [picture(l, w, h)] : [picture(LOD_MARK, w, h)];
 /** The top of the first page: the logo on white, then a dark band across the page with the title. */
 function cover(title: string, lines: Bit[][], mark: string, wide: boolean, logo?: Logo | null): Block[] {
   const paper = wide ? 16838 : 11906, over = 200, inner = paper - 2268, cell = { verticalAlign: VerticalAlign.CENTER, borders: bare };
   return [
     new Table({ width: { size: inner, type: WidthType.DXA }, columnWidths: [Math.round(inner * 0.6), inner - Math.round(inner * 0.6)], layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [
-      new TableCell({ ...cell, width: { size: Math.round(inner * 0.6), type: WidthType.DXA }, margins: { left: 0 }, children: [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, children: emblem(logo, 190, 54) })] }),
+      new TableCell({ ...cell, width: { size: Math.round(inner * 0.6), type: WidthType.DXA }, margins: { left: 0 }, children: [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, children: emblem(logo, 190, logo ? 54 : 38) })] }),
       new TableCell({ ...cell, width: { size: inner - Math.round(inner * 0.6), type: WidthType.DXA }, margins: { right: 0 }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: clean(mark), size: 17, bold: true, color: SOFT })] })] })] })] }),
     new Paragraph({ children: [], spacing: { after: 0, line: 200 } }),
     new Table({ width: { size: paper + 2 * over, type: WidthType.DXA }, indent: { size: -1134 - over, type: WidthType.DXA }, columnWidths: [paper + 2 * over], layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [
-      new TableCell({ width: { size: paper + 2 * over, type: WidthType.DXA }, shading: { type: ShadingType.CLEAR, fill: SLATE, color: 'auto' }, margins: { top: 480, bottom: 420, left: 1134 + over, right: 1134 + over }, borders: { ...bare, bottom: { style: BorderStyle.SINGLE, size: 36, color: BRASS } },
-        children: [new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: clean(title), color: 'FFFFFF' })] }), ...lines.map((x, i) => new Paragraph({ children: runs(x, i ? 22 : 28, false, x.some(y => typeof y === 'object' && y.ask) ? undefined : 'DFE4E9'), spacing: { after: 40 } }))] })] })] }),
+      new TableCell({ width: { size: paper + 2 * over, type: WidthType.DXA }, shading: { type: ShadingType.CLEAR, fill: SLATE, color: 'auto' }, margins: { top: 480, bottom: 420, left: 1134 + over, right: 1134 + over }, borders: { ...bare, bottom: { style: BorderStyle.SINGLE, size: 36, color: LIME } },
+        children: [new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: clean(title), color: 'FFFFFF' })] }), ...lines.map((x, i) => new Paragraph({ children: runs(x, i ? 22 : 28, false, x.some(y => typeof y === 'object' && y.ask) ? undefined : 'F0E3ED'), spacing: { after: 40 } }))] })] })] }),
     new Paragraph({ children: [], spacing: { after: 160 } }),
   ];
 }
@@ -85,10 +85,10 @@ function withSlots(xml: string, slots: Slot[]): string {
 async function pack(title: string, mark: string, logo: Logo | null | undefined, parts: { wide: boolean; cover?: boolean; children: Block[] }[], slots?: Slot[]): Promise<Uint8Array> {
   const head = (s: number, before: number, after: number, color = INK) => ({ run: { font: HEADFONT, size: s, bold: true, color }, paragraph: { spacing: { before, after, line: 240, lineRule: LineRuleType.AUTO }, keepNext: true } });
   const sections: ISectionOptions[] = parts.map(x => { const width = x.wide ? LANDSCAPE : PORTRAIT; return { properties: { page: page(x.wide, !!x.cover) }, children: x.children,
-    headers: { default: new Header({ children: x.cover ? [new Paragraph({ children: [], spacing: { line: 20 } })] : [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, tabStops: [{ type: TabStopType.RIGHT, position: width }], border: { bottom: { ...line, space: 5 } }, children: [...emblem(logo, 110, 20), new TextRun({ text: `\t${clean(mark)}`, size: 17, bold: true, color: SOFT })] })] }) },
+    headers: { default: new Header({ children: x.cover ? [new Paragraph({ children: [], spacing: { line: 20 } })] : [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, tabStops: [{ type: TabStopType.RIGHT, position: width }], border: { bottom: { ...line, space: 5 } }, children: [...emblem(logo, 110, logo ? 20 : 15), new TextRun({ text: `\t${clean(mark)}`, size: 17, bold: true, color: SOFT })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: width }], children: [new TextRun({ size: 17, color: SOFT, children: [clean(title), '\t', PageNumber.CURRENT, ' of ', PageNumber.TOTAL_PAGES] })] })] }) } }; });
   const doc = new Document({ title: clean(title), creator: 'Lod', description: '', sections, fonts: FONTS() as never,
-    styles: { default: { document: { run: { font: FONT, size: 22, color: INK, language: { value: 'en-GB' } }, paragraph: { spacing: { line: 264, lineRule: LineRuleType.AUTO } } }, title: head(68, 0, 60), heading1: { ...head(36, 400, 140), paragraph: { ...head(36, 400, 140).paragraph, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: BRASS, space: 3 } } } }, heading2: head(27, 260, 80) } },
+    styles: { default: { document: { run: { font: FONT, size: 22, color: INK, language: { value: 'en-GB' } }, paragraph: { spacing: { line: 264, lineRule: LineRuleType.AUTO } } }, title: head(58, 0, 80), heading1: { ...head(31, 400, 140), paragraph: { ...head(31, 400, 140).paragraph, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: BRASS, space: 3 } } } }, heading2: head(24, 260, 80) } },
     numbering: { config: [{ reference: 'dots', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 425, hanging: 283 } } } }] }] } });
   // Word has refused files with folder entries in the ZIP, so they are left out.
   const from = await JSZip.loadAsync(await Packer.toArrayBuffer(doc)), to = new JSZip();

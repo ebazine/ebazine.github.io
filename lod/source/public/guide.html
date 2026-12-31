@@ -5,26 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2335122f'/%3E%3Cg transform='translate(13 10) scale(.8)'%3E%3Cpath d='M0 0h11v45h33v11H0z' fill='%23fff'/%3E%3Cpath d='M27.5 0v16h3V0zM29 13 18.5 21 29 41z' fill='%23d9ef4f'/%3E%3Cpath d='M29 13l10.5 8L29 41z' fill='%23a9bf2c'/%3E%3C/g%3E%3C/svg%3E">
 <title>Lod — controller's guide</title>
 <style>
-@font-face { font-family: 'Barlow Condensed'; src: url(fonts/barlow-condensed.woff2) format('woff2'); font-weight: 500 700; font-display: swap }
+@font-face { font-family: 'Familjen Grotesk'; src: url(fonts/familjen-grotesk-latin-wght-normal.woff2) format('woff2'); font-weight: 400 700; font-display: swap }
 @font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap }
 @font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+0100-024F, U+1E00-1EFF }
-:root { --ink: #18212b; --soft: #56606b; --rule: #d8dcdf; --ground: #eceeeb; --sheet: #fafaf8; --slate: #17202a; --brass: #b9802c; --brass-ink: #855a16; --wash: #f6ecdb; --bad: #a12a1e }
-@media (prefers-color-scheme: dark) { :root { --ink: #e4e8ec; --soft: #a5afba; --rule: #2e3843; --ground: #11161c; --sheet: #171e26; --slate: #0c1015; --brass: #d39a45; --brass-ink: #e0ae62; --wash: #2e261a; --bad: #e0786b } }
+:root { --ink: #291625; --soft: #645660; --rule: #dcd2da; --ground: #f5f2f4; --sheet: #fff; --deep: #35122f; --accent: #8a3a7c; --link: #7a2f6d; --wash: #f7ebf4; --bad: #a12a1e }
+@media (prefers-color-scheme: dark) { :root { --ink: #f1e8ef; --soft: #bfaeba; --rule: #47353f; --ground: #190e16; --sheet: #241720; --deep: #12070f; --accent: #d9ef4f; --link: #e7a9da; --wash: #35262f; --bad: #f08a7c } }
+a { color: var(--link) }
 * { box-sizing: border-box }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.6 'Atkinson Hyperlegible Next', system-ui, sans-serif }
-header { background: var(--slate); color: #dfe4e9; padding: 28px 24px 22px }
+header { background: var(--deep); color: #f3e9f1; padding: 28px 24px 22px }
 header .in, main { max-width: 860px; margin: 0 auto }
-header a { color: #c9a66b }
-h1, h2, h3 { font-family: 'Barlow Condensed', sans-serif; letter-spacing: .01em; line-height: 1.15 }
-h1 { font-size: 44px; margin: 6px 0 4px } h2 { font-size: 30px; margin: 44px 0 10px; border-top: 3px solid var(--brass); padding-top: 14px } h3 { font-size: 21px; margin: 24px 0 6px }
+header a { color: #d9ef4f }
+h1, h2, h3 { font-family: 'Familjen Grotesk', system-ui, sans-serif; letter-spacing: -.012em; line-height: 1.15 }
+h1 { font-size: 38px; margin: 6px 0 4px } h2 { font-size: 25px; margin: 44px 0 10px; border-top: 3px solid var(--accent); padding-top: 14px } h3 { font-size: 18px; margin: 24px 0 6px }
 main { padding: 8px 24px 60px }
 nav.toc { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 20px; margin-top: 24px; columns: 2 }
 nav.toc a { color: var(--ink); display: block; padding: 2px 0 } nav.toc b { column-span: all; display: block; margin-bottom: 6px }
 table { border-collapse: collapse; width: 100%; background: var(--sheet); font-size: 15px; margin: 10px 0 }
 th, td { border: 1px solid var(--rule); padding: 7px 10px; text-align: left; vertical-align: top } th { background: var(--wash) }
-.note { background: var(--wash); border-left: 4px solid var(--brass); padding: 10px 14px; border-radius: 4px; margin: 14px 0 }
+.note { background: var(--wash); border-left: 4px solid var(--accent); padding: 10px 14px; border-radius: 4px; margin: 14px 0 }
 .warn { border-left-color: var(--bad) }
 code { font-family: ui-monospace, Menlo, monospace; font-size: 14px }
 footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; padding: 0 24px 40px }
@@ -39,13 +41,18 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <a href="#steps">The five steps</a><a href="#self">The partner’s self-assessment</a><a href="#deep">Topics and questions</a><a href="#analysis">Analysis</a><a href="#plan">Report and action plan</a><a href="#paper">On paper</a><a href="#auditfiles">Uploading audit reports</a><a href="#ai">AI help</a><a href="#how">1. How Lod reaches a conclusion</a><a href="#roles">2. Roles</a><a href="#plan">3. Planning an engagement</a><a href="#evidence">4. Evidence and ratings</a><a href="#sample">5. Spot check</a><a href="#interview">6. Interviews and site visits</a><a href="#findings">7. Findings, actions and closure</a><a href="#fraud">8. When you suspect fraud or abuse</a><a href="#assurance">9. Audit, review and agreed-upon procedures</a><a href="#lines">10. The Three Lines, used correctly</a><a href="#data">11. Data protection</a><a href="#qa">12. Quality review and finalising</a><a href="#errors">13. Common errors</a><a href="#authority">14. Authority of each control</a></nav>
 
 <h2 id="steps">The five steps</h2>
-<p>Lod takes you through five steps. The Overview always shows the one thing to do next, so you can simply follow the gold button. You can also open any step at any time; everything is saved as you go.</p>
+<p>Lod takes you through five steps. The Overview always shows the one thing to do next, so you can simply follow the lime button. You can also open any step at any time; everything is saved as you go.</p>
 <ol><li><b>Set up.</b> The basics and, for a new appraisal, the basic requirements and the context risk.</li>
 <li><b>Rate controls.</b> One question at a time. Say what you saw, mark the level that fits on paper and in practice, and note what it is based on. Start with the key controls.</li>
 <li><b>Extra checks.</b> Forwarding, audits, budget, financial health, a <a href="#sample">spot check</a>, delivery and the corruption map. Lod puts the ones that fit first.</li>
 <li><b>Decide what to do.</b> Give every red flag a decision, write the findings and recommendations, agree on the action plan, and fill in the risks.</li>
 <li><b>Conclude.</b> Read the recommendation, plan the follow-up, print the report and finalise.</li></ol>
-<p>Documents, the control library, the method settings and the audit trail are in the top bar. "Key controls" means the floor and critical controls together: ★ a floor control must hold on its own, ◆ a critical control is essential for protecting the money.</p>
+<p></p>
+<p>On a wide screen the steps hang on a line at the left, and the plumb shows where the next work is. On a small screen they are at the top. Below the steps, or under <b>Menu</b>, are three places that serve every step:</p>
+<ul><li><b>With the partner</b> gathers what you send and what comes back: the self-assessment, the list of missing documents, the management response, the action plan and the report.</li>
+<li><b>Fill in from a file</b> gathers everything Lod can read: audit reports, returned forms, paper forms, the ledger and, with AI, manuals.</li>
+<li><b>Documents</b> lists the evidence you have.</li></ul>
+<p>The control library, the method settings, the audit trail and your logo are under <b>More</b>. "Key controls" means the floor and critical controls together: ★ a floor control must hold on its own, ◆ a critical control is essential for protecting the money.</p>
 
 <h3>Type of organisation and type of support</h3>
 <p>Under <b>The basics</b>, both questions follow the definitions of the OECD Development Assistance Committee (DAC). Choose an answer to see what it means.</p>
@@ -104,7 +111,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p>Choose <b>More → Your logo</b>, or <b>Add your logo</b> on the report page. The logo then stands on the first page and at the top of every page in the final report and the action plan, and on the report that you print from the browser. Without a logo, the reports use the mark of Lod. The logo stays in this browser. It is not part of an assessment or a saved copy, so add it again if you change computers.</p>
 
 <h2 id="paper">On paper</h2>
-<p>You can answer the questions with a pen and let Lod read the scan. Open <b>Paper form</b> from the first page, or from <b>More</b> inside an assessment.</p>
+<p>You can answer the questions with a pen and let Lod read the scan. Choose <b>On paper</b> on the first page, or <b>Fill in from a file</b> inside an assessment.</p>
 <ol><li><b>Print.</b> Inside an assessment you get only the questions that belong to it. From the first page you get all of them. Under each main topic you can tick the sub-topics whose questions you want. The pages come topic by topic, with the controls first.</li>
 <li><b>Fill it in.</b> Put a cross in the box. If you cross the wrong box, fill it in completely and cross the right one. Give each document a number on the page "Documents" and cross that number wherever you use it.</li>
 <li><b>Upload.</b> Scan the pages to PDF, or take a sharp photo of each page with all four corner marks visible. The order does not matter.</li>
@@ -122,7 +129,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p>Lod reads English only, and Word files must be saved as PDF first. The report is read in your browser, is not sent anywhere and is not kept.</p>
 
 <h2 id="ai">AI help (optional)</h2>
-<p>An AI service can read the partner's manuals, policies and guidelines and draft answers for you. It is off until you use it. Open it under <b>More, AI help</b>, or from the list of documents.</p>
+<p>An AI service can read the partner's manuals, policies and guidelines and draft answers for you. It is off until you use it. Open it under <b>Fill in from a file</b>, or from the list of documents.</p>
 <ol><li><b>Connect.</b> Choose Claude, ChatGPT, Gemini or Mistral, and enter your own API key. You get a key on the service's site for developers, and the service charges you for what you use. A subscription to the chat app is not enough. Lod forgets the key when you close the tab, unless you ask it to remember it.</li>
 <li><b>Choose the documents.</b> PDF, Word (.docx), text files and scans. You can see the exact text that will be sent, and hide names and numbers first. Check the title of each document, because the notes quote it.</li>
 <li><b>Choose the topics.</b> Lod shows how much text goes to the service. Each topic is one request, and the documents go along each time.</li>
@@ -143,7 +150,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p>The suggestions are a judgement of what each task needs. The models have not been tested against each other. If you are unsure, try two of them on a document or ledger you know well. Some models store what you send for longer than others; Lod tells you where it knows. Check prices and storage with the service.</p>
 
 <h3 id="ai-ledger">Let AI look for patterns in the ledger</h3>
-<p>Before a spot check, an AI service can also read the list of payments and suggest what to look at. Open it from <b>Spot check, Choose</b>, or under <b>More, AI help, Look for patterns in the ledger</b>. The spot check works in full without it.</p>
+<p>Before a spot check, an AI service can also read the list of payments and suggest what to look at. Open it from <b>Spot check, Choose</b>, or under <b>Fill in from a file, Patterns in the ledger</b>. The spot check works in full without it.</p>
 <ol><li><b>Choose the ledger again.</b> Lod does not store it, so you pick the file on this page too.</li>
 <li><b>See what is sent.</b> Payees are replaced by codes such as Payee-7, also inside the descriptions, and Lod puts the names back in the answer. A name that stands only in a description can still be visible, so read some of them and add words to hide.</li>
 <li><b>Tell it about the project, if you like.</b> A line on when the workshops took place helps it see what does not fit.</li>

@@ -5,10 +5,13 @@ import { evaluate, overdueDays, VERDICT, type Evaluation } from './engine/decide
 import { ENG_TYPES, engType } from './engine/defaults';
 import { demoCase } from './engine/demo';
 import { newCase } from './engine/newCase';
-import { nextStep, steps, tools, type Step } from './engine/steps';
+import { nextStep, steps, tools } from './engine/steps';
 import type { Case } from './engine/types';
 import { clearUndo, deleteCase, download, exportCase, fileName, load, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
-import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, More, Pill, PlumbMark, Text } from './ui/kit';
+import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Panel, Pill, Text } from './ui/kit';
+import { LodName, Plumb } from './ui/Logo';
+import { Rail, TopBar, type Entry } from './ui/Shell';
+import { FillIn, WithPartner } from './views/Exchange';
 import { ActionPlan, WordBtn } from './views/Plan';
 import { LogoBtn, LogoDialog } from './views/Brand';
 import { Analysis } from './views/Analysis';
@@ -43,6 +46,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   finance: { label: 'Financial health', C: Finance }, delivery: { label: 'Delivery', C: Delivery }, map: { label: 'Corruption map', C: CorruptionMap }, testing: { label: 'Spot check', C: SpotCheck },
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, plan: { label: 'Action plan', C: ActionPlan }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
+  partner: { label: 'With the partner', C: WithPartner }, fill: { label: 'Fill in from a file', C: FillIn },
   evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, ai: { label: 'AI help', C: p => p.sub === 'ledger' ? <AiLedger {...p} /> : <AiHelp {...p} /> },
 };
 const toneOfVerdict = (t: string) => t === 'good' || t === 'bad' || t === 'warn' ? t : 'neutral';
@@ -74,14 +78,12 @@ export default function App() {
   const wrong = s.ready && AI_PAGE !== (route === 'c' && !!s.cases[id] && view === 'ai');
   useEffect(() => { if (wrong) flush().then(() => location.replace((AI_PAGE ? './' : 'ai.html') + location.hash)); }, [wrong]);
   if (!s.ready || wrong) return <Empty title="Opening…" />;
-  if (route === 'library') return <><header className="top"><a className="brand" href="#/"><PlumbMark size={26} /><b>LOD</b></a><span className="grow" /><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header><main className="page wide"><Library /></main></>;
-  if (route === 'paper') return <><header className="top"><a className="brand" href="#/"><PlumbMark size={26} /><b>LOD</b></a><span className="grow" /><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header><main className="page"><a className="link back" href="#/">← All assessments</a><PaperPage /></main></>;
+  if (route === 'library') return <><header className="top"><a className="brand" href="#/"><LodName size={30} /></a><span className="grow" /><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header><main className="page wide"><Library /></main></>;
+  if (route === 'paper') return <><header className="top"><a className="brand" href="#/"><LodName size={30} /></a><span className="grow" /><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header><main className="page"><a className="link back" href="#/">← All assessments</a><PaperPage /></main></>;
   const c = route === 'c' ? s.cases[id] : undefined;
   if (!c) return <Home theme={theme} toggle={toggle} />;
   return <CaseShell key={c.id} c={c} view={VIEWS[view] ? view : 'overview'} sub={sub} mode={mode} theme={theme} toggle={toggle} />;
 }
-
-const mark = (s: Step) => s.status === 'done' ? '✓' : String(s.n);
 
 function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: string; sub?: string; mode?: string; theme: string; toggle: () => void }) {
   const ev = useMemo(() => evaluate(c), [c]);
@@ -100,44 +102,23 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   const order = st.flatMap(s => s.sections).filter(x => x.view !== 'deep' && (!x.optional || x.view === view));
   const at = order.findIndex(x => x.view === view), after = at >= 0 ? order[at + 1] : undefined;
   const wide = view === 'method' || view === 'testing' && sub === 'counts';
-  return <Locked.Provider value={c.status === 'final'}>
-    <header className="top">
-      <a className="brand" href="#/" title="All assessments"><PlumbMark size={26} /><b>LOD</b></a>
-      <button className="who" onClick={() => go('overview')}><strong>{c.partner.name || 'Unnamed partner'}</strong><span>{engType(c.engagement.type)?.label ?? 'Type not chosen'}{c.demo && ' · demo'}</span></button>
-      <span className="grow" />
-      <span className="saved">{storageError ? 'Not saved' : c.status === 'final' ? 'Final, locked' : 'Saved on this computer'}</span>
-      <button aria-current={view === 'evidence' ? 'page' : undefined} onClick={() => go('evidence')}>Documents</button>
-      <Menu label="More">
-        <button onClick={() => setExp(true)}>Save a copy to a file</button>
-        <button onClick={() => setLogoOpen(true)}>Your logo</button>
-        <button onClick={() => go('paper')}>Paper form</button>
-        <button onClick={() => openAi(c.id)}>AI help (optional)</button>
-        <button onClick={() => nav('library')}>Control library</button>
-        <a href="guide.html">Guide</a>
-        <button onClick={() => go('method')}>Method settings</button>
-        <button onClick={() => go('trail')}>Audit trail</button>
-        <button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button>
-        <button onClick={() => nav('')}>All assessments</button>
-      </Menu>
-    </header>
+  const places: Entry[] = [{ label: 'With the partner', view: 'partner', act: () => go('partner') }, { label: 'Fill in from a file', view: 'fill', act: () => go('fill') }, { label: 'Documents', view: 'evidence', act: () => go('evidence') }];
+  const more: Entry[] = [{ label: 'Save a copy to a file', act: () => setExp(true) }, { label: 'Your logo', act: () => setLogoOpen(true) }, { label: 'Control library', act: () => nav('library') }, { label: 'Method settings', act: () => go('method') }, { label: 'Audit trail', act: () => go('trail') }, { label: theme === 'dark' ? 'Light theme' : 'Dark theme', act: toggle }, { label: 'All assessments', act: () => nav('') }];
+  const frame = { c, ev, go, view, st, step, places, more, saved: storageError ? 'Not saved' : c.status === 'final' ? 'Final, locked' : 'Saved on this computer' };
+  return <Locked.Provider value={c.status === 'final'}><div className="shell">
+    <Rail {...frame} /><TopBar {...frame} />
     <LogoDialog open={logoOpen} onClose={() => setLogoOpen(false)} />
-    <nav className="steps" aria-label="Steps">
-      <button className="ov" aria-current={view === 'overview' ? 'step' : undefined} onClick={() => go('overview')}>Overview</button>
-      {st.map(s => <button key={s.id} className={s.status} aria-current={step?.id === s.id ? 'step' : undefined} onClick={() => go(s.sections[0].view)}>
-        <i aria-hidden="true">{mark(s)}</i><span><b>{s.label}</b><small>{s.detail}</small></span></button>)}
-    </nav>
-    {step && step.id !== 'controls' && step.sections.length > 1 && <nav className="tabs" aria-label={step.label}>{step.sections.map(x => <button key={x.view} aria-current={view === x.view ? 'page' : undefined} onClick={() => go(x.view)}>{x.label}</button>)}</nav>}
     <main className={'page' + (wide ? ' wide' : '')} id="main" ref={main} tabIndex={-1}>
       {storageError && <div className="notice bad" role="alert">{storageError}</div>}
       {tool && <button className="link back" onClick={() => go('checks')}>← {step?.sections.some(x => x.view === 'testing') ? 'Other checks' : 'Extra checks'}</button>}
-      {!step && view !== 'overview' && <button className="link back" onClick={() => history.back()}>← Back</button>}
+      {!step && !['overview', 'partner', 'fill', 'evidence'].includes(view) && <button className="link back" onClick={() => history.back()}>← Back</button>}
       <V c={c} ev={ev} up={up} go={go} sub={sub} mode={mode} />
       {after && !((view === 'controls' || view === 'deep' || own) && sub && sub !== 'shows') && <div className="onward noprint"><Btn kind="primary" onClick={() => go(after.view)}>Continue to {after.label.toLowerCase()} →</Btn></div>}
       {tool && !(view === 'testing' && sub) && <div className="onward noprint"><Btn onClick={() => go('checks')}>Done, back to extra checks</Btn></div>}
     </main>
     <Toast />
     <ExportDialog c={c} open={exp} onClose={() => setExp(false)} />
-  </Locked.Provider>;
+  </div></Locked.Provider>;
 }
 
 function Toast() {
@@ -176,14 +157,13 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
   useEffect(() => { document.title = 'Lod — partner control assessment'; }, []);
   const demo = () => { const d = demoCase(); putCase(d); nav('c', d.id, 'overview'); };
   return <>
-    <header className="top"><a className="brand" href="#/"><PlumbMark size={26} /><b>LOD</b></a><span className="grow" />
+    <header className="top"><a className="brand" href="#/"><LodName size={30} /></a><span className="grow" />
       <a href="#/library">Control library</a><a href="guide.html">Guide</a><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header>
+    <div className={'hero' + (cases.length ? ' compact' : '')}><div className="hero-in"><div><h1>Can this partner handle the money?</h1>
+      <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
+      <div className="row"><Btn kind="accent" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div></div>
+      <div className="hang" aria-hidden="true"><Plumb size={190} /></div></div></div>
     <main className="page home">
-      <div className="hero"><h1>Can this partner handle the money?</h1>
-        <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
-        <div className="row"><Btn kind="primary" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div>
-        <p className="small aside">Prefer pen and paper? <a href="#/paper">Print the questions, or upload a form you have filled in</a>.</p></div>
-      <More label="Blank Word templates and your logo"><p>For work outside Lod. Fill in the yellow fields. Inside an assessment, Lod fills in most of them for you.</p><div className="row"><WordBtn kind="self" label="Self-assessment" /><WordBtn kind="report" label="Final report" /><WordBtn kind="plan" label="Action plan" /><WordBtn kind="response" label="Management response" /><WordBtn kind="spot" label="Spot check" /><LogoBtn /></div></More>
       {s.storageError && <div className="notice bad">{s.storageError}</div>}
       {cases.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">
@@ -194,6 +174,9 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
           <Menu label="Options"><button onClick={() => followOn(c, ev)}>Start the next assessment of this partner</button>
             <button className="danger" onClick={() => { if (confirm(`Delete the assessment of ${c.partner.name || 'this partner'} from this computer? This cannot be undone. Save a copy first if you need it.`)) deleteCase(c.id); }}>Delete</button></Menu>
         </article>; })}</div></>}
+      <h2>Forms for work outside Lod</h2>
+      <div className="grid2"><Panel title="On paper"><p>Print the questions and fill them in with a pen. Lod reads the scan.</p><a className="btn" href="#/paper">Print or upload</a></Panel>
+        <Panel title="In Word"><p>Blank templates in the look of Lod, or with your own logo.</p><div className="row"><Menu label="Choose a template"><WordBtn kind="self" label="Self-assessment" /><WordBtn kind="response" label="Management response" /><WordBtn kind="plan" label="Action plan" /><WordBtn kind="report" label="Final report" /><WordBtn kind="spot" label="Spot check" /></Menu><LogoBtn /></div></Panel></div>
       <div className="promise"><h2>Your data stays here</h2>
         <p>Everything is stored in this browser on this computer. Nothing is sent anywhere, and these pages cannot make network connections. The one exception is AI help, which is optional: if you use it, the documents you choose go to the AI service you choose. Clearing your browser data deletes your assessments, so save a copy to a file. Never record the identity of a survivor or whistleblower.</p>
         <p className="small soft">A personal project by Elies Bazine. It does not represent my employer. Check every requirement against your donor's rules and the signed agreement.</p></div>

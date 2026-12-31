@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { prepareLogo, setLogo, useLogo } from '../logo';
-import { Btn, Field, Modal, PlumbMark } from '../ui/kit';
+import { Btn, Field, Modal } from '../ui/kit';
+import { LodName } from '../ui/Logo';
 
 export function LogoDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const logo = useLogo(), [err, setErr] = useState(''), [note, setNote] = useState('');
@@ -17,4 +18,4 @@ export function LogoDialog({ open, onClose }: { open: boolean; onClose: () => vo
 }
 export function LogoBtn() { const [open, setOpen] = useState(false), logo = useLogo(); return <><Btn onClick={() => setOpen(true)}>{logo ? 'Change your logo' : 'Add your logo'}</Btn><LogoDialog open={open} onClose={() => setOpen(false)} /></>; }
 /** The logo as it stands on a report: the user's own, or else the mark of Lod. */
-export function ReportLogo() { const logo = useLogo(); return logo ? <img className="own-logo" src={logo.src} alt="" /> : <span className="lod-logo"><PlumbMark size={38} /><b>LOD</b></span>; }
+export function ReportLogo() { const logo = useLogo(); return logo ? <img className="own-logo" src={logo.src} alt="" /> : <LodName size={42} dark={false} />; }

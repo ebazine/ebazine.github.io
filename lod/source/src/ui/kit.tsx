@@ -50,7 +50,7 @@ export function Btn({ children, onClick, kind, small, disabled, title, type = 'b
 export function EditBtn(p: Parameters<typeof Btn>[0]) { const locked = useLocked(); return <Btn {...p} disabled={p.disabled || locked} />; }
 export const Panel = ({ title, children, right, id }: { title?: ReactNode; children: ReactNode; right?: ReactNode; id?: string }) =>
   <section className="panel" id={id}>{(title || right) && <div className="spread" style={{ marginBottom: 10 }}>{title && <h3 style={{ margin: 0 }}>{title}</h3>}{right}</div>}{children}</section>;
-export function Meter({ value, tone = 'var(--brass)' }: { value: number | null; tone?: string }) {
+export function Meter({ value, tone = 'var(--accent)' }: { value: number | null; tone?: string }) {
   return <div className="bar-meter" role="img" aria-label={value === null ? 'no data' : `${Math.round(value * 100)}%`}><i style={{ width: `${Math.max(0, Math.min(1, value ?? 0)) * 100}%`, background: tone }} /></div>;
 }
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
@@ -66,14 +66,6 @@ export const nextId = (prefix: string, existing: string[]) => {
   while (set.has(`${prefix}${String(n).padStart(2, '0')}`)) n++;
   return `${prefix}${String(n).padStart(2, '0')}`;
 };
-
-export function PlumbMark({ size = 30 }: { size?: number }) {
-  return <svg width={size * 0.62} height={size} viewBox="0 0 31 50" aria-hidden="true">
-    <path d="M15.5 0v19" stroke="currentColor" strokeWidth="2.2" />
-    <path d="M10.5 18h10l2.5 7.5c1.2 3.6.4 7.3-1.9 10.4L15.5 48l-5.6-12.1c-2.3-3.1-3.1-6.8-1.9-10.4Z" fill="var(--brass)" />
-    <path d="M15.5 21v24" stroke="#1b1307" strokeOpacity=".35" strokeWidth="1.4" />
-  </svg>;
-}
 
 /** A short set of answers shown as large buttons, each with its meaning spelled out. */
 export function Choice<T extends string | number>({ value, onChange, options, aria, cols, clear = true }: { value: T | null | ''; onChange: (v: T | null) => void; options: { value: T; label: string; text?: string; mark?: boolean }[]; aria: string; cols?: number; clear?: boolean }) {

@@ -17,7 +17,7 @@ export function Engagement({ c, up, go }: ViewProps) {
   const mod = (key: keyof typeof m) => (v: unknown) => up(y => { (y.engagement.modules as Record<string, unknown>)[key] = v; });
   return <>
     <h1>The basics</h1>
-    <p className="lead">Only what the assessment needs. Fields with a gold edge still need an answer.</p>
+    <p className="lead">Only what the assessment needs. Fields with a coloured edge still need an answer.</p>
     {ownUsed(c) && !c.own && c.status !== 'final' && <div className="notice info">The partner can tell you much of this. <button className="link" onClick={() => go('own')}>Send a self-assessment form</button></div>}
     <Panel title="The assessment">
       <div className="grid2">

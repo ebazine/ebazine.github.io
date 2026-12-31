@@ -154,7 +154,7 @@ export function Delivery({ c, up }: ViewProps) {
       </div>
       {d.ready && <div className={'notice ' + (d.flag ? 'bad' : 'info')} style={{ marginTop: 14 }}>{d.text}{d.timeGap !== null && ` Spending is ${Math.abs(Math.round(d.timeGap))} points ${d.timeGap >= 0 ? 'ahead of' : 'behind'} time.`}</div>}
       {d.ready && <div style={{ display: 'grid', gap: 8, marginTop: 10, maxWidth: 560 }}>{[['Budget used', c.delivery.spent], ['Time elapsed', c.delivery.time], ['Activities completed', c.delivery.activities], ['Beneficiaries reached', c.delivery.beneficiaries]].map(([l, v]) =>
-        <div key={l as string} style={{ display: 'grid', gridTemplateColumns: '170px 1fr 50px', gap: 10, alignItems: 'center' }}><span className="small">{l}</span><div className="bar-meter" style={{ height: 14 }}><i style={{ width: `${Math.min(100, (v as number) ?? 0)}%`, background: l === 'Budget used' ? 'var(--brass)' : 'var(--soft)' }} /></div><span className="num small">{v ?? '–'}%</span></div>)}</div>}
+        <div key={l as string} style={{ display: 'grid', gridTemplateColumns: '170px 1fr 50px', gap: 10, alignItems: 'center' }}><span className="small">{l}</span><div className="bar-meter" style={{ height: 14 }}><i style={{ width: `${Math.min(100, (v as number) ?? 0)}%`, background: l === 'Budget used' ? 'var(--accent)' : 'var(--soft)' }} /></div><span className="num small">{v ?? '–'}%</span></div>)}</div>}
       <p className="small faint" style={{ marginTop: 12 }}>Value for money in four parts: economy (inputs at a fair price), efficiency (inputs turned into outputs), effectiveness (outputs into outcomes) and equity (the intended groups benefit).</p>
     </Panel>
   </>;
