@@ -1,0 +1,149 @@
+## need | Deciding to hire | H.01 O.08
+why A post that nobody can justify is the first step towards favours, idle staff and costs the budget cannot carry.
+small The director may decide alone, but the reason and the funding should be written down before anyone is approached.
+who Director; HR lead; the manager who asked for the latest post; finance lead
+see Approved organogram; staffing plan; last three requests to recruit; budget lines for the posts
+1 Posts appear when the director or a donor wants them. Nobody can show a request or a budget line.
+2 Managers ask by word of mouth. Funding is checked afterwards, and the organogram is out of date.
+3 A written request with reason and funding source is approved before recruitment starts. The organogram is current.
+4 A yearly staffing plan follows the strategy and budget. HR and finance both sign each request, and internal options are considered first.
+5 The board reviews workforce needs, skills gaps and succession each year. Past plans are compared with what was needed.
+red The person was working before the request was signed; a new post fits one known individual; two people do the same job under different donors
+? How is the need for a new post explained, and which alternatives were considered?
+- Who can ask for a new post, and in what form? >> A written request from the line manager, not a call from the director
+- How is the need explained: what work is not being done today, and why? >> A concrete gap linked to the work plan, not only "the donor budget allows it"
+- What alternatives were considered, such as moving tasks, training a colleague or a short contract? >> At least one real alternative weighed
+- How is the type of contract chosen: staff, short-term, consultant or volunteer? >> The choice follows the nature of the work, not a wish to avoid tax or benefits
+? Who approves the post, its place and its funding, and when?
+- Who confirms that the budget covers the full cost for the whole contract period? >> Finance signs, and includes taxes, insurance and notice period
+- How is the post placed in the organogram, and who will supervise it? >> The post and its line manager are shown before advertising
+- Who approves the final decision, and is it the same person who asked? >> A second person approves; the board approves senior posts
+? How are posts planned over time, also when projects end or posts are vacant?
+- When a project ends, what happens to the posts it paid for? >> A plan for ending or absorbing posts, known to the staff
+- How often were posts filled outside the plan in the last two years, and why? >> Few, each with a written reason
+- How long are key posts left vacant, and who covers them? >> A named person covers, without breaking segregation of duties
+## tor | Terms of reference | H.01 O.08
+why The terms of reference decide who can apply and what the person can later be held to. A weak or tailored text undermines everything that follows.
+small One or two pages are enough, if they state duties, requirements and who the person reports to.
+who HR lead; two recent hiring managers; a staff member in a similar post; a recently hired person
+see Terms of reference for the last five recruitments; the template; e-mails or minutes showing who commented; the matching advertisements
+1 No terms of reference, or a text written after the person was chosen.
+2 Old texts are copied from earlier posts. Requirements are vague, and only one person has seen them.
+3 Every post has terms of reference with duties, requirements, reporting line and duration. The manager drafts and HR checks.
+4 The manager, HR and close colleagues all contribute. Requirements are tied to duties and separated into required and desirable. Finance confirms the grade.
+5 Texts are reviewed against real performance after each recruitment, checked for bias, and kept current for every post in the organisation.
+red Requirements that only one person can meet; a degree or number of years with no link to the work; the text changed after applications came in; the candidate's own CV is echoed in it
+? How are the terms of reference drafted, and how are staff, manager and HR involved?
+- Is there a terms of reference for every recruitment, also short contracts and replacements? >> Yes, dated before the advertisement
+- Who writes the first draft? >> The manager who knows the work, not the preferred candidate
+- How is HR involved: do they draft, advise or only file it? >> HR checks form, grade, law and neutral wording
+- How are colleagues who will work with the person consulted? >> At least one person beside the manager has commented
+- Who approves the final text, and is the approval dated? >> A signature or e-mail before publication
+? How are needs, requirements and responsibilities described?
+- How are the needs turned into requirements? >> Each requirement can be traced to a duty
+- How are required and desirable qualifications kept apart? >> Two separate lists; the required list is short
+- Do the terms state supervisor, duty station, contract length, grade and probation? >> All five are present
+- Are responsibilities for budget, assets, staff and safeguarding spelled out? >> Named where they apply
+? How are the terms kept neutral and up to date, by whom and when?
+- How do you make sure that the text does not favour one person or group? >> HR or a panel member challenges unusual requirements
+- When were the terms last updated for posts that are filled again? >> Reviewed each time, not copied
+- If the text was changed after publication, what was done? >> The post was advertised again or all applicants were informed
+## advert | Advertising the post | H.01
+why Where and how long a post is advertised decides whether outsiders have a real chance.
+small Free channels are fine: a public notice board, the website, a local job site. What matters is that strangers can see it.
+who HR lead; communications staff; a recent hire who came from outside
+see The last five advertisements with date and place; screenshots or invoices; the rule on minimum time; list of applications with dates received
+1 Posts are not advertised. People are asked directly.
+2 Some posts are shared in messaging groups or for a few days only. No copy is kept.
+3 All posts are published openly for a set minimum time, with a copy on file. Exceptions are approved in writing.
+4 Channels are chosen for each post so that qualified women, minorities and people outside the capital are reached. Late applications are treated alike.
+5 The organisation tracks where applicants and hires come from, and changes its channels and wording accordingly.
+red Closing date only days after publishing; advertised on a holiday or in one paper no one reads; one applicant; most applications came after a personal message
+? Where is the post published, for how long, and whom does it reach?
+- Where are vacancies published? >> At least one open channel that outsiders use
+- How long is the advertisement open, and who may shorten it? >> Usually two weeks or more; shorter only with a written reason
+- How do you reach people who do not use the internet or live far away? >> A concrete channel for the post in question
+- When is internal recruitment allowed, and how do all staff learn of it? >> A rule, and a notice to all staff
+? How does the advertisement describe the needs, terms and safeguards?
+- How are the needs described in the advertisement compared with the terms of reference? >> Same duties and requirements, nothing added or lost
+- Does it state the closing date, how to apply, contract type and duty station? >> All present and clear
+- Is the salary or grade shown, and if not, why? >> Shown, or the policy explains why not
+- Does it state the commitment to safeguarding, background checks and equal opportunity? >> A standard line, also explained at interview
+- Does it say that no one has to pay to apply or be hired? >> Yes, with a contact for complaints
+? How are applications received, and what is done when there are too few?
+- How are applications received and logged? >> One address seen by two people, with date and time
+- What happens when too few qualified people apply? >> Extended or advertised again, not quietly given to a friend
+- How many applied to the last five posts, and what share were women? >> Known figures and a reaction to them
+## shortlist | Shortlisting | H.01 O.07
+why Shortlisting is where an unwanted candidate can be removed without anyone noticing.
+small Two people scoring on one page is enough.
+who HR lead; two members of recent panels
+see Long lists and shortlists with scores for three recruitments; conflict of interest declarations; the rejected applications
+1 One person picks from the pile. No list exists.
+2 A shortlist exists, but no criteria or reasons.
+3 At least two people score all applications against the published requirements, and the score sheets are kept.
+4 Scoring is done separately before it is compared. Panel members declare ties to applicants. Reasons are noted for each rejection.
+5 Samples are reviewed afterwards by someone outside the panel, and patterns by sex, origin or relation are examined.
+red Shortlisted person lacks a required qualification; criteria that were not in the advertisement; score sheets in one handwriting; an application dated after closing
+? Who shortlists, on what criteria, and do they score on their own first?
+- Who takes part in the shortlisting, and who chose them? >> At least two people, including someone outside the unit
+- What criteria are used, and were they in the advertisement? >> Exactly those published
+- Do panel members score on their own first? >> Separate signed sheets, then a joint list
+- How are applications that miss a required qualification treated? >> All alike, with no quiet exceptions
+? How are ties, relatives and recommendations handled?
+- How are ties to applicants declared, and what happens then? >> Written declaration before seeing names in detail; the person steps aside
+- What is done when a relative or friend of staff applies? >> Declared, handled by others and noted
+- How are recommendations from the board, officials or donors handled? >> Recorded and given no weight
+? How are all applications and reasons for rejection recorded, and applicants told?
+- Is there a complete list of all who applied? >> The number matches the mailbox or register
+- How are reasons for rejection recorded? >> A short factual reason for each person
+- Are the applicants who were not chosen told? >> Yes, within a reasonable time
+## interview | Interviews and tests | H.01 T.03
+why Unstructured interviews reward confidence and connections more than ability.
+small Same questions for all and two interviewers. A practical task costs nothing.
+who HR lead; panel members; two persons hired in the last year
+see Question sets; score sheets; test papers with marks; panel composition; notes from three recruitments
+1 A conversation with the director, or no interview at all.
+2 An interview is held, but the questions vary and no notes are kept.
+3 A panel asks all candidates the same questions, scores the answers and keeps the sheets.
+4 Interviews are combined with a practical test marked without names. The panel has both sexes, and someone with technical knowledge.
+5 Panel members are trained. The method is checked against how well hires perform later.
+red All scores identical; the winner changed after a discussion that nobody recorded; test questions known beforehand; no women on any panel
+? Who sits on the panel, and how are questions and tests prepared and kept secret?
+- Who sits on the panel, and how is it put together? >> Three or more with different roles; women and men
+- Are the questions agreed before the interviews, and linked to the terms of reference? >> A written set with what a good answer contains
+- Is there a practical test, and who writes and marks it? >> Fits the job; marked without names
+- How are questions and tests kept secret until used? >> Few people have access; the text changes between rounds
+? How are all candidates given the same chance, also on values and safeguarding?
+- Do all candidates get the same questions and the same time? >> Yes; follow-up questions are noted
+- What is asked about values, integrity and safeguarding? >> At least one real situation to respond to
+- How are candidates with disabilities or far away given a fair chance? >> Asked beforehand and adjusted for
+- What would a candidate you rejected say about the process? >> The answer matches what the files show
+? How are candidates scored, disagreements settled and notes kept?
+- How does each panel member score? >> Alone, in ink or a locked file, before discussion
+- What happens when panel members disagree? >> Reasons are written down, not averaged away
+- What notes are kept, where and for how long? >> With HR, access limited, set retention time
+## select | Selection and approval | H.01 O.05
+why The final decision shows whether the process counted or was a formality.
+small The board chair can approve when the director led the panel.
+who Director; board chair; HR lead
+see Selection reports; approvals; offer letters; one case where the first choice was not appointed
+1 The director decides, whatever the panel found.
+2 The panel recommends, but reasons for departures are not written.
+3 A signed report ranks the candidates, and someone outside the panel approves before an offer is made.
+4 Departures need written reasons and a higher approval. Offers follow the salary scale. Unsuccessful candidates can complain.
+5 The board receives yearly figures on recruitments, exceptions and complaints, and acts on them.
+red The offer is dated before the interview; the second-ranked person was hired without a reason; salary above the scale; the approver is related to the candidate
+? Who writes the selection report and who approves, and has a panel been overruled?
+- Who writes the selection report, and what does it contain? >> Ranking, scores, reasons and reservations
+- Who approves, and could that person refuse? >> Someone outside the panel; an example of a refusal
+- Has the director or board ever overruled a panel, and how was it recorded? >> Rare, reasoned and in writing
+- Who approves the appointment of senior staff? >> The board
+? How are salary, relatives and checks settled before the offer?
+- How is the starting salary set? >> From the scale, by rule, not by negotiation alone
+- At what point are checks completed: before the offer or after the person starts? >> Before the start, or the offer is conditional
+- How are relatives in the same reporting line handled? >> Not permitted, or approved by the board with safeguards
+? How can an outsider follow the choice, and a candidate complain?
+- How can a candidate complain, and to whom? >> A person outside the panel; explained in the letter
+- Is the whole file kept together, so that an outsider can follow it? >> From request to contract, in one place
+- How many hires in the last two years did not follow this process? >> A number, with reasons

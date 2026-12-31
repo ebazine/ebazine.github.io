@@ -31,6 +31,10 @@ describe('Word files', () => {
     const x = await text(await reportDocx(demoCase())); for (const w of ['Draft report', 'Sitting allowances in the workshop budget', 'Agree in part', 'Approved budget and board minutes', '2027-04-30', 'Acceptable if exceptions']) expect(x).toContain(w); expect(x).not.toMatch(/undefined|NaN|>null</);
     for (const y of [await text(await reportDocx()), await text(await planDocx())]) { expect(y).toContain('w:val="yellow"'); expect(y).toContain('A-02'); expect(y).not.toMatch(/undefined|NaN|>null<|Rwanda/); }
   });
+  it('shows the test, the missing parts and the explanation for a key control', async () => {
+    const c = demoCase(), r = c.ratings['F.04']; r.tested = { of: 900, n: 25, bad: 5, what: 'No second signature' }; r.parts = { ...r.parts, p1: 'part' }; r.why = 'All from one month';
+    const x = await text(await reportDocx(c)); for (const w of ['Tested 25 of 900', '5 failed: No second signature', 'Partly in place: Approval is dated before the payment', 'Why the rating stands: All from one month']) expect(x).toContain(w);
+  });
   it('survives an empty case and characters that Word refuses', async () => { const c = demoCase(); c.findings[0].condition = 'Bad\u0000 and\u000b <b>&'; const x = await text(await reportDocx(c)); expect(x).toContain('Bad and &lt;b&gt;&amp;'); for (const f of [reportDocx, planDocx]) await text(await f(newCase())); });
 });
 

@@ -9,7 +9,7 @@ see Appointment; offers; contract; licence; years of service; other services bou
 4 Rotation follows a rule. The board assesses quality and meets the auditor alone.
 5 Audit is purchased for quality, and results are published.
 red Very low fee; auditor also keeps the books; address or name that the professional body does not know
-? Who chooses the auditor, how and when, and does the donor approve?
+? How is the auditor chosen, by whom and when? ~~ Who chooses the auditor, how and when, and does the donor approve?
 - Who chose the auditor, and how? >> Not management alone
 - How do you know that the licence is valid? >> Checked with the professional body
 - Has the donor approved the choice? >> Where the agreement says so
@@ -19,7 +19,7 @@ red Very low fee; auditor also keeps the books; address or name that the profess
 - What else does the firm do for you? >> Nothing that harms independence
 - What ties exist to leaders or staff? >> None, declared
 - Has an auditor resigned or been replaced early? >> Reason known
-? How does the board assess and meet the auditor?
+? How does the board work with the auditor? ~~ How does the board assess and meet the auditor?
 - Who assesses the auditor's work? >> The board
 - Whom does the auditor call when something is serious? >> The board chair
 ## scope | What the audit covers | A.01 S.06
@@ -33,17 +33,17 @@ see Terms of reference for the audit; the donor's demands; report; list of what 
 4 Field offices, recipients and high-risk areas are included.
 5 One coordinated audit accepted by all donors.
 red Management letter missing "because there were no remarks"; auditor never left the office; other standard than agreed
-? What is the auditor asked to do, under which standard and for which period?
+? What is the auditor asked to do? ~~ What is the auditor asked to do, under which standard and for which period?
 - What did the auditor have to examine? >> A written task that matches the agreement
 - Which standard was used, and does the report say so? >> The one agreed
 - Is compliance with the agreement covered? >> Yes
 - Which period and sums are covered? >> All, no gaps
-? Were risky areas such as salaries, purchases, cash, field offices and recipients examined?
+? Which risky areas did the last audit cover? ~~ Were risky areas such as salaries, purchases, cash, field offices and recipients examined?
 - Were salaries, purchases and cash examined by sample? >> Size stated
 - Were field offices and recipients visited? >> By risk
 - Was anything the auditor could not see? >> Stated
 - What would you want them to look at next time? >> By risk
-? Is a management letter always given, and is there money for the audit?
+? Is a management letter always given? ~~ Is a management letter always given, and is there money for the audit?
 - Is a management letter demanded, also when there are no remarks? >> Yes
 - How is the audit budgeted? >> Yes, for all years
 ## auditwork | Carrying out the audit | A.01 A.02 F.15
@@ -57,16 +57,16 @@ see Request list; timetable; adjustments; list of missing papers; letter of repr
 4 Preliminary findings are discussed and errors corrected before the next year.
 5 The auditor works through the year with few remarks.
 red Receipts found the day after they were asked for; large corrections; report dated just before the deadline each year
-? How is the audit prepared, and was it finished in time?
+? How is the audit prepared? ~~ How is the audit prepared, and was it finished in time?
 - When were the books ready, and when did the auditor begin? >> By plan
 - When did the report come compared with the deadline? >> Before
 - What was missing when they asked? >> Little
 - How long was the auditor here, and how many came? >> Reasonable
-? What was corrected or disputed, and what worried the auditor most?
+? What worried the auditor most? ~~ What was corrected or disputed, and what worried the auditor most?
 - Which corrections were made? >> Known and small
 - What did you and the auditor disagree on? >> Openly told
 - Ask the auditor: what worried you most? >> Ask with consent, alone
-? How freely could the auditor work and confirm facts?
+? How freely could the auditor work? ~~ How freely could the auditor work and confirm facts?
 - Did the auditor meet staff alone? >> Yes
 - Were bank balances confirmed directly by the bank? >> Yes
 - Who signed the assurance to the auditor? >> Director and finance lead; read it first
@@ -81,17 +81,17 @@ see Management letter; response; action plan with proof; board minutes
 4 Progress is followed by the board and proven.
 5 Points are solved before the report is finished, and root causes removed.
 red The letter came late and only when asked; answers blame former staff; the same date for all actions
-? Who gets the management letter, who answers it, and when?
+? Who answers the management letter, and when? ~~ Who gets the management letter, who answers it, and when?
 - Did you send the letter to the board and all donors? >> Yes, date
 - What was the most serious point? >> Known by heart
 - Which point do you disagree with? >> Reasoned
 - How were staff told? >> In a meeting
-? What has been done about each remark, by whom, and can it be shown?
+? What has been done about each remark, and can it be shown? ~~ What has been done about each remark, by whom, and can it be shown?
 - What have you done about it? Show me. >> Proof
 - Who owns each action? >> Named, with time for it
 - Which are late, and why? >> Few
 - How does the board follow them? >> At each meeting
-? What was questioned or repaid, and what help is needed?
+? What was last questioned or repaid? ~~ What was questioned or repaid, and what help is needed?
 - How much was questioned, and was it repaid? >> Sum and date
 - What help do you need? >> Concrete
 ## repeat | Remarks that come back | A.04 M.06
@@ -105,12 +105,12 @@ see Letters for three years in one table; earlier actions; closed points
 4 Causes are investigated, such as staff, system or culture.
 5 Improvements are kept when staff change.
 red Different words for the same fault; "implemented" without change; new auditor, no memory
-? Which remarks have come back over three years, and why did earlier action not help?
+? Which remarks have come back over three years? ~~ Which remarks have come back over three years, and why did earlier action not help?
 - Which remarks have come more than once? >> A table over three years
 - Why did the last measure not help? >> An honest cause
 - Is it lack of money, skill or will? >> Discussed
 - Has the auditor checked earlier points? >> Yes, stated
-? What is different this time, and who is responsible?
+? What is different this time? ~~ What is different this time, and who is responsible?
 - What is different this time? >> New action, not a new date
 - Who is held responsible? >> Someone
 - What should the donor require now? >> A proposal

@@ -75,13 +75,34 @@ function control(p: Pen, id: string, first: boolean) {
   EVIDENCE.forEach(([v, l], i) => p.box(ev, v, l, L + (i % 3) * 168, p.y + Math.floor(i / 3) * 16));
   p.y += 33;
   const X1 = R - 72, X2 = R - 26, d = p.group(`c:${id}:d`, `${id} On paper`), o = p.group(`c:${id}:o`, `${id} In practice`);
-  p.text('Which description fits? One box in each column.', L, p.y + 7, 7.5, { bold: true });
-  p.text('On paper', X1 + BOX / 2 - width('On paper', 7.5, true) / 2, p.y + 7, 7.5, { bold: true }); p.text('In practice', X2 + BOX / 2 - width('In practice', 7.5, true) / 2, p.y + 7, 7.5, { bold: true });
+  if (c.last) p.para(`Ask: ${c.last}`, 7.8, { gap: 3 });
+  if (c.parts) {
+    const said: [string, string][] = [['yes', 'Yes'], ['part', 'Partly'], ['no', 'No'], ['na', 'Not rel.']], x = (i: number) => R - 137 + i * 42;
+    p.text('Is it in place?', L, p.y + 7, 7.5, { bold: true }); said.forEach(([, s], i) => p.text(s, x(i) + BOX / 2 - width(s, 7.2, true) / 2, p.y + 7, 7.2, { bold: true })); p.y += 10;
+    for (const y of c.parts) { const ls = wrap(y.text, 8.3, 340), h = Math.max(14, ls.length * 9.6 + 3.5), g = p.group(`c:${id}:${y.key}`, `${id} ${y.text}`); p.ink.push({ t: 'line', x: L, y: p.y, w: W }); ls.forEach((l, i) => p.text(l, L + 2, p.y + 9.9 + i * 9.6, 8.3)); said.forEach(([v, s], i) => p.box(g, v, s, x(i), p.y + (h - BOX) / 2, false)); p.y += h; }
+    p.y += 4;
+  }
+  const two = !!c.paper && !!c.practice;
+  p.text(two ? 'What do the rules say?' : 'Which description fits? One box in each column.', L, p.y + 7, 7.5, { bold: true });
+  if (!two) p.text('On paper', X1 + BOX / 2 - width('On paper', 7.5, true) / 2, p.y + 7, 7.5, { bold: true }); if (!two) p.text('In practice', X2 + BOX / 2 - width('In practice', 7.5, true) / 2, p.y + 7, 7.5, { bold: true });
   p.y += 10;
   const row = (n: string, s: string) => { const ls = wrap(s, 8.3, X1 - L - 26); const h = Math.max(14, ls.length * 9.6 + 3.5); p.ink.push({ t: 'line', x: L, y: p.y, w: W }); p.text(n, L + 2, p.y + 10, 9, { bold: true }); ls.forEach((l, i) => p.text(l, L + 16, p.y + 9.9 + i * 9.6, 8.3)); const y = p.y + (h - BOX) / 2; p.y += h; return y; };
-  c.levels.forEach((l, i) => { const y = row(String(i + 1), l), v = String(i + 1); p.box(d, v, v, X1, y, false); p.box(o, v, v, X2, y, false); });
+  if (two) {
+    c.paper!.forEach((l, i) => { const y = row(String(i + 1), l), v = String(i + 1); p.box(d, v, v, X2, y, false); });
+    p.y += 4; p.text('What did your test and interviews show?', L, p.y + 7, 7.5, { bold: true }); p.y += 10;
+    c.practice!.forEach((l, i) => { const y = row(String(i + 1), l), v = String(i + 1); p.box(o, v, v, X2, y, false); });
+  } else c.levels.forEach((l, i) => { const y = row(String(i + 1), l), v = String(i + 1); p.box(d, v, v, X1, y, false); p.box(o, v, v, X2, y, false); });
   p.box(o, 'nt', 'Too new to test in practice', X2, row('', 'Too new to test in practice'), false);
   p.y += 4;
+  if (c.unit) {
+    const n = (k: string, s: string, x: number) => { p.text(s, x, p.y + 13, 7.5, { bold: true }); const w = width(s, 7.5, true) + 5; p.write(`c:${id}:${k}`, `${id} ${s}`, { x: x + w, y: p.y, w: 42, h: 19 }, 'number'); return x + w + 54; };
+    p.para(`Your test. Count: ${c.unit}.`, 7.5, { tone: 'soft', gap: 1 });
+    let x = n('of', 'How many in all', L); x = n('n', 'Tested', x); x = n('bad', 'Failed', x); p.text('Why', x, p.y + 13, 7.5, { bold: true }); p.write(`c:${id}:what`, `${id} Why they failed`, { x: x + 21, y: p.y, w: R - x - 21, h: 19 }); p.y += 23;
+  }
+  if (c.tier !== 'standard') {
+    p.text('Asked separately (role)', L, p.y + 13, 7.5, { bold: true }); p.write(`c:${id}:a`, `${id} First person asked, role`, { x: L + 90, y: p.y, w: 120, h: 19 }); p.write(`c:${id}:b`, `${id} Second person asked, role`, { x: L + 218, y: p.y, w: 120, h: 19 });
+    p.text('Same answer?', L + 348, p.y + 13, 7.5, { bold: true }); const g = p.group(`c:${id}:same`, `${id} Did they give the same answer?`); p.box(g, 'yes', 'Yes', L + 404, p.y + 4); p.box(g, 'no', 'No', L + 450, p.y + 4); p.y += 23;
+  }
   p.text('Document no.', L, p.y + 13, 7.5, { bold: true });
   const docs = p.group(`c:${id}:doc`, `${id} Documents`, true);
   for (let i = 1; i <= DOCS; i++) p.box(docs, String(i), String(i), L + 54 + (i - 1) * 27, p.y + 4.5, true, 7.5);
@@ -196,7 +217,7 @@ export function layout(desc: Desc): Layout {
 
 /** Changes when a page's questions or positions change, so an outdated printout is refused rather than misread. */
 export function signature(l: Layout): number {
-  const s = JSON.stringify([l.groups.map(g => [g.id, g.options.map(o => [o.value, Math.round(o.x * 2), Math.round(o.y * 2)])]), l.writes.map(w => [w.id, Math.round(w.rect.x), Math.round(w.rect.y)]), l.desc.kind === 'deep' ? DEEP_AREA[l.desc.ids[0]].levels : l.desc.ids.map(id => [CONTROL[id].question, CONTROL[id].levels])]);
+  const s = JSON.stringify([l.groups.map(g => [g.id, g.options.map(o => [o.value, Math.round(o.x * 2), Math.round(o.y * 2)])]), l.writes.map(w => [w.id, Math.round(w.rect.x), Math.round(w.rect.y)]), l.desc.kind === 'deep' ? DEEP_AREA[l.desc.ids[0]].levels : l.desc.ids.map(id => [CONTROL[id].question, CONTROL[id].paper ?? CONTROL[id].levels, CONTROL[id].practice, CONTROL[id].parts])]);
   return hash(s) & 0xfff;
 }
 export function hash(s: string): number { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h ^ (h >>> 15)) >>> 0; }

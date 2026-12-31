@@ -8,6 +8,8 @@ import { AiError, ask, models, serviceOf, SERVICES, type ServiceId } from '../ai
 import { loadAi, saveAi, type AiSettings } from '../ai/settings';
 import { unsaved } from '../ai/unsaved';
 import { VERDICTS } from '../engine/deep';
+import { newQuestions } from '../engine/library';
+import { MoveOn } from './MoveOn';
 import { Area, Btn, Check, EditBtn, Empty, Field, fmtN, Fold, Meter, More, Panel, Pill, Select, Text } from '../ui/kit';
 
 const n = (x: number, one: string, many = one + 's') => `${fmtN(x)} ${x === 1 ? one : many}`;
@@ -16,7 +18,11 @@ const tokens = (chars: number) => Math.ceil(chars / 4 / 1000) * 1000;
 /** The two things AI can help with. */
 export const AiParts = ({ at, go }: { at: string; go: ViewProps['go'] }) => <nav className="tabs start" aria-label="What AI should read">{[['', 'Read manuals'], ['ledger', 'Look for patterns in the ledger']].map(([v, l]) => <button key={v} aria-current={at === v ? 'page' : undefined} onClick={() => go('ai', v)}>{l}</button>)}</nav>;
 
-export function AiHelp({ c, ev, up, go }: ViewProps) {
+export function AiHelp(p: ViewProps) {
+  return newQuestions(p.c) ? <Reader {...p} /> : <><h1>AI help</h1><MoveOn c={p.c} up={p.up} need="AI help answers only the present questions." /><AiParts at="" go={p.go} /></>;
+}
+
+function Reader({ c, ev, up, go }: ViewProps) {
   const [ai, setAi] = useState<AiSettings | null>(loadAi), [docs, setDocs] = useState<Doc[]>([]), [bad, setBad] = useState<string[]>([]);
   const [busy, setBusy] = useState(''), [share, setShare] = useState(0), [running, setRunning] = useState(false);
   const [words, setWords] = useState(''), [numbers, setNumbers] = useState(true), [all, setAll] = useState(false), [off, setOff] = useState<Record<string, boolean>>({}), [ok, setOk] = useState(false);

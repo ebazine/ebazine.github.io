@@ -1,7 +1,7 @@
 // Puts what was read from a paper form into a case. Empty answers never erase anything.
 import { emptyRating } from '../engine/assess';
 import { answerOf, DEEP_AREA, deepOf } from '../engine/deep';
-import type { Case } from '../engine/types';
+import type { Case, PartAnswer } from '../engine/types';
 
 const nextDocId = (c: Case) => { let n = 1; const id = () => `D${String(n).padStart(2, '0')}`; while (c.evidence.some(d => d.id === id())) n++; return id(); };
 
@@ -22,7 +22,7 @@ export function current(c: Case, id: string): string {
   switch (k) {
     case 'type': return c.engagement.type; case 'ground': return c.engagement.simplifiedGround; case 'fwd': return c.engagement.modules.forwarding;
     case 'g': return c.gate[a]?.status ?? ''; case 'x': return c.context.scores[a]?.unknown ? 'unknown' : String(c.context.scores[a]?.score ?? '');
-    case 'c': return f === 'ev' ? r?.evidence ?? '' : f === 'd' ? String(r?.design ?? '') : f === 'o' ? String(r?.oe ?? '') : '';
+    case 'c': return /^p\d$/.test(f) ? r?.parts?.[f] ?? '' : f === 'same' ? r?.asked?.same ?? '' : f === 'ev' ? r?.evidence ?? '' : f === 'd' ? String(r?.design ?? '') : f === 'o' ? String(r?.oe ?? '') : '';
     case 'd': return f === 'level' ? String(c.deep?.[a]?.level ?? '') : (q => q ? answerOf(c, DEEP_AREA[a], q).v : '')(DEEP_AREA[a]?.qs.find(q => q.key === f));
     case 'b': return c.budget.items[a]?.found ?? ''; case 'm': return c.budget.musts[a] ?? ''; default: return '';
   }
@@ -62,10 +62,15 @@ export function applyForm(c: Case, { checks, texts }: Answers): void {
     }
     else if (k === 'c') {
       const ev = one(`${key}:ev`), d = one(`${key}:d`), o = one(`${key}:o`), docs = checks[`${key}:doc`] ?? [], obs = txt(`${key}:obs`), page = txt(`${key}:page`);
-      if (!ev && !d && !o && !docs.length && !obs && !page) continue;
+      const said = Object.keys(checks).filter(x => x.startsWith(`${key}:p`) && checks[x].length), num = ['of', 'n', 'bad'].map(x => parseNumber(txt(`${key}:${x}`))), what = txt(`${key}:what`), who = [txt(`${key}:a`), txt(`${key}:b`)], same = one(`${key}:same`);
+      const more = said.length > 0 || num.some(x => x !== null) || !!what || who.some(Boolean) || !!same;
+      if (!ev && !d && !o && !docs.length && !obs && !page && !more) continue;
       const r = c.ratings[id] ??= emptyRating(), now = ev || r.evidence;
       put(r, 'evidence', ev); if (d) r.design = Number(d); if (o) r.oe = o === 'nt' ? 'nt' : Number(o);
       if (obs) { if (now === 'na') r.naReason = obs; else if (now === 'scope') r.scopeReason = obs; else r.observation = obs; }
+      for (const x of said) (r.parts ??= {})[x.split(':')[2]] = one(x) as PartAnswer;
+      if (num.some(x => x !== null) || what) { const t = r.tested ??= { of: null, n: null, bad: null, what: '' }; put(t, 'of', num[0]); put(t, 'n', num[1]); put(t, 'bad', num[2]); put(t, 'what', what); }
+      if (who.some(Boolean) || same) { const t = r.asked ??= { a: '', b: '', same: '' }; put(t, 'a', who[0]); put(t, 'b', who[1]); put(t, 'same', same); }
       const refs = docs.map(doc);
       for (const x of refs) { const old = r.refs.find(y => y.doc === x); if (!old) r.refs.push({ doc: x, location: page }); else if (page) old.location = page; }
       if (!refs.length && page && r.refs.length === 1) r.refs[0].location = page;

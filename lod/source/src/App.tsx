@@ -1,3 +1,4 @@
+import { DEEP_AREA } from './engine/deep';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { evaluate, overdueDays, VERDICT, type Evaluation } from './engine/decide';
@@ -159,8 +160,9 @@ function ExportDialog({ c, open, onClose }: { c: Case; open: boolean; onClose: (
 /** A new case for the same partner, with the old ratings kept as "last time". */
 function followOn(c: Case, ev: Evaluation) {
   const n = structuredClone(c); n.id = newCase().id; n.status = 'draft'; n.finalised = null; n.createdAt = n.updatedAt = new Date().toISOString();
-  for (const [k, r] of Object.entries(n.ratings)) { const prev = ev.states.find(x => x.ctrl.id === k)?.effective ?? null; n.ratings[k] = { ...r, previous: prev, design: null, oe: null, evidence: '', refs: [], observation: '', testRef: '', self: null, scopeReason: '' }; }
+  for (const [k, r] of Object.entries(n.ratings)) { const prev = ev.states.find(x => x.ctrl.id === k)?.effective ?? null; n.ratings[k] = { ...r, previous: prev, design: null, oe: null, evidence: '', refs: [], observation: '', testRef: '', self: null, scopeReason: '' }; for (const x of ['parts', 'tested', 'asked', 'why'] as const) delete n.ratings[k][x]; }
   if (n.deep) for (const [k, r] of Object.entries(n.deep)) n.deep[k] = { level: null, previous: r.level, note: '', a: {} };
+  n.questions = 2; for (const k of Object.keys(n.deep ?? {})) if (!DEEP_AREA[k]) delete n.deep![k];
   delete n.ai; n.engagement.type = ''; n.log = [{ at: n.createdAt, who: n.engagement.controller, what: `Started from ${c.partner.acronym || c.partner.name} ${c.engagement.date}; previous ratings carried over` }];
   putCase(n); nav('c', n.id, 'engagement');
 }

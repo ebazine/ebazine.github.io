@@ -2,7 +2,7 @@
 // The AI only proposes. It never says that evidence was verified or that a rule is followed in practice, and it never reaches a conclusion.
 import { emptyRating } from '../engine/assess';
 import type { Evaluation } from '../engine/decide';
-import { answerOf, DEEP, DEEP_AREA, deepInScope, deepOf, VERDICTS } from '../engine/deep';
+import { answerOf, areasOf, DEEP_AREA, deepInScope, deepOf, VERDICTS } from '../engine/deep';
 import { CONTROL, DOMAINS } from '../engine/library';
 import type { AiUse, Case, DeepAnswer } from '../engine/types';
 import { nextId } from '../ui/kit';
@@ -25,11 +25,11 @@ export function topicsOf(c: Case, ev: Evaluation, all: boolean): Topic[] {
   const out: Topic[] = [{ id: 'basics', name: 'The basics about the partner', items: facts }];
   for (const d of DOMAINS) {
     const items: Item[] = [];
-    for (const a of DEEP.filter(a => a.domain === d.code && deepInScope(ev, a))) for (const q of a.qs)
+    for (const a of areasOf(c).filter(a => a.domain === d.code && deepInScope(ev, a))) for (const q of a.qs)
       items.push({ id: `Q-${a.id}-${q.key}`, topic: d.code, kind: 'q', area: a.id, key: q.key, title: q.q, now: label(answerOf(c, a, q).v),
         prompt: `[${a.title}] ${q.q}${q.points.length ? `\n${q.points.map(p => `  - ${p.q}${p.look ? ` (good: ${p.look})` : ''}`).join('\n')}` : ''}` });
     for (const s of ev.states.filter(s => s.inScope && s.ctrl.domain === d.code && !['na', 'scope'].includes(c.ratings[s.ctrl.id]?.evidence ?? ''))) {
-      const k = s.ctrl, v = c.ratings[k.id]?.design; items.push({ id: `C-${k.id}`, topic: d.code, kind: 'c', control: k.id, title: k.question, now: v ? String(v) : '', prompt: `${k.question}\n${k.levels.map((l, i) => `  ${i + 1} = ${l}`).join('\n')}` });
+      const k = s.ctrl, v = c.ratings[k.id]?.design; items.push({ id: `C-${k.id}`, topic: d.code, kind: 'c', control: k.id, title: k.question, now: v ? String(v) : '', prompt: `${k.question}\n${(k.paper ?? k.levels).map((l, i) => `  ${i + 1} = ${l}`).join('\n')}` });
     }
     out.push({ id: d.code, name: d.name, items });
   }

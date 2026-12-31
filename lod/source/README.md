@@ -20,7 +20,7 @@ The Overview always names the one thing to do next.
 
 ## Topics, sub-topics and questions
 
-Each of the 14 topics is split into sub-topics with three broad questions. Each question has points to follow up and what a good answer looks like. A sub-topic also says whom to ask, what to see, the warning signs, and what to expect at five levels of maturity. The answers support the ratings and never change them. The texts are in `src/data/deep`, one file per topic. See `docs/DESIGN.md`.
+Each of the 14 topics is split into sub-topics with three or four short questions. Each question has points to follow up and what a good answer looks like. A sub-topic also says whom to ask, what to see, the warning signs, and what to expect at five levels of maturity. The answers support the ratings and never change them, but a high rating against weak answers has to be explained. The texts are in `src/data/deep`, one file per topic. See `docs/DESIGN.md`.
 
 ## Analysis
 
@@ -29,6 +29,10 @@ Each of the 14 topics is split into sub-topics with three broad questions. Each 
 ## Final report and action plan
 
 Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. The partner answers in a form, as Word or fillable PDF, and Lod reads the returned file into the action plan. Lod makes the final report and an action plan for the partner as Word files, and blank templates of them. They have the look of Lod, and carry your own logo if you add one. See `docs/DESIGN.md`.
+
+## Key controls
+
+Each floor and critical control has its own scale for the rules and another for what people do, a list of parts to tick, a real case to ask for, and room for the test: how many there were, how many were tested, how many failed and why. Without the test result it does not count as verified. A part that must hold limits the rating. Assessments made before version 3 keep the questions and scoring they were made with, and an open one can be moved over. See `docs/DESIGN.md`.
 
 ## Paper form
 
@@ -41,7 +45,7 @@ Audit reports and management letters (PDF, scan or photo, in English) can be upl
 ## What it does
 
 - **Basic requirements gate.** A failed requirement means rejection, whatever else is found.
-- **120 controls in 14 domains**, each tagged with its authority (law, agreement, donor rule, donor guidance, own methodology or good practice) and its source. 19 floor controls, 16 critical, 85 standard; 20 extended controls apply at high or very high context risk, or when the controller chooses.
+- **126 controls in 14 domains**, each tagged with its authority (law, agreement, donor rule, donor guidance, own methodology or good practice) and its source. 19 floor controls, 19 critical, 88 standard; 16 extended controls apply at high or very high context risk, or when the controller chooses.
 - **Ratings capped by evidence.** Design and operating effectiveness are rated separately; the effective rating is the lower of the two, capped by the evidence status.
 - **Weakest-link conclusions.** A floor or critical control at 1 makes a domain inadequate; averages are shown for information only.
 - **Readiness checks** that must all pass before any positive recommendation. Negative conclusions and escalation are possible at any stage.

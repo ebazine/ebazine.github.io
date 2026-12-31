@@ -3,7 +3,7 @@ import { aiNote } from '../ai/ask';
 import { AlignmentType, Bookmark, BorderStyle, convertMillimetersToTwip as mm, Document, Footer, Header, HeadingLevel, ImageRun, InternalHyperlink, LevelFormat, LineRuleType, Packer, PageNumber, PageOrientation, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TabStopType, TextRun, VerticalAlign, WidthType, type ISectionOptions } from 'docx';
 import JSZip from 'jszip';
 import { analyse } from '../engine/analysis';
-import { CONCLUSION_LABEL, contextResult } from '../engine/assess';
+import { CONCLUSION_LABEL, contextResult, testText, weakParts } from '../engine/assess';
 import { dueOf, evaluate, followUpIntensity, kpis, outputs, spotSummary, today, VERDICT } from '../engine/decide';
 import { ACTION_TYPES, CLOSED, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN } from '../engine/library';
@@ -183,7 +183,7 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
     h2('Sign-off'), sign([['Prepared by', e.controller], ['Quality review', c.qa.reviewer || e.reviewer], ['Approved by', '']], PORTRAIT),
     h1(8, true), h2('Severity of a finding'), table([1500, 8138], null, SEVERITY.map(([x, y]) => [{ x: b(x), fill: TONE[x] }, y]), 20), h2('Priority of a recommendation'), table([1500, 8138], null, PRIORITIES.map(x => [{ x: b(x.id), fill: TONE[x.id] }, x.text]), 20),
     h1(9), ...(c.evidence.length || t ? [table([900, 4838, 1400, 2500], ['No.', 'Document', 'Date', 'Source'], c.evidence.length ? c.evidence.map(d => [d.id, d.title, d.date, d.source]) : [['D01', val('', 'Title'), val('', 'Date'), val('', 'Who provided it')]])] : [p('None registered.')]),
-    ...(t || spot ? [] : [h1(10), table([900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating'], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return [s.ctrl.id, s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–']; }), 17)]),
+    ...(t || spot ? [] : [h1(10), table([900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating'], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; const more = r && (s.status === 'rated' || s.status === 'unaddressed') ? [testText(r, s.ctrl), ...weakParts(r, s.ctrl), s.against?.length && r.why?.trim() ? `Why the rating stands: ${r.why.trim()}` : ''].filter(Boolean) : []; return [s.ctrl.id, more.length ? [`${s.ctrl.title}\n`, { t: more.join('\n'), soft: true }] : s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–']; }), 17)]),
   ];
   return pack(t ? 'Final report' : `${final ? 'Final' : 'Draft'} report: ${name || 'partner'}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: first }, { wide: true, children: plan }, { wide: false, children: last }]);
 }

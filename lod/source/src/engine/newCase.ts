@@ -6,7 +6,7 @@ export const now = () => new Date().toISOString();
 
 export function newCase(init: { type?: EngType | ''; partner?: string; controller?: string } = {}): Case {
   return {
-    id: uid('case-'), schema: 4, createdAt: now(), updatedAt: now(), status: 'draft',
+    id: uid('case-'), schema: 4, questions: 2, createdAt: now(), updatedAt: now(), status: 'draft',
     engagement: {
       type: init.type ?? '', date: now().slice(0, 10), periodFrom: '', periodTo: '', controller: init.controller ?? '', programmeOfficer: '', reviewer: '',
       overlay: 'Rwanda', simplifiedGround: '', depthChoice: 'auto',
@@ -53,5 +53,6 @@ export function normalise(raw: Partial<Case>): Case {
   c.testing = { ...base.testing, ...(raw.testing ?? {}), population: { ...base.testing.population, ...(raw.testing?.population ?? {}) } };
   c.method = { ...base.method, ...(raw.method ?? {}), fin: { ...base.method.fin, ...(raw.method?.fin ?? {}) } };
   c.schema = 4;
+  if (raw.questions === undefined) delete c.questions; // made with the first set of questions
   return c;
 }

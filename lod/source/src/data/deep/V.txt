@@ -9,17 +9,17 @@ see Work plan; budget; last year's outcome; staffing
 4 Seasons, permits and purchases are counted in. Risks have margins.
 5 The plan is a daily tool, also for participants.
 red All in the last quarter; the same activity as last year at full cost; staff not hired
-? How is the work plan made, and does it fit the budget, staff and seasons?
+? Does the work plan fit the budget, staff and seasons? ~~ How is the work plan made, and does it fit the budget, staff and seasons?
 - What will be done in the next three months, and by whom? >> Answered without paper
 - Does the plan fit the budget? >> Same activities
 - What must be ready before you can begin? >> Permits, staff, goods
 - How do seasons, holidays and elections affect it? >> Counted in
 - Do you have staff for this? >> Yes, or plan
-? Who revises the plan, how often and with what approval?
+? How is the plan revised, by whom and when? ~~ Who revises the plan, how often and with what approval?
 - Who may change the plan? >> Clear
 - How often is it reviewed? >> Monthly
 - What do recipients' plans look like? >> Included
-? What was realistic last year, and what will you not manage?
+? What will you not manage this year? ~~ What was realistic last year, and what will you not manage?
 - What was realistic last year? >> Outcome used
 - What will you not manage? >> Honest
 ## progress | Money and results compared | V.02 F.07 M.03
@@ -38,11 +38,11 @@ red 90 per cent spent, half done; results that cannot be visited
 - What remains, and is the money enough? >> Calculated
 - Who compares, and when? >> Finance and programme together
 - What did you do at the last difference? >> Decision
-? How do you know that the work is really done, and done well?
+? How do you know that the work is really done? ~~ How do you know that the work is really done, and done well?
 - How do you know that it is really done? >> Seen, confirmed
 - Let us visit one tomorrow. >> No problem
 - How is quality judged, not only number? >> By users
-? What do results cost, and what is the donor told?
+? What is the donor told about progress? ~~ What do results cost, and what is the donor told?
 - Which activity costs more than planned? >> Known, reason
 - What does one result cost? >> Known
 - What does the donor get to see? >> The same truth
@@ -57,16 +57,16 @@ see Comparisons; cost per result; choice of method; share that reaches participa
 4 Methods are compared, and savings are used for more results.
 5 The organisation knows which methods give most for the money, and tells others.
 red Half goes to workshops and vehicles; no one knows the share that reaches people
-? How much of the money reaches participants, and at what cost per person?
+? How much of the money reaches participants? ~~ How much of the money reaches participants, and at what cost per person?
 - How much of the money reaches participants? >> Known
 - What does it cost per person compared with others? >> Compared
 - How long do results last? >> Followed afterwards
-? Which other ways were considered, and what was stopped?
+? Which other ways of working were considered? ~~ Which other ways were considered, and what was stopped?
 - Which other ways did you consider? >> At least one
 - Which activity gives least for the money? >> Named
 - What did you stop because of cost? >> Example
 - How would you use ten per cent less? >> Priorities
-? What do participants value, and how long do results last?
+? How long do results last? ~~ What do participants value, and how long do results last?
 - What do participants value most? >> Asked
 - How are costs shared with others? >> Cooperation
 - Who gets less because someone gets this? >> Considered
@@ -81,7 +81,7 @@ see Criteria; lists; complaints; ten checks
 4 People can complain, and samples confirm. Excluded groups are sought.
 5 Those concerned shape criteria, and mistakes are measured.
 red Relatives of leaders; same family several times; people who have moved or died
-? Who chooses participants, by what criteria, and are these known?
+? How are participants chosen, and by whom? ~~ Who chooses participants, by what criteria, and are these known?
 - Who decides who gets support? >> Several, by criteria
 - What are the criteria? Ask those not chosen. >> They know
 - What ties exist between staff and participants? >> Declared
@@ -91,7 +91,7 @@ red Relatives of leaders; same family several times; people who have moved or di
 - How do you find duplicates or invented names? >> Compared, visited
 - Has anyone had to pay to be included? >> Asked alone
 - How many on the list were wrong at the last check? >> Known share
-? How are the most excluded reached, and how can people complain?
+? How are the most excluded reached? ~~ How are the most excluded reached, and how can people complain?
 - Can one complain, and what happens? >> Changed when right
 - How are the most excluded reached? >> Sought at home
 ## distribute | Handing out goods and support | V.05 V.04
@@ -105,16 +105,16 @@ see Plan; way bills; signed lists; calls afterwards; leftovers
 4 People are told what they are entitled to. Places are safe, and follow-up is made after.
 5 People choose the form, and waiting and risk are small.
 red Same signature many times; leftovers not reported; staff's friends first in line
-? What will each person get, and does it agree with what left the store?
+? Does what people got agree with what left the store? ~~ What will each person get, and does it agree with what left the store?
 - What will each person get, and do they know? >> Yes, stated
 - How many units left the store, were given out and returned? >> Adds up
 - Who identifies people? >> Two persons
 - What happened to leftovers? >> Back, listed
-? How is the handing out made safe and open for all?
+? How is the handing out made safe for all? ~~ How is the handing out made safe and open for all?
 - How is the place chosen for safety? >> Near, light, separate queues
 - How are elderly and disabled persons helped? >> Priority, delivery
 - Who is present from outside? >> Observer
-? How is it followed up afterwards, also for abuse and quality?
+? How is a distribution followed up afterwards? ~~ How is it followed up afterwards, also for abuse and quality?
 - How do you follow up afterwards? >> Calls, visits
 - Were goods useful and of good quality? >> Asked
 - How would you learn if someone had to give something in return? >> Safe complaints routes and trained staff who know where to refer; do not question participants yourself
@@ -129,16 +129,16 @@ see Drawings; permits; inspection reports; payments against progress; the buildi
 4 Material is tested, faults are fixed before final payment, and upkeep is planned.
 5 Users take part and carry on.
 red Paid in full before it is finished; same engineer draws, builds and approves; cracks within a year
-? Who owns the land, and are drawings, permits and changes in order?
+? Who owns the land, and are permits in order? ~~ Who owns the land, and are drawings, permits and changes in order?
 - Who owns the land? >> Papers
 - Which permits exist? >> All valid
 - Which changes were made and why? >> Approved
-? Who checks quality, and is payment kept behind progress?
+? Who checks quality before payment? ~~ Who checks quality, and is payment kept behind progress?
 - Who controls the work, and how often? >> Independent, notes
 - What is paid compared with what is built? >> Not ahead
 - How is material tested? >> Results
 - What was wrong at the final inspection? >> List, fixed
-? Is it safe and accessible, and who pays for upkeep?
+? Who pays for upkeep? ~~ Is it safe and accessible, and who pays for upkeep?
 - Is it accessible and safe, also for women and children? >> Tested by users
 - How are accidents and working conditions followed? >> Contract, checks
 - Who pays for upkeep? >> Agreed
@@ -153,16 +153,16 @@ see Visit reports; reconciliations; rights; remarks followed up
 4 Surprise checks, staff exchange and follow-up of remarks.
 5 Offices compare and learn from each other.
 red One person is manager, accountant and cashier; visits always announced; papers late from one office
-? What may a field office decide, how is money sent, and how are duties divided?
+? What may a field office decide? ~~ What may a field office decide, how is money sent, and how are duties divided?
 - What may the office decide itself? >> Limits
 - How is money sent, and how much lies there? >> Small, by need
 - Who divides the steps in a small office? >> Solution exists
-? When was each office last checked, by whom, and what was followed up?
+? When was each office last checked, and what was found? ~~ When was each office last checked, by whom, and what was followed up?
 - When did finance last visit, and what was found? >> Report
 - How are remarks followed up? >> Listed
 - Do you come without warning? >> Now and then
 - Which office is weakest, and what is done? >> Known
-? How are field staff heard and trained?
+? How are field staff heard? ~~ How are field staff heard and trained?
 - How does staff there report problems? >> Past the manager
 - How do they get training? >> Same as others
 - What does head office not understand? Ask them. >> Open answer
@@ -177,16 +177,16 @@ see List of delays; causes; decisions; letters to the donor
 4 The donor is told early, and money and results are adjusted.
 5 Early signs are acted on before delay occurs.
 red Same cause each quarter; extension asked for in the last month
-? What is late, why, and when was it discovered?
+? What is late, and when was it discovered? ~~ What is late, why, and when was it discovered?
 - What is late now, and why? >> Known
 - When did you discover it? >> Early
 - What depends on others, such as authorities? >> Contact, alternative
 - Which delays did you cause yourselves? >> Honest
-? What was done, by whom, and how does it affect money and results?
+? What was done about the last delay? ~~ What was done, by whom, and how does it affect money and results?
 - What have you done? >> Action, owner
 - How does it affect money and results? >> Calculated
 - What will you drop if time is short? >> Priority
-? When are the donor and participants told, and what was learnt?
+? When was the donor told of the last delay? ~~ When are the donor and participants told, and what was learnt?
 - When was the donor told? >> Before the limit
 - How are participants told? >> In time
 - What did you learn for the next plan? >> Example

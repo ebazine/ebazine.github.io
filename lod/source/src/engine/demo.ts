@@ -1,7 +1,7 @@
 // Invented demo case: Tamarind Development Initiative (the same invented partner as Crookbook's demo).
 import { blankItem } from './spot';
 import { SPOT } from './spotAreas';
-import { applies, emptyRating } from './assess';
+import { allStates, applies, emptyRating, sampleFor } from './assess';
 import { CONTEXT_FACTORS, ELIGIBILITY, GATE, MUSTS } from './defaults';
 import { exceptions } from './decide';
 import { DEEP_AREA } from './deep';
@@ -50,6 +50,9 @@ export function demoCase(): Case {
       self: Math.min(5, n + 1), previous: ctrl.domain === 'F' || ctrl.domain === 'P' ? Math.max(1, n - (h % 2)) : null,
     };
   }
+  for (const ctrl of CONTROLS) { const r = c.ratings[ctrl.id]; if (!r) continue; const n = r.oe as number, must = ctrl.parts?.findIndex(p => p.must) ?? -1;
+    if (ctrl.parts) r.parts = Object.fromEntries(ctrl.parts.map((p, i) => [p.key, n <= 2 && i === must ? 'part' : 'yes']));
+    if (ctrl.tier !== 'standard') { const of = ctrl.whole ? 64 : 6 + hash(ctrl.id) % 300, t = ctrl.whole ? of : sampleFor(of, false) ?? of; r.tested = { of, n: t, bad: n <= 2 ? Math.ceil(t * 0.3) : 0, what: n <= 2 ? 'Demo: approval or support was missing.' : '' }; r.asked = { a: 'Finance manager', b: 'Field officer', same: 'yes' as const }; } }
   c.ratings['T.07'] = { ...emptyRating(), evidence: 'notprovided' };
 
   const r = (id: string, parentId: string, name: string, planned: number, extra: Partial<Recipient> = {}): Recipient => ({
@@ -123,8 +126,8 @@ export function demoCase(): Case {
   ];
   c.tranches = [{ id: 't1', label: 'First disbursement', amount: 600_000, date: '2027-02-01', note: '', answers: { accounted: { a: 'na', note: 'New agreement' }, conditions: { a: 'no', note: 'A-01, A-02 open' }, critical: { a: 'yes', note: '' }, bank: { a: 'yes', note: 'Bank certificate verified' }, advances: { a: 'yes', note: '' }, cash: { a: 'yes', note: '' }, audit: { a: 'yes', note: '' }, forecast: { a: 'yes', note: '' } } }];
   const dig = (id: string, level: number, note: string, said: [v: 'good' | 'part' | 'weak', note?: string][]) => { (c.deep ??= {})[id] = { level, note, a: Object.fromEntries(DEEP_AREA[id].qs.slice(0, said.length).map((q, i) => [q.key, { v: said[i][0], note: said[i][1] ?? '' }])) }; };
-  dig('H-tor', 3, 'Solid for programme posts, weak for drivers and short contracts.', [['good', 'The manager drafts, HR checks and the director approves. Missing for two short contracts.'], ['part', 'One list of 14 requirements. Required and desirable are not kept apart.'], ['weak', 'The driver post was copied from 2019.']]);
-  dig('H-advert', 2, 'Outsiders seldom hear about vacancies in the field.', [['weak', 'Website and a notice board in the capital. The last two posts were open for five days.'], ['part', 'Salary is never shown, and no reason is given.'], ['good', 'Applications are logged on arrival.']]);
+  dig('H-post', 2, 'Solid terms for programme posts, weak for drivers. Outsiders seldom hear about vacancies in the field.', [['good', 'A written request signed by finance for the last three posts.'], ['part', 'The manager drafts, HR checks and the director approves. Missing for two short contracts, and the driver post was copied from 2019.'], ['weak', 'Website and a notice board in the capital. The last two posts were open for five days, and the salary is never shown.']]);
+  dig('H-choose', 3, 'Panels score well, but ties are not always declared in writing.', [['good', 'Two people score on separate sheets.'], ['good', 'Same questions for all, and a practical test for finance.'], ['part', 'Ties are told to HR, not written down.']]);
   for (const e of exceptions(c)) {
     const findingFor: Record<string, string> = { 'budget:sitting': 'F-01', 'fwd:steps': 'F-02', 'fwd:dd:fw3': 'F-02', 'fwd:scr:fw3': 'F-02', 'fwd:aud:fw3': 'F-02', 'aud:rec:o2': 'F-03', 'proc:p1': 'F-04' };
     c.exceptions[e.id] = findingFor[e.id] ? { disposition: 'finding', note: '', findingId: findingFor[e.id] } : { disposition: 'accepted', note: e.id === 's-3' ? 'Demo: the partner has paid back the 600.' : 'Demo: explained by the partner and reflected in the rating.', findingId: '' };

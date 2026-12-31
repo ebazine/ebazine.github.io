@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { ViewProps } from '../App';
-import { answerOf, DEEP, DEEP_AREA, deepOf, deepState, homeOf, LEVELS, VERDICTS, weakPoints, type DeepArea } from '../engine/deep';
+import { answerOf, areaOf, areasOf, deepOf, deepState, homeOf, LEVELS, VERDICTS, weakPoints, type DeepArea } from '../engine/deep';
 import { emptyRating } from '../engine/assess';
 import { CONTROL, DOMAIN } from '../engine/library';
 import type { DeepAnswer } from '../engine/types';
@@ -10,19 +10,19 @@ const list = (s: string) => <ul>{s.split(/;\s*/).filter(Boolean).map((x, i) => <
 
 /** One sub-topic. The topics and their sub-topics are listed under Rate controls. */
 export function Deep(p: ViewProps) {
-  const a = p.sub ? DEEP_AREA[p.sub] : undefined, { go, sub } = p;
+  const a = p.sub ? areaOf(p.c, p.sub) : undefined, { go, sub } = p;
   useEffect(() => { if (!a) go('controls', sub && DOMAIN[sub] ? sub : undefined); }, [a, go, sub]);
   return a ? <Sheet key={a.id} {...p} a={a} /> : <></>;
 }
 
 function Sheet({ c, ev, up, go, a }: ViewProps & { a: DeepArea }) {
-  const s = deepState(c, a), locked = c.status === 'final', own = DEEP.filter(x => x.domain === a.domain), at = own.indexOf(a), points = weakPoints(c, a);
+  const s = deepState(c, a), locked = c.status === 'final', own = areasOf(c).filter(x => x.domain === a.domain), at = own.indexOf(a), points = weakPoints(c, a);
   const answer = (q: DeepArea['qs'][number], p: Partial<DeepAnswer>) => up(x => { const now = answerOf(x, a, q); deepOf(x, a.id).a[q.key] = { ...now, ...p }; });
   const setLevel = (n: number | null) => up(x => { deepOf(x, a.id).level = n; });
   const text = `${a.title}${s.level ? ` (level ${s.level}, ${LEVELS[s.level - 1].toLowerCase()})` : ''}:\n${points.map(x => `- ${x}`).join('\n')}`;
   const finding = c.findings.find(f => f.title === `${a.title}: weak points`);
   const raise = () => { const id = nextId('F-', c.findings.map(f => f.id)); up(x => { x.findings.push({ id, controls: [...a.controls], title: `${a.title}: weak points`, criteria: a.levels[2], condition: points.join('\n'), cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' } }); }, `Finding ${id} raised from ${a.title}`); go('findings', id); };
-  const next = own[at + 1], mine = a.controls.filter(id => homeOf(CONTROL[id]) === a), other = a.controls.filter(id => !mine.includes(id));
+  const next = own[at + 1], mine = a.controls.filter(id => homeOf(CONTROL[id], areasOf(c)) === a), other = a.controls.filter(id => !mine.includes(id));
   const row = (id: string) => { const st = ev.states.find(x => x.ctrl.id === id), has = !!c.ratings[id]?.observation.includes(text);
     return <li key={id} className="use"><button className="link" onClick={() => go('controls', id)}>{id} {CONTROL[id].title}</button><span className="row">{st?.effective ? <Rate v={st.effective} /> : !st?.inScope ? <span className="small soft">Not part of this assessment</span> : <span className="small soft">To do</span>}{points.length > 0 && <EditBtn small disabled={has} onClick={() => up(x => { const r = x.ratings[id] ??= emptyRating(); r.observation = [r.observation.trim(), text].filter(Boolean).join('\n\n'); }, undefined, `Weak points added to ${id}`)}>{has ? 'Added' : 'Add weak points'}</EditBtn>}</span></li>; };
   return <>
@@ -47,7 +47,7 @@ function Sheet({ c, ev, up, go, a }: ViewProps & { a: DeepArea }) {
           <Area aria="Summary" rows={2} placeholder="What stands out? What would take them to the next level?" value={s.note} onChange={v => up(x => { deepOf(x, a.id).note = v; })} />
           {s.level !== null && s.level < 5 && <p className="small gap"><b>The next step for them, {LEVELS[s.level].toLowerCase()}:</b> {a.levels[s.level]}</p>}</section>
         <section className="part"><h2>Rate the controls</h2>
-          <p className="soft small">Your answers do not rate the controls for you.{points.length > 0 && ' Add the weak points to “What you saw”, or make them a finding.'}</p>
+          <p className="soft small">Your answers do not rate the controls for you. If they are weak and a control still counts as 4 or 5, Lod asks you to say why.{points.length > 0 && ' Add the weak points to “What you saw”, or make them a finding.'}</p>
           {mine.length > 0 && <ul className="lines">{mine.map(row)}</ul>}
           {other.length > 0 && <><p className="small soft gap">{mine.length ? 'Also relevant for' : 'These questions help you rate'}</p><ul className="lines">{other.map(row)}</ul></>}
           {finding ? <Btn onClick={() => go('findings', finding.id)}>See finding {finding.id}</Btn> : points.length > 0 && <EditBtn onClick={raise}>Make a finding</EditBtn>}</section>

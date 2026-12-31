@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewProps } from '../App';
+import { MoveOn } from './MoveOn';
 import { CONCLUSION_LABEL, contextNeeded, contextResult, type Conclusion } from '../engine/assess';
 import { dueOf, followUpIntensity, kpis, overdueDays, VERDICT } from '../engine/decide';
 import { CLOSED, engType } from '../engine/defaults';
@@ -28,7 +29,7 @@ export function Verdict({ ev, go }: Pick<ViewProps, 'ev' | 'go'>) {
   </div>;
 }
 
-export function Overview({ c, ev, go }: ViewProps) {
+export function Overview({ c, ev, go, up }: ViewProps) {
   const k = kpis(c, ev), ctx = contextResult(c), ccy = c.contribution.currency || '';
   const nx = nextStep(c, ev), st = steps(c, ev);
   const undecided = ev.verdict === 'INCOMPLETE' || ev.verdict === 'NOT_STARTED';
@@ -37,6 +38,7 @@ export function Overview({ c, ev, go }: ViewProps) {
   return <>
     <h1>{c.partner.name || 'Unnamed partner'}</h1>
     <p className="lead">{engType(c.engagement.type)?.label ?? 'Type not chosen'}{c.contribution.title && ` · ${c.contribution.title}`}{c.contribution.ceiling ? ` · up to ${fmtN(c.contribution.ceiling)} ${ccy}` : ''}{c.demo && ' · every name, figure and document is invented'}</p>
+    <MoveOn c={c} up={up} />
     <section className="next"><div><span className="k">Next</span><h2>{nx.title}</h2><p>{nx.text}</p></div><Btn kind="accent" onClick={() => go(nx.view, nx.sub, nx.mode)}>{nx.button} →</Btn></section>
     {!undecided && <Verdict ev={ev} go={go} />}
     <ol className="path">{st.map(s => <li key={s.id} className={s.status}><button onClick={() => go(s.sections[0].view)}>

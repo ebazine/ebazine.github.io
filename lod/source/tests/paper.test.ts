@@ -13,7 +13,7 @@ import { readPage } from '../src/form/read';
 import { scan } from './scan';
 
 const ALL: Part[] = ['basics', 'gate', 'context', 'controls', 'budget', 'finance'];
-const SIGN = 237144345;
+const SIGN = 2537348076;
 const page = (id: string): Desc => formPages(ALL).find(p => p.ids.includes(id))!;
 
 const got = (r: ReturnType<typeof readPage>) => { if (!r.ok) throw new Error(r.why); return Object.fromEntries(r.page.groups.map(g => [g.group.id, g])); };
@@ -58,9 +58,10 @@ describe('reading a page', () => {
 describe('putting answers into the assessment', () => {
   it('gives the same rating as entering it in the app', () => {
     const c = newCase({ type: 'full' }); c.engagement.modules.forwarding = 'yes';
-    applyForm(c, { checks: { 'c:S.05:ev': ['verified'], 'c:S.05:d': ['4'], 'c:S.05:o': ['3'], 'c:S.05:doc': ['2'] }, texts: { 'doc:2': 'Sub-grant manual', 'c:S.05:page': 'p. 14', 'c:S.05:obs': 'Three files checked' } });
+    applyForm(c, { checks: { 'c:S.05:ev': ['verified'], 'c:S.05:d': ['4'], 'c:S.05:o': ['3'], 'c:S.05:doc': ['2'], 'c:S.05:p1': ['yes'], 'c:S.05:p2': ['yes'], 'c:S.05:p3': ['part'], 'c:S.05:p4': ['yes'], 'c:S.05:same': ['yes'] }, texts: { 'c:S.05:of': '4', 'c:S.05:n': '3', 'c:S.05:bad': '0', 'c:S.05:a': 'Director', 'doc:2': 'Sub-grant manual', 'c:S.05:page': 'p. 14', 'c:S.05:obs': 'Three files checked' } });
     expect(c.evidence).toHaveLength(1); expect(c.ratings['S.05'].refs).toEqual([{ doc: c.evidence[0].id, location: 'p. 14' }]);
-    expect(controlState(CONTROL['S.05'], c)).toMatchObject({ status: 'rated', effective: 3, issues: [] });
+    expect(controlState(CONTROL['S.05'], c)).toMatchObject({ status: 'rated', effective: 3, issues: [], evidenceUsed: 'verified' });
+    expect(c.ratings['S.05']).toMatchObject({ parts: { p1: 'yes', p2: 'yes', p3: 'part', p4: 'yes' }, tested: { of: 4, n: 3, bad: 0 }, asked: { a: 'Director', b: '', same: 'yes' } });
   });
   it('never erases, never lists a document twice, and can be applied again', () => {
     const c = demoCase(), before = structuredClone(c); applyForm(c, { checks: {}, texts: {} }); expect(c).toEqual(before);

@@ -1,6 +1,7 @@
 // Scope, effective ratings, domain and overall conclusions, context level.
 import { CONTEXT_FACTORS, CONTEXT_LEVELS, engType } from './defaults';
-import { CONTROLS, DOMAINS } from './library';
+import { areasOf, deepState, homeOf } from './deep';
+import { controlsOf, DOMAINS, newQuestions } from './library';
 import type { Case, Control, ContextLevel, Rating } from './types';
 
 export const emptyRating = (): Rating => ({
@@ -63,9 +64,29 @@ export function applies(ctrl: Control, c: Case): boolean {
 
 // ── One control ───────────────────────────────────────────────────────
 export type CtrlStatus = 'out' | 'unaddressed' | 'rated' | 'notprovided' | 'scope' | 'na';
-export interface CtrlState { ctrl: Control; inScope: boolean; status: CtrlStatus; effective: number | null; issues: string[]; evidenceUsed: string; ntOE: boolean }
+export interface CtrlState { ctrl: Control; inScope: boolean; status: CtrlStatus; effective: number | null; issues: string[]; evidenceUsed: string; ntOE: boolean; /** What speaks against the rating. */ against?: string[]; /** The most that the parts allow. */ partCap?: number }
 
 const located = (r: Rating) => r.refs.filter(x => x.doc && x.location.trim()).length;
+
+/** Common audit practice for how many to test: more when there are many, and when the risk is high. A guide, not statistics. */
+export function sampleFor(of: number | null | undefined, high: boolean): number | null {
+  if (!of || of < 1) return null;
+  const [a, b] = of <= 4 ? [2, 4] : of <= 12 ? [3, 5] : of <= 52 ? [8, 15] : of <= 250 ? [20, 30] : [25, 40];
+  return Math.min(of, high ? b : a);
+}
+export const testDone = (r: Rating) => { const t = r.tested; return !!t && (t.n ?? 0) > 0 && t.bad !== null && t.bad <= (t.n as number) && (!t.bad || !!t.what.trim()); };
+export const testText = (r: Rating, ctrl: Control) => { const t = r.tested; return !t?.n ? '' : `Tested ${t.n}${t.of ? ` of ${t.of}` : ''} (${ctrl.unit ?? 'items'})${t.bad === null ? '' : t.bad ? `, ${t.bad} failed${t.what.trim() ? `: ${t.what.trim()}` : ''}` : ', none failed'}.`; };
+/** Parts that are missing or only partly there, in words. */
+export const weakParts = (r: Rating | undefined, ctrl: Control) => (ctrl.parts ?? []).filter(p => r?.parts?.[p.key] === 'no' || r?.parts?.[p.key] === 'part').map(p => `${r!.parts![p.key] === 'no' ? 'Not in place' : 'Partly in place'}: ${p.text}`);
+
+/** Things that do not fit together. The person decides, but has to say why. */
+function speaksAgainst(ctrl: Control, c: Case, r: Rating, effective: number): string[] {
+  const out: string[] = [], t = r.tested, a = homeOf(ctrl, areasOf(c)), s = a && deepState(c, a);
+  if (t?.n && t.bad && t.bad / t.n > 0.1 && typeof r.oe === 'number' && r.oe >= 3) out.push(`${t.bad} of ${t.n} tested failed, but practice is rated ${r.oe}`);
+  if (s && effective >= 4 && ((s.level ?? 9) <= 2 || (s.suggest ?? 9) <= 2)) out.push(`the answers on ${a.title.toLowerCase()} are weak, but the control counts as ${effective}`);
+  if (r.asked?.same === 'no' && effective >= 3) out.push('the two people you asked gave different answers');
+  return out;
+}
 
 export function controlState(ctrl: Control, c: Case): CtrlState {
   const r = c.ratings[ctrl.id] ?? emptyRating();
@@ -100,11 +121,21 @@ export function controlState(ctrl: Control, c: Case): CtrlState {
   }
   const ntOE = r.oe === 'nt';
   const oe = r.oe === 'nt' ? m.capNotTestable : r.oe;
+  let partCap: number | undefined, against: string[] | undefined;
+  if (newQuestions(c)) {
+    // A key control is verified only when it shows what was tested and what failed.
+    if (ev === 'verified' && strict && !ntOE && !testDone(r)) { issues.push('Verified needs the result of your test: how many you tested, how many failed and why — counts as partly verified until then'); ev = 'partly'; }
+    const parts = ctrl.parts ?? [], must = parts.filter(p => p.must).map(p => r.parts?.[p.key]);
+    if (strict && parts.some(p => !r.parts?.[p.key])) issues.push('Say for each part whether it is in place');
+    partCap = must.includes('no') ? 2 : must.includes('part') ? 3 : undefined;
+  }
   const cap = ev === 'partly' ? m.capPartly : ev === 'asserted' ? m.capAsserted : 5;
-  return { ctrl, inScope: true, status: 'rated', effective: Math.min(r.design, oe, cap), issues, evidenceUsed: ev, ntOE };
+  const effective = Math.min(r.design, oe, cap, partCap ?? 5);
+  if (newQuestions(c)) { against = speaksAgainst(ctrl, c, r, effective); if (against.length && !r.why?.trim()) issues.push(`Say why the rating stands: ${against[0]}`); }
+  return { ctrl, inScope: true, status: 'rated', effective, issues, evidenceUsed: ev, ntOE, against, partCap };
 }
 
-export const allStates = (c: Case) => CONTROLS.map(ctrl => controlState(ctrl, c));
+export const allStates = (c: Case) => controlsOf(c).map(ctrl => controlState(ctrl, c));
 
 // ── Domain ────────────────────────────────────────────────────────────
 export type Conclusion = 'notInScope' | 'notStarted' | 'incomplete' | 'inadequate' | 'cannotAssess' | 'conditions' | 'adequate';

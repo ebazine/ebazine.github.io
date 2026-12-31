@@ -9,7 +9,7 @@ import { newCase } from '../src/engine/newCase';
 import type { Case } from '../src/engine/types';
 
 const run = (c: Case) => analyse(c, evaluate(c)), topic = (c: Case, code: string) => run(c).topics.find(t => t.code === code)!;
-const rate = (c: Case, code: string, n: number, evidence: 'verified' | 'asserted') => { for (const s of evaluate(c).states.filter(x => x.inScope && x.ctrl.domain === code)) c.ratings[s.ctrl.id] = { ...emptyRating(), design: n, oe: n, evidence, observation: 'Seen', refs: [{ doc: 'D01', location: 'p. 1' }] }; };
+const rate = (c: Case, code: string, n: number, evidence: 'verified' | 'asserted') => { for (const s of evaluate(c).states.filter(x => x.inScope && x.ctrl.domain === code)) c.ratings[s.ctrl.id] = { ...emptyRating(), design: n, oe: n, evidence, observation: 'Seen', refs: [{ doc: 'D01', location: 'p. 1' }], tested: { of: 9, n: 9, bad: 0, what: '' } }; };
 const ask = (c: Case, code: string, v: 'good' | 'weak') => { for (const a of DEEP.filter(x => x.domain === code)) for (const q of a.qs) deepOf(c, a.id).a[q.key] = { v, note: '' }; };
 
 describe('analysis of the review', () => {

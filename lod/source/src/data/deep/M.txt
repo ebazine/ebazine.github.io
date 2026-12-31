@@ -9,17 +9,17 @@ see Risk register with dates; method; minutes where it was discussed
 4 Staff at all levels contribute. The board follows the largest.
 5 Risk steers decisions and budget, and limits for acceptable risk are set.
 red Only outside risks such as weather; no mention of corruption; the same text every year
-? Which are the greatest risks, and how were they found and judged?
+? Which are the greatest risks, and how were they found? ~~ Which are the greatest risks, and how were they found and judged?
 - Which are your three greatest risks? Ask two managers. >> Same answer
 - How were they found? >> Talks with field staff and target groups too
 - How do you judge likelihood and effect? >> A simple common scale
 - Does it include corruption, abuse, safety and staff? >> All four
-? Who owns each risk, and how and when is the register revised?
+? Who owns each risk? ~~ Who owns each risk, and how and when is the register revised?
 - Who owns each risk? >> A person, not "management"
 - When was the register last changed? >> Within three months
 - Which risk is new, and which is gone? >> It lives
 - What does the board see? >> The largest, quarterly
-? Which risks do you accept, and which did you miss?
+? Which risk did you miss last year? ~~ Which risks do you accept, and which did you miss?
 - Which risk do you accept, and why? >> A conscious decision
 - What did you miss last year? >> An honest example
 ## treat | Handling risk in practice | M.01 O.03
@@ -33,12 +33,12 @@ see Five measures with proof; budget for them; events in the last year
 4 Effect is checked, and plans exist for the worst events.
 5 Near misses are reported and learned from.
 red Measures that are ordinary work; all marked "ongoing"; measures without cost
-? What has been done about the greatest risks, at what cost, and did it help?
+? What has been done about the greatest risk? ~~ What has been done about the greatest risks, at what cost, and did it help?
 - Take a risk. What have you done about it? >> A concrete act with proof
 - What did it cost, and where is it in the budget? >> Included
 - How do you know that it helped? >> A sign that is measured
 - How are recipients' risks handled? >> Included
-? What is the plan when a risk becomes real, and who may stop the work?
+? What is the plan when a risk becomes real? ~~ What is the plan when a risk becomes real, and who may stop the work?
 - What is the plan if the largest risk happens? >> Written, known
 - Who may stop an activity when risk rises? >> Named
 - When do you tell the donor? >> Stated limit
@@ -57,16 +57,16 @@ see Analysis with date; changes made; staff composition; choice of places
 4 It is updated with local voices and has changed the work.
 5 The organisation helps lower tension and shares its knowledge.
 red All staff from one group; villages chosen by an official; "there is no conflict here"
-? How does your work affect tensions, and who gains or loses?
+? How does your work affect tensions? ~~ How does your work affect tensions, and who gains or loses?
 - Who gains and who loses from your work? >> Both sides named
 - Which tensions exist in the area? >> Concrete
 - How might you make them worse? >> Honest examples
 - How do people see your organisation? >> Asked
-? How were places, participants and staff chosen, and who tried to influence it?
+? How were places and participants chosen? ~~ How were places, participants and staff chosen, and who tried to influence it?
 - How were places and participants chosen? >> Open criteria
 - Who tried to influence you? >> Named, handled
 - How is your staff composed compared with the area? >> Thought through
-? How do you follow changes in the situation, and what have you adapted?
+? What have you changed because the situation changed? ~~ How do you follow changes in the situation, and what have you adapted?
 - What did you change because of the analysis? >> An example
 - How do you follow changes? >> Regular talks
 - What do you do if the situation turns violent? >> A plan
@@ -81,16 +81,16 @@ see Results framework; baseline; definitions; monitoring plan
 4 The logic is tested and adjusted. Data is split by sex, age and other groups.
 5 Effects that were not intended are sought, and others learn from the evidence.
 red Targets already met at the start; measures nobody can define; baseline made at the end
-? What change do you want, and how will your activities lead to it?
+? What change do you want your work to lead to? ~~ What change do you want, and how will your activities lead to it?
 - What change do you want to see, in one sentence? >> The same from several persons
 - How should your activities lead to it? >> A believable chain, with assumptions
 - Which assumptions turned out wrong? >> At least one
 - How would you know that the change came from you? >> A thoughtful, modest answer
-? Which measures, starting points and targets are used, and who set them?
+? Which measures and targets are used? ~~ Which measures, starting points and targets are used, and who set them?
 - Which measures do you use, and how are they defined? >> Written, same for all
 - What was the situation before you began? >> Measured, dated
 - How were targets set? >> From baseline and resources
-? How, when and by whom is data collected, and at what cost?
+? How is data collected? ~~ How, when and by whom is data collected, and at what cost?
 - How is data divided by sex, age and disability? >> Where relevant
 - Who collects what, when and how? >> A plan
 - What does the measurement cost? >> In the budget
@@ -109,12 +109,12 @@ red Signatures in the same hand; exactly 50 participants each time; results with
 - Where does this figure in the report come from? >> Traced to lists
 - Who checks lists, and how many? >> A set sample
 - Call five participants. Were they there? >> Yes
-? How are double counting, gaps, errors and changes handled?
+? How are gaps, errors and double counting handled? ~~ How are double counting, gaps, errors and changes handled?
 - How do you avoid counting the same person twice? >> Method explained
 - What do you do with missing data? >> Stated, not filled in
 - Who may change data? >> Few; trace left
 - What errors were found? >> Examples
-? How are collectors trained, people's data protected, and pressure for good figures resisted?
+? How are collectors protected from pressure for good figures? ~~ How are collectors trained, people's data protected, and pressure for good figures resisted?
 - How are collectors trained? >> Together, tested
 - Is there pressure to show good figures? >> Bad results may be reported
 - How is personal data protected? >> Consent, locked, deleted
@@ -129,17 +129,17 @@ see Notes from reviews; evaluations with responses; changed plans
 4 Evaluations are planned, independent and followed up. Failures are discussed.
 5 The organisation tries new ways on a small scale and shares what it learns.
 red Only successes; evaluator chosen by the project manager; recommendations without answer
-? What did not work last year, and what was changed because of it?
+? What did not work last year, and what did you change? ~~ What did not work last year, and what was changed because of it?
 - What did not work last year? >> Said straight out
 - What did you change because of it? >> Visible in the plan
 - Did the donor agree to changes? >> Asked beforehand
 - What would you test with a little free money? >> An idea with a reason
-? When and by whom are data and evaluations discussed and used?
+? How are data and evaluations used? ~~ When and by whom are data and evaluations discussed and used?
 - How often does the team look at data together? >> Quarterly
 - Who attends: finance, field, participants? >> More than programme
 - When were you last evaluated, and by whom? >> Independent
 - Which recommendations did you reject, and why? >> Reasons
-? How are lessons kept, and gathered from others?
+? How are lessons kept? ~~ How are lessons kept, and gathered from others?
 - How are lessons kept when staff leave? >> Written, easy to find
 - How do you learn from other organisations? >> Contacts used
 ## voice | Feedback and complaints from people | M.05 T.05 C.03
@@ -153,17 +153,17 @@ see Channels in the field; register; replies; posters in the local language
 4 People have helped choose the channels. Sensitive cases go a separate, safe way.
 5 Feedback changes the work, and people are told what changed.
 red No complaints at all; complaints go to the person accused; people are afraid to lose support
-? How can people complain, and do they know how?
+? How can people complain? ~~ How can people complain, and do they know how?
 - How can people here complain? Ask them, not staff. >> They know a way
 - Do they know what they have a right to, and that it is free? >> Yes
 - Which channels suit those who cannot read? >> Speech, meetings
 - Do women, children and people with disabilities use the channels? >> Known; adjusted
-? How are complaints received, answered and protected, also those about staff?
+? How was the last complaint answered? ~~ How are complaints received, answered and protected, also those about staff?
 - How many complaints came last half year, and about what? >> Register with types
 - How fast are they answered? >> Set time, kept
 - How are complaints about staff handled? >> Outside the line
 - How is the person who complains protected? >> No name spread
-? What have complaints led to, and what do people say about you?
+? What have complaints led to? ~~ What have complaints led to, and what do people say about you?
 - What changed because of complaints? >> Example, told back
 - What do people say about your staff? >> Listen alone
 ## actions | Following up findings | M.06 A.03
@@ -177,16 +177,16 @@ see List with source, owner, date and proof; five closed points examined
 4 Closed only when someone else has seen the proof. The board gets overdue points.
 5 Causes are dealt with, and repetition is rare.
 red Closed without proof; new date each month; owner has left
-? How are remarks gathered, given an owner and a date, and followed?
+? How are remarks gathered and followed? ~~ How are remarks gathered, given an owner and a date, and followed?
 - Where are all remarks gathered? >> One list
 - Who decides owner and date? >> Management, agreed
 - How many are overdue? >> Few, known
 - What does the board see? >> Overdue and serious ones
 - How are donors told? >> Regularly
-? How do you know that a closed remark is really solved, and who may close it?
+? How do you know that a closed remark is really solved? ~~ How do you know that a closed remark is really solved, and who may close it?
 - Take a closed one. How do you know that it is solved? >> Proof, tested
 - Who may close it? >> Not the owner
-? Why do problems arise or come back?
+? Why do problems come back? ~~ Why do problems arise or come back?
 - What was the cause, not only the fault? >> Analysed
 - Which came back? >> Known, new measure
 - What would you like help with? >> Honest need
@@ -201,16 +201,16 @@ see Plan; reports; whom they are sent to; follow-up
 4 The plan follows risk, covers field offices and recipients, and is followed up.
 5 Independent quality review, and advice that is asked for.
 red Reports only to the director; no critical remarks; post vacant for long
-? Who does the internal checks, to whom do they report, and how free are they?
+? Who does the internal checks, and to whom do they report? ~~ Who does the internal checks, to whom do they report, and how free are they?
 - Who checks, and to whom do they report? >> The board
 - May they see everything? >> Yes, unhindered
 - Has a report been stopped or changed? >> No
 - What training does the person have? >> Fits the task
-? How is it decided what to examine, when and where?
+? How is it decided what to examine? ~~ How is it decided what to examine, when and where?
 - How is it decided what to examine? >> By risk
 - What was examined last year? >> A list with reports
 - How are field offices and recipients checked? >> By visit
 - How does it fit with the external audit? >> Shared, not doubled
-? What was found, and how was it received?
+? What did the last check find, and how was it received? ~~ What was found, and how was it received?
 - What was the most serious finding? >> Real, handled
 - What do those examined think? >> Useful, fair

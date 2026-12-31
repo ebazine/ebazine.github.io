@@ -14,12 +14,12 @@ red Another organisation's name in the text; posts that do not exist; the progra
 - What changed last time, and why? >> An audit finding or a new way of working
 - Does it describe digital payments and mobile money? >> As they are used today
 - Who may interpret the manual in doubt? >> The finance lead, in writing
-? How do staff get to know the manual, and is it followed in practice?
+? How do you know that the manual is followed? ~~ How do staff get to know the manual, and is it followed in practice?
 - Who has it, and in what language? >> All who handle money
 - How is practice different from the manual today? >> Known gaps with a plan
 - Take three rules. Show me the last time each was used. >> Papers match
 - How do programme staff learn the rules? >> A course with examples
-? How are exceptions and differences from donors' rules handled?
+? When did you last make an exception from the manual? ~~ How are exceptions and differences from donors' rules handled?
 - What do you do when the donor's rules differ? >> The stricter rule applies; noted
 - How are exceptions approved? >> In writing, beforehand
 ## team | Finance team | F.16 O.08
@@ -33,17 +33,17 @@ see Organogram for finance; CVs; job split; turnover; volume of transactions
 4 Substitutes exist, staff are trained yearly and peaks are planned for.
 5 The team advises management with analyses, and new leaders are grown.
 red Accountant hired by family ties; books kept by an outside firm the director owns; backlog of months
-? Who works in finance, with what training and what duties?
+? Who works in finance, and with what training? ~~ Who works in finance, with what training and what duties?
 - Who works in finance, with what training? >> Fits the volume and donors' demands
 - How are duties divided, and what does each person not do? >> Clear limits
 - When did each person last get training? >> Within a year
 - Who checks the work of the finance lead? >> Treasurer, director or outside help
-? Is there enough capacity for the workload, and for growth?
+? Is there enough capacity for the workload? ~~ Is there enough capacity for the workload, and for growth?
 - How many transactions and donors does each handle? >> A load that can be managed
 - Which work is late today? >> Nothing older than a month
 - How long have posts been vacant in the last two years? >> Short
 - What would you do if funding doubled? >> A realistic plan
-? Who steps in when someone is away, and how does finance work with programme staff?
+? Who steps in when someone is away? ~~ Who steps in when someone is away, and how does finance work with programme staff?
 - Who steps in when the finance lead is away? >> Someone trained, not the director
 - How does finance work with programme staff? >> Monthly meetings on figures
 ## system | Accounting system | F.02 D.02 D.03
@@ -57,16 +57,16 @@ see User list with rights; log of changes; trial balance; test of an entry from 
 4 Closed periods are locked, changes leave a trace, and backups are tested.
 5 Connected with payroll, purchases and bank, with automatic checks.
 red Shared password; entries dated on Sundays or at night; report figures that are not in the system
-? How does the accounting system keep projects and donors apart, and how are reports made from it?
+? How does the accounting system keep projects and donors apart? ~~ How does the accounting system keep projects and donors apart, and how are reports made from it?
 - Which system do you use, and since when? >> Supported, licensed
 - How are projects, donors and activities kept apart? >> Codes on every entry
 - How are reports to donors made? >> From the system, with little handwork
 - Show me one receipt and find it in the donor report. >> Done in minutes
-? Who can enter, change, delete and lock, and does it leave a trace?
+? Who can change or delete an entry, and does it leave a trace? ~~ Who can enter, change, delete and lock, and does it leave a trace?
 - Who can enter, approve, change and delete? >> Separate rights; nobody alone
 - Can a posted entry be changed without trace? >> No; ask to see it
 - When is a period locked, and who can open it? >> Monthly; with approval and reason
-? How up to date and secure are the books, and what if the system fails?
+? What happens if the system fails? ~~ How up to date and secure are the books, and what if the system fails?
 - How up to date are the books today? >> Within two weeks
 - Where are backups, and when was one last restored? >> Away from the office; tested
 - What happens if the supplier or administrator disappears? >> Access is secured
@@ -81,12 +81,12 @@ see Chart of accounts; link between accounts and budget lines; twenty entries ch
 4 Someone other than the person who posts checks codes. Suspense accounts are cleared monthly.
 5 Coding gives information for steering, such as cost per result.
 red Large sums in "miscellaneous"; costs moved between projects at year end; suspense items nobody can explain
-? How are costs coded, by whom, and how do codes follow the budget?
+? How are costs coded? ~~ How are costs coded, by whom, and how do codes follow the budget?
 - Who decides the code: the person who buys or finance? >> Suggested by programme, checked by finance
 - How are budget lines and accounts linked? >> One table, kept current
 - How are shared costs coded? >> With the key, not to one donor
 - How are assets and advances told apart from costs? >> On the balance sheet
-? How are wrong codes, suspense accounts and corrections handled?
+? How was the last wrong code corrected? ~~ How are wrong codes, suspense accounts and corrections handled?
 - What is in "other costs" and suspense accounts? >> Small and explained
 - How often are codes corrected later, and who approves? >> Rarely, with reason
 - How do you find wrong codes? >> A monthly look at each project
@@ -110,10 +110,10 @@ red Blank signed cheques; both bank devices in one drawer; the accountant collec
 - Can one person both create a supplier and pay? >> No
 - Which steps are joined today, and what makes up for it? >> Known and approved
 - Do rights in the system match the table? >> Compare
-? What happens during absence and in the smallest office?
+? Who did what when someone in finance was last away? ~~ What happens during absence and in the smallest office?
 - What happens when one is ill? >> Another takes over without joining steps
 - How is it done in the smallest office? >> Limits and checks from the main office
-? How are signing tools protected, and who follows what management pays?
+? How are signing tools and passwords protected? ~~ How are signing tools protected, and who follows what management pays?
 - Who holds the cheque book, cards, codes and devices? >> Each their own
 - Have payments been signed in advance? >> Never; look in the book
 - How does the board follow the payments that management makes? >> A monthly list
@@ -134,11 +134,11 @@ red All approvals at the same minute; the payee is the approver; sums split belo
 - What do you look at, and what did you last send back? >> A recent example
 - How is a budget check made before a payment? >> By finance, noted
 - How are receipts missing or unclear treated? >> Not paid, or approved exception
-? Who approves and signs, also online, and for payments to themselves?
+? Who approves payments to the approvers themselves? ~~ Who approves and signs, also online, and for payments to themselves?
 - Who can sign at the bank, and is the list current? >> No one who has left
 - Do two persons always sign, also online? >> For all sums or above a low limit
 - Who approves payments to the director or signatories? >> Someone else
-? How do you prevent double, hasty or late payments?
+? Which payment was last stopped, and why? ~~ How do you prevent double, hasty or late payments?
 - How do you prevent an invoice from being paid twice? >> Marked paid; system check
 - How are urgent payments handled? >> Same checks
 - How long does it take from invoice to payment? >> Days; suppliers confirm
@@ -153,17 +153,17 @@ see List of changed bank details; proof of confirmation; duplicate search; train
 4 New suppliers are checked, duplicates are searched for and staff are trained in deception.
 5 Automatic checks stop odd payments, and near misses are shared.
 red Supplier account in a private name; new account just before a large payment; e-mail address with one letter changed
-? How is a supplier's new bank account confirmed, by whom and how?
+? How was the last supplier's new bank account confirmed? ~~ How is a supplier's new bank account confirmed, by whom and how?
 - How does a supplier tell you about a new bank account? >> In writing, and it is then checked
 - How do you confirm it, and with which number? >> One already on file, not in the message
 - Who may change details, and who checks? >> Two persons
 - Does the name of the account match the supplier? >> Checked every time
-? How do you discover false invoices and urgent requests?
+? How do you discover false invoices? ~~ How do you discover false invoices and urgent requests?
 - Have you received false invoices or requests? >> An example, and what was done
 - How do you search for duplicates? >> By amount, number, date and supplier
 - What if the director asks by e-mail for a quick transfer? >> Call back, always
 - How are payments abroad checked? >> Extra confirmation
-? What happens when something looks wrong or has already been paid?
+? What happens when money has already gone to the wrong account? ~~ What happens when something looks wrong or has already been paid?
 - Who gets a warning when something looks wrong? >> A named person; bank contact at hand
 - What would you do in the first hour after a false payment? >> Call the bank, secure proof, tell management and donor
 ## accounts | Bank accounts and online banking | F.20 F.18
@@ -177,18 +177,18 @@ see Confirmation from each bank; list of accounts; users and rights online; boar
 4 Rights online follow the delegation, two persons are needed, and lists are checked with the bank yearly.
 5 Alerts, limits and regular reviews are in place, and unneeded accounts are closed.
 red Account in a leader's name; a bank that does not appear in the books; the finance lead's phone gets both codes
-? Which bank accounts exist, for what, and who decides to open and close them?
+? Which bank accounts exist, and who decides to open them? ~~ Which bank accounts exist, for what, and who decides to open and close them?
 - Which accounts exist, in which banks, with which purpose? >> List equals the banks' answer
 - Who decides to open or close an account? >> The board
 - Does each project need its own account, and do you have it? >> As the agreement says
 - Which accounts have not been used for half a year? >> Closed
 - Are there savings, fixed deposits or shares? >> In the books, approved
-? Who has access, with which rights and limits, and when was it last confirmed with the bank?
+? Who has access to the bank, and with which rights? ~~ Who has access, with which rights and limits, and when was it last confirmed with the bank?
 - Who has access online, and what may each do? >> Prepare or approve, never both
 - Where are codes and devices kept? >> With each person
 - When did you last ask the bank for all users and accounts? >> Within a year
 - What limits per day and payment are set? >> Suited to normal use
-? How are cards used, by whom, and who checks?
+? How are cards used and checked? ~~ How are cards used, by whom, and who checks?
 - How are cards used, and who has one? >> Named, limited, receipts monthly
 ## reconcile | Reconciliation | F.05
 why Reconciliation compares your story with the bank's. It must be done soon, and by someone else.
@@ -201,17 +201,17 @@ see Three months of bank reconciliations with statements; list of open items; ca
 4 Old items are investigated and cleared. Advances, payables and donor balances are also reconciled.
 5 Done weekly or daily with automatic support.
 red The same open item for months; altered statements; identical dates for a whole year's reconciliations
-? How are accounts reconciled, by whom and when, and who reviews it?
+? How are accounts reconciled, by whom and when? ~~ How are accounts reconciled, by whom and when, and who reviews it?
 - Who reconciles, and who reviews? >> Neither pays; dated signatures
 - How soon after month end? >> Within two weeks
 - Do you get statements straight from the bank? >> Yes, unaltered
 - Are cash, mobile money and advances reconciled too? >> Monthly
-? What is done about differences, old items and uncashed cheques?
+? What was the last difference, and what was it due to? ~~ What is done about differences, old items and uncashed cheques?
 - Which open items are older than a month, and why? >> Few, explained
 - How are differences dealt with? >> Found, not written off
 - What did the last review find? >> An example
 - Are uncashed cheques followed up? >> Cancelled after a set time
-? Do the books and donors' balances agree with the money, and would a theft be seen?
+? Would a theft be seen in the books? ~~ Do the books and donors' balances agree with the money, and would a theft be seen?
 - Do donor balances add up to money in the bank? >> A calculation that agrees
 - What would you see if someone had taken money last month? >> Can explain how it would show
 ## cash | Cash | F.06 F.05
@@ -225,17 +225,17 @@ see Cash book; counts; limit; receipts; do a count now
 4 Surprise counts by others. Large payments go by bank. Insurance and transport are arranged.
 5 Cash is almost gone, and what remains is watched closely.
 red The cashier asks for time before you count; private notes in the box; receipts in the same pen; round sums
-? How much cash is held, by whom, under what limits, and does it agree now?
+? How much cash is held now, and by whom? ~~ How much cash is held, by whom, under what limits, and does it agree now?
 - How much cash is there now? Let us count. >> Equals the book
 - Who holds the key, and who has a spare? >> Known, sealed
 - What is the limit for the box and for each payment? >> Low, and kept
 - Who counts without warning, and when last? >> Someone else, within a month
-? What is paid in cash, and how is the box refilled?
+? What is paid in cash? ~~ What is paid in cash, and how is the box refilled?
 - What do you pay in cash that could be paid by bank? >> Little
 - How is the box refilled? >> By receipts for the exact sum
 - May staff borrow from the box? >> Never
 - How is cash carried to the field? >> Two persons, limits, insurance
-? How are lost receipts and differences handled?
+? How was the last lost receipt or difference handled? ~~ How are lost receipts and differences handled?
 - How are lost receipts handled? >> Written explanation, approved, limited
 - How are differences treated? >> Reported the same day
 ## mobile | Mobile money and cash to people | F.19 V.04
@@ -249,7 +249,7 @@ see Company agreement; payment lists; provider's statement; calls to recipients
 4 Names and numbers are verified, failed payments are followed up, and a sample is called.
 5 Recipients can check and complain easily, and data is analysed for patterns.
 red Several recipients with one number; numbers that belong to staff; signature lists in one handwriting
-? Who prepares, approves and releases mobile payments, and in whose name is the account?
+? Who prepares and who releases mobile payments? ~~ Who prepares, approves and releases mobile payments, and in whose name is the account?
 - In whose name is the mobile account? >> The organisation's
 - Who prepares, approves and releases payments? >> Three persons
 - How are PIN codes kept? >> By one person each, changed regularly
@@ -258,7 +258,7 @@ red Several recipients with one number; numbers that belong to staff; signature 
 - How do you check that number and person match? >> Before the first payment
 - How do you confirm that people got the full sum? >> Calls or visits to a sample
 - Are fees known to the recipient? >> Yes; paid by you
-? How are failed payments, duplicates and personal data handled?
+? What happened to the last payment that failed? ~~ How are failed payments, duplicates and personal data handled?
 - How are failed or returned payments handled? >> Listed and cleared
 - How do you find duplicates or staff numbers in the list? >> A check before each payment
 - How is personal data protected? >> Few have access; safe transfer
@@ -273,16 +273,16 @@ see Advance list by age; five settlements; travel reports; deductions from salar
 4 Late ones stop new advances and are deducted. Settlements are checked against activities.
 5 Advances are rare, because payments go directly.
 red Leaders have the oldest advances; an advance settled by a new one; round settlements
-? Who may get an advance, who approves it, and for how long?
+? Who may get an advance, and for how long? ~~ Who may get an advance, who approves it, and for how long?
 - What is the time limit, and what happens after it? >> Days; reminder, stop, deduction
 - Who approves an advance? >> The manager; finance checks old ones
 - May someone have two at once? >> No
 - How are per diems calculated? >> By table; meals provided are deducted
-? What is out now, to whom, and how old is it?
+? Which advance is the oldest today? ~~ What is out now, to whom, and how old is it?
 - How much is out now, to whom and since when? >> A list by age
 - What do leaders owe? >> Nothing overdue
 - Have advances been written off? >> By the board, with reasons
-? How is an advance settled and checked, and when does it become a cost?
+? How is an advance settled? ~~ How is an advance settled and checked, and when does it become a cost?
 - What papers are needed to settle? >> Receipts, report, participants, balance returned
 - Who checks that the activity took place? >> Manager by sample
 - Are advances reported as cost before they are settled? >> No
@@ -297,17 +297,17 @@ see Three months of follow-up with comments; minutes; decisions taken because of
 4 Forecasts are made, commitments are included and measures are followed up.
 5 Finance and results are read together and steer decisions.
 red The project manager does not know what is left; the same explanation each month; rapid spending near the end
-? Who follows the budget, with what report, and how often?
+? How is the budget followed up, by whom and how often? ~~ Who follows the budget, with what report, and how often?
 - Who gets the report, and when? >> Within two weeks after month end
 - How much is left in your project? Ask the project manager. >> Knows roughly without help
 - Does the board see the whole organisation's figures? >> Quarterly
-? How are deviations, commitments and forecasts handled?
+? How are deviations handled? ~~ How are deviations, commitments and forecasts handled?
 - Which deviations need an explanation? >> A set limit
 - Are orders and contracts not yet paid included? >> Yes
 - How do you forecast the rest of the year? >> Updated quarterly
 - How are over- and underspending handled? >> Discussed early
 - How are money and progress compared? >> In the same meeting
-? What changes because of the follow-up, and when is the donor asked?
+? What was last changed because of the follow-up? ~~ What changes because of the follow-up, and when is the donor asked?
 - What did you change because of the last report? >> An example
 - When must the donor approve a change? >> Known, before it happens
 ## reports | Financial reports to donors | F.08 A.01
@@ -321,16 +321,16 @@ see Last two reports; ledger for the same period; checklist; donor remarks
 4 Checked by a second person. Deviations are explained, and narrative and figures agree.
 5 Made straight from the system, and donors seldom have questions.
 red Exactly the budgeted sums; figures changed after approval; opening balance does not equal last closing balance
-? How are financial reports made, reviewed and signed, and do they agree with the ledger?
+? How is a financial report made and reviewed? ~~ How are financial reports made, reviewed and signed, and do they agree with the ledger?
 - Can you show how each line comes from the ledger? >> Yes, at once
 - Who prepares, reviews and signs? >> Three persons
 - Does the opening balance equal the last report's closing balance? >> Yes
 - How are exchange rates used? >> As the agreement says
 - Are advances and commitments shown apart? >> Yes
-? How are deviations explained in figures and words?
+? How are deviations explained? ~~ How are deviations explained in figures and words?
 - How are deviations explained? >> With causes, not only sums
 - Does the text describe what the money paid for? >> Programme has read the figures
-? Which reports were late, wrong or corrected, and what was done?
+? Which report was last late, wrong or corrected? ~~ Which reports were late, wrong or corrected, and what was done?
 - Which reports were late or returned? >> Few, known reasons
 - How are errors found after sending handled? >> The donor is told
 - What did the auditor change compared with the report? >> Little or nothing
@@ -345,20 +345,20 @@ see Closing checklist; manual entries for a quarter with support; entries at yea
 4 Odd entries are listed and reviewed. Periods are locked.
 5 Closed within days, with automatic checks.
 red Round entries late at night; entries by the finance lead without review; costs moved to a project with money left
-? What is done at month and year end, by whom and when is it ready?
+? What is done at the end of each month and year? ~~ What is done at month and year end, by whom and when is it ready?
 - What is done at month end, and when is it ready? >> A list; within two weeks
 - What is checked at year end? >> Accruals, assets, debts, balances
 - How are old debts and claims reviewed? >> By age, quarterly
 - How are provisions and estimates made? >> By documented method
-? Who may make and approve manual entries, and on what support?
+? Who approves manual entries? ~~ Who may make and approve manual entries, and on what support?
 - Who may make manual entries, and who approves? >> Two persons
 - What support is there for each? >> Reason, calculation, original entry
 - Who looks for odd entries? >> By amount, time, user and text
 - Can a closed month be opened? >> Only with approval
-? What was moved or corrected afterwards, and why?
+? What was corrected after the last closing, and why? ~~ What was moved or corrected afterwards, and why?
 - Which costs were moved between projects last year? >> Listed with reasons
 - What did the auditor correct last year? >> Known and learned from
-## share | Cost allocation and double financing | F.09 B.04
+## share | Cost allocation and double financing | F.09 B.04 F.24*
 why With several donors, the same receipt can be paid twice without anyone noticing.
 small A stamp with the donor's name on each original receipt.
 who Finance lead; grant accountant
@@ -369,7 +369,7 @@ see Allocation key; three shared costs followed; overview of who pays for what; 
 4 An overview shows full funding and that no cost is paid twice. The key is reviewed yearly.
 5 Donors accept a common model, and the auditor has examined it.
 red Total for a post above 100 per cent; rent charged in full to two donors; copies of receipts instead of originals
-? How are shared costs divided between donors, who decided the key, and when?
+? How are shared costs divided between donors? ~~ How are shared costs divided between donors, who decided the key, and when?
 - How are rent, vehicles and management shared? >> By a measure such as time or space
 - When was the key set, and who approved it? >> Before the year
 - Is it used in the same way for all donors? >> Yes
@@ -379,10 +379,11 @@ red Total for a post above 100 per cent; rent charged in full to two donors; cop
 - Who pays each post? Do the shares add up to 100 per cent? >> A table
 - How do you check that two donors do not pay for the same activity? >> An overview of budgets
 - What does the auditor say about it? >> Examined
-? How are refunds, discounts and own contributions shown?
+? How are own contributions, gifts in kind and refunds shown? ~~ How are refunds, discounts and own contributions shown?
 - How are discounts, refunds and VAT returned handled? >> Back to the right project
 - How is own contribution proved? >> Real and documented
-## balance | Currency, interest and unspent money | F.12 F.13 F.14 F.22
+- How are goods, premises and time given for free valued? >> A written basis, checked by a second person
+## balance | Currency, interest and unspent money | F.12 F.13 F.14 F.22 F.25*
 why Gains, interest and leftovers belong to the project, not to the partner.
 small One sheet per donor: received, spent, interest, left.
 who Finance lead; treasurer
@@ -393,16 +394,17 @@ see Exchange calculations; interest statements; balance per donor; repayments; c
 4 A cash forecast steers requests. Leftovers are repaid in time or used with approval.
 5 Currency risk is planned for, and donors are told early.
 red Less money in the bank than donors' balances; "reserve" built from project money; exchange at a private dealer
-? How much is left for each donor, and what happens to unspent money and interest?
+? How much is left for each donor today? ~~ How much is left for each donor, and what happens to unspent money and interest?
 - What is the balance for each donor today? >> Sum equals the bank
 - What happens to interest? >> As the agreement says
 - Which leftovers are not repaid? >> None overdue
 - How were your reserves built up? >> From own income
-? How is money exchanged, at what rate, and who carries the loss?
+? How is money exchanged, and at what rate? ~~ How is money exchanged, at what rate, and who carries the loss?
 - How do you exchange money, and how is the rate chosen? >> At a bank; quotes compared for large sums
 - Where are gains and losses booked? >> In the project
 - How are losses on currency handled? >> Discussed with the donor before cuts
-? How is the need for money planned, and what covers a gap?
+- Where official and market rates differ, which rate did you really get, and where is it in the books? >> The real rate, with a slip, and the gain given to the project
+? How is the need for money planned? ~~ How is the need for money planned, and what covers a gap?
 - How do you plan when money is needed? >> A forecast for some months
 - Has donor money covered another project's gap? >> No, or stated and repaid
 - What do you do if payment is late? >> A plan that does not borrow from donors
@@ -417,11 +419,11 @@ see Five receipts from three years back; archive room; list; rule on storage
 4 Digital copies exist, and access and lending are recorded.
 5 Everything is searchable, protected and removed on time.
 red "It burned"; faded thermal paper; originals with a former employee
-? What must be kept, for how long, and can it be found?
+? Can a voucher from two years ago be found now? ~~ What must be kept, for how long, and can it be found?
 - How long must papers be kept? >> The longest of law and agreements
 - Find this receipt from three years ago. >> Within half an hour
 - What was missing at the last audit? >> Little, found later
-? How are papers protected, also digital ones, and who has access?
+? How are papers and digital files protected? ~~ How are papers protected, also digital ones, and who has access?
 - Who has access? >> Named, recorded
 - How are they protected from fire, water and theft? >> Look at the room
 - Are digital copies allowed as originals? >> Checked against law and donor
@@ -441,12 +443,12 @@ see Licence; returns to the supervisor; loan portfolio by days late; inspection 
 4 The board follows risk monthly. Stress is tested, and loans to insiders are limited and open.
 5 Early signs lead to action, clients are protected, and supervisors have few remarks.
 red Loans renewed just before month end; large loans to board members; fast growth with falling staff numbers
-? Is the licence valid, and are capital and liquidity above the requirements?
+? Is the licence valid, and are the requirements met? ~~ Is the licence valid, and are capital and liquidity above the requirements?
 - Is the licence valid, and for which activities? >> Checked with the supervisor
 - How do capital and liquidity compare with the requirements? >> Above the limit, trend known
 - What did the last inspection find, and what was done? >> Letter and proof shown
 - What would happen if many savers wanted their money at once? >> A tested plan
-? How healthy is the loan portfolio, and how is it reported?
+? How healthy is the loan portfolio? ~~ How healthy is the loan portfolio, and how is it reported?
 - What share of loans is more than 30 and 90 days late? >> Shown by age, same as in the returns
 - How are renewed and rescheduled loans shown? >> Separately, not as healthy
 - How are provisions for losses calculated? >> By the supervisor's rule or stricter

@@ -9,17 +9,17 @@ see Policy; signatures; training; an example where it was used
 4 Leaders talk about it often, and events have had consequences.
 5 It is part of every decision, and the partner influences others.
 red "Small gifts are our culture" without a limit; only juniors have been punished
-? What counts as corruption, whom does the policy cover, and what is the limit for gifts?
+? What counts as corruption here? ~~ What counts as corruption, whom does the policy cover, and what is the limit for gifts?
 - What counts as corruption in your work? >> Everyday examples
 - Who is covered? >> Also board, consultants, recipients
 - When is a gift acceptable? >> Limit, register
 - How are facilitation payments treated? >> Forbidden; threat to life is reported afterwards
-? How do leaders and staff keep it alive, by training and by example?
+? How do leaders and staff keep the policy alive? ~~ How do leaders and staff keep it alive, by training and by example?
 - What has the director said about it in the last half year? >> Staff remember
 - When was training last held, and for whom? >> All, within two years
 - How do recipients and suppliers learn of it? >> In agreements and talks
 - Who has the responsibility for it? >> Named, with time
-? What happens when someone is asked for a bribe or breaks the rules?
+? What happened the last time someone was asked for a bribe? ~~ What happens when someone is asked for a bribe or breaks the rules?
 - What do you do if a policeman or official asks for money? >> Known routine; reported
 - What happened to the last person who broke it? >> Same whatever the rank
 ## corrisk | Where corruption can happen | C.02 M.01
@@ -33,16 +33,16 @@ see Risk analysis; measures; processes drawn; cases in similar organisations
 4 Staff from all levels contribute. Pressure from outside is included.
 5 The analysis is tested with data and shared with others.
 red Only the state is mentioned; "low risk" everywhere
-? Where in your work could corruption happen, and who is most exposed?
+? Where in your work could corruption happen? ~~ Where in your work could corruption happen, and who is most exposed?
 - If you wanted to steal here, how would you do it? >> Concrete answers
 - Which posts have the greatest temptation? >> Known, protected
 - Where do you meet officials, and what do they ask for? >> List
 - Who can influence who gets help? >> Several persons
 - How does pressure from relatives or politics affect staff? >> Talked about
-? What has been learnt from others, and which control was added?
+? Which control was last added because of a risk? ~~ What has been learnt from others, and which control was added?
 - What happened in similar organisations? >> Learned from
 - Which control was added because of the analysis? >> Example
-? How are signs watched and the analysis revised, by whom and when?
+? How is the analysis revised, by whom and when? ~~ How are signs watched and the analysis revised, by whom and when?
 - How are recipients' risks included? >> Same method
 - Which signs do you look for? >> Known by managers
 - When was it last updated? >> Yearly
@@ -57,16 +57,16 @@ see Channels tested by you; register; information to staff; protection rule
 4 Staff trust them and use them. The board gets summaries.
 5 Open for all outside the organisation, tested, and reporters are asked how they were treated.
 red No reports in years; the channel goes to the person in charge of money; the number does not work
-? How can staff and outsiders report, also about their manager and without a name?
+? How can someone report past their manager and without a name? ~~ How can staff and outsiders report, also about their manager and without a name?
 - How would you report your own manager? Ask juniors. >> A sure answer
 - Can one report without giving a name? >> Yes, and get an answer
 - Try the channel now. What happens? >> It works
 - How do outsiders learn of the channel? >> Website, posters, agreements
-? Who receives reports, how many have come, and when is an answer given?
+? How many reports have come, and how were they answered? ~~ Who receives reports, how many have come, and when is an answer given?
 - Who reads the reports? >> Two persons, not involved
 - How many reports came in two years? >> Some; types known
 - When does the reporter get an answer? >> Set time
-? How is the reporter protected, also a year later?
+? How is the person who reports protected? ~~ How is the reporter protected, also a year later?
 - How is the identity protected? >> Few know; kept apart
 - What happens to someone who punishes a reporter? >> Clear penalty
 - How do you check that the reporter is well a year later? >> Someone asks
@@ -81,17 +81,17 @@ see Procedure; case register; the last two cases; time from suspicion to decisio
 4 Cases are assessed quickly, ties are excluded, and all steps are noted.
 5 Cases are analysed for patterns and lead to better controls.
 red The suspected was asked first; "solved internally"; the donor was told after the investigation
-? What happens in the first days after a suspicion, and who decides?
+? What happens in the first days after a suspicion? ~~ What happens in the first days after a suspicion, and who decides?
 - What happens in the first 24 hours after a suspicion? >> Known steps
 - Who decides whether to investigate? >> Someone without ties
 - How are papers, phones and computers secured? >> At once, noted
 - When is the suspected removed from access? >> When needed, without judging
-? How are cases about leaders, rumours and abuse handled, and who is told?
+? How would a case about the director be handled? ~~ How are cases about leaders, rumours and abuse handled, and who is told?
 - Who is told, and who is not? >> Need to know
 - What if it concerns the director? >> The board chair leads
 - How are rumours handled? >> Noted, assessed
 - How are abuse cases kept apart? >> Own route, trained persons
-? Which cases have there been, and what did they change?
+? What did the last case change? ~~ Which cases have there been, and what did they change?
 - How many cases have there been, and how did they end? >> Register
 - What was improved after the last case? >> A control
 ## investigate | Investigations | C.04*
@@ -105,15 +105,15 @@ see Terms for an investigation; report; decisions; repayment
 4 Decisions follow: discipline, police, repayment and measures.
 5 Trained resources and agreements exist, and quality is examined.
 red The report was changed; no police report without reason; the person got a good reference
-? Who investigates, on what written task, and how is it kept independent?
+? Who investigates, and how is it kept independent? ~~ Who investigates, on what written task, and how is it kept independent?
 - Who carries out investigations, and what can they do? >> Trained, independent
 - What does the written task say? >> Question, scope, time
 - Who gets the report? >> Board, donor
-? How are interviews, evidence and the rights of the accused handled?
+? How are interviews and evidence handled? ~~ How are interviews, evidence and the rights of the accused handled?
 - How are interviews held? >> Two persons, notes, fairness
 - Is the suspected heard? >> Yes, before conclusions
 - How is proof kept? >> Originals, chain noted
-? What follows: report, police, repayment and references?
+? What follows after an investigation? ~~ What follows: report, police, repayment and references?
 - When do you report to the police? >> By rule and advice
 - How is money recovered? >> A claim, followed up
 - How do you talk about it afterwards? >> Openly, without names
@@ -129,16 +129,16 @@ see Demands in each agreement; reports sent; time from suspicion to report
 4 All affected donors are told, with follow-up until it is closed.
 5 The partner tells before being asked and suggests measures.
 red We heard it from someone else; "we wanted to be sure"; one donor was told, not the others
-? When, how and by whom are donors told of a suspicion?
+? How are donors told of a suspicion, by whom and when? ~~ When, how and by whom are donors told of a suspicion?
 - What does the agreement say about when to report? >> Suspicion, not proof
 - What do you write the first time? >> What is known, what is done
 - Who sends it? >> Named; deputy
 - Are other donors told? >> All affected
-? What has been reported in three years, and how long did it take?
+? What was last reported to a donor, and how long did it take? ~~ What has been reported in three years, and how long did it take?
 - Which suspicions were reported in the last three years? >> List with dates
 - How long did it take? >> Days
 - How is a case closed with the donor? >> In writing
-? Do recipients know their duty, are persons protected, and what holds people back?
+? What holds people back from telling the donor? ~~ Do recipients know their duty, are persons protected, and what holds people back?
 - Do recipients know that they must tell you? >> In the agreement, trained
 - How is information about persons protected? >> Only what is needed
 - What do you fear could happen if you report? >> Discuss openly
@@ -153,16 +153,16 @@ see Tests done; results; data on suppliers, payments, staff
 4 Tests vary and are known to exist. Finds are followed up.
 5 Data is analysed automatically, and results shape the risk analysis.
 red "We trust each other"; tests always announced; finds without action
-? Which tests for fraud are made, by whom, and how often?
+? Which tests for fraud are made, by whom and how often? ~~ Which tests for fraud are made, by whom, and how often?
 - Which tests did you make in the last quarter? >> List, results
 - Who counts and visits without warning? >> Different persons
 - Do tests cover recipients? >> Yes
-? How do you find false receipts, split purchases and staff behind suppliers?
+? How do you find false receipts and staff behind suppliers? ~~ How do you find false receipts, split purchases and staff behind suppliers?
 - Have you compared staff and supplier accounts? >> Yes
 - How do you look for split purchases? >> By date and sum
 - How do you check that receipts are genuine? >> Call the shop, check the number
 - Which signs in behaviour do managers react to? >> Lives above salary, never on leave, refuses help
-? What was found last, who was told, and how are tips used?
+? What did the last test find? ~~ What was found last, who was told, and how are tips used?
 - What was the last find? >> Example
 - How are reports from outside used? >> Compared
 - Who gets the result? >> Finance lead and board
@@ -177,14 +177,14 @@ see Search results; lists used; handling of matches; repeated searches
 4 Repeated regularly. Matches are examined by set steps.
 5 Automatic, with owners included.
 red Searches made for your visit; wrong spelling; match cleared without reason
-? Who is screened, against which lists, and when?
+? Who is screened, and against which lists? ~~ Who is screened, against which lists, and when?
 - Whom do you search for? >> List of types
 - Which lists do you use, and are these the ones the donor demands? >> UN, EU and others required
 - When is the search made? >> Before signing and payment
 - Who owns the companies you pay? >> Included
 - How often is it repeated? >> At set times
 - Do recipients do the same? >> Demanded, checked
-? How are similar names and possible matches handled?
+? How was the last possible match settled? ~~ How are similar names and possible matches handled?
 - How are names with several spellings handled? >> Tried, date of birth compared
 - What do you do at a possible match? >> Stop, examine, ask
 - Have you had a match? >> Told, documented
@@ -201,16 +201,16 @@ see Payments to officials and authorities; donations; positions held by leaders
 4 Donations and sponsorship follow rules and are published. The organisation stays outside party politics.
 5 Relations with those in power are open and examined regularly.
 red Allowances to officials for doing their job; vehicle lent to a campaign; minister's relative on the board
-? Which leaders have public or political ties, and how are these handled?
+? Which leaders have public or political ties? ~~ Which leaders have public or political ties, and how are these handled?
 - Which leaders or relatives hold public office? >> List, measures
 - How do you act before elections? >> Rule on vehicles, staff, events
 - May staff be politically active? >> Rule; outside work
-? What is paid or given to officials, for what, and who approves it?
+? What is paid or given to officials? ~~ What is paid or given to officials, for what, and who approves it?
 - What do you pay to officials? >> Allowed, table, receipt
 - Do you give donations, and who decides? >> Board; published
 - How are permits obtained? >> Official fee, receipt
 - Who meets authorities, and is it noted? >> Two persons
-? How is pressure from those in power met, also when participants are chosen?
+? How was the last pressure from someone in power met? ~~ How is pressure from those in power met, also when participants are chosen?
 - Has anyone in power demanded something? >> Told, handled
 - Do officials take part in choosing participants? >> Not alone
 - How are sectors with high risk handled? >> Extra checks

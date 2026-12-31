@@ -9,7 +9,7 @@ import { fingerprint, newCase, stable, uid } from '../src/engine/newCase';
 import type { Case, Rating } from '../src/engine/types';
 
 const doc = { id: 'D01', title: 'Finance manual', type: 'Policy', date: '2026-01-01', source: 'Partner', received: '2026-02-01', classification: 'Normal', note: '' };
-const good = (n = 4): Rating => ({ ...emptyRating(), design: n, oe: n, evidence: 'verified', refs: [{ doc: 'D01', location: 'p. 3' }], observation: 'Tested' });
+const good = (n = 4): Rating => ({ ...emptyRating(), design: n, oe: n, evidence: 'verified', refs: [{ doc: 'D01', location: 'p. 3' }], observation: 'Tested', parts: Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => [`p${i}`, 'yes' as const])), tested: { of: 10, n: 10, bad: 0, what: '' } });
 
 function base(type: Case['engagement']['type'] = 'full'): Case {
   const c = newCase({ type, partner: 'Example NGO', controller: 'Controller' });
@@ -181,9 +181,10 @@ describe('scope and context', () => {
   });
   it('extended controls only at high context or by choice', () => {
     const c = base();
-    expect(applies(CONTROL['F.21'], c)).toBe(false);
+    for (const id of ['F.11', 'F.18', 'F.21', 'D.05']) expect(applies(CONTROL[id], c), id).toBe(true); // money controls are always asked
+    expect(applies(CONTROL['F.22'], c)).toBe(false);
     c.engagement.depthChoice = 'extended';
-    expect(applies(CONTROL['F.21'], c)).toBe(true);
+    expect(applies(CONTROL['F.22'], c)).toBe(true);
   });
   it('a domain override needs reason, approver and date', () => {
     const c = complete(base(), 5); c.ratings['P.02'] = good(1);

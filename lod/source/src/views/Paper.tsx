@@ -5,7 +5,8 @@ import { applyForm, current, problem, type Answers } from '../form/apply';
 import type { Scan } from '../form/files';
 import { caseTag, deepChoices, formPages, KINDS, PAGE, type Group, type Layout, type Part, type Rect, type Write } from '../form/layout';
 import { DEEP, DEEP_AREA } from '../engine/deep';
-import { CONTROL, CONTROLS, DOMAIN, DOMAINS } from '../engine/library';
+import { CONTROL, CONTROLS, DOMAIN, DOMAINS, newQuestions } from '../engine/library';
+import { MoveOn } from './MoveOn';
 import { newCase } from '../engine/newCase';
 import { steps } from '../engine/steps';
 import { evaluate } from '../engine/decide';
@@ -28,7 +29,7 @@ interface Draft { owner: string; scans: Scan[]; fixed: Record<string, string[]>;
 const fresh = (owner: string): Draft => ({ owner, scans: [], fixed: {}, typed: {}, foreign: false, keep: false });
 let saved = fresh('');
 
-export function Paper({ c, go }: ViewProps) { return <Sheet c={c} done={() => go('overview')} />; }
+export function Paper({ c, go, up }: ViewProps) { return !newQuestions(c) ? <><h1>Paper form</h1><MoveOn c={c} up={up} need="The paper form has only the present questions." /></> : <Sheet c={c} done={() => go('overview')} />; }
 export function PaperPage() { return <Sheet done={() => undefined} />; }
 
 function Sheet({ c, done }: { c?: Case; done: () => void }) {
@@ -51,7 +52,7 @@ function Print({ c }: { c?: Case }) {
     <p className="soft">{c ? 'Only the questions that belong to this assessment.' : 'All questions, for any partner. Start or open an assessment first if you want only the questions it needs.'}</p>
     <div className="checks-col two">{PARTS.map(p => <Check key={p.id} checked={parts.includes(p.id)} onChange={v => setParts(PARTS.map(x => x.id).filter(x => x === p.id ? v : parts.includes(x)))} label={p.label} />)}</div>
     <h3 className="gap">Questions, by topic</h3>
-    <p className="soft small">Tick a whole topic, or open it and tick single sub-topics. Each takes one page.</p>
+    <p className="soft small">Tick a whole topic, or open it and tick single sub-topics. Most take one page.</p>
     <SubTopics subs={subs} set={setSubs} c={c} skip={skip} />
     {c && <div className="gap"><Check checked={skip} onChange={setSkip} label="Leave out what is already answered" /></div>}
     <div className="row gap"><Btn kind="primary" disabled={busy || n < 2} onClick={make}>{busy ? 'Making the PDF…' : 'Download the PDF'}</Btn><span className="small soft">{n} {n === 1 ? 'page' : 'pages'}, A4</span></div>
@@ -82,7 +83,7 @@ function Upload({ c: given, done }: { c?: Case; done: () => void }) {
   const all: Read[] = d.scans.filter(s => s.page).map(s => ({ l: s.page!.layout, scan: s }));
   const failed = d.scans.filter(s => !s.page);
   // Without an open assessment, a form printed for one on this computer finds its own way home.
-  const c = given ?? Object.values(store.cases).find(x => x.status !== 'final' && all.some(r => r.scan.page!.tag && r.scan.page!.tag === caseTag(x.id)));
+  const c = given ?? Object.values(store.cases).find(x => x.status !== 'final' && newQuestions(x) && all.some(r => r.scan.page!.tag && r.scan.page!.tag === caseTag(x.id)));
   const strange = (r: Read) => { const t = r.scan.page!.tag; return !!t && t !== caseTag(c?.id) && !!(given || c); };
   const foreign = all.filter(strange), used = [...new Map(all.filter(r => d.foreign || !strange(r)).map(r => [pageKey(r.l), r])).values()].sort((a, b) => rank(a.l) - rank(b.l));
   const twice = all.length - (d.foreign ? 0 : foreign.length) - used.length;

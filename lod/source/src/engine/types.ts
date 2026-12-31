@@ -11,7 +11,14 @@ export interface Control {
   levels: string[]; test: string; redFlags: string; lead: string; stages: string; appliesIf: string;
   coso: string; frameworks: string; country: string; response: string; fraud: string;
   tier: Tier; authority: Authority; source: string; beasts: string[]; depth: 'core' | 'extended';
+  /** What the question consists of, answered one by one. A part that must hold limits the rating. */ parts?: ControlPart[];
+  /** Key controls: one scale for the rules and one for what is done. The others share "levels". */ paper?: string[]; practice?: string[];
+  /** "Show me the last…": a real case to ask for. */ last?: string;
+  /** What a test counts, such as "payments in the period". */ unit?: string; /** Test everything, not a sample. */ whole?: boolean;
+  /** How it read in the first set of questions, for assessments made with those. */ was?: Partial<Control>; since?: number;
 }
+export interface ControlPart { key: string; text: string; must?: boolean }
+export type PartAnswer = 'yes' | 'part' | 'no' | 'na';
 export interface Domain { code: string; name: string; anchor: string }
 export interface Beast {
   id: string; code: string; name: string; method: string; family: string; colour: string;
@@ -31,6 +38,11 @@ export interface Rating {
   previous: number | null;          // effective rating at the previous engagement
   naReason: string; naApprover: string; naDate: string;
   scopeReason: string;
+  // Added with the second set of questions. Left out until used, so that older final cases keep their fingerprint.
+  parts?: Record<string, PartAnswer>;
+  /** How many there were, how many were tested, how many failed and how. */ tested?: { of: number | null; n: number | null; bad: number | null; what: string };
+  /** Two people asked separately, by role. */ asked?: { a: string; b: string; same: '' | 'yes' | 'no' };
+  /** Why the rating stands although something speaks against it. */ why?: string;
 }
 
 export interface DeepAnswer { v: '' | 'good' | 'part' | 'weak' | 'na'; note: string }
@@ -102,6 +114,7 @@ export interface Case {
   id: string; schema: 4; createdAt: string; updatedAt: string;
   status: 'draft' | 'review' | 'reviewed' | 'final';
   demo?: boolean;
+  /** Which set of questions it uses. Left out in assessments made with the first set, which keep it. */ questions?: number;
   engagement: {
     type: EngType | ''; date: string; periodFrom: string; periodTo: string; controller: string; programmeOfficer: string; reviewer: string;
     overlay: 'Rwanda' | 'None'; simplifiedGround: string; depthChoice: 'auto' | 'extended';

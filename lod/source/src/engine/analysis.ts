@@ -1,7 +1,7 @@
 // What the review scored and where it put its weight. It describes the work done, and never changes a rating or the recommendation.
 import type { Conclusion } from './assess';
 import type { Evaluation } from './decide';
-import { DEEP, deepInScope, deepState, homeOf } from './deep';
+import { areasOf, deepInScope, deepState, homeOf } from './deep';
 import { CONTROL, DOMAIN, DOMAINS } from './library';
 import type { Case } from './types';
 
@@ -45,7 +45,7 @@ const noProof = (): Record<Proof, number> => ({ verified: 0, partly: 0, asserted
 export function analyse(c: Case, ev: Evaluation): Analysis {
   const topics = DOMAINS.flatMap((d): TopicAnalysis[] => {
     const own = ev.states.filter(s => s.ctrl.domain === d.code && s.inScope), res = ev.domains.find(x => x.code === d.code)!;
-    const subs = DEEP.filter(a => a.domain === d.code).map(a => ({ a, s: deepState(c, a) })).filter(x => deepInScope(ev, x.a) || x.s.answered > 0);
+    const subs = areasOf(c).filter(a => a.domain === d.code).map(a => ({ a, s: deepState(c, a) })).filter(x => deepInScope(ev, x.a) || x.s.answered > 0);
     if (!own.length && !subs.some(x => x.s.answered)) return [];
     const done = own.filter(s => s.status !== 'unaddressed'), rated = own.filter(s => s.status === 'rated'), proof = noProof();
     for (const s of done) proof[(s.status === 'rated' ? s.evidenceUsed : s.status) as Proof]++;
@@ -92,9 +92,9 @@ function words(a: Analysis): string[] {
 function looks(c: Case, ev: Evaluation, a: Analysis): Look[] {
   const out: Look[] = [], lit = ['none', 'light', 'talk'];
   for (const t of a.topics) if (t.depth === 'none') out.push({ text: `${t.name} has not been reviewed.`, view: 'controls', sub: t.code });
-  for (const x of DEEP) {
+  for (const x of areasOf(c)) {
     const s = deepState(c, x); if (!(s.level !== null && s.level <= 2 || s.suggest !== null && s.suggest <= 2)) continue;
-    for (const id of x.controls.filter(id => homeOf(CONTROL[id]).id === x.id)) { const st = ev.states.find(y => y.ctrl.id === id); if (st?.status === 'rated' && (st.effective as number) >= 4) out.push({ text: `${id} is rated ${st.effective}, but the answers on ${x.title.toLowerCase()} are weak.`, view: 'controls', sub: id }); }
+    for (const id of x.controls.filter(id => homeOf(CONTROL[id], areasOf(c)).id === x.id)) { const st = ev.states.find(y => y.ctrl.id === id); if (st?.status === 'rated' && (st.effective as number) >= 4) out.push({ text: `${id} is rated ${st.effective}, but the answers on ${x.title.toLowerCase()} are weak.`, view: 'controls', sub: id }); }
   }
   for (const t of a.topics) if (t.average !== null && lit.includes(t.depth)) {
     if (t.average <= 2.5) out.push({ text: `${t.name} scores low (${t.average.toFixed(1)}) after only a light review. The cause may not be found yet.`, view: 'controls', sub: t.code });

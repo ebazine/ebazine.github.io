@@ -1,4 +1,4 @@
-## legal | Governing documents | O.01 S.01
+## legal | Governing documents | O.01 S.01 O.12*
 why The governing documents decide who has power and how it can be taken away.
 small A short constitution that is followed is better than a long one that is not.
 who Board chair; director; legal adviser
@@ -9,12 +9,12 @@ see Constitution and amendments; registration; by-laws; list of policies with da
 4 Policies follow the constitution, have owners and review dates, and staff can find them.
 5 The board tests regularly whether rules fit reality, and changes them openly.
 red Two versions of the constitution; terms of office have run out; amendments not registered
-? Which governing documents are in force, who approved them, and how are they kept up to date?
+? Which governing documents are in force? ~~ Which governing documents are in force, who approved them, and how are they kept up to date?
 - Which version of the constitution is in force, and who approved it? >> Registered, with minutes
 - Which policies exist, and when was each last reviewed? >> A list with owner and date
 - How are changes to policies decided and made known? >> Approved at the right level and explained to staff
 - Which laws and licences does the work depend on? >> Known and valid
-? What do they say about elections, removal, signing rights and assets, and does anyone have special rights?
+? What do the statutes say about elections, removal and special rights? ~~ What do they say about elections, removal, signing rights and assets, and does anyone have special rights?
 - What does it say about elections, terms of office and removal of leaders? >> Clear limits that are applied
 - Who may bind the organisation legally? >> Named posts, same as at the bank and the registry
 - What happens to assets if the organisation closes? >> They go to a similar purpose, not to founders
@@ -22,6 +22,8 @@ red Two versions of the constitution; terms of office have run out; amendments n
 ? Where do text and practice differ today?
 - How do practice and text differ today? >> An honest answer with a plan
 - When were the governing documents last tested by a dispute? >> The rules were followed
+- Is the organisation, or anyone who leads it, in a court case or labour dispute? >> Listed with amounts; money set aside where a loss is likely
+- Has it given a guarantee for someone else? >> No, or approved by the board and shown in the accounts
 ## members | Members and general assembly | O.01 O.02
 why The members are the owners. If they are passive, no one holds the board to account.
 small A yearly meeting with minutes and a true list of members.
@@ -33,16 +35,16 @@ see Member register; notices, attendance and minutes of the last two assemblies;
 4 Members get papers in time, ask questions and have changed proposals. Elections are contested.
 5 Members influence the direction between meetings, and the organisation renews its base.
 red Members are staff or relatives; signatures without presence; the same persons elected each time without a vote
-? Who are the members, how are they admitted, and what do they know about the organisation?
+? Who are the members? ~~ Who are the members, how are they admitted, and what do they know about the organisation?
 - Who are the members, how many are active and how are they admitted? >> A current register, open criteria
 - Do staff vote, and on what? >> Not on their own employer's board
 - What do two ordinary members know about finances and problems? >> The main facts
-? How is the general assembly called, prepared, held and recorded?
+? How was the last general assembly prepared and held? ~~ How is the general assembly called, prepared, held and recorded?
 - When was the last assembly, and who came? >> Within the time the constitution sets, with quorum
 - How early do members get the papers, and what do these contain? >> Weeks before; accounts and audit included
 - How are votes counted and recorded? >> Secret when persons are elected; counted by others
 - Does the assembly see the audit report and the auditor's remarks? >> Yes, and it asks for action
-? How do members really influence decisions and elections?
+? How do members really influence decisions? ~~ How do members really influence decisions and elections?
 - What was the most debated issue? >> A real disagreement
 - How are candidates for the board found? >> An open call or a committee
 - Have members ever rejected a proposal? >> An example
@@ -57,7 +59,7 @@ see List of members with work, ties and terms; CVs; conflict declarations; minut
 4 Skills needed are mapped. Women and target groups are represented and heard. Members rotate as planned.
 5 The board evaluates its own work each year and replaces members who do not contribute.
 red The director is chair; spouses on board and staff; the treasurer never sees accounts; members sell services to the organisation
-? Who sits on the board, how were they chosen, and what skills do they bring?
+? Who sits on the board, and how were they chosen? ~~ Who sits on the board, how were they chosen, and what skills do they bring?
 - Who sits on the board, since when, and what is their work? >> Varied, within the term limits
 - Who knows finance, law, the sector and the target group? >> All four are covered
 - How many women are there, and which roles do they have? >> Also chair or treasurer
@@ -65,7 +67,7 @@ red The director is chair; spouses on board and staff; the treasurer never sees 
 - Which members have ties to staff, suppliers or each other? >> Declared in writing yearly
 - Is the director a member, and may they vote? >> Not voting
 - What are members paid, and who decided? >> Modest and approved by the assembly
-? How are members introduced, assessed and replaced?
+? How are members replaced? ~~ How are members introduced, assessed and replaced?
 - How are new members introduced to their duties? >> A programme, and papers
 - What happens to a member who never attends? >> A rule, used at least once
 - When did someone last leave after a disagreement, and why? >> Told openly
@@ -81,17 +83,17 @@ see Minutes for the last six meetings with papers; decision log; finance reports
 4 Decisions are followed up. A finance or audit committee digs deeper and meets the auditor alone.
 5 The board looks ahead at risks and performance, and can show where it changed management's course.
 red Minutes written by the director and never corrected; finance not on the agenda for a year; the board did not know of an audit finding
-? How often does the board meet, on what papers, and how are decisions recorded and followed up?
+? How does the board work through a year? ~~ How often does the board meet, on what papers, and how are decisions recorded and followed up?
 - How often did the board meet last year, and who attended? >> As planned, with quorum
 - What papers does it get, and when? >> A week before; finance, results and risks
 - How are decisions followed up? >> A log reviewed at each meeting
 - Who takes the minutes, and when are they approved? >> Someone other than the director; next meeting
 - Which decisions are taken only by the board? >> A written list
-? How does the board question management, and when did it last say no?
+? When did the board last say no to management? ~~ How does the board question management, and when did it last say no?
 - Which questions did the board ask about the last finance report? >> Specific ones, in the minutes
 - When did the board last say no to management? >> A clear example
 - Which bad news did the board get last year, and from whom? >> Early, from management
-? How does the board follow audit, fraud and abuse, and hear from others than management?
+? How does the board follow audit, fraud and abuse? ~~ How does the board follow audit, fraud and abuse, and hear from others than management?
 - Does the board meet the auditor without management? >> Yearly
 - How does the board follow fraud, abuse and whistleblowing? >> Regular point on the agenda, without names
 - How does the board hear from staff and target groups directly? >> Visits or meetings without the director
@@ -106,16 +108,16 @@ see Organogram; minutes of management meetings; terms of reference; succession p
 4 Decisions are taken at the right level. Deputies are named and tested.
 5 Leaders are developed, workload and span are reviewed, and the organisation could lose its director without a crisis.
 red Work stops when the director travels; posts report to two bosses; programme staff approve their own costs
-? How are roles and decisions divided, and where is it written?
+? How are roles and decisions divided? ~~ How are roles and decisions divided, and where is it written?
 - Who decides what, and where is it written? >> Clear to staff at all levels
 - How does the management team work, and what is noted? >> Regular meetings, short notes, follow-up
 - Do finance and programme have equal weight in management? >> Finance sits at the table and can stop a payment
 - Is anyone both controlling and carrying out the same work? >> No, or compensated
-? What happens when the director or another key person is away or leaves?
+? What happened when the director or another key person was last away? ~~ What happens when the director or another key person is away or leaves?
 - What happened the last time the director was away for a month? >> Things went on, decisions were taken
 - Who would take over tomorrow? >> A named, able person
 - Which posts have too much to do? >> Known, with measures
-? How do information and influence move between head office, field and staff?
+? How does information move between head office and the field? ~~ How do information and influence move between head office, field and staff?
 - How do field offices take part in decisions? >> A regular channel, not only orders
 - How is information passed down and up? >> Staff know the latest decisions
 - What would staff change if they could? >> They answer freely
@@ -130,16 +132,16 @@ see Delegation table; bank mandate; ten approvals compared with the table; cases
 4 It is reviewed yearly, matches bank and system rights, and covers absence in writing.
 5 Breaches are detected by the system, reported and discussed by the board.
 red Purchases just below a limit; approvals by phone; the director approves their own expenses
-? Which limits apply to whom and for what, and who approves them and when?
+? Which limits apply to whom? ~~ Which limits apply to whom and for what, and who approves them and when?
 - Where are the limits written, and when were they last approved? >> The board, within a year or two
 - Do they cover contracts, hiring, travel, write-offs and gifts, not only payments? >> All types
 - What happens above the highest limit? >> The board or two signatures
 - Do project managers know their own limits? >> They answer without looking
-? How are approvals given in absence, by e-mail, and for the director's own costs?
+? How are the director's own costs approved? ~~ How are approvals given in absence, by e-mail, and for the director's own costs?
 - Who approves the director's expenses? >> The chair or treasurer, not a subordinate
 - How is approval delegated during absence? >> In writing, with dates
 - How are approvals by e-mail or phone recorded? >> Kept with the voucher
-? How do you check that the limits are kept, also in the bank and the system?
+? How do you check that the limits are kept? ~~ How do you check that the limits are kept, also in the bank and the system?
 - Do system and bank rights match the table? >> Compare three persons
 - Can someone approve a purchase they asked for? >> No
 - How are breaches found, and how many were there? >> A regular check
@@ -154,12 +156,12 @@ see Declarations for board, managers and procurement staff; register; two decisi
 4 Declarations are checked against suppliers, staff and recipients. Measures are recorded.
 5 People speak up themselves, and the organisation shows openly how it dealt with ties.
 red All forms say "none"; a supplier shares address or phone with staff; a relative was hired without a note
-? Who declares interests, how often, and what counts as a conflict?
+? Who declares interests, and how often? ~~ Who declares interests, how often, and what counts as a conflict?
 - Who must declare, and how often? >> Board, managers, finance, procurement; yearly and when something changes
 - What counts as a conflict here? >> Family, friends, business, politics, other employment
 - How are side jobs and own companies handled? >> Prior written permission
 - What are the rules on gifts and hospitality? >> A limit and a register with entries
-? How are declarations reviewed, and what was done about the last conflict?
+? What was done about the last conflict of interest? ~~ How are declarations reviewed, and what was done about the last conflict?
 - Give an example of a declared conflict. What was done? >> The person stepped aside; noted
 - Who reviews the declarations? >> Someone who can act on them
 - Are they compared with supplier and staff lists? >> At least yearly
@@ -178,16 +180,16 @@ see Code; signed copies; training list; staff survey; cases of breach
 4 Dilemmas are discussed in teams. Breaches lead to consequences, also for leaders.
 5 The climate is measured, and leaders act as visible examples.
 red Staff joke about the code; a known breach by a senior person without consequence; the code exists only in English
-? What does the code of conduct say, and whom does it bind?
+? What does the code of conduct say? ~~ What does the code of conduct say, and whom does it bind?
 - What does the code say, in the words of a junior staff member? >> The essentials
 - In which languages does it exist? >> Those that staff read
 - Who must follow it: volunteers, consultants, partners, board? >> All
 - Does it cover life outside work and social media? >> Where it affects the organisation
-? How is it kept alive through discussion and leaders' example?
+? How do leaders keep the code alive? ~~ How is it kept alive through discussion and leaders' example?
 - When was it last discussed, and how? >> Within a year, with real situations
 - Which dilemma do staff meet most often? >> A concrete one, with a known answer
 - How do leaders show the way? >> Staff can give an example
-? How are breaches handled, and do people dare to speak up?
+? How was the last breach handled? ~~ How are breaches handled, and do people dare to speak up?
 - What breaches happened, and what were the consequences? >> Same for all ranks
 - Does everyone dare to question a manager? >> Ask at several levels
 - How do you know whether the climate is good? >> A survey or talks, and measures
@@ -202,16 +204,16 @@ see Payments requested by the director; exceptions; journal entries by managers;
 4 The board receives a list of exceptions. Finance has a direct line to the treasurer.
 5 Attempts to override are reported without fear, and the board acts.
 red "The director told me to"; finance leads who left quickly; urgent payments on Fridays; owner or patron outside the organogram
-? Who really decides here, and who influences them from outside?
+? Who really decides here? ~~ Who really decides here, and who influences them from outside?
 - Whose word counts most here, whatever the organogram says? >> The answer matches formal roles, or is openly explained
 - Who outside the organisation influences decisions? >> Named openly
 - Which persons are never questioned? >> None
 - What rewards or pressure could tempt people to bend rules? >> Known, such as spending targets or renewals
-? How are exceptions, urgent payments and changed entries controlled, also for the director?
+? How was the last exception or urgent payment approved? ~~ How are exceptions, urgent payments and changed entries controlled, also for the director?
 - How are exceptions to the rules recorded? >> A register with reason and approval
 - How are urgent payments handled? >> Same steps, only faster
 - Who may post or change entries in the accounts? >> Finance only; managers have no rights
-? Can finance say no, and what happens when it does?
+? When did finance last say no, and what happened? ~~ Can finance say no, and what happens when it does?
 - Has finance ever refused a request from the director? What happened? >> Yes, without consequences
 - How many finance leads have there been in five years, and why did they leave? >> Low turnover or good reasons
 - Can the finance lead call the treasurer directly? >> They do so
@@ -226,20 +228,20 @@ see Strategy; yearly plan and budget; review of last year; list of projects by g
 4 Progress is reviewed yearly with target groups, and projects outside it are declined.
 5 The organisation leads in its field, tests ideas and changes course on evidence.
 red Written by a consultant for a donor; goals so broad that everything fits; no cost
-? How was the strategy written, by whom, and is it still right?
+? How was the strategy written, and by whom? ~~ How was the strategy written, by whom, and is it still right?
 - Who took part in writing the strategy? >> Board, staff and target groups
 - What are the three main goals? Ask two persons. >> Same answer
 - What has changed around you since it was written? >> Updated accordingly
-? How does it steer plans, budgets and what you say no to?
+? What did you last say no to because of the strategy? ~~ How does it steer plans, budgets and what you say no to?
 - Which project did you turn down because it did not fit? >> An example
 - How is the strategy turned into plans and budgets? >> Visible link
 - How is progress followed? >> A yearly review with figures
 - What did you stop doing? >> Something real
-? What makes you the right organisation, and how would you manage without the largest donor?
+? How would you manage without the largest donor? ~~ What makes you the right organisation, and how would you manage without the largest donor?
 - What makes you the right organisation for this work? >> Concrete strengths, known limits
 - Who else works on this, and how do you divide the work? >> Knows others, avoids overlap
 - What would you do without your largest donor? >> A plan, not hope
-## contact | Relations with donors | O.09 C.05
+## contact | Relations with donors | O.09 C.05 O.13*
 why Donors can handle problems. They cannot handle learning of them from others.
 small A calendar with deadlines and one named contact.
 who Director; grant manager; finance lead
@@ -250,16 +252,17 @@ see Calendar of obligations; last three reports with dates sent; letters about c
 4 One overview covers all donors' demands. Bad news is shared early with a proposal.
 5 Donors are brought together, share audits and get open answers about failures.
 red A new director nobody mentioned; different figures to different donors; reminders before each report
-? Who keeps track of each agreement, its deadlines and what needs approval?
+? Who keeps track of each agreement and its deadlines? ~~ Who keeps track of each agreement, its deadlines and what needs approval?
 - Who is responsible for each agreement, and what does it require? >> A named person who has read it
 - How do you keep track of deadlines? >> One calendar, watched by two persons
 - Which reports were late in the last two years, and why? >> Few, agreed in advance
 - What changes must be approved beforehand? >> Known to programme and finance
-? How are donors told of problems, of each other, and of suspicions?
+? When did you last tell a donor about a problem? ~~ How are donors told of problems, of each other, and of suspicions?
 - What have you told donors about problems in the last year? >> Examples with dates
 - Do all donors know of each other? >> A full list is shared
 - Who tells the donor if the director is suspected? >> The board chair
-? How are reports checked before sending, and donors' remarks followed up?
+- Has any donor stopped, reduced or reclaimed funding in five years? >> Told openly, with the cause and what was changed
+? How are reports checked before sending? ~~ How are reports checked before sending, and donors' remarks followed up?
 - Has a donor stopped payment or demanded money back? >> Openly told
 - How are donor remarks followed up? >> A list with status
 - How do you check that reports are true before sending them? >> Finance and programme both sign

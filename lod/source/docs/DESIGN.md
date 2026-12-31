@@ -45,10 +45,11 @@ Documents, the control library, method settings and the audit trail sit in the t
 
 ## Topics, sub-topics and questions
 
-`src/data/deep/<topic>.txt` holds the content as plain text, so that it can be edited without touching code: `##` starts a sub-topic (`slug | title | controls`), then `why`, `small` (what is fair to expect of a small organisation), `who`, `see`, `1` to `5` (levels), `red` (warning signs), and three `?` lines, each a broad question. The `-` lines after a question are points to follow up, with what a good answer looks like after `>>`. `src/engine/deep.ts` reads it.
+`src/data/deep/<topic>.txt` holds the content as plain text, so that it can be edited without touching code: `##` starts a sub-topic (`slug | title | controls`), then `why`, `small` (what is fair to expect of a small organisation), `who`, `see`, `1` to `5` (levels), `red` (warning signs), and three or four `?` lines, each a short question. The `-` lines after a question are points to follow up, with what a good answer looks like after `>>`. `src/engine/deep.ts` reads it.
 
 - Keep it at three questions. Add detail as a point under a question, not as a new question.
 - A control is listed under one sub-topic: within its own topic, where it is marked with a star (`H.01*`), or else first where it is named first.
+- `? new ~~ old` keeps how a question read in the first set (before version 3). Its answers are found under either key.
 - Answers are stored under a key made from the words of the question. Rewording a question drops its old answers rather than putting them under another question. Never change a slug, and add new sub-topics last in their file: printed pages carry the place in the list.
 - Version 2.3 stored an answer for each point. `answerOf` reads those as one answer, strong and weak together as partly, without changing the case, so that final cases keep their fingerprint.
 - The answers never feed the engine. A floor control must not be outweighed by a good interview.
@@ -94,6 +95,15 @@ Documents, the control library, method settings and the audit trail sit in the t
 - The Word form is made in `src/word/make.ts` with content controls. The docx library cannot write them, so marks in the text are exchanged afterwards. `pdf.ts` makes the PDF with form fields, in Lod's own typefaces (fontkit).
 - `read.ts`: reads rows of a label and the text beside it. That works for Word with or without its controls, since other programs drop them. In a PDF the field values count; if the file was printed to an ordinary PDF, the text is put back into rows by its place on the page. So the labels must stay on one line and must not change.
 - `open.ts` opens the file. Handwriting is not recognised, for the same reason as on the paper form.
+
+## Two sets of questions
+
+`Case.questions` is 2 for assessments started in version 3 or later, and absent before that. `controlsOf(c)` and `areasOf(c)` give the set an assessment uses; never read `CONTROLS` or `DEEP` directly where a case is at hand. A control's `was` holds the fields that changed, `since: 2` marks a control that did not exist, and `src/data/old` holds the recruitment sub-topics that were merged. `tests/older/first.json` is an assessment made with version 2.14: its fingerprint, ratings and conclusion must never change. `moveOn` moves an open case over.
+
+- `parts` are answered yes, partly, no or not relevant. A `must` part caps the rating at 2 (no) or 3 (partly).
+- Key controls have `paper` and `practice` instead of sharing `levels`, and `last`, a real case to ask for. `unit` says what a test counts.
+- `sampleFor` suggests how many to test. `speaksAgainst` lists what needs a written reason. Neither changes a rating.
+- There is room for 126 controls on the paper form, and all are used. One more needs a new code for the page.
 
 ## Paper form
 

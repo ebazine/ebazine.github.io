@@ -9,16 +9,16 @@ see Registration extract taken by you; list of owners, board and signatories; re
 4 Related companies and foundations are declared, with their dealings.
 5 Ownership and control are published and updated at each change.
 red A new organisation with an old bank account; the same persons behind a supplier; a parent body that nobody mentioned
-? Who is the organisation legally, and is it the same everywhere it is registered?
+? Who is the organisation legally? ~~ Who is the organisation legally, and is it the same everywhere it is registered?
 - What is the exact legal name, and is it the same at the registry, bank and tax office? >> Same in all
 - Has the organisation changed name or been closed or re-registered? >> With reasons
 - In whose name are the bank accounts? >> The organisation's, never a person's
-? Who really owns, controls or influences it, and what else do they run?
+? Who really owns or controls the organisation? ~~ Who really owns, controls or influences it, and what else do they run?
 - Who owns or controls the organisation in reality? >> Named persons
 - Which other organisations or companies do leaders run? >> A full list
 - What dealings are there between them? >> Declared, at market terms
 - Is there a parent, network or church body, and what can it decide? >> Written agreement
-? What did your own checks of names, disputes and references show?
+? What did your own checks show? ~~ What did your own checks of names, disputes and references show?
 - Is it, or are its leaders, in any dispute or case? >> Openly told
 - Which names did you check against sanctions and media? >> All leaders and owners
 - What did other donors or authorities say when you asked? >> At least one asked
@@ -33,13 +33,13 @@ see Drawing of accounts and transfers; one payment followed from donor to final 
 4 One amount can be followed from the donor to the receipt within a day.
 5 The path has been shortened, and costs at each step are known and discussed with donors.
 red Money passes an account that is not in the drawing; loans between projects; long stops along the way
-? How does the money travel from the donor to the final user, and who controls each step?
+? How does the money travel from the donor to the final user? ~~ How does the money travel from the donor to the final user, and who controls each step?
 - Draw the path from our payment to the final user. Which accounts does it pass? >> Drawn without hesitation; matches the statements
 - Who controls the money at each step? >> A named post
 - How long does it stay at each step? >> Days, not months
 - Where does the money turn into cash? >> As late as possible, in small amounts
 - Follow one receipt back to the donor's payment. How long did it take? >> Less than a day
-? What is lost, exchanged or deducted along the way?
+? What is lost along the way? ~~ What is lost, exchanged or deducted along the way?
 - Where is currency changed, and at what rate? >> At a bank; documented
 - What is kept or deducted along the way? >> Nothing hidden
 - Which step worries you most? >> An honest answer
@@ -62,7 +62,7 @@ red A "consultant" who runs activities and passes on money; a "partner" that sel
 - Are local branches part of the same legal entity? >> Proven by papers
 - Are networks and consortia described, with who does what? >> A written agreement
 - What changed since the application? >> Reported
-? How is it decided what is a grant and what is a purchase, and who checks that?
+? How is it decided what is a grant and what is a purchase? ~~ How is it decided what is a grant and what is a purchase, and who checks that?
 - How do you decide whether it is a grant or a purchase? >> Written criteria: who owns the result, who carries the risk
 - Which transfers were hard to classify? >> Examples with reasoning
 - Have purchases been called grants to avoid competition? >> No; check the largest
@@ -81,17 +81,17 @@ see Selection criteria; call for proposals; assessments of three recipients; sco
 4 The depth follows the risk. Weaknesses lead to conditions, support or refusal.
 5 Assessments are shared between donors, and recipients take part and learn.
 red Assessment dated after the agreement; same leaders as the partner; all recipients got the same score
-? How are recipients found, scored and chosen, and by whom?
+? How was the last recipient chosen? ~~ How are recipients found, scored and chosen, and by whom?
 - How are recipients found and chosen? >> Open call or reasoned choice
 - Which criteria are used, and who scores? >> Written; more than one person
 - What ties exist between your staff and recipients? >> Declared
 - How do small groups with little experience get a chance? >> Simple demands, more support
-? How is a recipient assessed before anything is signed, and how recent is it?
+? How is a recipient assessed before anything is signed? ~~ How is a recipient assessed before anything is signed, and how recent is it?
 - What do you look at before signing? >> Legal status, leaders, finance, integrity, safeguarding, results
 - Did you visit them and see their books? >> Yes; notes exist
 - Are leaders screened against sanctions lists? >> With date and result
 - How old may an assessment be? >> Renewed at set times
-? What difference has an assessment made, to an agreement or a refusal?
+? When did an assessment last change an agreement or lead to a refusal? ~~ What difference has an assessment made, to an agreement or a refusal?
 - Which recipient did you refuse, and why? >> A real case
 - What did the assessment lead to in the agreement? >> Conditions that match weaknesses
 ## subagree | Agreements with recipients | S.04
@@ -105,17 +105,17 @@ see Three signed agreements; the donor's compulsory conditions; a comparison bet
 4 Recipients have had the terms explained in their own language and can repeat them.
 5 Agreements are balanced, reviewed together and improved.
 red Money sent before signing; the recipient has no copy; the agreement is longer than the recipient can read
-? When is the agreement signed, what does it cover, and how is it changed?
+? What does the agreement with a recipient cover? ~~ When is the agreement signed, what does it cover, and how is it changed?
 - Is there a signed agreement before each first payment? >> Compare dates
 - Does it state purpose, budget, period, reports and audit? >> Clearly
 - What support or overhead do recipients get? >> Fair and stated
 - How are changes made? >> In writing, signed by both
-? Which of the donor's conditions reach the recipient, and does the recipient understand them?
+? Which of the donor's conditions reach the recipient? ~~ Which of the donor's conditions reach the recipient, and does the recipient understand them?
 - Which of the donor's conditions are included? >> All compulsory ones, also for the next step
 - May the recipient pass money on? >> Only with consent
 - How are corruption and abuse to be reported? >> At once, to a named contact
 - How were the terms explained? >> Ask the recipient
-? What rights do you, the donor and the auditors have to look, stop and reclaim?
+? What rights do you, the donor and the auditors have at the recipient? ~~ What rights do you, the donor and the auditors have to look, stop and reclaim?
 - What gives you the right to stop payment and ask for money back? >> A clear clause, used if needed
 - Do you, the donor and auditors have right of access? >> Written
 ## subfollow | Following up recipients | S.06 S.04
@@ -129,17 +129,17 @@ see Follow-up plan; visit reports; three financial reports with your remarks; ov
 4 Follow-up depends on risk. Remarks are listed and closed. Late reports stop payments.
 5 Recipients grow stronger, and the partner can show it with figures.
 red Payments although earlier sums are not accounted for; visit reports without remarks; receipts in one handwriting
-? How are recipients' financial reports and receipts examined, and what has been refused?
+? What did you last refuse in a recipient's report? ~~ How are recipients' financial reports and receipts examined, and what has been refused?
 - What do you examine in a financial report? >> Receipts by sample, budget, bank, balance
 - What share of the receipts do you see? >> A set share, more where risk is higher
 - When did you last refuse or cut a payment? >> An example
 - How much is out and not accounted for, and how old is it? >> A list by age
 - How are costs you do not accept handled? >> Repaid or replaced
-? How often are recipients visited or audited, by whom, and what is followed up?
+? How are recipients visited and audited? ~~ How often are recipients visited or audited, by whom, and what is followed up?
 - How often do you visit, and who goes? >> Yearly or more; finance and programme
 - Which recipients must have an audit, and who reads it? >> A limit; findings followed up
 - How do you check that activities took place? >> Talk with participants, not only lists
-? How are recipients supported, and what happens when something is suspected?
+? What happens when something is suspected at a recipient? ~~ How are recipients supported, and what happens when something is suspected?
 - What support do recipients get? >> Based on weaknesses found
 - How are suspicions at a recipient handled? >> As your own; the donor is told
 - What do recipients think of your follow-up? >> Ask them alone
@@ -154,16 +154,16 @@ see Two closed agreements; returned balances; asset lists; closing letters
 4 Results and lessons are summed up together. The donor approves what happens to assets.
 5 Recipients can carry on, and this was planned from the start.
 red Balances older than half a year; equipment used privately; the accountant has left with the papers
-? What must be done before an agreement is closed, who signs, and how many are still open?
+? What must be done before an agreement is closed? ~~ What must be done before an agreement is closed, who signs, and how many are still open?
 - What must be done before an agreement is closed? >> A checklist
 - How many ended agreements are not closed? >> A known, small number
 - Who signs that all is done? >> Finance and programme
-? How are balances, rejected costs, equipment and receipts settled?
+? How were balances and equipment settled last time? ~~ How are balances, rejected costs, equipment and receipts settled?
 - How and when are balances paid back? >> Within a set time
 - What happens to equipment? >> List, decision, transfer paper
 - Where are the recipient's receipts kept, and how long? >> As the donor demands; you can get them
 - What if final costs are not accepted by the audit? >> The right to claim remains
-? How are people told, and what remains and is learnt afterwards?
+? What remains after an agreement ends? ~~ How are people told, and what remains and is learnt afterwards?
 - How were staff and target groups told? >> In good time
 - What did you learn about the cooperation? >> Written down, used
 - What remains a year later? >> Someone has looked

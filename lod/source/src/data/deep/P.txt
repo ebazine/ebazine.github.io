@@ -9,17 +9,17 @@ see Rules; thresholds; comparison with the donor's; five purchases compared with
 4 Those who buy are trained, exceptions are recorded, and rules are updated as prices change.
 5 Rules include environment, working conditions and value over the whole life.
 red Everything is an exception; thresholds higher than the donor's; no one can say what applies
-? What do the procurement rules require at each level, who may buy, and do they fit the donor's rules?
+? What do the rules require at each level of cost? ~~ What do the procurement rules require at each level, who may buy, and do they fit the donor's rules?
 - What are the thresholds, and what does each require? >> Buyer and finance give the same answer
 - How do they compare with the donor's rules? >> A comparison on paper
 - Who may buy what? >> By role
 - Do the rules cover services, consultants and rent? >> All
 - How are field offices to buy? >> Same rules, lower limits
-? How are the rules revised, by whom and when, and how do staff learn them?
+? How are the rules revised, by whom and when? ~~ How are the rules revised, by whom and when, and how do staff learn them?
 - When were they last reviewed? >> Within a few years
 - What is said about environment, child labour and working conditions? >> Demands that are checked
 - How do staff learn the rules? >> Training with cases
-? When may you buy without competition, and how often does it happen?
+? When did you last buy without competition? ~~ When may you buy without competition, and how often does it happen?
 - When may you buy without competition? >> Few, defined cases
 - How many exceptions last year, and who approved? >> A register
 ## plan | Purchase planning | P.06 V.01
@@ -33,17 +33,17 @@ see Plan; purchases actually made; emergency purchases; purchases from the same 
 4 Needs are combined across projects. The plan is updated quarterly and compared with results.
 5 Market knowledge and framework agreements lower price and risk.
 red Several orders just below a limit in one week; "urgent" at the end of a project; large purchases outside the plan
-? How is the purchase plan made, by whom, and how does it follow budget and work plan?
+? How is the purchase plan made? ~~ How is the purchase plan made, by whom, and how does it follow budget and work plan?
 - How is the plan made, and who takes part? >> Programme, finance and procurement
 - How are needs from several projects combined? >> One order, shared cost
 - Who approves the plan? >> Management
 - How is the plan linked to budget and work plan? >> Same lines
-? What is bought outside the plan, in a hurry or in parts, and why?
+? What was last bought outside the plan, and why? ~~ What is bought outside the plan, in a hurry or in parts, and why?
 - What did you buy outside the plan? >> Few, with reasons
 - How do you find split purchases? >> A list by supplier and item
 - Which purchases were urgent, and why? >> Real events, not poor planning
 - What was bought in the last two months of the last project? >> Needed and used
-? How are time and existing stock taken into account?
+? How are existing stocks taken into account? ~~ How are time and existing stock taken into account?
 - How long does a purchase take, and is that counted in? >> Realistic
 - How do you check storage before buying? >> Always
 ## spec | Describing the need | P.07
@@ -57,17 +57,17 @@ see Three specifications; market research; questions from suppliers
 4 Users and experts have contributed. Someone else checks for bias.
 5 Experience from earlier purchases and total cost over time are used.
 red Brand without "or equal"; odd measurements; a supplier helped write the text
-? Who describes the need, and how do they know what is needed?
+? Who describes what is needed? ~~ Who describes the need, and how do they know what is needed?
 - Who writes the description? >> The user, helped by an expert
 - How do you know what is needed? >> Real use, numbers
 - Are service, spare parts and running costs included? >> Where relevant
 - What went wrong with an earlier description? >> A lesson used
-? How is the description kept neutral and possible to check?
+? How is the description kept neutral? ~~ How is the description kept neutral and possible to check?
 - Is a brand named, and why? >> Only with "or equal"
 - Who checks that it does not favour anyone? >> Someone else
 - How is quality described so it can be checked? >> Measurable
 - Have suppliers been in contact beforehand? >> Noted and equal for all
-? How were price, criteria and weights set before inviting?
+? When were price, criteria and weights set? ~~ How were price, criteria and weights set before inviting?
 - How did you estimate the price? >> Market prices, dated
 - Are criteria and weights set before inviting? >> Yes, and stated
 ## invite | Inviting offers | P.02
@@ -81,17 +81,17 @@ see Five files; quotations; advertisement; record of openings; visits to address
 4 Offers are opened together and recorded. New suppliers are sought.
 5 The market trusts the process, and the number and spread of offers is followed.
 red Quotations with the same layout, error or phone; always the same three; consecutive numbers; no address
-? How are suppliers found and invited, and do they really exist?
+? How are suppliers found and invited? ~~ How are suppliers found and invited, and do they really exist?
 - How do you choose whom to invite? >> Changing, from a list open to all
 - Who collects the quotations? >> Not the person who wants the item
 - How do you know that the companies exist? >> Register, address, visit
 - How often did the same supplier win? >> Known and examined
 - Call a company that lost. What does it say? >> It did send the offer
-? Do all get the same information and enough time?
+? Do all suppliers get the same information and enough time? ~~ Do all get the same information and enough time?
 - How long do they have to answer? >> Fits the size
 - Do all get the same information? >> Questions and answers are shared
 - What happens if few answer? >> Invite again or explain
-? How are offers received, kept closed, opened and recorded?
+? How are offers received and opened? ~~ How are offers received, kept closed, opened and recorded?
 - How are offers received and kept closed? >> Sealed or in a locked mailbox
 - Who opens them, and what is recorded? >> At least two; time, name, price
 ## evaluate | Evaluating offers | P.07* O.07
@@ -105,17 +105,17 @@ see Evaluation reports; score sheets; declarations; complaints
 4 Members declare ties. Low and high prices are questioned. Someone else approves.
 5 Decisions are reviewed afterwards against results.
 red Criteria changed after opening; the winner's price lowered later; the committee is always the same
-? Who evaluates, and how are ties declared?
+? Who evaluates, and how do they declare ties? ~~ Who evaluates, and how are ties declared?
 - Who is on the committee, and how is it chosen? >> Different roles, varies
 - Did everyone declare ties before opening? >> Signed for each purchase
 - Who approves, and can they refuse? >> Someone outside the committee
-? How are offers scored, and can the choice be explained?
+? How was the winner of the last large purchase chosen? ~~ How are offers scored, and can the choice be explained?
 - Which criteria were used? >> Those stated, same weights
 - Are scores given one by one? >> Yes, kept
 - Why did the winner win? Ask two members. >> Same reason as the report
 - What was done with incomplete offers? >> Same for all
 - How do you react to a very low price? >> Ask for explanation
-? How are negotiations and refusals handled and recorded?
+? How are negotiations handled? ~~ How are negotiations and refusals handled and recorded?
 - Were negotiations held, and are they noted? >> Two persons, notes
 - Are those who lost told why? >> Yes
 ## supplier | Knowing your suppliers | P.04 C.07 F.17
@@ -129,12 +129,12 @@ see Supplier list with owners; ten checks; comparison with staff list; screening
 4 Owners are known and compared with staff. The list is cleaned yearly.
 5 Suppliers are assessed on performance, ethics and risk.
 red Registered last month; address at a home; owner with a staff member's surname; only customer is you
-? What is checked before a supplier is accepted, by whom?
+? What is checked before a supplier is accepted? ~~ What is checked before a supplier is accepted, by whom?
 - What do you ask for before the first order? >> Registration, tax, owner, bank, address
 - Who checks, and who enters? >> Two persons
 - Are they checked against sanctions lists? >> With date
 - How do new suppliers get in? >> An open way
-? Who is behind your largest suppliers, and do they have ties to staff?
+? Who is behind your largest suppliers? ~~ Who is behind your largest suppliers, and do they have ties to staff?
 - Who owns your five largest suppliers? >> Known
 - Are owners and phones compared with staff? >> Yearly
 - How many suppliers have you visited? >> The large ones
@@ -153,17 +153,17 @@ see Contract list; three contracts with changes, deliveries and payments
 4 Changes are approved within limits. Delays lead to action. Payments are compared with the total.
 5 Performance is assessed and used at the next purchase.
 red Work started before signing; additions that double the price; advance without guarantee
-? Who signs and follows each contract, and what must it contain?
+? What must a contract contain, and who follows it? ~~ Who signs and follows each contract, and what must it contain?
 - Who signs, and within which limits? >> As delegated
 - Who follows each contract? >> A named person who knows the terms
 - Are clauses on corruption, abuse and audit included? >> In all
 - Which contracts end within half a year? >> Known
-? How are payments, advances and changes kept within the contract?
+? How are payments and changes kept within the contract? ~~ How are payments, advances and changes kept within the contract?
 - How do you follow what has been paid against the sum? >> A list
 - Which changes were made, and who approved? >> In writing before the work
 - How large may changes be before a new purchase is needed? >> A limit
 - Are advances paid, and with what security? >> Small, guaranteed
-? How are delays and poor work handled?
+? How was the last delay or poor work handled? ~~ How are delays and poor work handled?
 - What happened at the last delay? >> Penalty or agreement
 - How is a supplier's work judged at the end? >> Noted, used
 ## receive | Receiving and paying | P.08 F.04 L.01
@@ -177,7 +177,7 @@ see Ten payments with order, receipt and invoice; goods you can look at
 4 Quality is checked and errors are returned. Services need proof of result.
 5 Digital matching and random checks.
 red Receipt dated before the order; reports from consultants copied from the internet; same person buys and receives
-? Who receives goods and services, and what is checked?
+? What is checked when goods and services arrive? ~~ Who receives goods and services, and what is checked?
 - Who receives goods, and what is checked? >> Not the buyer; number, quality, condition
 - How is a service received? >> The result is read and approved
 - Show me three things bought last month. >> They exist and are used
@@ -186,7 +186,7 @@ red Receipt dated before the order; reports from consultants copied from the int
 ? What must finance see before paying?
 - What does finance compare before paying? >> Order, receipt, invoice
 - Is anything paid before delivery? >> Seldom, secured
-? What happens when something is missing, faulty or under guarantee?
+? What happened the last time something was missing or faulty? ~~ What happens when something is missing, faulty or under guarantee?
 - What happens when something is missing? >> Noted, reduced or returned
 - How are guarantees kept and used? >> Listed
 - What was last sent back? >> An example
@@ -201,17 +201,17 @@ see Five consultant files; fees; reports delivered; list of consultants by sum
 4 Results are examined before payment and used. Repeated hiring is justified.
 5 Knowledge stays in the organisation, and the need decreases.
 red Former staff at a higher fee; the donor's staff recommended someone; paid by day without result
-? Why was a consultant needed, and how was the person found and paid?
+? Why was the last consultant needed, and how was the person found? ~~ Why was a consultant needed, and how was the person found and paid?
 - Why could staff not do it? >> A real reason
 - How was the consultant found? >> Competition above a limit
 - How was the fee set? >> By market and experience
 - What ties exist to staff, board or donor? >> Declared
 - Who has had most assignments in three years? >> Known, explained
 - Are taxes deducted as the law says? >> Yes
-? What was delivered, who approved it, and when?
+? What did the consultant deliver, and who approved it? ~~ What was delivered, who approved it, and when?
 - What was to be delivered, and when? >> Clear in the contract
 - Who read and approved the result? >> Name, remarks
-? How was the work used, and what did you learn?
+? How was the work used? ~~ How was the work used, and what did you learn?
 - How was the result used? >> Something changed
 - What did you learn that lets you do it yourselves next time? >> Knowledge stays
 ## frame | Procurement capacity | P.03
@@ -225,15 +225,15 @@ see Volume and number of purchases; staff and training; framework agreements; ti
 4 Framework agreements for common goods are competed again regularly. Files are reviewed by sample.
 5 Procurement gives advice early and shows what was saved.
 red One buyer for many years without leave; framework agreements that never end; volume rises, staff do not
-? How much is bought, by whom, and do they have the skills for it?
+? How much is bought, and by whom? ~~ How much is bought, by whom, and do they have the skills for it?
 - How much do you buy for in a year, and how many purchases? >> Known
 - Who does the work, with what training? >> Fits the volume
 - Which purchases are too difficult for you? >> Known; outside help
 - Do buyers change tasks or suppliers? >> Now and then
-? How are framework agreements made and prices kept fair?
+? How are framework agreements kept fair? ~~ How are framework agreements made and prices kept fair?
 - Which framework agreements exist, and how were they made? >> Competition, set period
 - Are prices in them compared with the market? >> Yearly
-? How is the quality of procurement reviewed and improved?
+? How is procurement reviewed and improved? ~~ How is the quality of procurement reviewed and improved?
 - Who reviews finished files? >> Someone outside
 - How long does each kind of purchase take? >> Measured
 - What do users think of the service? >> Asked
@@ -249,12 +249,12 @@ see Register of complaints; text in invitations; gifts register; barred supplier
 4 Suppliers sign rules of conduct. Cases lead to measures.
 5 Suppliers are asked regularly, and results are published.
 red Suppliers mention "the usual share"; invitations without contact; complaints stop after a talk
-? How can a supplier complain, and who examines it?
+? How can a supplier complain? ~~ How can a supplier complain, and who examines it?
 - How can a supplier complain, and do they know? >> In every invitation
 - Who examines the complaint? >> Not those involved
 - Is the purchase stopped meanwhile? >> When needed
 - How many complaints have come, and what happened? >> Register
-? How are bribes, gifts and cartels prevented and discovered?
+? How are bribes and cartels discovered? ~~ How are bribes, gifts and cartels prevented and discovered?
 - What rules apply to gifts and meals? >> Limit and register
 - Have suppliers been asked for money? Ask three. >> They answer without fear
 - How are cartels recognised? >> Patterns in prices and winners
