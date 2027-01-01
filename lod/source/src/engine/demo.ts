@@ -125,7 +125,7 @@ export function demoCase(): Case {
   ];
   c.followUp = [
     { what: 'Conditions precedent A-01 and A-02 met', how: 'Documentary evidence before signature', who: 'Programme officer; controller verifies', when: 'Before agreement' },
-    { what: 'Annual audit, management letter and response', how: 'Audit & report review in Lod', who: 'Controller', when: 'Each year by 30 June' },
+    { what: 'Annual audit, management letter and response', how: 'Follow-up of controls in Lod, with the audit report', who: 'Controller', when: 'Each year by 30 June' },
     { what: 'Second-step forwarding and advances', how: 'Spot check with transaction sample', who: 'Controller', when: 'Twice a year' },
   ];
   c.testing.proc = [

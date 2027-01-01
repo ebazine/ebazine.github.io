@@ -93,9 +93,9 @@ export function Library() {
     <Scroll framed label="Controls"><table><thead><tr><th>ID</th><th>Control</th><th>Tier</th><th>Authority and source</th><th>Stages</th><th>Applies</th></tr></thead><tbody>
       {list.map(c => <tr key={c.id}><td className="mono">{c.id}</td><td><b>{c.title}</b><div className="small soft">{c.question}</div>{c.parts && <div className="small soft">{c.parts.map(p => p.text + (p.must ? ' (must hold)' : '')).join('; ')}</div>}</td><td><TierTag tier={c.tier} />{c.depth === 'extended' && <div><span className="tag">Extended</span></div>}</td>
         <td><Pill tone={c.authority === 'Good practice' ? 'neutral' : c.authority === 'Law' || c.authority === 'Agreement' ? 'info' : 'warn'}>{c.authority}</Pill><div className="small soft">{c.source}</div></td>
-        <td className="mono small">{c.stages}</td><td className="small">{c.appliesIf || 'Always'}</td></tr>)}
+        <td className="mono small">{c.stages.replace(/[SRC]/g, '')}</td><td className="small">{c.appliesIf || 'Always'}</td></tr>)}
     </tbody></table></Scroll>
-    <p className="small faint" style={{ marginTop: 10 }}>Stages: A full appraisal · S simplified · M amendment · F follow-up · R audit review · C completion. ★ floor controls cannot be compensated; ◆ critical controls are defined by this framework as fiduciary essentials.</p>
+    <p className="small faint" style={{ marginTop: 10 }}>Stages: A full appraisal · M amendment · F follow-up of controls. ★ floor controls cannot be compensated; ◆ critical controls are defined by this framework as fiduciary essentials.</p>
     <Btn onClick={() => history.back()}>Back</Btn>
   </>;
 }

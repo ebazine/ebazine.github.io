@@ -2,7 +2,7 @@
 
 *Hold a plumb line to the partner.*
 
-Lod assesses a cooperation partner's capacity and internal control across the grant cycle: full and simplified appraisal, major amendment, follow-up, audit review and completion. It checks the basic requirements first, rates controls on evidence, and recommends a decision with conditions, dialogue issues, a risk register and a follow-up plan.
+Lod assesses a cooperation partner's capacity and internal control across the grant cycle: full appraisal, amendment, spot check and follow-up of controls. It checks the basic requirements first, rates controls on evidence, and recommends a decision with conditions, dialogue issues, a risk register and a follow-up plan.
 
 Live: <https://ebazine.github.io/lod/> · Guide: <https://ebazine.github.io/lod/guide.html>
 

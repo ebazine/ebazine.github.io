@@ -2,7 +2,7 @@
 // The reader decodes it, lays the page out again and knows where every box is. Units: PDF points, origin at the top left of A4.
 import { ORG_TYPES, SUPPORT_TYPES, type DacType } from '../engine/dac';
 import { applies, controlState } from '../engine/assess';
-import { CONTEXT_FACTORS, ELIGIBILITY, ENG_TYPES, engType, FIN_INPUTS, GATE, MUSTS, SIMPLIFIED_GROUNDS } from '../engine/defaults';
+import { CONTEXT_FACTORS, ELIGIBILITY, engType, FIN_INPUTS, GATE, MUSTS, typesFor } from '../engine/defaults';
 import { DEEP, DEEP_AREA, deepInScope, deepState, LEVELS, VERDICTS, type DeepArea } from '../engine/deep';
 import { evaluate } from '../engine/decide';
 import { CONTROL, CONTROLS, DOMAIN, DOMAINS } from '../engine/library';
@@ -162,9 +162,7 @@ const BUILD: Record<Kind, (p: Pen, ids: string[]) => void> = {
     p.para('The basics', 18, { bold: true, gap: 8 });
     const pair = (a: [string, string, Write['kind']?], b?: [string, string, Write['kind']?]) => { p.field(a[0], a[1], L, b ? 240 : W, 21, a[2]); if (b) p.field(b[0], b[1], L + 259, 240, 21, b[2]); p.y += 40; };
     p.band('The assessment');
-    const t = p.group('type', 'Type of assessment'); ENG_TYPES.filter(e => e.id !== 'spot').forEach((e, i) => p.box(t, e.id, e.label, L + (i % 3) * 168, p.y + Math.floor(i / 3) * 18)); p.y += 40;
-    p.text('If simplified, why is it allowed?', L, p.y + 8, 8.3, { bold: true }); p.y += 13;
-    const g = p.group('ground', 'Ground for a simplified appraisal'); SIMPLIFIED_GROUNDS.forEach((e, i) => p.box(g, e.id, e.label, L, p.y + i * 17, true, 8.3, 450)); p.y += 58;
+    const t = p.group('type', 'Type of assessment'); typesFor().filter(e => e.id !== 'spot').forEach((e, i) => p.box(t, e.id, e.label, L + (i % 3) * 168, p.y)); p.y += 24;
     pair(['controller', 'Your name (controller)'], ['date', 'Date (year-month-day)', 'date']);
     p.band('The partner');
     pair(['name', 'Legal name'], ['legalForm', 'Legal form']);

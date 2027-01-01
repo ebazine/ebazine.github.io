@@ -1,7 +1,7 @@
 import { today } from '../engine/newCase';
 import { openAi, type ViewProps } from '../App';
 import { contextNeeded, contextResult, gateNeeded } from '../engine/assess';
-import { CONTEXT_FACTORS, CONTEXT_LEVELS, ENG_TYPES, engType, GATE, SIMPLIFIED_GROUNDS } from '../engine/defaults';
+import { CONTEXT_FACTORS, CONTEXT_LEVELS, engType, GATE, SIMPLIFIED_GROUNDS, typesFor } from '../engine/defaults';
 import { auditHint, misfit, ORG_TYPES, SUPPORT_TYPES, type DacType } from '../engine/dac';
 import { newQuestions } from '../engine/library';
 import { ownUsed } from '../engine/own';
@@ -22,7 +22,7 @@ export function Engagement({ c, up, go }: ViewProps) {
     {ownUsed(c) && !c.own && c.status !== 'final' && <div className="notice info">The partner can tell you much of this. <button className="link" onClick={() => go('own')}>Send a self-assessment form</button></div>}
     <Panel title="The assessment">
       <div className="grid2">
-        <Field label="Type of assessment" hint={type?.hint}><Select value={c.engagement.type} bad={!c.engagement.type} onChange={v => up(y => { y.engagement.type = v as Case['engagement']['type']; }, `Engagement type set to ${engType(v)?.label ?? 'none'}`)} options={ENG_TYPES.map(t => ({ value: t.id, label: t.label }))} /></Field>
+        <Field label="Type of assessment" hint={type?.hint}><Select value={c.engagement.type} bad={!c.engagement.type} onChange={v => up(y => { y.engagement.type = v as Case['engagement']['type']; }, `Engagement type set to ${engType(v)?.label ?? 'none'}`)} options={typesFor(c.engagement.type).map(t => ({ value: t.id, label: t.label }))} /></Field>
         <Field label="Date"><Text type="date" value={c.engagement.date} bad={!c.engagement.date} onChange={e('date')} /></Field>
         {c.engagement.type === 'simplified' && <Field label="Why is a simplified appraisal allowed?" wide hint="It shortens the paperwork, not the judgement."><Select value={c.engagement.simplifiedGround} onChange={e('simplifiedGround')} options={SIMPLIFIED_GROUNDS.map(g => ({ value: g.id, label: g.label }))} bad={!c.engagement.simplifiedGround} /></Field>}
         <Field label="Your name (controller)"><Text value={c.engagement.controller} bad={!c.engagement.controller.trim()} onChange={e('controller')} /></Field>

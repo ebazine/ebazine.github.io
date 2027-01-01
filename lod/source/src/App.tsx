@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { evaluate, overdueDays, VERDICT, type Evaluation } from './engine/decide';
-import { ENG_TYPES, engType } from './engine/defaults';
+import { engType, typesFor } from './engine/defaults';
 import { demoCase } from './engine/demo';
 import { newCase } from './engine/newCase';
 import { followOn } from './engine/followOn';
@@ -206,7 +206,7 @@ function NewCase({ open, onClose }: { open: boolean; onClose: () => void }) {
   return <Modal open={open} onClose={shut} title="Start an assessment" onSubmit={start}>
     <div className="stack">
       <Field label="Who are you assessing?"><Text value={partner} onChange={setPartner} placeholder="Partner's name" /></Field>
-      <div className="field"><span>What kind of assessment is it?</span><Choice aria="Type of assessment" value={type} onChange={v => setType(v ?? '')} options={ENG_TYPES.map(e => ({ value: e.id as string, label: e.label, text: e.hint }))} /></div>
+      <div className="field"><span>What kind of assessment is it?</span><Choice aria="Type of assessment" value={type} onChange={v => setType(v ?? '')} options={typesFor().map(e => ({ value: e.id as string, label: e.label, text: e.hint }))} /></div>
       <Field label="Your name (optional)"><Text value={controller} onChange={setController} /></Field>
     </div>
     <div className="row dlg"><Btn type="submit" kind="primary" disabled={!ready}>Start</Btn><Btn onClick={shut}>Cancel</Btn></div>

@@ -2,7 +2,7 @@ import { CAPACITY } from '../src/engine/org';
 import { describe, expect, it } from 'vitest';
 import { applies, emptyRating } from '../src/engine/assess';
 import { evaluate, summary } from '../src/engine/decide';
-import { CONTEXT_FACTORS, GATE } from '../src/engine/defaults';
+import { CONTEXT_FACTORS, GATE, typesFor } from '../src/engine/defaults';
 import { demoCase } from '../src/engine/demo';
 import { CONTROL, CONTROLS } from '../src/engine/library';
 import { newCase } from '../src/engine/newCase';
@@ -88,4 +88,9 @@ it('the basic requirements are optional for an amendment, but an answer still co
   c.gate.funds.status = 'yes'; expect(gate()).toBeUndefined(); c.gate.funds.status = 'pending'; expect(gate()?.ok).toBe(false);
   c.gate.funds.status = 'no'; expect(evaluate(c).verdict).toBe('REJECT_GATE');
   for (const type of ['full', 'simplified'] as const) { c.engagement.type = type; c.gate = newCase().gate; expect(gate()?.ok).toBe(false); }
+});
+
+it('offers four types, and keeps an earlier type only where it is used already', () => {
+  const ids = (now?: string) => typesFor(now).map(t => t.id); expect(ids()).toEqual(['full', 'amendment', 'spot', 'followup']); expect(ids('completion')).toEqual([...ids(), 'completion']);
+  for (const x of CONTROLS) expect(/[AMF]/.test(x.stages), x.id).toBe(true);
 });

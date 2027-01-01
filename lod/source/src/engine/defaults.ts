@@ -1,14 +1,16 @@
 import type { EngType, Method, Stage } from './types';
 
-export const ENG_TYPES: { id: EngType; label: string; stage: Stage; appraisal: boolean; hint: string }[] = [
+export const ENG_TYPES: { id: EngType; label: string; stage: Stage; appraisal: boolean; hint: string; /** No longer offered. Assessments made with it still open and work. */ old?: true }[] = [
   { id: 'full', label: 'Full appraisal', stage: 'A', appraisal: true, hint: 'New contribution: every core control, all modules that apply' },
-  { id: 'simplified', label: 'Simplified appraisal', stage: 'S', appraisal: true, hint: 'Only on a ground the rules of the donor permit. Floor controls, budget and structure — never skipped' },
+  { id: 'simplified', label: 'Simplified appraisal', stage: 'S', appraisal: true, hint: 'Only on a ground the rules of the donor permit. Floor controls, budget and structure — never skipped', old: true },
   { id: 'amendment', label: 'Amendment', stage: 'M', appraisal: true, hint: 'Major amendment: the controls the change touches; revalidate the register' },
   { id: 'spot', label: 'Spot check', stage: 'F', appraisal: false, hint: 'During implementation: follow the money to real invoices, goods, people and activities. No rating of controls' },
   { id: 'followup', label: 'Follow-up of controls', stage: 'F', appraisal: false, hint: 'During implementation: rate the controls again, with a spot check of payments' },
-  { id: 'auditreview', label: 'Audit & report review', stage: 'R', appraisal: false, hint: 'Annual audit, management letter and financial report' },
-  { id: 'completion', label: 'Completion review', stage: 'C', appraisal: false, hint: 'Final audit, unspent funds and interest, assets, open findings' },
+  { id: 'auditreview', label: 'Audit & report review', stage: 'R', appraisal: false, hint: 'Annual audit, management letter and financial report', old: true },
+  { id: 'completion', label: 'Completion review', stage: 'C', appraisal: false, hint: 'Final audit, unspent funds and interest, assets, open findings', old: true },
 ];
+/** The types to choose from, and the one a case already has. */
+export const typesFor = (now = '') => ENG_TYPES.filter(e => !e.old || e.id === now);
 export const engType = (t: string) => ENG_TYPES.find(e => e.id === t);
 
 export const SIMPLIFIED_GROUNDS = [
@@ -23,7 +25,7 @@ export const GATE = [
   { id: 'legal', label: 'Legal capacity: the partner is a legal entity able to sign; registration evidence held', na: false },
   { id: 'sanctions', label: 'Sanctions: partner, board and key staff not on the applicable sanctions lists (UN, EU, national)', na: false },
   { id: 'stateaid', label: 'State aid or subsidy rules: assessment not required, or completed', na: true },
-  { id: 'type', label: 'Appraisal type confirmed (full or simplified, with ground); QA and controller involvement set', na: false },
+  { id: 'type', label: 'Type of assessment confirmed; QA and controller involvement set', na: false },
   { id: 'publicity', label: 'Partner informed of transparency obligations (public access, open-data publication) and personal-data handling', na: false },
 ];
 
