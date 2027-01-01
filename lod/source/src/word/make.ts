@@ -18,7 +18,7 @@ import type { Logo } from '../logo';
 import { fileLook } from '../look';
 import { BY, FIELDS, formRows, given as answered, HOW, ON, PROPOSAL, proposal, REC, REF, type Key } from '../respond/form';
 import { ANSWER, ANSWERS, FACTS, fieldName, known, QUESTION, SELF_HEADS, SELF_HOW, SELF_INTRO, showAsk, SHOWS, WORKS, type Fact } from '../respond/self';
-import { bytes, FONTS, LOD_MARK } from './brand';
+import { bytes, FONTS } from './brand';
 
 // The same colours and typefaces as the page: Lod's own, or what the user has chosen under Appearance. Set anew for each file.
 let INK = '', SLATE = '', BRASS = '', LINK = '', LIME = '', SOFT = '', RULE = '', WELL = '', PALE = '', FONT = '', HEADFONT = '', ownFonts = true;
@@ -62,13 +62,14 @@ type Block = Paragraph | Table;
 const page = (wide: boolean, cover: boolean) => ({ size: { width: mm(210), height: mm(297), orientation: wide ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT }, margin: { top: cover ? 560 : 1360, bottom: 1134, left: 1134, right: 1134, header: cover ? 0 : 480, footer: 567 } });
 /** The logo, as large as fits in the box. Sizes are in points. */
 function picture(l: Logo, w: number, h: number) { const k = Math.min(w / l.w, h / l.h) * 96 / 72; return new ImageRun({ type: 'png', data: bytes(l.src), transformation: { width: Math.max(1, l.w * k), height: Math.max(1, l.h * k) }, altText: { name: 'Logo', title: 'Logo', description: 'Logo' } }); }
-const emblem = (l: Logo | null | undefined, w: number, h: number) => l ? [picture(l, w, h)] : [picture(LOD_MARK, w, h)];
+/** Only the user's own logo. Lod does not put its name on their papers. */
+const emblem = (l: Logo | null | undefined, w: number, h: number) => l ? [picture(l, w, h)] : [];
 /** The top of the first page: the logo on white, then a dark band across the page with the title. */
 function cover(title: string, lines: Bit[][], mark: string, wide: boolean, logo?: Logo | null): Block[] {
   const paper = wide ? 16838 : 11906, over = 200, inner = paper - 2268, cell = { verticalAlign: VerticalAlign.CENTER, borders: bare };
   return [
     new Table({ width: { size: inner, type: WidthType.DXA }, columnWidths: [Math.round(inner * 0.6), inner - Math.round(inner * 0.6)], layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [
-      new TableCell({ ...cell, width: { size: Math.round(inner * 0.6), type: WidthType.DXA }, margins: { left: 0 }, children: [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, children: emblem(logo, 190, logo ? 54 : 38) })] }),
+      new TableCell({ ...cell, width: { size: Math.round(inner * 0.6), type: WidthType.DXA }, margins: { left: 0 }, children: [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, children: emblem(logo, 190, 54) })] }),
       new TableCell({ ...cell, width: { size: inner - Math.round(inner * 0.6), type: WidthType.DXA }, margins: { right: 0 }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: clean(mark), size: 17, bold: true, color: SOFT })] })] })] })] }),
     new Paragraph({ children: [], spacing: { after: 0, line: 200 } }),
     new Table({ width: { size: paper + 2 * over, type: WidthType.DXA }, indent: { size: -1134 - over, type: WidthType.DXA }, columnWidths: [paper + 2 * over], layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [
@@ -88,17 +89,23 @@ function withSlots(xml: string, slots: Slot[]): string {
     const run = text.split(/\r?\n/).map((t, k) => `${k ? '<w:br/>' : ''}<w:t xml:space="preserve">${xmlSafe(t)}</w:t>`).join('');
     return `<w:sdt><w:sdtPr><w:alias w:val="${xmlSafe(f.name)}"/><w:tag w:val="${xmlSafe(f.tag)}"/><w:id w:val="${71000 + Number(i)}"/><w:lock w:val="sdtLocked"/>${f.value ? '' : '<w:showingPlcHdr/>'}${kind}</w:sdtPr><w:sdtContent><w:r><w:rPr>${f.value ? '' : `<w:color w:val="${SOFT}"/>`}<w:sz w:val="20"/></w:rPr>${run}</w:r></w:sdtContent></w:sdt>`; });
 }
-async function pack(title: string, mark: string, logo: Logo | null | undefined, parts: { wide: boolean; cover?: boolean; children: Block[] }[], slots?: Slot[]): Promise<Uint8Array> {
+/** A watermark as Word itself makes it, so that Design > Watermark in Word can change or remove it. The library cannot write one, so it is added to each header afterwards. */
+function withWater(xml: string, text: string, no: number): string {
+  const long = text.length > 14, [w, h] = text.length < 8 ? [440, 176] : long ? [600, 62] : [540, 90];
+  const shape = `<w:r><w:rPr><w:noProof/></w:rPr><w:pict><v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/><v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/><v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/></v:formulas><v:path textpathok="t" o:connecttype="custom" o:connectlocs="@9,0;@10,10800;@11,21600;@12,10800" o:connectangles="270,180,90,0"/><v:textpath on="t" fitshape="t"/><v:handles><v:h position="#0,bottomRight" xrange="6629,14971"/></v:handles><o:lock v:ext="edit" text="t" shapetype="t"/></v:shapetype><v:shape id="PowerPlusWaterMarkObject${no}" o:spid="_x0000_s${2048 + no}" type="#_x0000_t136" alt="Watermark: ${xmlSafe(text)}" style="position:absolute;margin-left:0;margin-top:0;width:${w}pt;height:${h}pt;rotation:315;z-index:-251658240;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" o:allowincell="f" fillcolor="silver" stroked="f"><v:fill opacity=".5"/><v:textpath style="font-family:&quot;Calibri&quot;;font-size:1pt" string="${xmlSafe(text)}"/><w10:wrap anchorx="margin" anchory="margin"/></v:shape></w:pict></w:r>`;
+  const at = xml.indexOf('</w:p>'); return at < 0 ? xml : xml.slice(0, at) + shape + xml.slice(at);
+}
+async function pack(title: string, mark: string, logo: Logo | null | undefined, parts: { wide: boolean; cover?: boolean; children: Block[] }[], slots?: Slot[], water = ''): Promise<Uint8Array> {
   const head = (s: number, before: number, after: number, color = INK) => ({ run: { font: HEADFONT, size: s, bold: true, color }, paragraph: { spacing: { before, after, line: 240, lineRule: LineRuleType.AUTO }, keepNext: true } });
   const sections: ISectionOptions[] = parts.map(x => { const width = x.wide ? LANDSCAPE : PORTRAIT; return { properties: { page: page(x.wide, !!x.cover) }, children: x.children,
-    headers: { default: new Header({ children: x.cover ? [new Paragraph({ children: [], spacing: { line: 20 } })] : [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, tabStops: [{ type: TabStopType.RIGHT, position: width }], border: { bottom: { ...line, space: 5 } }, children: [...emblem(logo, 110, logo ? 20 : 15), new TextRun({ text: `\t${clean(mark)}`, size: 17, bold: true, color: SOFT })] })] }) },
+    headers: { default: new Header({ children: x.cover ? [new Paragraph({ children: [], spacing: { line: 20 } })] : [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, tabStops: [{ type: TabStopType.RIGHT, position: width }], border: { bottom: { ...line, space: 5 } }, children: [...emblem(logo, 110, 20), new TextRun({ text: `\t${clean(mark)}`, size: 17, bold: true, color: SOFT })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: width }], children: [new TextRun({ size: 17, color: SOFT, children: [clean(title), '\t', PageNumber.CURRENT, ' of ', PageNumber.TOTAL_PAGES] })] })] }) } }; });
   const doc = new Document({ title: clean(title), creator: 'Lod', description: '', sections, ...(ownFonts && { fonts: FONTS() as never }),
     styles: { default: { document: { run: { font: FONT, size: 22, color: INK, language: { value: 'en-GB' } }, paragraph: { spacing: { line: 264, lineRule: LineRuleType.AUTO } } }, title: head(58, 0, 80), heading1: { ...head(31, 400, 140), paragraph: { ...head(31, 400, 140).paragraph, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: BRASS, space: 3 } } } }, heading2: head(24, 260, 80) } },
     numbering: { config: [{ reference: 'dots', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 425, hanging: 283 } } } }] }] } });
   // Word has refused files with folder entries in the ZIP, so they are left out.
   const from = await JSZip.loadAsync(await Packer.toArrayBuffer(doc)), to = new JSZip();
-  for (const [name, f] of Object.entries(from.files)) if (!f.dir) to.file(name, slots && name === 'word/document.xml' ? withSlots(await f.async('string'), slots) : await f.async('uint8array'), { createFolders: false });
+  for (const [name, f] of Object.entries(from.files)) if (!f.dir) to.file(name, slots && name === 'word/document.xml' ? withSlots(await f.async('string'), slots) : water && /^word\/header\d+\.xml$/.test(name) ? withWater(await f.async('string'), water, Number(name.match(/\d+/)![0])) : await f.async('uint8array'), { createFolders: false });
   return to.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
@@ -131,7 +138,7 @@ function reporting(c: Case, width: number): Block[] {
 const sign = (who: [string, string][], width: number) => table([3000, 3300, width - 8300, 2000], ['Function', 'Name', 'Signature', 'Date'], who.map(([f, name]) => [f, val(name, 'Name'), '\n', '']), 20);
 
 // ── Final report ──────────────────────────────────────────────────────
-export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
+export async function reportDocx(given?: Case, logo?: Logo | null, water = ''): Promise<Uint8Array> {
   dress();
   const c = given ?? blank(), t = !given, ev = evaluate(c), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement, spot = e.type === 'spot', ss = spotStats(c);
   const name = c.partner.name, type = engType(e.type)?.label, final = c.status === 'final', kind = (a: Action) => ACTION_TYPES.find(x => x.id === a.type)?.label ?? '';
@@ -196,7 +203,7 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
     h1(9), ...(c.evidence.length || t ? [table([900, 4838, 1400, 2500], ['No.', 'Document', 'Date', 'Source'], c.evidence.length ? c.evidence.map(d => [d.id, d.title, d.date, d.source]) : [['D01', val('', 'Title'), val('', 'Date'), val('', 'Who provided it')]])] : [p('None registered.')]),
     ...(t || spot ? [] : [h1(10), table([900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating'], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; const more = r && (s.status === 'rated' || s.status === 'unaddressed') ? [testText(r, s.ctrl), ...weakParts(r, s.ctrl), s.against?.length && r.why?.trim() ? `Why the rating stands: ${r.why.trim()}` : ''].filter(Boolean) : []; return [s.ctrl.id, more.length ? [`${s.ctrl.title}\n`, { t: more.join('\n'), soft: true }] : s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–']; }), 17)]),
   ];
-  return pack(t ? 'Final report' : `${final ? 'Final' : 'Draft'} report: ${name || 'partner'}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: first }, { wide: true, children: plan }, { wide: false, children: last }]);
+  return pack(t ? 'Final report' : `${final ? 'Final' : 'Draft'} report: ${name || 'partner'}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: first }, { wide: true, children: plan }, { wide: false, children: last }], undefined, water);
 }
 
 function findingBlock(c: Case, f: Finding, kind: (a: Action) => string, ccy: string): Block[] {
@@ -223,7 +230,7 @@ function spotResults(c: Case): Block[] {
 
 // ── Working papers for the spot check ─────────────────────────────────
 /** One page for each item, to take along and tick by hand. With a case, what is already known and answered is filled in. */
-export async function spotDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
+export async function spotDocx(given?: Case, logo?: Logo | null, water = ''): Promise<Uint8Array> {
   dress();
   const t = !given, c = given ?? blank(), s = spotStats(c), items = t ? SPOT_AREAS.map(a => blankItem('', a.id)) : s.items, ccy = c.contribution.currency, mark = `INTERNAL${c.demo ? ' · INVENTED DATA' : ''}`, e = c.engagement, q = c.testing.population;
   const front: Block[] = [
@@ -239,7 +246,7 @@ export async function spotDocx(given?: Case, logo?: Logo | null): Promise<Uint8A
       table([1500, 3319, 1500, 3319], null, [[{ x: 'Voucher', head: true }, x.ref || blankLine, { x: 'Date', head: true }, x.date], [{ x: a.who, head: true }, x.who || blankLine, { x: 'Amount', head: true }, x.amount === null ? '' : `${n(x.amount)} ${ccy}`], [{ x: a.what, head: true }, x.what || blankLine, { x: 'Budget line', head: true }, x.line], ...(a.count ? [[{ x: a.count.a, head: true }, x.a === null ? '' : x.a.toLocaleString('en-GB'), { x: a.count.b, head: true }, x.b === null ? '' : `${x.b.toLocaleString('en-GB')}${g ? ` (difference ${g.toLocaleString('en-GB')})` : ''}`] as Cell[]] : [])], 18), gap(),
       table(w, ['Check', 'Yes', 'No', 'Not shown', 'Not relevant'], questions(x).map(y => [[b(y.q), { t: `\n${y.look}`, soft: true }], ...(['ok', 'bad', 'none', 'na'] as const).map(v => tick(x.checks[y.key] === v))]), 17), gap(),
       table([2700, PORTRAIT - 2700], null, [[{ x: 'What you saw', head: true }, x.note || '\n\n\n'], [{ x: 'Where the proof is', head: true }, x.place || blankLine], [{ x: 'Amount questioned', head: true }, x.questioned === null ? blankLine : `${n(x.questioned)} ${ccy}`], [{ x: 'Warning signs', head: true }, t || !x.signs.length ? (a.signs ?? SIGNS).map(y => `☐ ${y.replace(/ /g, '\u00a0')}`).join('   ') : x.signs.map(y => `☒ ${y}`).join('\n')]], 17)]; });
-  return pack(`Spot check${c.partner.name ? `: ${c.partner.name}` : ''}`, mark, logo, [{ wide: false, cover: true, children: front }, ...(items.length ? [{ wide: false, children: body }] : [])]);
+  return pack(`Spot check${c.partner.name ? `: ${c.partner.name}` : ''}`, mark, logo, [{ wide: false, cover: true, children: front }, ...(items.length ? [{ wide: false, children: body }] : [])], undefined, water);
 }
 
 // ── Management response form ──────────────────────────────────────────
@@ -286,7 +293,7 @@ export async function selfDocx(c?: Case, logo?: Logo | null, o: { until?: string
 }
 
 // ── Action plan for the partner ───────────────────────────────────────
-export async function planDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
+export async function planDocx(given?: Case, logo?: Logo | null, water = ''): Promise<Uint8Array> {
   dress();
   const t = !given, all = given ?? blank(), rows = t ? all.actions.map(a => ({ a, f: findingOf(all, a)! })) : partnerPlan(all).rows;
   // Everything below sees only what the partner may see. What was left out is not mentioned either.
@@ -311,5 +318,5 @@ export async function planDocx(given?: Case, logo?: Logo | null): Promise<Uint8A
     new Paragraph({ text: '3. Reporting to the donor', heading: HeadingLevel.HEADING_1 }), ...reporting(c, LANDSCAPE), p('A recommendation is closed when the reviewer has checked the proof. If you need a new deadline, ask before the old one has passed and give the reason.'),
     new Paragraph({ text: '4. Approval by the partner', heading: HeadingLevel.HEADING_1 }), sign([['Head of the organisation', ''], ['Finance manager', '']], LANDSCAPE),
   ];
-  return pack(`Action plan${c.partner.name ? `: ${c.partner.name}` : ''}`, mark, logo, [{ wide: true, cover: true, children: front }, { wide: true, children: body }]);
+  return pack(`Action plan${c.partner.name ? `: ${c.partner.name}` : ''}`, mark, logo, [{ wide: true, cover: true, children: front }, { wide: true, children: body }], undefined, water);
 }

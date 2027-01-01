@@ -7,6 +7,7 @@ import type { Action, Case } from '../engine/types';
 import { useLogo } from '../logo';
 import { download } from '../store';
 import { Responses } from './Responses';
+import { useWaterWords, WaterChoice } from '../water';
 import { Area, Btn, Empty, Field, Fold, Panel, Pill, Seg, Select, Text } from '../ui/kit';
 
 export const priorityTone = (p: string) => p === 'Urgent' ? 'bad' as const : p === 'High' ? 'warn' as const : 'neutral' as const;
@@ -14,9 +15,9 @@ const NOREPLY = { view: '' as const, text: '', by: '', date: '', reply: '' };
 
 /** Makes a Word file. The writer is large, so it is fetched only when it is needed. */
 export function WordBtn({ kind, c, label, primary }: { kind: 'report' | 'plan' | 'response' | 'spot' | 'self'; c?: Case; label: string; primary?: boolean }) {
-  const [busy, setBusy] = useState(false), logo = useLogo(), [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false), logo = useLogo(), water = useWaterWords(c), [err, setErr] = useState(false);
   const make = async () => { setBusy(true); setErr(false);
-    try { const w = await import('../word/make'), bytes = await (kind === 'report' ? w.reportDocx(c, logo) : kind === 'plan' ? w.planDocx(c, logo) : kind === 'self' ? w.selfDocx(c, logo) : kind === 'spot' ? w.spotDocx(c, logo) : w.responseDocx(c, logo)); const who = c ? `_${(c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40)}` : '_template';
+    try { const w = await import('../word/make'), bytes = await (kind === 'report' ? w.reportDocx(c, logo, water) : kind === 'plan' ? w.planDocx(c, logo, water) : kind === 'self' ? w.selfDocx(c, logo) : kind === 'spot' ? w.spotDocx(c, logo, water) : w.responseDocx(c, logo)); const who = c ? `_${(c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40)}` : '_template';
       download(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${kind === 'report' ? 'Final_report' : kind === 'plan' ? 'Action_plan' : kind === 'spot' ? 'Spot_check' : kind === 'self' ? 'Self-assessment' : 'Management_response'}${who}.docx`); } catch { setErr(true); }
     setBusy(false); };
   return <><Btn kind={primary ? 'primary' : undefined} disabled={busy} onClick={make}>{busy ? 'Making the file…' : label}</Btn>{err && <span className="small" role="alert">The file could not be made. Reload the page and try again.</span>}</>;
@@ -33,6 +34,7 @@ export function ActionPlan({ c, up, go, sub }: ViewProps) {
       <Responses c={c} up={up} />
       {p.rows.length > 0 && <Panel title="3. Share the action plan">
         <p>{s.answered < s.asked ? 'The whole plan, with the answers so far, an overview, the reporting dates and a page for signatures. Send it when the answers are in and you agree on them.' : 'The agreed plan, with an overview, the reporting dates and a page for signatures.'}</p>
+        <WaterChoice c={c} />
         <WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" />
       </Panel>}
       <Panel title="Present it"><p>Slides of the findings for a meeting, before or after the management response.</p><Btn onClick={() => go('slides')}>Make slides (PowerPoint)</Btn></Panel>

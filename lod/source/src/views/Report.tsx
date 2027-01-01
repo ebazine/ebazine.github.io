@@ -15,6 +15,7 @@ import { LogoBtn, ReportLogo } from './Brand';
 import { SpotProblems, SpotTable } from './SpotCheck';
 import { spotStats } from '../engine/spot';
 import { DepthTable, FocusBars, ScoreTable } from './Analysis';
+import { useWaterWords, WaterChoice } from '../water';
 import { Btn, fmtN, pct } from '../ui/kit';
 
 function Spot({ c }: { c: ViewProps['c'] }) {
@@ -31,12 +32,14 @@ export function Report({ c, ev, go }: ViewProps) {
   const an = analyse(c, ev), spot = c.engagement.type === 'spot', ss = spotStats(c);
   const secret = partnerPlan(c).secret, dates = schedule(c);
   const tl = Object.fromEntries(ACTION_TYPES.map(t => [t.id, t.label]));
-  let at = 0; const no = () => ++at;
+  const water = useWaterWords(c); let at = 0; const no = () => ++at;
   return <>
     <div className="row noprint" style={{ marginBottom: 14 }}><WordBtn kind="report" c={c} label="Final report (Word)" primary /><WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" /><Btn onClick={() => go('slides')}>Slides (PowerPoint)</Btn><Btn onClick={() => print()}>Print this page</Btn><LogoBtn /></div>
+    <WaterChoice c={c} />
     <p className="soft small noprint">The Word report follows a standard structure and includes the action plan. You can edit it in Word or Google Docs. Empty fields are yellow.</p>
     {secret.length > 0 && <div className="notice bad noprint"><b>Do not send the report to the partner.</b> It describes {secret.map(f => f.id).join(', ')}, where a suspicion is being reported. The action plan for the partner leaves it out.</div>}
     <article className="report" tabIndex={0} aria-label="Report">
+      {water && <div className={`water${water.length < 8 ? '' : ' long'}`} aria-hidden="true"><span>{water}</span></div>}
       <div className="report-top"><ReportLogo /><b className="class">Internal. Contains sensitive assessment information.{c.demo && ' Invented data.'}</b></div>
       <h1>{engType(c.engagement.type)?.label ?? 'Assessment'}: {c.partner.name}</h1>
       <p>{c.contribution.title} {c.contribution.number && `(${c.contribution.number})`} · ceiling {fmtN(c.contribution.ceiling)} {ccy} · period under review {c.engagement.periodFrom || '–'} to {c.engagement.periodTo || '–'}<br />

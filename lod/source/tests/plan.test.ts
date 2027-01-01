@@ -1,10 +1,10 @@
-import { bytes, LOD_MARK } from '../src/word/brand';
+import { waterWords } from '../src/water';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { demoCase } from '../src/engine/demo';
 import { newCase } from '../src/engine/newCase';
 import { addMonths, partnerPlan, planGaps, priorityOf, reportDates, reportDue, schedule, suggestedDue } from '../src/engine/plan';
-import { planDocx, reportDocx } from '../src/word/make';
+import { planDocx, reportDocx, spotDocx } from '../src/word/make';
 
 const act = (c: ReturnType<typeof demoCase>, id: string) => c.actions.find(a => a.id === id)!;
 const text = async (b: Uint8Array) => { const z = await JSZip.loadAsync(b); expect(Object.values(z.files).some(f => f.dir)).toBe(false); return (await z.file('word/document.xml')!.async('string')); };
@@ -41,11 +41,18 @@ describe('Word files', () => {
 
 describe('the look of the Word files', () => {
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-  it('carries its typefaces and the mark of Lod, or the logo of the user', async () => {
+  it('carries its typefaces and only the logo of the user, never the one of Lod', async () => {
     for (const make of [reportDocx, planDocx]) {
       const plain = await JSZip.loadAsync(await make(demoCase())), own = await JSZip.loadAsync(await make(demoCase(), { src: png, w: 400, h: 100 })), heads = async (z: JSZip) => (await Promise.all(Object.keys(z.files).filter(n => /^word\/(header\d|document)\.xml$/.test(n)).map(n => z.file(n)!.async('string')))).join('');
-      expect(await plain.file('word/fontTable.xml')!.async('string')).toMatch(/Atkinson Hyperlegible Next[\s\S]*Familjen Grotesk/); const sizes = async (z: typeof plain) => Promise.all(z.file(/^word\/media\//).map(async f => (await f.async('uint8array')).length)), lod = bytes(LOD_MARK.src).length; expect(await sizes(plain)).toContain(lod); expect(await sizes(own)).not.toContain(lod); const x = await heads(own); expect(x.match(/<pic:pic/g)!.length).toBeGreaterThan(1);
+      expect(await plain.file('word/fontTable.xml')!.async('string')).toMatch(/Atkinson Hyperlegible Next[\s\S]*Familjen Grotesk/); expect(Object.keys(plain.files).some(n => /^word\/media\//.test(n))).toBe(false); expect(await heads(plain)).not.toMatch(/<pic:pic|PowerPlus/); const x = await heads(own); expect(x.match(/<pic:pic/g)!.length).toBeGreaterThan(1);
       expect(Object.keys(own.files).filter(n => /^word\/media\//.test(n)).length).toBe(1);
     }
   });
+});
+describe('the watermark', () => {
+  it('stands in every header of a report, and only when it is asked for and the case is not final', async () => {
+    for (const make of [reportDocx, planDocx, spotDocx]) { const z = await JSZip.loadAsync(await make(demoCase(), null, waterWords(demoCase(), 'both'))), heads = Object.keys(z.files).filter(n => /^word\/header\d+\.xml$/.test(n)); expect(heads.length).toBeGreaterThan(0);
+      for (const n of heads) { const x = await z.file(n)!.async('string'); expect(x.match(/PowerPlusWaterMarkObject/g)).toHaveLength(1); expect(x).toContain('string="DRAFT – CONFIDENTIAL"'); } }
+    expect(waterWords({ status: 'final' }, 'draft')).toBe(''); expect(waterWords(undefined, 'draft')).toBe(''); expect(waterWords({ status: 'draft' }, 'none')).toBe('');
+  }, 20000);
 });

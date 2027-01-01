@@ -376,3 +376,6 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; 
 .unlock { max-width: 520px; margin: 8vh auto 0 }
 .slidelist { margin: 0; padding-left: 28px; columns: 2; column-gap: 36px } .slidelist li { padding: 3px 0; break-inside: avoid } @media (max-width: 700px) { .slidelist { columns: 1 } }
 @media (max-width: 400px) { .btn, .seg button, .nowrap, .pill { white-space: normal } .spread, .crumb { flex-wrap: wrap } .choice { --cols: 1 !important } .pickcol, .pickcol input { min-width: 0 } }
+.report { position: relative } .water { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1 } .water span { position: absolute; left: 50%; top: min(560px, 50%); transform: translate(-50%, -50%) rotate(-45deg); font: 700 190px/1 var(--head); letter-spacing: .04em; white-space: nowrap; color: #808080; opacity: .17; print-color-adjust: exact } .water.long span { font-size: 78px }
+/* In print, a fixed box stands on every page. */
+@media print { .report { position: static } .water { position: fixed } .water span { top: 50% } }

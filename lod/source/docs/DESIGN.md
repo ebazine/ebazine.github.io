@@ -82,6 +82,8 @@ Version 4.0 gave the later features a place of their own. The decision rules and
 - A missing management response does not block finalising. The report shows it as a yellow field.
 - A finding with the action "Reporting obligation" never reaches the partner's file, and nor do its dates. The file does not say that something was left out. A test checks this.
 - The files use the colours and typefaces of the app. The typefaces are embedded, so that they show on a computer without them. `src/word/fonts` holds fixed weights made from the web fonts in `src/fonts`, and `src/word/brand.ts` puts them in the program, because the page may not fetch anything.
+- Files carry the user's own logo or none. The logo of Lod is for the program only.
+- The watermark (`src/water.tsx`) is a choice in the browser and not in the case. In Word it is the same object that Word makes, in each header; on slides it is on the two masters. A final case gets none.
 - The user's logo (`src/logo.ts`) is kept in the browser's local storage and not in the case, so it never affects a fingerprint. It is drawn anew as a PNG, which removes scripts and hidden details.
 - Reporting dates run from the first one until every open deadline has been covered. An action can have an earlier date of its own.
 

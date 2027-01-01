@@ -6,14 +6,15 @@ import { useLogo } from '../logo';
 import { useLook } from '../look';
 import { planSlides, visible, type SlideChoice } from '../slides/plan';
 import { download } from '../store';
+import { useWaterWords, WaterChoice } from '../water';
 import { Btn, Choice, Empty, Locked, Panel, Seg } from '../ui/kit';
 
 export function Slides({ c, go }: ViewProps) {
-  const s = planStats(c), secret = partnerPlan(c).secret, logo = useLogo(); useLook();
+  const s = planStats(c), secret = partnerPlan(c).secret, logo = useLogo(), water = useWaterWords(c); useLook();
   const [o, setO] = useState<SlideChoice>({ stage: s.answered ? 'after' : 'before', reader: 'partner', only: 'all' }), [busy, setBusy] = useState(false), [err, setErr] = useState(false);
   const set = (p: Partial<SlideChoice>) => setO(x => ({ ...x, ...p })), slides = useMemo(() => planSlides(c, o), [c, o]), shown = visible(c, o).findings.length, severe = visible(c, { ...o, only: 'severe' }).findings.length, every = visible(c, { ...o, only: 'all' }).findings.length;
   const make = async () => { setBusy(true); setErr(false);
-    try { const { slidesPptx } = await import('../slides/make'), b = await slidesPptx(c, o, logo), who = (c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40);
+    try { const { slidesPptx } = await import('../slides/make'), b = await slidesPptx(c, o, logo, water), who = (c.partner.acronym || c.partner.name || 'partner').replace(/[^\w-]+/g, '_').slice(0, 40);
       download(new Blob([b as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${o.stage === 'after' ? 'Findings_and_response' : 'Findings'}_${who}${o.reader === 'own' ? '_INTERNAL' : ''}.pptx`); } catch { setErr(true); }
     setBusy(false); };
   if (!c.findings.length) return <><h1>Slides</h1><Empty title="No findings yet"><p>The slides are made from your findings. Add a finding first.</p><Btn kind="primary" onClick={() => go('findings')}>Go to findings</Btn></Empty></>;
@@ -35,6 +36,7 @@ export function Slides({ c, go }: ViewProps) {
     </Panel>
     <Panel title={`The ${slides.length} slides`}>
       <ol className="slidelist">{slides.map((x, i) => <li key={i}>{x.title}</li>)}</ol>
+      <div className="gap"><WaterChoice c={c} /></div>
       <div className="row gap"><Btn kind="primary" disabled={busy || !shown} onClick={make}>{busy ? 'Making the slides…' : 'Download the slides (PowerPoint)'}</Btn><a className="btn" href="#/look">Change colours or logo</a></div>
       {!shown && <p className="small soft gap">There is no finding to show with these choices.</p>}
       {err && <div className="notice bad gap" role="alert">The file could not be made. Reload the page and try again.</div>}

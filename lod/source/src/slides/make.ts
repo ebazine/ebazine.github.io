@@ -4,7 +4,6 @@ import JSZip from 'jszip';
 import type { Case } from '../engine/types';
 import type { Logo } from '../logo';
 import { fileLook } from '../look';
-import { LOD_MARK } from '../word/brand';
 import { planSlides, sizeFor, type Cell, type SlideChoice } from './plan';
 
 const TONE: Record<string, string> = { Critical: 'F2C5BC', Urgent: 'F2C5BC', High: 'F6DBC3', Medium: 'F3EBC6', Low: 'D9EACF', none: 'E8E4E7' };
@@ -12,16 +11,19 @@ const TONE: Record<string, string> = { Critical: 'F2C5BC', Urgent: 'F2C5BC', Hig
 const clean = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
 const X = 0.6, W = 12.13;
 
-export async function slidesPptx(c: Case, o: SlideChoice, logo?: Logo | null): Promise<Uint8Array> {
-  const slides = planSlides(c, o), k = fileLook(), font = k.font || 'Calibri', p = new PptxGen(), pic = logo ?? LOD_MARK;
-  const fit = (w: number, h: number) => { const s = Math.min(w / pic.w, h / pic.h); return { w: pic.w * s, h: pic.h * s }; }, big = fit(3.2, 0.95), small = fit(1.5, 0.36), alt = logo ? 'Logo' : 'Lod';
+export async function slidesPptx(c: Case, o: SlideChoice, logo?: Logo | null, water = ''): Promise<Uint8Array> {
+  const slides = planSlides(c, o), k = fileLook(), font = k.font || 'Calibri', p = new PptxGen();
+  /** The user's own logo, or nothing. */
+  const image = (w: number, h: number, at: (w: number, h: number) => { x: number; y: number }) => { if (!logo) return []; const s = Math.min(w / logo.w, h / logo.h), b = { w: logo.w * s, h: logo.h * s }; return [{ image: { ...at(b.w, b.h), ...b, data: logo.src, altText: 'Logo' } as never }]; };
+  // On the master, so that it lies behind the text and can be removed in one place.
+  const across = (color: string, transparency: number) => water ? [{ text: { text: water, options: { x: 0.67, y: 2.5, w: 12, h: 2.5, rotate: 332, fontFace: font, fontSize: water.length < 8 ? 166 : water.length < 14 ? 110 : 76, bold: true, color, transparency, align: 'center' as const, valign: 'middle' as const, margin: 0 } } }] : [];
   p.layout = 'LAYOUT_WIDE'; p.title = clean(`${slides[0].title}: ${c.partner.name}`); p.author = 'Lod'; p.company = ''; p.subject = ''; p.theme = { headFontFace: font, bodyFontFace: font };
   const mark = slides[0].kind === 'cover' ? slides[0].mark : '';
   p.defineSlideMaster({ title: 'Cover', background: { color: k.deep }, objects: [
-    { rect: { x: 0, y: 0, w: 13.34, h: 1.75, fill: { color: 'FFFFFF' } } }, { image: { x: X, y: 0.875 - big.h / 2, ...big, data: pic.src, altText: alt } as never }, { rect: { x: 0, y: 7.3, w: 13.34, h: 0.2, fill: { color: k.mark } } },
+    { rect: { x: 0, y: 0, w: 13.34, h: 1.75, fill: { color: 'FFFFFF' } } }, ...image(3.2, 0.95, (_, h) => ({ x: X, y: 0.875 - h / 2 })), { rect: { x: 0, y: 7.3, w: 13.34, h: 0.2, fill: { color: k.mark } } }, ...across('FFFFFF', 86),
     { placeholder: { options: { name: 'title', type: 'title', x: X, y: 2.45, w: W, h: 1.5, fontFace: font, fontSize: 44, bold: true, color: 'FFFFFF', align: 'left', valign: 'bottom', margin: 0 }, text: '' } }] });
   p.defineSlideMaster({ title: 'Page', background: { color: 'FFFFFF' }, objects: [
-    { rect: { x: 0, y: 0, w: 0.16, h: 7.5, fill: { color: k.deep } } }, { line: { x: X, y: 6.92, w: W, h: 0, line: { color: k.rule, width: 0.75 } } }, { image: { x: X + W - small.w, y: 7.2 - small.h / 2, ...small, data: pic.src, altText: alt } as never },
+    { rect: { x: 0, y: 0, w: 0.16, h: 7.5, fill: { color: k.deep } } }, { line: { x: X, y: 6.92, w: W, h: 0, line: { color: k.rule, width: 0.75 } } }, ...image(1.5, 0.36, (w, h) => ({ x: X + W - w, y: 7.2 - h / 2 })), ...across('808080', 78),
     { text: { text: clean([c.partner.acronym || c.partner.name, mark].filter(Boolean).join(' · ')).slice(0, 110), options: { x: X + 0.6, y: 7.02, w: 9, h: 0.36, fontFace: font, fontSize: 11, color: k.soft, margin: 0, valign: 'middle' } } },
     { placeholder: { options: { name: 'title', type: 'title', x: X, y: 0.35, w: W, h: 0.95, fontFace: font, fontSize: 28, bold: true, color: k.deep, align: 'left', valign: 'middle', margin: 0 }, text: '' } }], slideNumber: { x: X, y: 7.02, w: 0.5, h: 0.36, fontFace: font, fontSize: 11, color: k.soft, margin: 0, valign: 'middle' } });
   const pills = (s: PptxGen.Slide, tags: Cell[], y: number) => { let x = X; for (const t of tags) { const w = Math.min(5, clean(t.t).length * 0.098 + 0.34); if (x + w > X + W) break; s.addText(clean(t.t), { shape: p.ShapeType.roundRect, rectRadius: 0.08, x, y, w, h: 0.34, fontFace: font, fontSize: 13, bold: t.bold, color: k.ink, fill: { color: t.tone ? TONE[t.tone] : k.well }, align: 'center', valign: 'middle', margin: 0, fit: 'none' }); x += w + 0.12; } };

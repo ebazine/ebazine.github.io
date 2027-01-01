@@ -32,7 +32,7 @@ Optional, and only for full appraisals and amendments. The partner answers up to
 
 ## Final report and action plan
 
-Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. The partner answers in a form, as Word or fillable PDF, and Lod reads the returned file into the action plan. Lod makes the final report and an action plan for the partner as Word files, and blank templates of them. They have the look of Lod, and carry your own logo if you add one. See `docs/DESIGN.md`.
+Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. The partner answers in a form, as Word or fillable PDF, and Lod reads the returned file into the action plan. Lod makes the final report and an action plan for the partner as Word files, and blank templates of them. They carry your own logo if you add one, and never the one of Lod. Until the assessment is final, they can have a watermark: draft, confidential or both. See `docs/DESIGN.md`.
 
 ## Slides
 
