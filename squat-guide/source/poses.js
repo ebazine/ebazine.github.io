@@ -1,0 +1,120 @@
+  // p pelvis x,y · lean trunk lean · flex spine rounding · neck · legs: a ankle, k knee pole, f foot angle, y toe-out · arms: h wrist, e elbow pole
+  const leg = (a, k, f = 0, y = 0) => ({ a, k, f, y });
+  const P = o => Object.assign({ p: [0, .91], lean: 0, flex: 0, neck: 0, nod: 0, roll: 0, side: 0, tip: 0 }, o);
+  const both = (a, k, f, y = 0) => ({ R: leg([a[0], a[1], a[2]], k, f, y), L: leg([a[0], a[1], -a[2]], [k[0], k[1], -k[2]], f, -y) });
+  const arms = (h, e) => ({ rh: h, re: e, lh: [h[0], h[1], -h[2]], le: [e[0], e[1], -e[2]] });
+
+  const quad = Object.assign(both([-.6, .06, .095], [1, -.6, 0], 180), arms([.24, .05, .17], [-1, 0, .3]));
+  const supine = Object.assign(both([.5, .075, .1], [0, 1, 0], 0), arms([.03, .062, .225], [0, .3, 1]));
+  const deep = Object.assign(both([0, .075, .17], [1, .6, .42], 0, 20));
+  const sit = Object.assign(both([.07, .075, .11], [1, 1, 0], 0, 5), arms([-.03, .635, .11], [-1, -.3, .5]));
+  const hung = arms([.15, .80, .045], [-1, 0, .6]);
+
+  const EX = {
+    catcow: { T: 5, cam: [22, 24, 0, .36, 1.35, .95], heat: { back: 1, abs: .5 }, mode: 'floor', fr: [
+      [0, P({ p: [-.2, .48], lean: 76, ...quad })],
+      [1.25, P({ p: [-.21, .49], lean: 48, flex: 62, neck: 22, ...quad })],
+      [1.9, P({ p: [-.21, .49], lean: 48, flex: 62, neck: 22, ...quad })],
+      [3.4, P({ p: [-.19, .47], lean: 96, flex: -44, neck: -30, ...quad })],
+      [4.0, P({ p: [-.19, .47], lean: 96, flex: -44, neck: -30, ...quad })],
+      [5, P({ p: [-.2, .48], lean: 76, ...quad })]] },
+    tilts: { T: 5, cam: [14, 9, .05, .26, 1.45, .75], heat: { abs: 1, back: .5 }, mode: 'back', fr: [
+      [0, P({ p: [.06, .105], lean: -76, flex: -15, ...supine })],
+      [1.4, P({ p: [.05, .125], lean: -110, flex: 20, ...supine })],
+      [2.8, P({ p: [.05, .125], lean: -110, flex: 20, ...supine })],
+      [4.2, P({ p: [.06, .105], lean: -76, flex: -15, ...supine })],
+      [5, P({ p: [.06, .105], lean: -76, flex: -15, ...supine })]] },
+    ankle: { T: 4, cam: [20, 8, .02, .62, 1.25, 1.35], heat: { calfR: 1 }, props: ['wall'], mode: 'wall', fr: (() => {
+      const b = { R: leg([.30, .075, .10], [1, 1, 0]), L: leg([-.57, .06, -.1], [1, -1, 0], 180), ...arms([.545, .98, .14], [-.3, -1, .5]) };
+      return [[0, P({ p: [-.1, .5], lean: 4, ...b })], [1.6, P({ p: [.1, .458], lean: 5, ...b })], [2.4, P({ p: [.1, .458], lean: 5, ...b })], [4, P({ p: [-.1, .5], lean: 4, ...b })]];
+    })() },
+    hipflexor: { T: 8, cam: [16, 7, -.03, .62, 1.2, 1.35], heat: { hipflexR: 1, gluteR: .55 }, mode: 'hips', fr: (() => {
+      const b = { R: leg([-.5, .06, .095], [.7, -1, 0], 180), L: leg([.43, .075, -.11], [1, 1, 0]) };
+      return [[0, P({ p: [-.01, .475], lean: 13, flex: -18, ...b })], [1.6, P({ p: [-.01, .478], lean: -6, flex: 6, ...b })], [3.4, P({ p: [.12, .455], lean: -7, flex: 7, ...b })], [6.4, P({ p: [.12, .455], lean: -7, flex: 7, ...b })], [8, P({ p: [-.01, .475], lean: 13, flex: -18, ...b })]];
+    })() },
+    ninety: { T: 7, cam: [44, 20, .06, .36, 1.3, 1.06], heat: { gluteR: 1 }, rel: 1, mode: 'floor', fr: (() => {
+      const b = { R: leg([.36, .06, -.17], [.4, -.1, 1]), L: leg([-.4, .06, -.5], [1, 0, -1]) };
+      return [[0, P({ p: [0, .115], lean: -2, flex: 3, ...b, ...arms([.36, .13, .13], [-.4, 0, 1]) })], [2.4, P({ p: [0, .118], lean: 34, flex: 6, neck: -10, ...b, ...arms([.56, .05, .2], [-.4, .2, 1]) })], [5, P({ p: [0, .118], lean: 36, flex: 6, neck: -10, ...b, ...arms([.56, .05, .2], [-.4, .2, 1]) })], [7, P({ p: [0, .115], lean: -2, flex: 3, ...b, ...arms([.36, .13, .13], [-.4, 0, 1]) })]];
+    })() },
+    adductor: { T: 4.5, cam: [48, 17, -.06, .32, 1.3, .95], heat: { addR: 1 }, mode: 'floor', fr: (() => {
+      const b = { R: leg([-.12, .075, .8], [.5, 1, 0]), L: leg([-.55, .06, -.095], [1, -.6, 0], 180), ...arms([.3, .05, .17], [-1, 0, .3]) };
+      return [[0, P({ p: [-.12, .48], lean: 77, ...b })], [1.8, P({ p: [-.34, .42], lean: 79, neck: -8, ...b })], [2.7, P({ p: [-.34, .42], lean: 79, neck: -8, ...b })], [4.5, P({ p: [-.12, .48], lean: 77, ...b })]];
+    })() },
+    strap: { T: 6, cam: [15, 9, .1, .42, 1.6, 1.05], heat: { hamR: 1 }, rel: 1, props: ['strap'], mode: 'strap', fr: (() => {
+      const L = leg([.84, .075, -.1], [0, 1, 0]), k = [-1, .7, 0];
+      const a = { L, R: leg([.60, .70, .095], k), ...arms([.0, .36, .07], [0, -.6, 1]) }, z = { L, R: leg([.24, .905, .095], k), ...arms([-.09, .40, .07], [0, -.6, 1]) };
+      return [[0, P({ lean: -90, p: [0, .105], ...a })], [2, P({ lean: -90, p: [0, .105], ...z })], [4.4, P({ lean: -90, p: [0, .105], ...z })], [6, P({ lean: -90, p: [0, .105], ...a })]];
+    })() },
+    hold: { T: 6, cam: [32, 8, .12, .52, 1.1, 1.25], heat: { addB: 1, calfB: .7, gluteB: .5 }, props: ['post'], mode: 'post', fr: (() => {
+      const a = arms([.55, .74, .05], [-.3, -1, .5]);
+      return [[0, P({ p: [-.2, .31], lean: 36, flex: 8, neck: -12, ...deep, ...a })], [2, P({ p: [-.19, .265], lean: 20, flex: 2, neck: -4, ...deep, ...a })], [4, P({ p: [-.19, .265], lean: 20, flex: 2, neck: -4, ...deep, ...a })], [6, P({ p: [-.2, .31], lean: 36, flex: 8, neck: -12, ...deep, ...a })]];
+    })() },
+    deadbug: { T: 6, cam: [16, 12, -.05, .3, 1.85, .9], heat: { abs: 1 }, rel: 1, mode: 'ceil', fr: (() => {
+      const k = [-.4, 1, 0], R = leg([.42, .50, .1], k), L = leg([.42, .50, -.1], k), x = leg([.82, .17, .1], k), y = leg([.82, .17, -.1], k);
+      const u = [-.42, .65, .16], v = [-.42, .65, -.16], e = [0, 0, 1], g = [0, 0, -1], b = { lean: -92, flex: 4, p: [0, .105], re: e, le: g };
+      const n = P({ ...b, R, L, rh: u, lh: v }), r = P({ ...b, R: x, L, rh: u, lh: [-.94, .22, -.2] }), l = P({ ...b, R, L: y, lh: v, rh: [-.94, .22, .2] });
+      return [[0, n], [1.4, r], [1.8, r], [3, n], [4.4, l], [4.8, l], [6, n]];
+    })() },
+    bridge: { T: 6, cam: [18, 9, .02, .3, 1.6, .85], heat: { hamB: 1, gluteB: .9 }, mode: 'back', fr: (() => {
+      const k = [0, 1, 0], f = x => x > .5 ? 24 : 14, s = (r, l) => ({ R: leg([r, .085, .1], k, f(r)), L: leg([l, .085, -.1], k, f(l)), ...arms([.0, .062, .225], [0, .3, 1]) });
+      const up = (r, l, y = .36) => P({ p: [-.07, y], lean: -126, flex: 16, neck: 22, ...s(r, l) });
+      return [[0, P({ p: [.0, .11], lean: -90, ...s(.36, .36) })], [1.1, up(.36, .36)], [1.9, up(.6, .36, .35)], [2.7, up(.6, .6, .33)], [3.5, up(.36, .6, .35)], [4.3, up(.36, .36)], [4.6, up(.36, .36)], [5.7, P({ p: [.0, .11], lean: -90, ...s(.36, .36) })], [6, P({ p: [.0, .11], lean: -90, ...s(.36, .36) })]];
+    })() },
+    rdl: { T: 5.5, cam: [20, 5, -.02, .83, 1.2, 1.8], heat: { hamB: 1, gluteB: .8 }, props: ['bell'], mode: 'bell', fr: (() => {
+      const b = both([0, .075, .11], [1, .2, .1], 0, 6), up = P({ p: [0, .905], ...b, ...hung }), dn = P({ p: [-.25, .80], lean: 64, flex: -4, neck: -16, ...b, ...arms([.13, .47, .045], [-1, 0, .6]) });
+      return [[0, up], [3, dn], [3.6, dn], [5, up], [5.5, up]];
+    })() },
+    goblet: { T: 6, cam: [28, 6, -.1, .8, 1.25, 1.75], heat: { quadB: 1, gluteB: .8 }, props: ['bell', 'box', 'books'], mode: 'goblet', fr: (() => {
+      const b = both([0, .105, .15], [1, .2, .35], -9, 16), up = P({ p: [-.01, .93], ...b }), dn = P({ p: [-.3, .54], lean: 30, flex: -2, neck: -10, ...b });
+      return [[0, up], [3, dn], [5, dn], [5.8, up], [6, up]];
+    })() },
+    split: { T: 4, cam: [20, 5, -.05, .8, 1.25, 1.75], heat: { quadR: 1, gluteR: .8, hipflexL: .5 }, mode: 'hips', fr: (() => {
+      const b = { R: leg([.3, .075, .1], [1, .4, .1]), L: leg([-.46, .175, -.1], [1, -.5, 0], -52) };
+      const up = P({ p: [-.06, .83], lean: 4, ...b }), dn = P({ p: [-.02, .5], lean: 9, ...b });
+      return [[0, up], [2, dn], [2.4, dn], [3.8, up], [4, up]];
+    })() },
+    chintuck: { T: 5, cam: [14, 6, -.16, .68, .95, 1.3], heat: { neck: 1 }, props: ['chair'], mode: 'lap', fr: (() => {
+      const a = P({ p: [-.37, .535], lean: 1, flex: 7, neck: 30, nod: -36, ...sit }), z = P({ p: [-.37, .535], lean: -1, flex: 1, neck: -14, nod: 16, ...sit });
+      return [[0, a], [1.4, z], [3.6, z], [4.7, a], [5, a]];
+    })() },
+    upperback: { T: 6, cam: [-34, 9, -.2, .68, 1.05, 1.35], back: 1, heat: { up: 1 }, props: ['chair'], mode: 'headhold', fr: (() => {
+      const a = P({ p: [-.37, .535], lean: 2, flex: 12, neck: 6, ...sit }), z = P({ p: [-.37, .535], lean: -1, flex: -36, neck: 6, ...sit });
+      return [[0, a], [2, z], [3.2, z], [5.2, a], [6, a]];
+    })() },
+    bridgeflat: { T: 5, cam: [18, 9, -.02, .3, 1.5, .8], heat: { gluteB: 1, hamB: .5 }, mode: 'back', fr: (() => {
+      const k = [0, 1, 0], s = { R: leg([.36, .075, .1], k), L: leg([.36, .075, -.1], k), ...arms([.0, .062, .225], [0, .3, 1]) };
+      const lo = P({ p: [0, .11], lean: -90, ...s }), up = P({ p: [-.07, .36], lean: -126, flex: 16, neck: 22, ...s });
+      return [[0, lo], [1.3, up], [3.2, up], [4.6, lo], [5, lo]];
+    })() },
+    sideplank: { T: 6, cam: [20, 7, -.02, .3, 1.75, .95], heat: { oblR: 1, gluteR: .6 }, rel: 1, flipX: 1, grp: { rz: -17, y: .385 }, fr: (() => {
+      // lies along x facing up, then the whole body is rolled onto its side and tipped up on the elbow
+      const c = Math.cos(-17 * D), s = Math.sin(-17 * D), loc = (X, Y, Z, o = .385) => { const y = Y - o; return [X * c + y * s, Z, X * s - y * c]; };
+      const b = { rm: 'sidefloor', lm: 'sidehip', p: [0, 0], lean: -90, R: leg([.847, 0, .1], [0, 1, 0]), L: leg([.847, 0, -.005], [0, 1, 0]), rh: loc(-.40, .05, .25), re: loc(-.1, -1, -.15, 0), lh: [-.03, .05, -.2], le: [0, .1, -1] };
+      return [[0, P({ ...b })], [3, P({ ...b, flex: -2 })], [6, P({ ...b })]];
+    })() },
+    rdlshort: { T: 5.5, cam: [20, 5, -.02, .83, 1.2, 1.8], heat: { hamB: .8, gluteB: 1 }, props: ['bell'], mode: 'bell', fr: (() => {
+      const b = both([0, .075, .11], [1, .2, .1], 0, 6), up = P({ p: [0, .905], ...b, ...hung }), dn = P({ p: [-.19, .873], lean: 45, flex: -2, neck: -10, ...b, ...arms([.12, .645, .045], [-1, 0, .6]) });
+      return [[0, up], [3, dn], [3.5, dn], [4.9, up], [5.5, up]];
+    })() },
+    boxhigh: { T: 6, cam: [30, 6, -.06, .8, 1.25, 1.75], heat: { gluteB: 1, quadB: .8 }, props: ['highbox'], mode: 'reach', fr: (() => {
+      const b = both([0, .075, .215], [1, .2, .6], 0, 26), up = P({ p: [-.01, .895], ...b, ...arms([.16, .62, .2], [-1, 0, .5]) }), dn = P({ p: [-.33, .65], lean: 33, flex: -2, neck: -8, ...b, ...arms([.36, .96, .12], [0, -1, .6]) });
+      return [[0, up], [3, dn], [4.2, dn], [5.5, up], [6, up]];
+    })() },
+    sidebend: { T: 8, cam: [-42, 7, -.02, .88, 1.25, 1.95], back: 1, heat: { sideR: 1, back: .25 }, fr: (() => {
+      const f = { R: leg([-.17, .075, -.19], [1, .2, .1], 0, 4), L: leg([.03, .075, -.02], [1, .2, -.1], 0, 2), lm: 'hips', rm: 'over' };
+      const a = P({ p: [-.03, .905, .0], ...f, rh: [.02, 1.86, .17], re: [-.2, .2, 1] }), z = P({ p: [-.03, .897, .075], roll: -7, side: -30, tip: -8, ...f, rh: [.04, 1.72, -.42], re: [-.25, .8, .6] });
+      return [[0, a], [2.4, z], [6, z], [8, a]];
+    })() },
+    banana: { T: 8, cam: [8, 52, -.04, .1, 2.0, 1.15], heat: { sideR: 1, hipflexR: .0 }, rel: 1, point: 25, flipX: 1, fr: (() => {
+      const k = [0, 1, 0], b = { lean: -90, rm: 'over', lm: 'over' };
+      const a = P({ ...b, p: [0, .105, 0], R: leg([.846, .08, .07], k), L: leg([.846, .08, -.07], k), rh: [-.90, .10, .16], re: [0, .3, 1], lh: [-.90, .10, -.16], le: [0, .3, -1] });
+      const z = P({ ...b, p: [0, .105, .09], roll: -9, side: -27, tip: -5, R: leg([.80, .08, -.14], k), L: leg([.77, .08, -.27], k), rh: [-.86, .10, -.25], re: [-.3, .3, 1], lh: [-.72, .10, -.50], le: [0, .3, -1] });
+      return [[0, a], [2.4, z], [6, z], [8, a]];
+    })() },
+    testheel: { T: 6, cam: [30, 7, .08, .5, 1.1, 1.2], heat: { calfB: 1 }, props: ['books'], mode: 'reach', fr: (() => {
+      const b = { ...both([0, .105, .17], [1, .6, .42], -9, 20), ...arms([.47, .80, .12], [0, -1, .6]) }, dn = P({ p: [-.2, .33], lean: 26, flex: 4, neck: -8, ...b }), up = P({ p: [-.02, .92], ...b, ...arms([.5, 1.26, .12], [0, -1, .6]) });
+      return [[0, up], [2.5, dn], [4, dn], [5.6, up], [6, up]];
+    })() }
+  };
+  EX.testdoor = { T: 6, cam: EX.hold.cam, heat: { quadB: 1, gluteB: .8 }, props: ['post'], mode: 'post', fr: EX.hold.fr };
+

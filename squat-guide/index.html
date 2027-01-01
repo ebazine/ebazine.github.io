@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 <body>
 
 <style>
-#top{background:var(--stage);transition:background .4s;padding:0 max(5vw,16px) 22px}
+#top{background:var(--stage);padding:0 max(5vw,16px) 22px}
 #top nav{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin:0 -4px}#top nav a{flex:none;padding:11px 4px;font-weight:600;font-size:15px;text-decoration:none}#top nav a:hover{text-decoration:underline}
 .head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding-bottom:8px}
 h1{font-size:clamp(32px,4.6vw,50px);letter-spacing:-.015em}
@@ -64,7 +64,7 @@ h1{font-size:clamp(32px,4.6vw,50px);letter-spacing:-.015em}
 </style>
 <section class="band" id="phase"><div class="in">
   <h2>Settle the back and hips, then go deeper</h2>
-  <p>If your lower back is sore or your hip pinches at the front, start with phase 1 for two to three weeks. It builds strength in a range that should not provoke either.</p>
+  <p>If your lower back is sore or your hip pinches at the front, start with phase 1 for two to three weeks. It stretches the sides of your lower back and builds strength in a range that should not provoke either.</p>
   <div class="pick" role="group" aria-label="Phase" id="phases"><button data-p="ease"><b>Phase 1: settle</b><span>Weeks 1 to 3</span></button><button data-p="full"><b>Phase 2: full squat</b><span>When phase 1 feels easy</span></button></div>
   <div class="cols"><div><h3>Left out in phase 1</h3><ul><li>Deep squats and the deep squat hold</li><li>Forcing the hip to rotate inwards, as the back leg does in the 90/90 stretch</li><li>Long hamstring stretches, lying or standing</li><li>Split squats and adductor rock-backs</li></ul></div>
   <div><h3>Move to phase 2 when</h3><ul><li>You have squatted to the high box for a week with no pain at the front of the hip</li><li>Your back feels no worse the morning after a strength day</li></ul>
@@ -72,7 +72,7 @@ h1{font-size:clamp(32px,4.6vw,50px);letter-spacing:-.015em}
 </div></section>
 
 <style>
-#check .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 36px;margin:24px 0}#check figure{margin:0;display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);gap:18px;align-items:center}#check canvas{width:100%;border-radius:14px;background:var(--sky);display:block}
+#check .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 36px;margin:24px 0}#check figure{margin:0;display:grid;grid-template-columns:minmax(140px,280px) minmax(0,1fr);gap:18px;align-items:center}#check canvas{width:100%;border-radius:14px;background:var(--sky);display:block}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pick button{border:2px solid var(--line);padding:6px 16px;font-weight:650}.pick button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #verdict{font-size:19px;font-weight:600;margin-top:16px;line-height:1.4}#shift{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px 28px}#shift b{font-weight:800}
 @media(max-width:820px){#check .two{grid-template-columns:minmax(0,1fr)}#check figure{grid-template-columns:130px minmax(0,1fr);gap:14px}}
@@ -81,8 +81,8 @@ h1{font-size:clamp(32px,4.6vw,50px);letter-spacing:-.015em}
   <h2>Find what limits your squat first</h2>
   <p>Squat as low as is comfortable three ways: normally, then with each change below. Whichever change makes it clearly easier points to your limit.</p>
   <div class="two">
-    <figure><canvas data-snap="testheel" data-t="3" width="400" height="400"></canvas><figcaption><h3>Heels on books</h3><p>Put 2 to 3 cm under both heels. Easier means your ankles are the main limit.</p></figcaption></figure>
-    <figure><canvas data-snap="hold" data-t="3" width="400" height="400"></canvas><figcaption><h3>Holding a door frame</h3><p>Hold on at chest height and sit back. Easier means it is more about strength and control than flexibility.</p></figcaption></figure>
+    <figure><canvas data-snap="testheel" data-t="3" width="640" height="640"></canvas><figcaption><h3>Heels on books</h3><p>Put 2 to 3 cm under both heels. Easier means your ankles are the main limit.</p></figcaption></figure>
+    <figure><canvas data-snap="hold" data-t="3" width="640" height="640"></canvas><figcaption><h3>Holding a door frame</h3><p>Hold on at chest height and sit back. Easier means it is more about strength and control than flexibility.</p></figcaption></figure>
   </div>
   <h3 id="q">Which one helped more?</h3>
   <div class="pick" role="group" aria-labelledby="q" id="pick"></div>
@@ -91,10 +91,10 @@ h1{font-size:clamp(32px,4.6vw,50px);letter-spacing:-.015em}
 
 <style>
 #moves{background:color-mix(in srgb,var(--stage) 24%,var(--bg));transition:background .4s}
-#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 44px;margin-top:28px}#list article{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:6px 20px;align-content:start}
-#list .pic{grid-row:span 2;align-self:start}#list .txt{grid-column:2}#list aside{background:var(--stage);border-radius:14px;padding:22px 26px;align-self:start}
-#list canvas{width:100%;border-radius:14px;background:var(--stage);display:block;transition:background .4s}#list .pic{padding:0;display:block;width:100%;min-height:0;border-radius:14px}#list ol{margin:8px 0 0;padding-left:1.25em}#list li{margin:3px 0}.dose{font-weight:700;margin:4px 0 0}.no{margin-top:8px}.no b{color:var(--hot)}.run{border:2px solid var(--ink);font-weight:700;padding:4px 16px;margin-top:12px}
-@media(max-width:980px){#list{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){#list article{grid-template-columns:112px minmax(0,1fr);gap:4px 14px}#list .pic{grid-row:auto}#list .txt{grid-column:1/-1}}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 44px;margin-top:28px}#list article{display:flex;flex-direction:column;gap:10px}#list .txt{margin-top:-2px}
+#list .pic canvas{height:auto;aspect-ratio:6/5}#list .pic:hover canvas{filter:brightness(1.03)}#list aside{background:var(--stage);border-radius:14px;padding:22px 26px;align-self:start}
+#list canvas{width:100%;border-radius:14px;background:var(--stage);display:block}#list .pic{padding:0;display:block;width:100%;min-height:0;border-radius:14px}#list ol{margin:8px 0 0;padding-left:1.25em}#list li{margin:3px 0}.dose{font-weight:700;margin:4px 0 0}.no{margin-top:8px}.no b{color:var(--hot)}.run{border:2px solid var(--ink);font-weight:700;padding:4px 16px;margin-top:12px}
+@media(min-width:1080px){#list{grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 32px}}@media(max-width:680px){#list{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" id="moves"><div class="in"><h2 id="mtitle"></h2><p id="mintro"></p><div id="list"></div></div></section>
 
@@ -144,7 +144,7 @@ footer{background:#221c33;color:#cfc6e0;padding:0 max(5vw,16px) 40px;font-size:1
       <p>A review of 11 trials found no difference between strength training and stretching for range of motion, though the trials varied a lot (<a href="https://pubmed.ncbi.nlm.nih.gov/33917036/">Afonso et al., 2021</a>).</p>
       <p>This page can't diagnose the tilt. A physio can check it, along with your hip and ankle range.</p></div></div>
 </div></section>
-<footer><div class="in"><a href="#top">Back to the session</a></div></footer>
+<footer><div class="in"><a href="#top">Back to the session</a><p>The 3D body is based on <a href="http://www.makehumancommunity.org">MakeHuman</a> (CC0).</p></div></footer>
 
 <script>
 {
@@ -166,6 +166,8 @@ bridge:{n:'Glute bridge with heel walkouts',feel:'Glutes and back of the thighs'
 rdl:{n:'Kettlebell Romanian deadlift',feel:'Back of the thighs, stretched and working',how:['Stand with the kettlebell in both hands, knees soft.','Push your hips back for 3 seconds, the weight close to your legs.','Stop when your hips stop moving back, then stand up tall.'],no:'rounding your back to reach lower. Go lighter on the first set.',say:[[0,'Hips back, 3 seconds down'],[3,'Pause'],[3.6,'Drive your hips forward']],key:3.2},
 goblet:{n:'Goblet squat to a box',feel:'Front of the thighs and glutes',how:['Heels on books, kettlebell held at your chest.','Sit down for 3 seconds to a box or chair.','Pause for 2 seconds without relaxing, then stand.'],no:'dropping onto the box. Touch it and stay tight.',say:[[0,'Sit down, 3 seconds'],[3,'Pause, stay tight'],[5,'Stand up']],key:4},
 split:{n:'Split squat',feel:'Front thigh and glute of the front leg',how:['Take a long step and stay on that spot.','Lower until the back knee is just above the floor.','Push up through the whole front foot.'],no:'the front heel lifting. Hold a wall if you wobble.',say:[[0,'Lower straight down'],[2.4,'Push up']],key:2.2},
+sidebend:{n:'Standing side reach',feel:'Side of your waist and lower back, under the raised arm',how:['Cross the foot on the side you are stretching behind the other. Rest the other hand on your hip.','Reach the free arm up and over, and let your hips drift the opposite way.','Stay and breathe into the stretched side.'],no:'leaning forwards or back. Bend straight to the side, only as far as feels good.',say:[[0,'Reach up and over'],[2.4,'Breathe into your side'],[6,'Come back up']],key:4},
+banana:{n:'Lying side stretch',feel:'The long outer side, from hip to ribs',how:['Lie on your back, legs straight, arms overhead.','Keep your hips still. Walk your feet, then your shoulders, away from the side you are stretching.','Stop when your body makes a gentle curve. Stay and breathe.'],no:'rolling onto your side or arching your lower back off the floor.',say:[[0,'Feet and shoulders away, hips still'],[2.4,'Stay and breathe'],[6,'Back to the middle']],key:4},
 chintuck:{n:'Chin tucks',feel:'Deep at the front of the neck, a light stretch at the back',how:['Sit tall and look straight ahead.','Glide your head straight back, as if making a double chin.','Hold for 2 seconds, then let go.'],no:'tipping your chin up or down. The head slides back, level.',say:[[0,'Glide straight back'],[1.4,'Hold'],[3.6,'Let go']],key:2.5},
 upperback:{n:'Upper-back extensions over a chair',feel:'Between your shoulder blades',how:['Sit with the top of the chair back just below your shoulder blades.','Hands behind your head, elbows forward.','Lean your upper back over the chair, then come back up.'],no:'arching your lower back. Keep your ribs down and your hips still.',say:[[0,'Lean back over the chair'],[2,'Breathe out'],[3.2,'Come back up']],key:2.6},
 bridgeflat:{n:'Glute bridge',feel:'Glutes, more than the back of the thighs',how:['On your back, knees bent, feet flat.','Tuck your pelvis, then lift your hips.','Squeeze your glutes for 2 seconds, then lower slowly.'],no:'arching your lower back at the top. Stop when your body is straight from shoulders to knees.',say:[[0,'Tuck and lift'],[1.3,'Squeeze your glutes'],[3.2,'Lower slowly']],key:2.4},
@@ -173,14 +175,14 @@ sideplank:{n:'Side plank',feel:'The side of your waist nearest the floor',how:['
 rdlshort:{n:'Short-range Romanian deadlift',feel:'Glutes and back of the thighs, working but not stretched',how:['Stand with a light kettlebell in both hands, knees soft.','Push your hips back for 3 seconds, back long.','Stop with your hands just above your knees, then stand up tall.'],no:'chasing a stretch. Stop before you feel a pull behind the thighs.',say:[[0,'Hips back, 3 seconds'],[3,'Stop above the knees'],[3.5,'Stand tall']],key:3.2},
 boxhigh:{n:'High box squat',feel:'Glutes and front of the thighs',how:['Feet a little wider than usual, toes turned out. No weight.','Sit back for 3 seconds to a high, firm seat.','Touch it lightly, then stand.'],no:'any pinch at the front of the hip. Raise the seat until there is none.',say:[[0,'Sit back, knees out'],[3,'Touch lightly'],[4.2,'Stand up']],key:3.5}};
 
-const PLANS={ease:{stretch:['catcow','tilts','ankle','hipflexor','chintuck','upperback'],strength:['deadbug','bridgeflat','sideplank','rdlshort','boxhigh']},full:{stretch:['catcow','tilts','ankle','hipflexor','ninety','adductor','strap','hold'],strength:['deadbug','bridge','rdl','goblet','split']}};
+const PLANS={ease:{stretch:['catcow','tilts','sidebend','banana','ankle','hipflexor','chintuck','upperback'],strength:['deadbug','bridgeflat','sideplank','rdlshort','boxhigh']},full:{stretch:['catcow','tilts','sidebend','ankle','hipflexor','ninety','adductor','strap','hold'],strength:['deadbug','bridge','rdl','goblet','split']}};
 let phase=LS.get('phase','ease');if(!PLANS[phase])phase='ease';let ORDER=PLANS[phase];
-const BASE={catcow:60,tilts:60,ankle:90,hipflexor:60,ninety:90,adductor:60,strap:60,hold:4,deadbug:2,goblet:3};
-const LIMITS={none:{},ankles:{ankle:150,ninety:60,adductor:45,strap:45},control:{hold:6,ankle:60,ninety:60,deadbug:1,goblet:4},hips:{ninety:120,adductor:90,ankle:60,strap:45,catcow:45,tilts:45}};
+const BASE={catcow:60,tilts:60,ankle:75,hipflexor:45,sidebend:45,ninety:90,adductor:60,strap:60,hold:4,deadbug:2,goblet:3};
+const LIMITS={none:{},ankles:{ankle:135,ninety:60,adductor:45,strap:45},control:{hold:6,ankle:45,ninety:60,deadbug:1,goblet:4},hips:{ninety:120,adductor:90,ankle:45,strap:45,catcow:45,tilts:45}};
 function build(mode,lim){
   const d={...BASE,...LIMITS[lim]},o=[],w=(ex,s,x={})=>o.push({ex,s,k:'work',...x}),r=(ex,s)=>o.push({ex,s,k:'rest'});
   if(phase==='ease'){
-    if(mode==='stretch'){w('catcow',60);w('tilts',60);for(const ex of['ankle','hipflexor'])for(const side of['Right','Left'])w(ex,60,{side});w('chintuck',55,{reps:10});w('upperback',65,{reps:10});return o}
+    if(mode==='stretch'){w('catcow',60);w('tilts',60);for(const ex of['sidebend','banana','ankle','hipflexor'])for(const side of['Right','Left'])w(ex,ex==='ankle'||ex==='hipflexor'?60:45,{side});w('chintuck',55,{reps:10});w('upperback',65,{reps:10});return o}
     const sets=(ex,n,a,b,reps)=>{for(let i=1;i<=n;i++){w(ex,a,{set:i,of:n,reps});r(ex,b)}};
     sets('deadbug',2,50,40,8);sets('bridgeflat',3,52,28,10);
     for(let i=1;i<4;i++){w('sideplank',20,{side:'Right',set:i,of:3});r('sideplank',10);w('sideplank',20,{side:'Left',set:i,of:3});r('sideplank',30)}
@@ -239,7 +241,7 @@ function load(m,keep){
 function phasePaint(){const e=phase==='ease';$('phnow').textContent=e?'Phase 1: settle the back and hips.':'Phase 2: full squat.';$('check').hidden=$('navcheck').hidden=e;
   for(const b of $('phases').children)b.setAttribute('aria-pressed',b.dataset.p===phase);
   $('wtitle').textContent=e?'Strength three days, mobility every day':'Strength three days, stretching four or five';
-  $('wintro').textContent=(e?'Dashed days are the plan: strength on Monday, Wednesday and Friday, and the 8-minute mobility session daily. Your 30-minute Hip-Smart session can replace a strength day if you skip anything in it that brings on hip pain.':'Dashed days are a suggested rhythm: both sessions on Monday, Wednesday and Friday, stretching alone on Tuesday and Saturday. Your 30-minute Hip-Smart session counts as a strength day.')+' A session you finish above is ticked for you.'}
+  $('wintro').textContent=(e?'Dashed days are the plan: strength on Monday, Wednesday and Friday, and the 11-minute mobility session daily. Your 30-minute Hip-Smart session can replace a strength day if you skip anything in it that brings on hip pain.':'Dashed days are a suggested rhythm: both sessions on Monday, Wednesday and Friday, stretching alone on Tuesday and Saturday. Your 30-minute Hip-Smart session counts as a strength day.')+' A session you finish above is ticked for you.'}
 $('phases').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p===phase)return;phase=b.dataset.p;LS.set('phase',phase);ORDER=PLANS[phase];lead=0;try{speechSynthesis.cancel()}catch{}phasePaint();load(mode);week();snaps()};
 $('m-stretch').onclick=()=>load('stretch');$('m-strength').onclick=()=>load('strength');
 $('line').onclick=e=>{const b=e.target.closest('button');if(b)go(Q.findIndex(x=>x.ex===b.dataset.x))};
@@ -260,11 +262,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&run)awake
 
 /* ---- exercise list ---- */
 function moves(){
-  const ez=phase==='ease';$('mtitle').textContent=mode==='stretch'?(ez?'Six easy moves, 8 minutes a day':'Eight stretches, 20 minutes'):'Five strength moves, 20 minutes';
+  const ez=phase==='ease';$('mtitle').textContent=mode==='stretch'?(ez?'Eight easy moves, 11 minutes a day':'Nine stretches, 20 minutes'):'Five strength moves, 20 minutes';
   $('mintro').textContent=ez?(mode==='stretch'?'You need a wall and a sturdy chair. Stay well short of pain, and skip a move if it pinches the front of your hip.':'You need a light kettlebell and a high, firm seat. Match the figure’s speed: it moves at the right tempo.'):mode==='stretch'?'You need a wall, a door frame and a strap or towel. Stretch to mild tension, never pain.':'You need a kettlebell, a box or chair, and two books for your heels. Match the figure’s speed: it moves at the right tempo.';
-  $('list').innerHTML=ORDER[mode].map(x=>{const m=MOVES[x];return`<article><button class="pic" data-x="${x}" aria-label="Show ${m.n} above"><canvas data-snap="${x}" data-t="${m.key}" width="400" height="${['rdl','goblet','split','rdlshort','boxhigh','chintuck','upperback'].includes(x)?440:360}"></canvas></button><div><h3>${m.n}</h3><p class="dose num">${dose(Q,x)}${sumOf(Q,x)>60?', '+mmss(sumOf(Q,x))+' in total':''}</p><p style="margin:2px 0 0">Feel it: ${m.feel.charAt(0).toLowerCase()+m.feel.slice(1)}</p></div><div class="txt"><ol>${m.how.map(h=>`<li>${h}</li>`).join('')}</ol><p class="no"><b>Avoid</b> ${m.no}</p><button class="run" data-x="${x}">Go to this one</button></div></article>`}).join('')+(mode==='strength'?`<aside><h3>How heavy?</h3><p>${ez?'Only the deadlift needs weight. Pick a kettlebell you could lift 15 times and do 8. Phase 1 should feel easy on your back, during and the day after.':'Pick a kettlebell you could lift about 10 times with clean form, then do 8. The last two reps should feel hard but look the same as the first.'}</p><p>Use the full rest. If a set gets messy, stop it early and go lighter on the next one.</p></aside>`:'');snaps()}
+  $('list').innerHTML=ORDER[mode].map(x=>{const m=MOVES[x];return`<article><button class="pic" data-x="${x}" aria-label="Show ${m.n} above"><canvas data-snap="${x}" data-t="${m.key}" width="720" height="600"></canvas></button><div><h3>${m.n}</h3><p class="dose num">${dose(Q,x)}${sumOf(Q,x)>60?', '+mmss(sumOf(Q,x))+' in total':''}</p><p style="margin:2px 0 0">Feel it: ${m.feel.charAt(0).toLowerCase()+m.feel.slice(1)}</p></div><div class="txt"><ol>${m.how.map(h=>`<li>${h}</li>`).join('')}</ol><p class="no"><b>Avoid</b> ${m.no}</p><button class="run" data-x="${x}">Go to this one</button></div></article>`}).join('')+(mode==='strength'?`<aside><h3>How heavy?</h3><p>${ez?'Only the deadlift needs weight. Pick a kettlebell you could lift 15 times and do 8. Phase 1 should feel easy on your back, during and the day after.':'Pick a kettlebell you could lift about 10 times with clean form, then do 8. The last two reps should feel hard but look the same as the first.'}</p><p>Use the full rest. If a set gets messy, stop it early and go lighter on the next one.</p></aside>`:'');snaps()}
 $('list').onclick=e=>{const b=e.target.closest('[data-x]');if(b){go(Q.findIndex(x=>x.ex===b.dataset.x));$('top').scrollIntoView()}};
-let snapQ=[];function snaps(){if(!fig)return;snapQ=[...document.querySelectorAll('canvas[data-snap]:not([data-ok])')];const one=()=>{const c=snapQ.shift();if(!c)return;if(c.isConnected){fig.snap(c,c.dataset.snap,+c.dataset.t,css(c.closest('#check')||mode==='stretch'?'--skymat':'--sunmat'));c.dataset.ok=1}setTimeout(one,30)};setTimeout(one,30)}
+let snapQ=[];function snaps(){if(!fig)return;snapQ=[...document.querySelectorAll('canvas[data-snap]:not([data-ok])')];const one=()=>{const c=snapQ.shift();if(!c)return;if(c.isConnected){{const sky=c.closest('#check')||mode==='stretch';fig.snap(c,c.dataset.snap,+c.dataset.t,css(sky?'--skymat':'--sunmat'),false,null,css(sky?'--sky':'--sun'))}c.dataset.ok=1}setTimeout(one,30)};setTimeout(one,30)}
 
 /* ---- limiter check ---- */
 const OPT={none:['Not tested yet','Until you test, you get the standard split.'],ankles:['Heels on books','Your ankles are the main limit, so they get the most time.'],control:['The door frame','You have the range but need strength and control at the bottom, so you get more time there.'],hips:['Neither','Your hips are the likelier limit, so they get the most time. Hip shape varies too: try a wider stance with your toes turned out.']};
@@ -308,16 +310,17 @@ function hist(){const r=rows();$('none').hidden=!!r.length;$('hist').replaceChil
 
 /* ---- 3D figure, loaded after the page is usable ---- */
 const css=v=>{const d=document.createElement('i');d.style.color=`var(${v})`;document.body.append(d);const c=getComputedStyle(d).color;d.remove();return c};
-const matColour=()=>fig.mat(css(mode==='stretch'?'--skymat':'--sunmat'));
+const matColour=()=>fig.mat(css(mode==='stretch'?'--skymat':'--sunmat'),css(mode==='stretch'?'--sky':'--sun'));
+const themed=()=>{matColour();document.querySelectorAll('canvas[data-ok]').forEach(c=>delete c.dataset.ok);snaps()};
 const script=u=>new Promise((y,n)=>{const s=document.createElement('script');s.src=u;s.onload=y;s.onerror=n;document.body.append(s)});
 function boot(s={}){
   if(ORDER[s.mode])mode=s.mode;phasePaint();load(mode);if(s.i>0||s.el>0){go(s.i|0,false);el=Math.min(+s.el||0,Q[i].s-.1);paint()}
   check();sndPaint();steps();week();hist();requestAnimationFrame(frame);
-  script('three.min.js').then(()=>script('figure.js')).then(()=>{
+  script('figure.js').then(()=>Fig.load()).then(()=>{
     const c=$('fig');fig=Fig.stage(c);matColour();pose();$('wait').remove();snaps();
     let px=null;c.onpointerdown=e=>{px=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(px!==null){fig.turn((px-e.clientX)*.5);px=e.clientX}};c.onpointerup=c.onpointercancel=()=>px=null;c.ondblclick=()=>fig.reset();
     const io=new IntersectionObserver(e=>seen=e[0].isIntersecting);io.observe(c);
-    const mo=new MutationObserver(matColour);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',matColour)
+    const mo=new MutationObserver(themed);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',themed)
   }).catch(()=>{fig=null;if($('wait'))$('wait').textContent='The 3D figure can’t run here. The timer and the written steps still work.'})}
 window.claude?.hot?.snapshot(()=>({mode,i,el}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
