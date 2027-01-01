@@ -79,7 +79,7 @@ export function pack(all: Row[], o: SendOpts): Sent {
   rows.sort((a, b) => a.n - b.n);
   const list = `<payments columns="id|date|voucher|payee|amount|description|budget line|signs that Lod marked"${rows.length < all.length ? ` note="${rows.length} of ${all.length} payments: those with warning signs first, then the largest"` : ''}>\n${rows.map(r => text.get(r)).join('\n')}\n</payments>`;
   const byRow = new Map(all.map(r => [r.n, r]));
-  const decode = (s: string) => s.replace(/\bPayee-(\d+)\b/g, m => names.get(m) ?? m).replace(/\bRow-(\d+)\b/g, (m, k) => byRow.get(Number(k))?.ref || `row ${k}`);
+  const decode = (s: string) => s.replace(/\bPayee-(\d+)\b/g, m => names.get(m) ?? m).replace(/\bRow-(\d+)\b/g, (_, k) => byRow.get(Number(k))?.ref || `row ${k}`);
   return { text: [head, months, kinds, people, list].join('\n\n'), rows, total: all.length, names, decode };
 }
 export const LEDGER_TASK = `The Bestiary describes known ways to take money from aid projects. These are the ones that can leave tracks in payments, with what gives each of them away. Some of it only shows on the spot, so use it for "look" too.

@@ -1,4 +1,5 @@
 // Puts what the person has accepted from an audit report into the case.
+import { today } from '../engine/newCase';
 import { uid } from '../engine/newCase';
 import type { AuditYear, Case } from '../engine/types';
 import { nextId } from '../ui/kit';
@@ -26,5 +27,5 @@ export function applyReport(c: Case, a: Accepted) {
   for (const f of YEAR_FIELDS) if (a.year[f].trim()) y[f] = a.year[f].trim();
   for (const n of a.notes) if (n.text.trim() && !already(c, n.fy, n.text)) c.audits.observations.push({ id: uid('o'), fy: n.fy, category: n.category, text: n.text.trim(), priority: n.priority, response: n.response.trim(), status: n.status, recurrence: '' });
   for (const f of a.figures) c.finHealth[f.id] = f.value;
-  if (a.document && !c.evidence.some(d => same(d.title, a.document!.title))) c.evidence.push({ id: nextId('D', c.evidence.map(d => d.id)), ...a.document, source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' });
+  if (a.document && !c.evidence.some(d => same(d.title, a.document!.title))) c.evidence.push({ id: nextId('D', c.evidence.map(d => d.id)), ...a.document, source: 'Partner', received: today(), classification: 'Normal', note: '' });
 }

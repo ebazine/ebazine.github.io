@@ -9,7 +9,7 @@ import type { Case, SpotAnswer, SpotItem } from '../engine/types';
 import { AI_CHOSEN } from '../ai/ledger';
 import { choose, flag } from '../spot/ledger';
 import { LedgerColumns, LedgerInput, useLedger } from './LedgerFile';
-import { Area, Btn, Check, EditBtn, Empty, Field, Fold, fmtN, More, Num, Panel, pct, Pill, Seg, Select, Text, Locked } from '../ui/kit';
+import { Area, Btn, Check, EditBtn, Empty, Field, fmtN, More, Num, Panel, pct, Pill, Scroll, Seg, Select, Text, Locked } from '../ui/kit';
 import { WordBtn } from './Plan';
 
 const YN = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
@@ -69,7 +69,7 @@ function Choose({ c, up, go }: ViewProps) {
           {signs.length > 0 && <More label={`Warning signs in the whole list (${signs.length} kinds)`}><ul>{signs.map(([f, n]) => <li key={f}>{f}: {fmtN(n)}</li>)}</ul><p className="small soft">They say where to look first. They do not show that something is wrong. For QuickBooks files, <Link>Crookbook</Link> tests the books much further.</p></More>}
           <h3>Suggested ({picks.length})</h3>
           {picks.length > need && <p className="small">There are more large payments than the number you asked for. All of them are included.</p>}
-          <div className="tablewrap picks"><table><thead><tr><th></th><th>Payment</th><th className="num">Amount</th><th>Kind</th><th>Why</th></tr></thead><tbody>{picks.map(({ row: r, basis }) => <tr key={r.n}>
+          <div className="tablewrap picks"><table><thead><tr><th><span className="sr">Pick</span></th><th>Payment</th><th className="num">Amount</th><th>Kind</th><th>Why</th></tr></thead><tbody>{picks.map(({ row: r, basis }) => <tr key={r.n}>
             <td><input type="checkbox" aria-label={`Pick row ${r.n}`} checked={!off.includes(r.n)} onChange={e => setOff(o => e.target.checked ? o.filter(x => x !== r.n) : [...o, r.n])} /></td>
             <td>{[r.who, r.what].filter(Boolean).join(', ') || '–'}<small>{[r.date, r.ref, r.line].filter(Boolean).join(' · ')}</small></td><td className="num">{fmtN(r.amount)}</td><td>{SPOT[r.area].title}</td><td>{basis}</td></tr>)}</tbody></table></div>
           <div className="row gap"><EditBtn kind="primary" disabled={!fresh.length} onClick={add}>{`Add ${many(fresh.length, 'payment')} to check`}</EditBtn><Btn onClick={L.close}>Close the file</Btn>{picks.length - off.length > fresh.length && <span className="small soft">{picks.length - off.length - fresh.length} already in your list</span>}</div>
@@ -176,22 +176,22 @@ function Counts({ c, up }: ViewProps) {
   return <>
     <p className="soft">Counts and tests of whole lists, next to the single items.</p>
     <Panel title="Count the cash, without warning">
-      <div className="scroll"><table><thead><tr><th>Place</th><th>Date</th><th>Who keeps it</th><th>Counted by</th><th className="num">In the cash book</th><th className="num">Counted</th><th className="num">Receipts not yet booked</th><th>Result</th><th></th></tr></thead><tbody>
+      {c.testing.cash.length > 0 && <Scroll label="Cash counts"><table><thead><tr><th>Place</th><th>Date</th><th>Who keeps it</th><th>Counted by</th><th className="num">In the cash book</th><th className="num">Counted</th><th className="num">Receipts not yet booked</th><th>Result</th><th><span className="sr">Remove</span></th></tr></thead><tbody>
         {c.testing.cash.map((k, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.cash[i] as unknown as Record<string, unknown>)[f] = v; }); const r = st.cash.find(y => y.x.id === k.id); return <tr key={k.id}>
           <td><Text aria="Place" value={k.location} onChange={s('location')} /></td><td><Text type="date" aria="Date" value={k.date} onChange={s('date')} /></td><td><Text aria="Who keeps it" value={k.custodian} onChange={s('custodian')} /></td><td><Text aria="Counted by" value={k.counter} onChange={s('counter')} /></td>
           <td><Num aria="In the cash book" value={k.book} onChange={s('book')} /></td><td><Num aria="Counted" value={k.cash} onChange={s('cash')} /></td><td><Num aria="Receipts not yet booked" value={k.vouchers} onChange={s('vouchers')} /></td>
           <td>{r ? <Pill tone={r.flag === 'OK' ? 'good' : 'bad'}>{r.flag} {fmtN(r.diff)}</Pill> : '–'}</td><td><EditBtn small onClick={() => up(x => { x.testing.cash.splice(i, 1); }, undefined, 'Cash count removed')}>Remove</EditBtn></td></tr>; })}
-      </tbody></table></div>
+      </tbody></table></Scroll>}
       <div className="gap"><EditBtn onClick={() => up(x => { x.testing.cash.push({ id: uid('k'), location: '', date: '', custodian: '', counter: '', book: null, cash: null, vouchers: null }); })}>Add a count</EditBtn></div>
       <p className="small soft gap">A difference above 1% of the cash book is high, and above 5% critical. The person who keeps the cash is there, counts it in front of you and signs the result.</p>
     </Panel>
     <Panel title="Assets, from the register to the thing and back">
       <p className="soft">Find five from the register, and look up five that you see. Use “Goods, equipment and works” for things you follow from an invoice.</p>
-      <div className="scroll"><table><thead><tr><th>Tag</th><th>What it is</th><th>Place in the register</th><th>Found at</th><th>Paid by the donor?</th><th>Match?</th><th>Note</th><th></th></tr></thead><tbody>
+      {c.testing.assets.length > 0 && <Scroll label="Assets"><table><thead><tr><th>Tag</th><th>What it is</th><th>Place in the register</th><th>Found at</th><th>Paid by the donor?</th><th>Match?</th><th>Note</th><th><span className="sr">Remove</span></th></tr></thead><tbody>
         {c.testing.assets.map((a, i) => { const s = (f: string) => (v: unknown) => up(x => { (x.testing.assets[i] as unknown as Record<string, unknown>)[f] = v; }); return <tr key={a.id}>
           <td><Text aria="Tag" value={a.tag} onChange={s('tag')} /></td><td><Text aria="What it is" value={a.description} onChange={s('description')} /></td><td><Text aria="Place in the register" value={a.registerLocation} onChange={s('registerLocation')} /></td><td><Text aria="Found at" value={a.foundLocation} onChange={s('foundLocation')} /></td>
           <td>{yn(a.donor, s('donor'), 'Paid by the donor')}</td><td>{yn(a.match, s('match'), 'Match')}</td><td><Text aria="Note" value={a.note} onChange={s('note')} /></td><td><EditBtn small onClick={() => up(x => { x.testing.assets.splice(i, 1); }, undefined, 'Asset removed')}>Remove</EditBtn></td></tr>; })}
-      </tbody></table></div>
+      </tbody></table></Scroll>}
       <div className="gap"><EditBtn onClick={() => up(x => { x.testing.assets.push({ id: uid('as'), tag: '', description: '', registerLocation: '', foundLocation: '', donor: '', match: '', note: '' }); })}>Add an asset</EditBtn></div>
     </Panel>
     <Panel title="Tests of the whole payroll">
@@ -224,10 +224,10 @@ function Shows({ c, go }: ViewProps) {
       <div className="tile"><span className="v">{s.problems}</span><span className="l">With problems{s.rate !== null && `, ${pct(s.rate)} of those finished`}</span></div>
       <div className="tile"><span className="v">{fmtN(s.questioned)}</span><span className="l">{ccy} questioned{s.share !== null && `, ${pct(s.share, 1)} of what was checked`}</span></div>
     </div>
-    <Panel title="By area"><div className="scroll"><SpotTable c={c} go={go} /></div>
+    <Panel title="By area"><Scroll label="By area"><SpotTable c={c} go={go} /></Scroll>
       {not.length > 0 && <p className="small soft gap"><b>Not looked at:</b> {not.map(a => a.area.title.toLowerCase()).join('; ')}. The report says so.</p>}
       <p className="small soft">You picked some items because they were large or looked risky, so the share of errors cannot be carried over to all spending.{c.engagement.type === 'spot' && ` From ${spotLimit(c)}% questioned, the result is unsatisfactory. You can change this under Method settings.`}</p></Panel>
-    <Panel title="Problems"><div className="scroll"><SpotProblems c={c} go={go} /></div></Panel>
+    <Panel title="Problems"><Scroll label="Problems"><SpotProblems c={c} go={go} /></Scroll></Panel>
     <Panel title="Do the rules work in practice?" right={weak.length < pr.length ? <Check checked={all} onChange={setAll} label="Show all" /> : undefined}>
       <p className="soft">Each check also shows if one of the partner’s controls was followed. This is what actually happened in the items, whatever the manuals say.</p>
       {!shown.length ? <p>Every control held in the items you have checked.</p> : <ul className="lines">{shown.map(p => <li key={p.id}><button onClick={() => go(c.engagement.type === 'spot' ? 'testing' : 'controls', c.engagement.type === 'spot' ? p.items[0]?.it.id ?? 'items' : p.id)}><span>{p.title}<small>{held(p).replace(/^./, x => x.toUpperCase())}{p.none ? `, not shown in ${p.none}` : ''}{p.clash ? `. You rated how it works in practice as ${p.oe}: look again` : ''}</small></span>{p.bad + p.none ? <Pill tone={p.clash ? 'bad' : 'warn'}>{p.clash ? 'Does not fit the rating' : `${p.bad + p.none} not followed`}</Pill> : <Pill tone="good">Followed</Pill>}</button></li>)}</ul>}

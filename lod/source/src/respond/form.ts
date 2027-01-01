@@ -1,4 +1,5 @@
 // The management response form: the partner's part of the action plan. What it asks, what the answers mean, and how they go into the case.
+import { today as now } from '../engine/newCase';
 import { CLOSED } from '../engine/defaults';
 import { dueOf } from '../engine/decide';
 import { partnerPlan, responseLabel, suggestedDue } from '../engine/plan';
@@ -103,6 +104,6 @@ export function applyAnswers(c: Case, list: Answer[], who: { by: string; on: str
     if (d && d !== was) { if (old?.view && a.originalDue) a.revisedDue = d; else { a.originalDue = d; a.revisedDue = ''; } }
     said.push(`${a.id} ${responseLabel(a).toLowerCase() || 'no response chosen'}${d && d !== was ? `, deadline ${was ? `${was} changed to ` : ''}${d}` : ''}`);
   }
-  if (document && !c.evidence.some(d => d.title === document)) c.evidence.push({ id: nextId('D', c.evidence.map(d => d.id)), title: document, type: 'Management response', date: dateOf(who.on)?.iso ?? '', received: new Date().toISOString().slice(0, 10), source: 'Partner', classification: 'Normal', note: '' });
+  if (document && !c.evidence.some(d => d.title === document)) c.evidence.push({ id: nextId('D', c.evidence.map(d => d.id)), title: document, type: 'Management response', date: dateOf(who.on)?.iso ?? '', received: now(), source: 'Partner', classification: 'Normal', note: '' });
   return said.join('; ');
 }

@@ -14,7 +14,7 @@ const More = ({ list }: { list: Entry[] }) => <>{list.map(x => <button key={x.la
 export function Rail({ c, ev, go, view, st, step, places, more, saved }: P) {
   const to = nextStep(c, ev).view, all = tools(c), hang = c.status === 'final' ? st[st.length - 1] : st.find(s => s.sections.some(x => x.view === to)) ?? (all.some(t => t.view === to) ? st.find(s => s.id === 'checks') : undefined) ?? st.find(s => s.status !== 'done') ?? st[st.length - 1];
   const under = (s: Step) => { const own = s.id === 'controls' ? [] : s.sections.filter(x => x.label && x.view !== 'checks' || x.label === 'Other checks'); return s.id === 'checks' && !own.length ? all.filter(t => t.fits || t.view === view) : own; };
-  return <aside className="rail">
+  return <aside className="rail" aria-label="Assessment">
     <a className="brand" href="#/" title="All assessments"><LodName size={34} /></a>
     <Name c={c} go={go} />
     <nav aria-label="Steps">
@@ -31,6 +31,6 @@ export function Rail({ c, ev, go, view, st, step, places, more, saved }: P) {
 export function TopBar({ c, go, view, st, step, places, more }: P) {
   return <><header className="top slim"><a className="brand" href="#/" title="All assessments"><LodName size={26} /></a><Name c={c} go={go} /><span className="grow" /><Menu label="Menu">{places.map(x => <button key={x.label} onClick={x.act}>{x.label}</button>)}<hr /><More list={more} /></Menu></header>
     <nav className="steps" aria-label="Steps"><button className="ov" aria-current={view === 'overview' ? 'step' : undefined} onClick={() => go('overview')}>Overview</button>
-      {st.map(s => <button key={s.id} className={s.status} aria-label={`${s.label}: ${s.detail}`} aria-current={step?.id === s.id ? 'step' : undefined} onClick={() => go(s.sections[0].view)}><i aria-hidden="true">{s.status === 'done' ? '✓' : s.n}</i><span><b>{s.label}</b></span></button>)}</nav>
+      {st.map(s => <button key={s.id} className={s.status} aria-current={step?.id === s.id ? 'step' : undefined} onClick={() => go(s.sections[0].view)}><i aria-hidden="true">{s.status === 'done' ? '✓' : s.n}</i><span aria-hidden="true"><b>{s.label}</b></span><em className="sr">{s.label}: {s.detail}</em></button>)}</nav>
     {step && step.id !== 'controls' && step.sections.length > 1 && <nav className="tabs sections" aria-label={step.label}>{step.sections.map(x => <button key={x.view} aria-current={view === x.view ? 'page' : undefined} onClick={() => go(x.view)}>{x.label}</button>)}</nav>}</>;
 }

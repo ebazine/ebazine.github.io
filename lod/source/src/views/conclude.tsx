@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import type { ViewProps } from '../App';
 import { CONCLUSION_LABEL } from '../engine/assess';
-import { decisionRecorded, dueOf, exceptionDone, findingActions, findingOpen, followUpIntensity, outputs, overdueDays, summary, today } from '../engine/decide';
+import { closedLoosely, decisionRecorded, dueOf, exceptionDone, findingActions, findingOpen, followUpIntensity, outputs, overdueDays, summary, today } from '../engine/decide';
 import { ACTION_STATUS, ACTION_TYPES, CLOSED, DISBURSEMENT_QUESTIONS, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN, DOMAINS } from '../engine/library';
 import { disbursement, DISB_LABEL } from '../engine/modules';
-import { PRIORITIES, priorityOf, suggestedDue } from '../engine/plan';
+import { partnerPlan, PRIORITIES, priorityOf, suggestedDue } from '../engine/plan';
 import { fingerprint, uid } from '../engine/newCase';
 import type { Action, Case, Finding, Risk } from '../engine/types';
 import { updateCase } from '../store';
-import { Area, Btn, Check, Choice, EditBtn, Empty, Field, Fold, fmtN, More, nextId, Note, Num, Panel, Pill, Seg, Select, Text } from '../ui/kit';
+import { Area, Btn, Check, Choice, EditBtn, Empty, Field, Fold, fmtN, More, nextId, Note, Num, Panel, Pill, Scroll, Seg, Select, Text } from '../ui/kit';
 import { Reason, toneOf, Verdict } from './Overview';
 import { SpotTable } from './SpotCheck';
 
@@ -46,7 +46,7 @@ const sevTone = (s: string) => s === 'Critical' ? 'bad' as const : s === 'High' 
 /** What a finding still lacks, in words. */
 function lacks(c: Case, f: Finding): string[] {
   const a = findingActions(c, f);
-  return [!f.title.trim() && 'a title', !f.condition.trim() && 'what you found', !f.severity && 'a severity', !a.length && 'an action', a.some(x => !x.type || !x.text.trim() || !x.owner.trim() || !dueOf(x)) && 'details of an action'].filter(Boolean) as string[];
+  return [!f.title.trim() && 'a title', !f.condition.trim() && 'what you found', !f.severity && 'a severity', !a.length && 'an action', a.some(x => !x.type || !x.text.trim() || !x.owner.trim() || !dueOf(x)) && 'details of an action', a.some(closedLoosely) && 'proof for a closed action'].filter(Boolean) as string[];
 }
 export function Findings({ c, up, go, sub }: ViewProps) {
   const add = () => { const id = nextId('F-', c.findings.map(f => f.id)); up(x => { x.findings.push(blankFinding(id)); }, `Finding ${id} added`); go('findings', id); };
@@ -80,10 +80,12 @@ function FindingCard({ f, i, c, up, open }: { f: Finding; i: number; c: Case; up
         <Field label="Controls concerned" hint={f.controls.some(id => !CONTROL[id]) ? `Unknown: ${f.controls.filter(id => !CONTROL[id]).join(', ')}` : f.controls.map(id => CONTROL[id].title).join('; ') || undefined}><ControlIds value={f.controls} onChange={s('controls')} /></Field>
       </div>
     </div>
-    <h3>Recommendations</h3>
+    <h2 className="pt gap">Recommendations</h2>
     {acts.map(a => <ActionRow key={a.id} a={a} c={c} up={up} />)}
     <div className="spread"><EditBtn onClick={() => { const id = nextId('A-', c.actions.map(a => a.id)); up(x => { x.actions.push(blankAction(f.id, id)); }); }}>Add a recommendation</EditBtn>
-      <EditBtn kind="danger" small onClick={() => up(x => { x.findings = x.findings.filter(y => y.id !== f.id); x.actions = x.actions.filter(y => y.findingId !== f.id); }, `Finding ${f.id} deleted`, `${f.id} and its actions deleted`)}>Delete finding</EditBtn></div>
+      <EditBtn kind="danger" small onClick={() => up(x => { x.findings = x.findings.filter(y => y.id !== f.id); x.actions = x.actions.filter(y => y.findingId !== f.id);
+        // The next finding may get the same number, so the red flags that led to this one are open again.
+        for (const [k, d] of Object.entries(x.exceptions)) if (d.findingId === f.id) delete x.exceptions[k]; }, `Finding ${f.id} deleted`, `${f.id} and its actions deleted`)}>Delete finding</EditBtn></div>
   </Fold>;
 }
 /** Keeps what is being typed; the list is updated as whole IDs appear. */
@@ -105,7 +107,7 @@ function ActionRow({ a, c, up }: { a: Action; c: Case; up: ViewProps['up'] }) {
       <Field label="Status"><Select value={a.status} blank={null} onChange={v => up(x => { x.actions[i].status = v; }, `${a.id} status: ${v}`)} options={ACTION_STATUS} /></Field>
     </div>
     {(a.status === 'Implemented – to verify' || closing || accepting) && <div className="grid2 gap">
-      <Field label="What shows that it is done?" wide hint="The partner saying so is not enough."><Text value={a.implementationEvidence} bad={!a.implementationEvidence.trim()} onChange={s('implementationEvidence')} /></Field>
+      <Field label="What shows that it is done?" wide hint="The partner saying so is not enough."><Text value={a.implementationEvidence} bad={!accepting && !a.implementationEvidence.trim()} onChange={s('implementationEvidence')} /></Field>
       <Field label="How was it verified?"><Text value={a.verificationProcedure} onChange={s('verificationProcedure')} /></Field><Field label="Verified by"><Text value={a.verifier} bad={closing && !a.verifier.trim()} onChange={s('verifier')} /></Field>
       <Field label="Verified on"><Text type="date" value={a.verificationDate} bad={closing && !a.verificationDate} onChange={s('verificationDate')} /></Field>
       {accepting && <><Field label="Remaining exposure"><Text value={a.residualExposure} onChange={s('residualExposure')} /></Field><Field label="Risk accepted by"><Text value={a.acceptanceAuthority} bad={!a.acceptanceAuthority.trim()} onChange={s('acceptanceAuthority')} /></Field></>}
@@ -168,6 +170,7 @@ export function Conclusions({ c, ev, up, go }: ViewProps) {
   const sm = summary(c, ev), fu = followUpIntensity(c, ev.overall), appraisal = engType(c.engagement.type)?.appraisal;
   const [busy, setBusy] = useState(false), [copied, setCopied] = useState(false), [same, setSame] = useState<boolean | null>(null), [reopen, setReopen] = useState<string | null>(null);
   const finalise = async () => { setBusy(true); const hash = await fingerprint({ ...c, status: 'final' }); updateCase(c.id, x => { x.status = 'final'; x.finalised = { date: today(), by: x.engagement.controller, hash }; }, `Finalised; fingerprint ${hash.slice(0, 16)}`); setBusy(false); };
+  const signed = c.log.findLast(l => l.what.startsWith('Quality review signed'))?.at, later = c.qa.signed && c.status !== 'final' && !!signed && c.updatedAt > signed;
   const left = ev.checks.filter(x => !x.ok), can = !left.length || NEGATIVE.includes(ev.verdict);
   return <>
     <h1 style={{ marginBottom: 18 }}>Result</h1>
@@ -183,7 +186,7 @@ export function Conclusions({ c, ev, up, go }: ViewProps) {
       {!c.followUp.length && <p>Think of the conditions, the annual audit, the risk measures and the dialogue issues. At least one line is needed.</p>}
       <EditBtn onClick={() => up(x => { x.followUp.push({ what: '', how: '', who: '', when: '' }); })}>Add a line</EditBtn>
     </Panel>}
-    {c.engagement.type === 'spot' ? <Panel title="By area"><div className="scroll"><SpotTable c={c} go={go} /></div></Panel> : <h2>Topic by topic</h2>}
+    {c.engagement.type === 'spot' ? <Panel title="By area"><Scroll label="By area"><SpotTable c={c} go={go} /></Scroll></Panel> : <h2>Topic by topic</h2>}
     {ev.domains.filter(d => d.inScope).map(d => { const o = c.overrides[d.code] ?? { conclusion: '', reason: '', approver: '', date: '' }; const so = (p: Partial<typeof o>, log?: string) => up(x => { x.overrides[d.code] = { ...o, ...p }; }, log); const pending = !!o.conclusion && !d.overridden;
       return <Fold key={d.code} head={<><b>{DOMAIN[d.code].name}</b><Pill tone={toneOf(d.conclusion)}>{CONCLUSION_LABEL[d.conclusion]}</Pill>{d.overridden && <span className="small soft">changed by hand</span>}{pending && <Pill tone="warn">Change not justified yet</Pill>}</>}>
         <p>{d.reasons.length ? d.reasons.map((r, k) => <span key={k}>{k > 0 && '; '}<Reason text={r} go={go} /></span>) : 'No weaknesses that affect the conclusion.'}</p>
@@ -196,14 +199,15 @@ export function Conclusions({ c, ev, up, go }: ViewProps) {
       <More label="Second reviewer" open={c.method.qaRequired || !!c.qa.reviewer || c.qa.signed}><div className="grid2">
         <Field label="Reviewer"><Text value={c.qa.reviewer} onChange={v => up(x => { x.qa.reviewer = v; })} /></Field><Field label="Date"><Text type="date" value={c.qa.date} onChange={v => up(x => { x.qa.date = v; })} /></Field>
         <Field label="Comments" wide><Area rows={2} value={c.qa.comment} onChange={v => up(x => { x.qa.comment = v; })} /></Field></div>
-        <div className="gap"><Check checked={c.qa.signed} onChange={v => up(x => { x.qa.signed = v; if (v) x.status = 'reviewed'; }, v ? `Quality review signed by ${c.qa.reviewer || 'reviewer'}` : 'Quality sign-off withdrawn')} label="The reviewer has checked the evidence, the ratings and the conclusions" /></div>
+        <div className="gap"><Check checked={c.qa.signed} onChange={v => up(x => { x.qa.signed = v; x.status = v ? 'reviewed' : 'review'; }, v ? `Quality review signed by ${c.qa.reviewer || 'reviewer'}` : 'Quality sign-off withdrawn')} label="The reviewer has checked the evidence, the ratings and the conclusions" /></div>
+        {later && <p className="notice gap" role="status">The assessment was changed after the reviewer signed. Ask them to look again, and then sign again.</p>}
         {c.status === 'draft' && <div className="gap"><EditBtn onClick={() => up(x => { x.status = 'review'; }, 'Submitted for review')}>Mark as ready for review</EditBtn></div>}</More>
       {c.status !== 'final' ? <><p className="gap">Finalising locks the assessment and gives it a fingerprint, so anyone can check later that nothing was changed.</p>
         <Btn kind="primary" disabled={busy || !can} onClick={finalise}>Finalise and lock</Btn>{!can && <p className="small soft gap">You can finalise when everything on the list above is done.</p>}</>
         : <><p className="gap"><Pill tone="good">Final</Pill> {c.finalised?.date} · fingerprint <span className="mono">{c.finalised?.hash.slice(0, 16)}…</span></p>
           <div className="row"><Btn onClick={async () => setSame(await fingerprint({ ...c, status: 'final' }) === c.finalised?.hash)}>Check the fingerprint</Btn><Btn onClick={() => setReopen('')}>Reopen</Btn></div>
           {same !== null && <div className={'notice gap ' + (same ? 'info' : 'bad')} role="status">{same ? 'It matches. Nothing has changed since the assessment was finalised.' : 'It does not match. The assessment has changed since it was finalised.'}</div>}
-          {reopen !== null && <div className="gap stack"><Field label="Why do you reopen it?" hint="The reason goes into the audit trail."><input value={reopen} onChange={e => setReopen(e.target.value)} /></Field><div className="row"><Btn kind="primary" disabled={!reopen.trim()} onClick={() => { updateCase(c.id, x => { x.status = 'draft'; x.finalised = null; }, `Reopened: ${reopen.trim()}`); setReopen(null); setSame(null); }}>Reopen the assessment</Btn><Btn onClick={() => setReopen(null)}>Cancel</Btn></div></div>}</>}
+          {reopen !== null && <div className="gap stack"><Field label="Why do you reopen it?" hint="The reason goes into the audit trail."><input value={reopen} onChange={e => setReopen(e.target.value)} /></Field><div className="row"><Btn kind="primary" disabled={!reopen.trim()} onClick={() => { updateCase(c.id, x => { x.status = 'draft'; x.finalised = null; x.qa.signed = false; }, `Reopened: ${reopen.trim()}`); setReopen(null); setSame(null); }}>Reopen the assessment</Btn><Btn onClick={() => setReopen(null)}>Cancel</Btn></div></div>}</>}
     </Panel>
   </>;
 }
@@ -216,14 +220,17 @@ function CopyList({ title, hint, rows, children }: { title: string; hint: string
 export function Outputs({ c, ev, go }: ViewProps) {
   const o = outputs(c, ev);
   const kinds: [string, string, string][] = [['cp', 'Conditions precedent', 'To be met before the decision or the agreement'], ['sc', 'Special conditions', 'For the agreement'], ['dialogue', 'Dialogue issues', 'For the agenda of the annual review'], ['icr', 'Scope of an internal control review', 'For the terms of reference'], ['ml', 'Points to the partner', 'For the letter to the partner; verified at the next follow-up'], ['financial', 'Financial reviews and recoveries', 'Costs that may not be eligible'], ['report', 'Reporting obligations', "For the donor's investigation function"], ['risk', 'Risk register responses', 'Measures that belong in the register']];
-  const irl = [...o.irl.map(r => `${r.id} ${r.title}: ${r.request}`), ...(o.byType.info ?? []).map(a => `${a.findingId}: ${a.text}`)];
+  // Lists for the partner leave out what belongs to a reported suspicion.
+  const secret = partnerPlan(c).secret.map(f => f.id), toPartner = ['cp', 'sc', 'ml', 'financial', 'info'], of = (t: string) => (o.byType[t] ?? []).filter(a => !toPartner.includes(t) || !secret.includes(a.findingId)), left = toPartner.some(t => of(t).length < (o.byType[t] ?? []).length);
+  const irl = [...o.irl.map(r => `${r.id} ${r.title}: ${r.request}`), ...of('info').map(a => `${a.findingId}: ${a.text}`)];
   const cand = o.icrCandidates.map(x => `${x.id} ${x.title} (rated ${x.effective})`);
-  const none = [...(irl.length ? [] : ['Information request list']), ...kinds.filter(([t]) => !(o.byType[t] ?? []).length).map(k => k[1]), ...(cand.length ? [] : ['Weak key controls'])];
+  const none = [...(irl.length ? [] : ['Information request list']), ...kinds.filter(([t]) => !of(t).length).map(k => k[1]), ...(cand.length ? [] : ['Weak key controls'])];
   return <>
     <h1>Lists to copy</h1>
     <p className="lead">Lod sorts your actions and ratings into the lists you need for letters, agreements and meetings.</p>
+    {left && <div className="notice bad"><b>Something is left out.</b> A suspicion is being reported for {secret.join(', ')}, so those actions are not in the lists for the partner. You find them under Findings.</div>}
     {irl.length > 0 && <CopyList title="Information request list" hint="Everything you asked for and have not received. Send it early." rows={irl}><ol>{irl.map((x, k) => <li key={k}>{x}</li>)}</ol></CopyList>}
-    {kinds.map(([t, title, hint]) => { const l = o.byType[t] ?? []; return l.length > 0 && <CopyList key={t} title={title} hint={hint} rows={l.map(a => `${a.text}${dueOf(a) ? ` (by ${dueOf(a)})` : ''} [${a.findingId}]`)}><ol>{l.map(a => <li key={a.id}>{a.text} <span className="small soft">{a.owner}{dueOf(a) ? `, by ${dueOf(a)}` : ''} · <button className="link" onClick={() => go('findings', a.findingId)}>{a.findingId}</button> · {a.status}</span></li>)}</ol></CopyList>; })}
+    {kinds.map(([t, title, hint]) => { const l = of(t); return l.length > 0 && <CopyList key={t} title={title} hint={hint} rows={l.map(a => `${a.text}${dueOf(a) ? ` (by ${dueOf(a)})` : ''} [${a.findingId}]`)}><ol>{l.map(a => <li key={a.id}>{a.text} <span className="small soft">{a.owner}{dueOf(a) ? `, by ${dueOf(a)}` : ''} · <button className="link" onClick={() => go('findings', a.findingId)}>{a.findingId}</button> · {a.status}</span></li>)}</ol></CopyList>; })}
     {cand.length > 0 && <CopyList title="Weak key controls" hint="Floor and critical controls at 2 or below: candidates for a deeper review" rows={cand}><ul>{cand.map(x => <li key={x}>{x}</li>)}</ul></CopyList>}
     {none.length > 0 && <p className="small soft">Nothing yet for: {none.join(', ').toLowerCase()}.</p>}
   </>;

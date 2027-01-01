@@ -1,5 +1,6 @@
 // What Lod asks the AI, how it checks the answers against the documents, and how accepted answers go into the case.
 // The AI only proposes. It never says that evidence was verified or that a rule is followed in practice, and it never reaches a conclusion.
+import { today } from '../engine/newCase';
 import { emptyRating } from '../engine/assess';
 import type { Evaluation } from '../engine/decide';
 import { answerOf, areasOf, DEEP_AREA, deepInScope, deepOf, VERDICTS } from '../engine/deep';
@@ -120,20 +121,20 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 /** Puts accepted proposals into the case. Existing notes stay. What was seen, and whether the rule is followed, is left for the person. */
 export function applyProposals(c: Case, list: Proposal[], use: { service: string; model: string }, talks?: Record<string, { role: string; date: string }>) {
   const ids: Record<string, string> = {};
-  const doc = (title: string) => ids[title] ??= (() => { const old = c.evidence.find(d => same(d.title, title)); if (old) return old.id; const id = nextId('D', c.evidence.map(d => d.id)); const t = talks?.[title]; c.evidence.push({ id, title, type: t ? 'Interview' : 'Manual or policy', date: t?.date ?? '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: t ? 'Sensitive' : 'Normal', note: '' }); return id; })();
+  const doc = (title: string) => ids[title] ??= (() => { const old = c.evidence.find(d => same(d.title, title)); if (old) return old.id; const id = nextId('D', c.evidence.map(d => d.id)); const t = talks?.[title]; c.evidence.push({ id, title, type: t ? 'Interview' : 'Manual or policy', date: t?.date ?? '', source: 'Partner', received: today(), classification: t ? 'Sensitive' : 'Normal', note: '' }); return id; })();
   for (const p of list) {
     const { item } = p, note = [p.note, ...p.sources.map(cite)].filter(Boolean).join('\n');
     p.sources.forEach(s => doc(s.doc));
     // The facts about the partner have no note of their own, so their source goes with the document.
     if (item.kind === 'f') { (c.partner as Record<string, string>)[item.field!] = p.answer; for (const s of p.sources) { const d = c.evidence.find(d => d.id === doc(s.doc))!; d.note = add(d.note, `${item.title.replace(/\?$/, '')}: ${s.label}: “${s.text}”`); } }
     else if (item.kind === 'q') { const a = DEEP_AREA[item.area!], q = a.qs.find(q => q.key === item.key)!, r = deepOf(c, a.id), old = answerOf(c, a, q); r.a[q.key] = { v: p.keep ? old.v : p.answer as DeepAnswer['v'], note: add(old.note, note) }; }
-    else { const r = c.ratings[CONTROL[item.control!].id] ??= emptyRating(); if (item.practice) tell(c, p, r, talks ?? {}); else r.design = Number(p.answer); r.observation = add(r.observation, note);
+    else { const r = c.ratings[CONTROL[item.control!].id] ??= emptyRating(); if (item.practice) tell(p, r, talks ?? {}); else r.design = Number(p.answer); r.observation = add(r.observation, note);
       for (const s of p.sources) { const id = doc(s.doc), old = r.refs.find(x => x.doc === id); if (!old) r.refs.push({ doc: id, location: s.label }); else if (!old.location.split('; ').includes(s.label)) old.location = [old.location, s.label].filter(Boolean).join('; '); } }
   }
   if (list.length) (c.ai ??= []).push({ at: new Date().toISOString(), ...use, docs: Object.keys(ids), answers: list.length, ...(talks ? { kind: 'interviews' as const } : {}) } satisfies AiUse);
 }
 /** What people say they do. It counts as told, never as seen, and it does not touch a rating that rests on stronger proof. */
-function tell(c: Case, p: Proposal, r: Rating, talks: Record<string, { role: string; date: string }>) {
+function tell(p: Proposal, r: Rating, talks: Record<string, { role: string; date: string }>) {
   const k = CONTROL[p.item.control!], roles = [...new Set(p.sources.map(s => s.doc))].map(d => talks[d]?.role).filter(Boolean);
   if (!p.keep && !['verified', 'partly', 'notprovided'].includes(r.evidence)) { r.oe = Number(p.answer); r.evidence ||= 'asserted'; }
   // Only key controls with two scales ask whether two people said the same.

@@ -1,7 +1,7 @@
 // Invented demo case: Tamarind Development Initiative (the same invented partner as Crookbook's demo).
 import { blankItem } from './spot';
 import { SPOT } from './spotAreas';
-import { allStates, applies, emptyRating, sampleFor } from './assess';
+import { applies, emptyRating, sampleFor } from './assess';
 import { CONTEXT_FACTORS, ELIGIBILITY, GATE, MUSTS } from './defaults';
 import { exceptions } from './decide';
 import { DEEP_AREA } from './deep';

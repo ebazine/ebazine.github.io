@@ -1,15 +1,16 @@
-import { DEEP_AREA } from './engine/deep';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { evaluate, overdueDays, VERDICT, type Evaluation } from './engine/decide';
 import { ENG_TYPES, engType } from './engine/defaults';
 import { demoCase } from './engine/demo';
 import { newCase } from './engine/newCase';
+import { followOn } from './engine/followOn';
 import { nextStep, steps, tools } from './engine/steps';
 import type { Case } from './engine/types';
 import { clearUndo, deleteCase, download, exportCase, fileName, load, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Panel, Pill, Text } from './ui/kit';
 import { LodName, Plumb } from './ui/Logo';
+import { Guard } from './ui/Guard';
 import { Rail, TopBar, type Entry } from './ui/Shell';
 import { FillIn, WithPartner } from './views/Exchange';
 import { ActionPlan, WordBtn } from './views/Plan';
@@ -112,7 +113,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
       {storageError && <div className="notice bad" role="alert">{storageError}</div>}
       {tool && <button className="link back" onClick={() => go('checks')}>← {step?.sections.some(x => x.view === 'testing') ? 'Other checks' : 'Extra checks'}</button>}
       {!step && !['overview', 'partner', 'fill', 'evidence'].includes(view) && <button className="link back" onClick={() => history.back()}>← Back</button>}
-      <V c={c} ev={ev} up={up} go={go} sub={sub} mode={mode} />
+      <Guard key={view} c={c}><V c={c} ev={ev} up={up} go={go} sub={sub} mode={mode} /></Guard>
       {after && !((view === 'controls' || view === 'deep' || own) && sub && sub !== 'shows') && <div className="onward noprint"><Btn kind="primary" onClick={() => go(after.view)}>Continue to {after.label.toLowerCase()} →</Btn></div>}
       {tool && !(view === 'testing' && sub) && <div className="onward noprint"><Btn onClick={() => go('checks')}>Done, back to extra checks</Btn></div>}
     </main>
@@ -130,24 +131,15 @@ function Toast() {
 function ExportDialog({ c, open, onClose }: { c: Case; open: boolean; onClose: () => void }) {
   const [pass, setPass] = useState(''), [pass2, setPass2] = useState('');
   const short = !!pass && pass.length < 12, differ = !!pass && pass !== pass2;
-  return <Modal open={open} onClose={onClose} title="Save a copy to a file">
+  const shut = () => { setPass(''); setPass2(''); onClose(); }, save = async () => { if (short || differ) return; download(await exportCase(c, pass), fileName(c)); shut(); };
+  return <Modal open={open} onClose={shut} title="Save a copy to a file" onSubmit={save}>
     <p>The file holds the whole assessment. Set a passphrase if it contains personal data, suspicions or anything sensitive, and store it where your organisation's rules allow.</p>
     <div className="stack">
       <Field label="Passphrase (optional)" hint={short ? 'Use at least 12 characters.' : 'Lod cannot recover a lost passphrase.'}><input type="password" value={pass} onChange={e => setPass(e.target.value)} autoComplete="new-password" /></Field>
       {pass && <Field label="Repeat the passphrase" hint={differ && pass2 ? 'The two do not match yet.' : undefined}><input type="password" value={pass2} onChange={e => setPass2(e.target.value)} autoComplete="new-password" /></Field>}
     </div>
-    <div className="row dlg"><Btn kind="primary" disabled={short || differ} onClick={async () => { download(await exportCase(c, pass), fileName(c)); setPass(''); setPass2(''); onClose(); }}>{pass ? 'Save with passphrase' : 'Save without passphrase'}</Btn><Btn onClick={onClose}>Cancel</Btn></div>
+    <div className="row dlg"><Btn type="submit" kind="primary" disabled={short || differ}>{pass ? 'Save with passphrase' : 'Save without passphrase'}</Btn><Btn onClick={shut}>Cancel</Btn></div>
   </Modal>;
-}
-
-/** A new case for the same partner, with the old ratings kept as "last time". */
-function followOn(c: Case, ev: Evaluation) {
-  const n = structuredClone(c); n.id = newCase().id; n.status = 'draft'; n.finalised = null; n.createdAt = n.updatedAt = new Date().toISOString();
-  for (const [k, r] of Object.entries(n.ratings)) { const prev = ev.states.find(x => x.ctrl.id === k)?.effective ?? null; n.ratings[k] = { ...r, previous: prev, design: null, oe: null, evidence: '', refs: [], observation: '', testRef: '', self: null, scopeReason: '' }; for (const x of ['parts', 'tested', 'asked', 'why'] as const) delete n.ratings[k][x]; }
-  if (n.deep) for (const [k, r] of Object.entries(n.deep)) n.deep[k] = { level: null, previous: r.level, note: '', a: {} };
-  n.questions = 2; for (const k of Object.keys(n.deep ?? {})) if (!DEEP_AREA[k]) delete n.deep![k];
-  delete n.ai; delete n.own; n.engagement.type = ''; n.log = [{ at: n.createdAt, who: n.engagement.controller, what: `Started from ${c.partner.acronym || c.partner.name} ${c.engagement.date}; previous ratings carried over` }];
-  putCase(n); nav('c', n.id, 'engagement');
 }
 
 function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
@@ -159,19 +151,20 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
   return <>
     <header className="top"><a className="brand" href="#/"><LodName size={30} /></a><span className="grow" />
       <a href="#/library">Control library</a><a href="guide.html">Guide</a><button onClick={toggle}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button></header>
-    <div className={'hero' + (cases.length ? ' compact' : '')}><div className="hero-in"><div><h1>Can this partner handle the money?</h1>
+    <main><div className={'hero' + (cases.length ? ' compact' : '')}><div className="hero-in"><div><h1>Can this partner handle the money?</h1>
       <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>
       <div className="row"><Btn kind="accent" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div></div>
       <div className="hang" aria-hidden="true"><Plumb size={190} /></div></div></div>
-    <main className="page home">
+    <div className="page home">
       {s.storageError && <div className="notice bad">{s.storageError}</div>}
+      {s.broken.map(b => <div key={b.id} className="notice bad"><b>One assessment is damaged and cannot be opened.</b> Your other assessments are not affected. <div className="row gap"><Btn small onClick={() => download(new Blob([JSON.stringify({ lod: 1, encrypted: false, case: b.raw }, null, 1)], { type: 'application/json' }), `damaged_${b.id}.lod.json`)}>Save what is left to a file</Btn><Btn small kind="danger" onClick={() => { if (confirm('Delete the damaged assessment from this computer? This cannot be undone.')) deleteCase(b.id); }}>Delete it</Btn></div></div>)}
       {cases.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">
           <div className="case-main"><h3><a href={`#/c/${c.id}/overview`}>{c.partner.name || 'Unnamed partner'}</a></h3>
             <p className="small soft">{engType(c.engagement.type)?.label ?? 'Type not chosen'} · {c.engagement.date}{c.demo ? ' · example with invented data' : ''}</p>
             <p className="small">{c.status === 'final' ? 'Final and locked' : <>Next: {nx.title.toLowerCase()}</>}{od > 0 && <> · <b style={{ color: 'var(--bad)' }}>{od} overdue</b></>}</p></div>
           <div className="case-side"><Pill tone={ev.verdict === 'INCOMPLETE' ? 'neutral' : toneOfVerdict(v.tone)}>{ev.verdict === 'INCOMPLETE' ? 'In progress' : v.short}</Pill><Meter value={scope.length ? scope.filter(x => x.status !== 'unaddressed').length / scope.length : 0} /></div>
-          <Menu label="Options"><button onClick={() => followOn(c, ev)}>Start the next assessment of this partner</button>
+          <Menu label="Options"><button onClick={() => { const n = followOn(c, ev); putCase(n); nav('c', n.id, 'engagement'); }}>Start the next assessment of this partner</button>
             <button className="danger" onClick={() => { if (confirm(`Delete the assessment of ${c.partner.name || 'this partner'} from this computer? This cannot be undone. Save a copy first if you need it.`)) deleteCase(c.id); }}>Delete</button></Menu>
         </article>; })}</div></>}
       <h2>Forms for work outside Lod</h2>
@@ -181,30 +174,33 @@ function Home({ theme, toggle }: { theme: string; toggle: () => void }) {
         <p>Everything is stored in this browser on this computer. Nothing is sent anywhere, and these pages cannot make network connections. The one exception is AI help, which is optional: if you use it, the documents you choose go to the AI service you choose. Clearing your browser data deletes your assessments, so save a copy to a file. Never record the identity of a survivor or whistleblower.</p>
         <p className="small soft">A personal project by Elies Bazine. It does not represent my employer. Check every requirement against your donor's rules and the signed agreement.</p></div>
       <NewCase open={newOpen} onClose={() => setNew(false)} /><ImportCase open={imp} onClose={() => setImp(false)} />
-    </main></>;
+    </div></main></>;
 }
 
 function NewCase({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [type, setType] = useState<string>(''), [partner, setPartner] = useState(''), [controller, setController] = useState('');
-  return <Modal open={open} onClose={onClose} title="Start an assessment">
+  const ready = !!type && !!partner.trim(), shut = () => { setType(''); setPartner(''); onClose(); };
+  const start = () => { if (!ready) return; const c = newCase({ type: type as Case['engagement']['type'], partner: partner.trim(), controller: controller.trim() }); putCase(c); shut(); nav('c', c.id, 'engagement'); };
+  return <Modal open={open} onClose={shut} title="Start an assessment" onSubmit={start}>
     <div className="stack">
       <Field label="Who are you assessing?"><Text value={partner} onChange={setPartner} placeholder="Partner's name" /></Field>
       <div className="field"><span>What kind of assessment is it?</span><Choice aria="Type of assessment" value={type} onChange={v => setType(v ?? '')} options={ENG_TYPES.map(e => ({ value: e.id as string, label: e.label, text: e.hint }))} /></div>
       <Field label="Your name (optional)"><Text value={controller} onChange={setController} /></Field>
     </div>
-    <div className="row dlg"><Btn kind="primary" disabled={!type || !partner.trim()} onClick={() => { const c = newCase({ type: type as Case['engagement']['type'], partner, controller }); putCase(c); onClose(); nav('c', c.id, 'engagement'); }}>Start</Btn><Btn onClick={onClose}>Cancel</Btn></div>
+    <div className="row dlg"><Btn type="submit" kind="primary" disabled={!ready}>Start</Btn><Btn onClick={shut}>Cancel</Btn></div>
   </Modal>;
 }
 function ImportCase({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [text, setText] = useState(''), [pass, setPass] = useState(''), [err, setErr] = useState('');
+  const [text, setText] = useState(''), [pass, setPass] = useState(''), [round, setRound] = useState(0), [err, setErr] = useState('');
   const { cases } = useStore();
   const locked = (() => { try { return !!JSON.parse(text).encrypted; } catch { return false; } })();
-  const openIt = async () => { try { const c = await readFile(text, pass); if (cases[c.id]) { c.id = newCase().id; c.log = [...c.log, { at: new Date().toISOString(), who: c.engagement.controller, what: 'Opened from a file as a copy; a case with the same ID already exists on this computer' }]; } putCase(c); onClose(); nav('c', c.id, 'overview'); }
-    catch (e) { setErr(e instanceof SyntaxError ? 'This is not a Lod file.' : (e as Error).message); } };
-  return <Modal open={open} onClose={onClose} title="Open a saved file">
-    <div className="stack"><Field label="Lod file (.lod.json)"><input type="file" accept=".json,application/json" onChange={async e => { setErr(''); const f = e.target.files?.[0]; if (f) setText(await f.text()); }} /></Field>
+  const shut = () => { setText(''); setPass(''); setErr(''); setRound(n => n + 1); onClose(); };
+  const openIt = async () => { try { const c = await readFile(text, pass); if (cases[c.id]) { c.id = newCase().id; c.log = [...c.log, { at: new Date().toISOString(), who: c.engagement.controller, what: 'Opened from a file as a copy; a case with the same ID already exists on this computer' }]; } putCase(c); shut(); nav('c', c.id, 'overview'); }
+    catch (e) { setErr((e as Error).message); } };
+  return <Modal open={open} onClose={shut} title="Open a saved file" onSubmit={() => { if (text && (!locked || pass)) openIt(); }}>
+    <div className="stack"><Field label="Lod file (.lod.json)"><input key={round} type="file" accept=".json,application/json" onChange={async e => { setErr(''); setText(''); setPass(''); const f = e.target.files?.[0]; if (f) setText(await f.text()); }} /></Field>
       {locked && <Field label="Passphrase"><input type="password" value={pass} onChange={e => setPass(e.target.value)} /></Field>}</div>
     {err && <div className="notice bad" role="alert" style={{ marginTop: 12 }}>{err}</div>}
-    <div className="row dlg"><Btn kind="primary" disabled={!text || (locked && !pass)} onClick={openIt}>Open</Btn><Btn onClick={onClose}>Cancel</Btn></div>
+    <div className="row dlg"><Btn type="submit" kind="primary" disabled={!text || (locked && !pass)}>Open</Btn><Btn onClick={shut}>Cancel</Btn></div>
   </Modal>;
 }

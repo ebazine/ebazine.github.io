@@ -6,7 +6,7 @@ import { demoCase } from '../src/engine/demo';
 import { CONTROL, CONTROLS } from '../src/engine/library';
 import { newCase } from '../src/engine/newCase';
 import { applyForm, current, parseNumber, problem } from '../src/form/apply';
-import { BOX, caseTag, CODE, decode, encode, formPages, hash, layout, MARK, MARKS, PAGE, signature, TYPES, type Desc, type Part } from '../src/form/layout';
+import { BOX, caseTag, decode, encode, formPages, hash, layout, signature, TYPES, type Desc, type Part } from '../src/form/layout';
 import { fieldName } from '../src/form/names';
 import { makeCaseForm } from '../src/form/pdf';
 import { readPage } from '../src/form/read';

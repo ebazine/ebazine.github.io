@@ -3,12 +3,14 @@ import type { Case, EngType } from './types';
 
 export const uid = (p = '') => p + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 export const now = () => new Date().toISOString();
+/** The date where the person is, not in Greenwich. */
+export const today = () => { const d = new Date(), two = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 
 export function newCase(init: { type?: EngType | ''; partner?: string; controller?: string } = {}): Case {
   return {
     id: uid('case-'), schema: 4, questions: 2, createdAt: now(), updatedAt: now(), status: 'draft',
     engagement: {
-      type: init.type ?? '', date: now().slice(0, 10), periodFrom: '', periodTo: '', controller: init.controller ?? '', programmeOfficer: '', reviewer: '',
+      type: init.type ?? '', date: today(), periodFrom: '', periodTo: '', controller: init.controller ?? '', programmeOfficer: '', reviewer: '',
       overlay: 'Rwanda', simplifiedGround: '', depthChoice: 'auto',
       modules: { forwarding: '', procurement: false, mobile: false, delivery: false, mfi: false },
     },
@@ -41,9 +43,12 @@ export async function fingerprint(c: Case): Promise<string> {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Bring older or partial files up to the current shape
+const isObject = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x);
+// Bring older or partial files up to the current shape. What is not an assessment at all is refused.
 export function normalise(raw: Partial<Case>): Case {
   const base = newCase();
+  if (!isObject(raw) || !isObject(raw.engagement) || !isObject(raw.partner)) throw new Error('not an assessment');
+  for (const [k, v] of Object.entries(base)) { const has = (raw as Record<string, unknown>)[k]; if (v && typeof v === 'object' && has !== undefined && (Array.isArray(v) ? !Array.isArray(has) : !isObject(has))) throw new Error(`${k} is damaged`); }
   const c = { ...base, ...raw } as Case;
   c.engagement = { ...base.engagement, ...(raw.engagement ?? {}), modules: { ...base.engagement.modules, ...(raw.engagement?.modules ?? {}) } };
   c.partner = { ...base.partner, ...(raw.partner ?? {}) };
@@ -53,6 +58,7 @@ export function normalise(raw: Partial<Case>): Case {
   c.testing = { ...base.testing, ...(raw.testing ?? {}), population: { ...base.testing.population, ...(raw.testing?.population ?? {}) } };
   c.method = { ...base.method, ...(raw.method ?? {}), fin: { ...base.method.fin, ...(raw.method?.fin ?? {}) } };
   c.schema = 4;
+  if (typeof c.id !== 'string' || !/^[\w-]+$/.test(c.id)) c.id = base.id; // the id is part of the address
   if (raw.questions === undefined) delete c.questions; // made with the first set of questions
   return c;
 }

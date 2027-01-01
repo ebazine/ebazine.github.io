@@ -1,5 +1,6 @@
 // The self-assessment form: what the partner fills in, how it is read, and how it goes into the case.
 // Word and PDF share these labels. They are looked for when the form comes back, so they must stay on one line and not change.
+import { today as now } from '../engine/newCase';
 import { ORG_TYPES, orgLabel } from '../engine/dac';
 import { OWN, OWN_LABEL, topicsOf, type OwnQuestion } from '../engine/own';
 import type { Case, OwnAnswer } from '../engine/types';
@@ -96,6 +97,6 @@ export const given = (r: SelfReply) => r.answers.filter(a => a.v || a.text || a.
 export function applySelf(c: Case, r: SelfReply, take: FactKey[], who: { by: string; on: string }, document: string): string {
   const facts = factRows(c, r).filter(f => take.includes(f.key) && f.put && !f.same), list = given(r); for (const f of facts) f.put!(c);
   if (list.length || r.facts.stopped || r.facts.improve) c.own = { by: who.by || c.own?.by || '', on: who.on || c.own?.on || '', answers: { ...c.own?.answers, ...Object.fromEntries(list.map(({ id, ...a }) => [id, a])) }, stopped: r.facts.stopped || c.own?.stopped || '', improve: r.facts.improve || c.own?.improve || '' };
-  if (document && !c.evidence.some(d => d.title === document)) c.evidence.push({ id: nextId('D', c.evidence.map(d => d.id)), title: document, type: 'Self-assessment', date: dateOf(who.on)?.iso ?? '', received: new Date().toISOString().slice(0, 10), source: 'Partner', classification: 'Normal', note: '' });
+  if (document && !c.evidence.some(d => d.title === document)) c.evidence.push({ id: nextId('D', c.evidence.map(d => d.id)), title: document, type: 'Self-assessment', date: dateOf(who.on)?.iso ?? '', received: now(), source: 'Partner', classification: 'Normal', note: '' });
   return [`${list.length} ${list.length === 1 ? 'answer' : 'answers'}`, facts.length && `filled in ${facts.map(f => f.label.toLowerCase()).join(', ')}`].filter(Boolean).join('; ');
 }

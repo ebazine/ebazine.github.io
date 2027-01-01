@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ViewProps } from '../App';
 import { analyse, DEPTH, PROOF, type Analysis as Result, type Depth } from '../engine/analysis';
 import { CONCLUSION_LABEL } from '../engine/assess';
-import { Btn, Empty, More, Panel, pct, Pill } from '../ui/kit';
+import { Btn, Empty, More, Panel, pct, Pill, Scroll } from '../ui/kit';
 import { toneOf } from './Overview';
 
 const LEVELS = [1, 2, 3, 4, 5];
@@ -10,12 +10,12 @@ const LEVELS = [1, 2, 3, 4, 5];
 /** How the ratings are spread, topic by topic. The number is the count of controls, so colour is never needed to read it. */
 export function ScoreTable({ a, go }: { a: Result; go?: ViewProps['go'] }) {
   const before = a.topics.some(t => t.previous !== null);
-  return <div className="scroll"><table className="scores"><thead><tr><th>Topic</th>{LEVELS.map(n => <th key={n} className="n">Rated {n}</th>)}<th className="n">Average</th>{before && <th className="n">Last time</th>}<th>Conclusion</th></tr></thead><tbody>
+  return <Scroll label="Scores by topic"><table className="scores"><thead><tr><th>Topic</th>{LEVELS.map(n => <th key={n} className="n">Rated {n}</th>)}<th className="n">Average</th>{before && <th className="n">Last time</th>}<th>Conclusion</th></tr></thead><tbody>
     {a.topics.filter(t => t.controls).map(t => <tr key={t.code}><td>{go ? <button className="link" onClick={() => go('controls', t.code)}>{t.name}</button> : t.name}</td>
       {t.counts.map((n, i) => <td key={i} className={'n' + (n ? ` cell r${i + 1}` : '')} title={`${t.name}: ${n} rated ${i + 1}`}>{n || <span className="soft">–</span>}</td>)}
       <td className="n"><b>{t.average?.toFixed(1) ?? '–'}</b></td>{before && <td className="n">{t.previous?.toFixed(1) ?? '–'}</td>}<td>{go ? <Pill tone={toneOf(t.conclusion)}>{CONCLUSION_LABEL[t.conclusion].split(' – ')[0]}</Pill> : CONCLUSION_LABEL[t.conclusion]}</td></tr>)}
     <tr className="total"><td>All topics</td>{LEVELS.map(n => <td key={n} className="n">{a.topics.reduce((s, t) => s + t.counts[n - 1], 0)}</td>)}<td className="n"><b>{a.average?.toFixed(1) ?? '–'}</b></td>{before && <td />}<td /></tr>
-  </tbody></table></div>;
+  </tbody></table></Scroll>;
 }
 
 export function FocusBars({ a }: { a: Result }) {
@@ -26,9 +26,9 @@ export function FocusBars({ a }: { a: Result }) {
 }
 
 export function DepthTable({ a, go }: { a: Result; go?: ViewProps['go'] }) {
-  return <div className="scroll"><table><thead><tr><th>Topic</th><th>Depth</th><th className="n">Controls answered</th><th className="n">Backed by documents</th><th className="n">Questions asked</th><th className="n">Strong / partly / weak</th></tr></thead><tbody>
+  return <Scroll label="Depth by topic"><table><thead><tr><th>Topic</th><th>Depth</th><th className="n">Controls answered</th><th className="n">Backed by documents</th><th className="n">Questions asked</th><th className="n">Strong / partly / weak</th></tr></thead><tbody>
     {a.topics.map(t => <tr key={t.code}><td>{go ? <button className="link" onClick={() => go('controls', t.code)}>{t.name}</button> : t.name}</td><td><b>{DEPTH[t.depth].label}</b></td><td className="n">{t.controlsDone} of {t.controls}</td><td className="n">{t.controlsDone ? pct(t.documented) : '–'}</td><td className="n">{t.questionsDone} of {t.questions}</td><td className="n">{t.questionsDone ? `${t.strong} / ${t.part} / ${t.weak}` : '–'}</td></tr>)}
-  </tbody></table></div>;
+  </tbody></table></Scroll>;
 }
 
 export function Analysis({ c, ev, go }: ViewProps) {

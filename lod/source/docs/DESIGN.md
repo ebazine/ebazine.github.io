@@ -182,5 +182,7 @@ Verdict order: not started → reject (gate) → escalate → not recommended / 
 - CSP: `connect-src 'none'`, except on `ai.html`; scripts only from the page's own origin.
 - Export as JSON, optionally encrypted (AES-256-GCM, PBKDF2-SHA256, 310,000 iterations, random salt and IV).
 - A file opened with an ID that already exists becomes a copy with a new ID; nothing is overwritten.
-- Finalising locks editing and records a SHA-256 fingerprint of the case content (excluding the log, timestamps and ID). Reopening needs a reason that goes into the trail.
+- Finalising locks editing and records a SHA-256 fingerprint of the case content (excluding the log, timestamps and ID). Reopening needs a reason that goes into the trail, and it withdraws the quality sign-off.
+- A file or a stored assessment that is damaged is refused or set aside by itself, so that it never blocks the others (`normalise`, `load`). Tabs tell each other what they have saved (`BroadcastChannel`).
+- The next assessment of a partner (`engine/followOn.ts`) keeps what is known and drops what was checked, decided or signed.
 - Methodology changes are logged with old and new values. Integrity rules cannot be switched off.

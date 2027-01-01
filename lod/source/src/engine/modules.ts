@@ -12,23 +12,24 @@ export const classify = (r: Recipient): FwdClass => {
   if (t.every(x => x === 'no')) return 'forwarding';
   return 'unclassified';
 };
-export interface FwdNode { r: Recipient; level: number; cls: FwdClass; outstanding: number; cycle: boolean }
+/** "level" is the place in the list. "step" counts only real forwarding: money that stays in the same legal entity has not been passed on. */
+export interface FwdNode { r: Recipient; level: number; step: number; from: string; cls: FwdClass; outstanding: number; cycle: boolean }
 export function forwardingTree(c: Case) {
   const byId = Object.fromEntries(c.forwarding.map(r => [r.id, r]));
   const nodes: FwdNode[] = c.forwarding.map(r => {
-    let level = 1, p = r.parentId, cycle = false; const seen = new Set([r.id]);
-    while (p && byId[p]) { if (seen.has(p)) { cycle = true; break; } seen.add(p); level++; p = byId[p].parentId; }
-    return { r, level, cls: classify(r), outstanding: Math.max(0, num(r.transferred) - num(r.liquidated)), cycle };
+    let level = 1, step = 1, from = '', p = r.parentId, cycle = false; const seen = new Set([r.id]);
+    while (p && byId[p]) { if (seen.has(p)) { cycle = true; break; } seen.add(p); level++; if (classify(byId[p]) !== 'not') step++; if (!from && classify(byId[p]) === 'forwarding') from = p; p = byId[p].parentId; }
+    return { r, level, step, from, cls: classify(r), outstanding: Math.max(0, num(r.transferred) - num(r.liquidated)), cycle };
   });
   const fwd = nodes.filter(n => n.cls === 'forwarding');
-  const first = fwd.filter(n => n.level === 1);
-  const onward = fwd.filter(n => n.level > 1);
+  const first = fwd.filter(n => n.step === 1);
+  const onward = fwd.filter(n => n.step > 1);
   const ceiling = num(c.contribution.ceiling);
   const firstPlanned = first.reduce((a, n) => a + num(n.r.planned), 0);
   // what reaches implementers = forwarded amounts not passed further down
-  const passedOn = (id: string) => fwd.filter(n => n.r.parentId === id).reduce((a, n) => a + num(n.r.planned), 0);
+  const passedOn = (id: string) => fwd.filter(n => n.from === id).reduce((a, n) => a + num(n.r.planned), 0);
   const leaves = fwd.reduce((a, n) => a + Math.max(0, num(n.r.planned) - passedOn(n.r.id)), 0);
-  const maxStep = fwd.reduce((a, n) => Math.max(a, n.level), 0);
+  const maxStep = fwd.reduce((a, n) => Math.max(a, n.step), 0);
   const any = fwd.length > 0;
   const flag = c.engagement.modules.forwarding;
   return {
@@ -65,7 +66,7 @@ export function testingStats(c: Case) {
     cash: c.testing.cash.filter(x => x.book !== null && x.cash !== null).map(x => {
       const total = num(x.cash) + num(x.vouchers), diff = total - num(x.book);
       const pct = num(x.book) ? Math.abs(diff) / num(x.book) : null;
-      return { x, total, diff, pct, flag: pct === null ? '' : pct > 0.05 ? 'Critical' : pct > 0.01 ? 'High' : 'OK' };
+      return { x, total, diff, pct, flag: pct === null ? (diff && c.status !== 'final' ? 'Critical' : 'OK') : pct > 0.05 ? 'Critical' : pct > 0.01 ? 'High' : 'OK' };
     }),
     assetMismatch: c.testing.assets.filter(a => a.match === 'no').length,
   };
@@ -75,6 +76,7 @@ export function testingStats(c: Case) {
 export function sampleNumbers(population: number, size: number, seed: string): number[] {
   let h = 2166136261;
   for (const ch of seed || 'lod') { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  h ||= 1; // zero would give the same number for ever
   const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1_000_000) / 1_000_000; };
   const picked = new Set<number>();
   const n = Math.min(size, population);

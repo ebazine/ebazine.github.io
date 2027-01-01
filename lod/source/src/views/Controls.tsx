@@ -1,7 +1,8 @@
+import { today } from '../engine/newCase';
 import { useState } from 'react';
 import { OWN_LABEL, ownOf } from '../engine/own';
 import type { ViewProps } from '../App';
-import { applies, CONCLUSION_LABEL, emptyRating, contextResult, isExtendedDepth, moduleOn, sampleFor, testText, weakParts, type CtrlState } from '../engine/assess';
+import { applies, emptyRating, contextResult, isExtendedDepth, moduleOn, sampleFor, testText, weakParts, type CtrlState } from '../engine/assess';
 import { engType } from '../engine/defaults';
 import { held, inPractice, practiceText } from '../engine/spot';
 import { areasOf, deepFor, deepInScope, deepState, homeOf, LEVELS, type DeepArea } from '../engine/deep';
@@ -9,7 +10,7 @@ import { BEAST, DOMAIN, DOMAINS } from '../engine/library';
 import type { ControlPart, Method, PartAnswer, Rating } from '../engine/types';
 import { isKey, live } from '../engine/board';
 import { Board, SubRow } from './Board';
-import { Area, Btn, Choice, EditBtn, Empty, Field, Meter, More, nextId, Num, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
+import { Area, Btn, Choice, EditBtn, Field, More, nextId, Num, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
 
 const MODULE_LABEL: Record<string, string> = { fwd: 'forwarding of funds', mfi: 'a licensed financial institution', overlay: 'the Rwanda country rules', procurement: 'substantial procurement', mobile: 'cash transfers or mobile money', delivery: 'distributions or works' };
 const LINKS: Record<string, [string, string]> = {
@@ -118,7 +119,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
   const seen = inPractice(c).find(p => p.id === ctrl.id);
   const done = s.status !== 'unaddressed', link = LINKS[ctrl.domain], strict = isKey(s);
   const addDoc = () => { const id = nextId('D', c.evidence.map(d => d.id)), title = doc.trim(); if (!title) return;
-    up(x => { x.evidence.push({ id, title, type: '', date: '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' }); const cur = x.ratings[ctrl.id] ?? emptyRating(); x.ratings[ctrl.id] = { ...cur, refs: [...cur.refs, { doc: id, location: '' }] }; }); setDoc(''); };
+    up(x => { x.evidence.push({ id, title, type: '', date: '', source: 'Partner', received: today(), classification: 'Normal', note: '' }); const cur = x.ratings[ctrl.id] ?? emptyRating(); x.ratings[ctrl.id] = { ...cur, refs: [...cur.refs, { doc: id, location: '' }] }; }); setDoc(''); };
   const raise = () => { const id = nextId('F-', c.findings.map(f => f.id)); up(x => { x.findings.push({ id, controls: [ctrl.id], title: ctrl.title, criteria: '', condition: [r.observation.trim(), ctrl.unit ? testText(r, ctrl) : '', ...weakParts(r, ctrl)].filter(Boolean).join('\n'), cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' } }); }, `Finding ${id} raised on ${ctrl.id}`); go('findings', id); };
   const t = r.tested ?? { of: null, n: null, bad: null, what: '' }, asked = r.asked ?? { a: '', b: '', same: '' as const }, setT = (p: Partial<typeof t>) => set({ tested: { ...t, ...p } }), setA = (p: Partial<typeof asked>) => set({ asked: { ...asked, ...p } });
   const high = ['High', 'Very high'].includes(contextResult(c).level ?? ''), advise = ctrl.whole ? t.of : sampleFor(t.of, high), two = !!ctrl.paper && !!ctrl.practice;
@@ -126,7 +127,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
   const raised = c.findings.filter(f => f.controls.includes(ctrl.id));
   const forward = () => after ? go('controls', after.ctrl.id, keyMode ? 'key' : undefined) : nextTopic ? go('controls', nextTopic) : go('controls');
   return <>
-    <div className="crumb"><button className="link" onClick={() => keyMode ? go('controls') : go('controls', ctrl.domain)}>← {keyMode ? 'All topics' : DOMAIN[ctrl.domain].name}</button><span className="soft">{keyMode ? 'Key controls' : DOMAIN[ctrl.domain].name}, {idx + 1} of {list.length}</span></div>
+    <div className="crumb"><button className="link" onClick={() => keyMode ? go('controls') : go('controls', ctrl.domain)}>← {keyMode ? 'All controls' : DOMAIN[ctrl.domain].name}</button><span className="soft">{keyMode ? 'Key controls' : DOMAIN[ctrl.domain].name}, {idx + 1} of {list.length}</span></div>
     <div className="strip" role="group" aria-label="Controls in this list">{list.map((x, i) => <button key={x.ctrl.id} className={`sq r${x.effective ?? 0}${x.status !== 'unaddressed' ? ' did' : ''}`} aria-current={x.ctrl.id === ctrl.id ? 'true' : undefined} title={`${i + 1}. ${x.ctrl.title}`} aria-label={`${i + 1}. ${x.ctrl.title}${x.effective ? `, rated ${x.effective}` : x.status === 'unaddressed' ? ', to do' : ''}`} onClick={() => go('controls', x.ctrl.id, keyMode ? 'key' : undefined)} />)}</div>
     <div className="one">
       <article className="ask" aria-labelledby="ctrl-title">

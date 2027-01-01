@@ -49,16 +49,19 @@ export function Btn({ children, onClick, kind, small, disabled, title, type = 'b
 }
 export function EditBtn(p: Parameters<typeof Btn>[0]) { const locked = useLocked(); return <Btn {...p} disabled={p.disabled || locked} />; }
 export const Panel = ({ title, children, right, id }: { title?: ReactNode; children: ReactNode; right?: ReactNode; id?: string }) =>
-  <section className="panel" id={id}>{(title || right) && <div className="spread" style={{ marginBottom: 10 }}>{title && <h3 style={{ margin: 0 }}>{title}</h3>}{right}</div>}{children}</section>;
+  <section className="panel" id={id}>{(title || right) && <div className="spread" style={{ marginBottom: 10 }}>{title && <h2 className="pt">{title}</h2>}{right}</div>}{children}</section>;
 export function Meter({ value, tone = 'var(--accent)' }: { value: number | null; tone?: string }) {
   return <div className="bar-meter" role="img" aria-label={value === null ? 'no data' : `${Math.round(value * 100)}%`}><i style={{ width: `${Math.max(0, Math.min(1, value ?? 0)) * 100}%`, background: tone }} /></div>;
 }
-export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/** With "onSubmit", the Enter key does the same as the main button. */
+export function Modal({ open, onClose, title, children, onSubmit }: { open: boolean; onClose: () => void; title: string; children: ReactNode; onSubmit?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
-  return <dialog ref={ref} aria-labelledby={id} onClose={onClose}><h2 id={id} style={{ marginTop: 0 }}>{title}</h2>{children}</dialog>;
+  return <dialog ref={ref} aria-labelledby={id} onClose={onClose}><h2 id={id} style={{ marginTop: 0 }}>{title}</h2>{onSubmit ? <form onSubmit={e => { e.preventDefault(); onSubmit(); }}>{children}</form> : children}</dialog>;
 }
+/** A table that may be wider than the screen. It takes focus, so that the arrow keys can move it. */
+export const Scroll = ({ label, children, framed }: { label: string; children: ReactNode; framed?: boolean }) => <div className={framed ? 'tablewrap' : 'scroll'} tabIndex={0} role="region" aria-label={label}>{children}</div>;
 export const fmtN = (n: number | null | undefined, d = 0) => typeof n === 'number' && isFinite(n) ? n.toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d }) : '–';
 export const pct = (n: number | null | undefined, d = 0) => typeof n === 'number' && isFinite(n) ? `${(n * 100).toFixed(d)}%` : '–';
 export const nextId = (prefix: string, existing: string[]) => {

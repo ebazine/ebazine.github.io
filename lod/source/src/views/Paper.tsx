@@ -68,7 +68,7 @@ function SubTopics({ subs, set, c, skip }: { subs: string[]; set: (s: string[]) 
   return <><Check checked={all} onChange={v => tick(can.map(a => a.id), v)} label="All topics" />
     <ul className="pick">{DOMAINS.map(d => { const own = can.filter(a => a.domain === d.code), n = own.filter(a => subs.includes(a.id)).length, shown = open.includes(d.code); if (!own.length) return null;
       return <li key={d.code}><div className="pick-head"><label><input type="checkbox" checked={n === own.length} ref={e => { if (e) e.indeterminate = n > 0 && n < own.length; }} onChange={() => tick(own.map(a => a.id), n < own.length)} /> <b>{d.name}</b></label>
-        <button type="button" className="link small" aria-expanded={shown} aria-label={`${shown ? 'Hide' : 'Show'} the sub-topics in ${d.name}`} onClick={() => setOpen(shown ? open.filter(x => x !== d.code) : [...open, d.code])}>{n ? `${n} of ${own.length}` : own.length} sub-topics {shown ? '▴' : '▾'}</button></div>
+        <button type="button" className="link small" aria-expanded={shown} aria-label={`${n ? `${n} of ${own.length}` : own.length} sub-topics in ${d.name}`} onClick={() => setOpen(shown ? open.filter(x => x !== d.code) : [...open, d.code])}>{n ? `${n} of ${own.length}` : own.length} sub-topics {shown ? '▴' : '▾'}</button></div>
         {shown && <div className="checks-col two">{own.map(a => <Check key={a.id} checked={subs.includes(a.id)} onChange={v => tick([a.id], v)} label={a.title} />)}</div>}</li>; })}</ul></>;
 }
 

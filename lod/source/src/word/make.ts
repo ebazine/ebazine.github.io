@@ -4,7 +4,7 @@ import { AlignmentType, Bookmark, BorderStyle, convertMillimetersToTwip as mm, D
 import JSZip from 'jszip';
 import { analyse } from '../engine/analysis';
 import { CONCLUSION_LABEL, contextResult, testText, weakParts } from '../engine/assess';
-import { dacLine, dueOf, evaluate, followUpIntensity, kpis, outputs, spotSummary, today, VERDICT } from '../engine/decide';
+import { dacLine, dueOf, evaluate, followUpIntensity, outputs, spotSummary, today, VERDICT } from '../engine/decide';
 import { ACTION_TYPES, CLOSED, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
@@ -126,7 +126,7 @@ const sign = (who: [string, string][], width: number) => table([3000, 3300, widt
 
 // ── Final report ──────────────────────────────────────────────────────
 export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
-  const c = given ?? blank(), t = !given, ev = evaluate(c), k = kpis(c, ev), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement, spot = e.type === 'spot', ss = spotStats(c);
+  const c = given ?? blank(), t = !given, ev = evaluate(c), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement, spot = e.type === 'spot', ss = spotStats(c);
   const name = c.partner.name, type = engType(e.type)?.label, final = c.status === 'final', kind = (a: Action) => ACTION_TYPES.find(x => x.id === a.type)?.label ?? '';
   const names = ['Executive summary', 'Background and purpose', 'Scope, method and limitations', spot ? 'What the spot check showed' : 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t || spot ? [] : ['Annex C. Control ratings'])];
   const label = (i: number) => names[i].startsWith('Annex') ? names[i] : `${i + 1}. ${names[i]}`;

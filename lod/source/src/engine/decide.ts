@@ -6,9 +6,10 @@ import { CONTROL, DOMAIN, newQuestions } from './library';
 import { auditAlerts, corruptionMap, deliveryCheck, disbursement, finIndicators, forwardingTree, testingStats } from './modules';
 import { failed, hasProblem, isDone, isNamed, nameOf, problemShort, problemText, spotItems, spotLimit, spotStats } from './spot';
 import { SPOT } from './spotAreas';
+import { today } from './newCase';
 import type { Action, Case, Finding } from './types';
 
-export const today = () => new Date().toISOString().slice(0, 10);
+export { today } from './newCase';
 
 // ── Exceptions (red flags from every module) ──────────────────────────
 export interface Exception { id: string; view: string; source: string; text: string; weight: 'high' | 'medium'; sub?: string; /** For the finding, if it becomes one. */ condition?: string; amount?: number | null; controls?: string[] }
@@ -70,6 +71,8 @@ export function exceptionDone(c: Case, e: Exception): boolean {
 // ── Findings and actions ──────────────────────────────────────────────
 export const findingActions = (c: Case, f: Finding) => c.actions.filter(a => a.findingId === f.id);
 export const findingOpen = (c: Case, f: Finding) => { const a = findingActions(c, f); return !a.length || a.some(x => !CLOSED(x.status)); };
+/** Closing needs proof and a name. The partner saying that it is done is not enough. */
+export const closedLoosely = (a: Action) => a.status === 'Closed – verified' ? !(a.implementationEvidence.trim() && a.verifier.trim() && a.verificationDate) : a.status === 'Closed – risk accepted' && !a.acceptanceAuthority.trim();
 export const decisionRecorded = (f: Finding) => !!(f.decision.text.trim() && f.decision.by.trim() && f.decision.date);
 export const openCritical = (c: Case) => c.findings.filter(f => f.severity === 'Critical' && findingOpen(c, f) && !decisionRecorded(f));
 export const dueOf = (a: Action) => a.revisedDue || a.originalDue;
@@ -112,7 +115,7 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
   const crit = openCritical(c);
   add('critical', 'No open critical finding without a recorded decision', !crit.length, `${crit.map(f => f.id).join(', ')} — escalate and record the management decision`, 'findings');
   const badF = c.findings.filter(f => !f.title.trim() || !f.condition.trim() || !f.severity || !findingActions(c, f).length);
-  const badA = c.actions.filter(a => !a.type || !a.text.trim() || !a.owner.trim() || !dueOf(a));
+  const badA = c.actions.filter(a => !a.type || !a.text.trim() || !a.owner.trim() || !dueOf(a) || (c.status !== 'final' && closedLoosely(a)));
   add('findings', 'Findings and actions complete', !badF.length && !badA.length, `${badF.length} finding(s) and ${badA.length} action(s) incomplete`, 'findings');
   const ts = spotStats(c);
   // Procurement files from earlier versions did not have to be complete.

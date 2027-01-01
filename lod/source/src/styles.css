@@ -3,7 +3,7 @@
 @font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(./fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD }
 @font-face { font-family: 'Atkinson Hyperlegible Next'; src: url(./fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap; unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF }
 
-:root {
+:root, .report { /* the report is white paper in both themes */
   --ground: #f5f2f4; --sheet: #fff; --well: #f8f4f7; --rule: #dcd2da; --rule-2: #ebe4e9; --edge: #ab9ba7;
   --ink: #291625; --soft: #645660; --faint: #6e606a;
   --deep: #35122f; --deep-2: #4d2545; --deep-ink: #f3e9f1; --deep-soft: #c9b0c4; --lime: #d9ef4f; --bob: var(--lime); --bob-2: #a9bf2c;
@@ -78,7 +78,7 @@ main:focus { outline: none }
 /* ── building blocks ───────────────────────────────── */
 .panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 22px; margin: 0 0 16px }
 .panel > h2:first-child { margin-top: 0 }
-.panel > .spread h3 { font-size: 19px }
+.panel .pt { font-size: 19px; margin: 0 }
 .grid2, .grid3, .grid4 { display: grid; gap: 16px 20px; align-items: start }
 .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)) } .grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)) } .grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)) }
 .grid-amt { display: grid; grid-template-columns: 1fr 100px; gap: 12px }
@@ -324,7 +324,7 @@ input.file { flex: 1 1 320px; padding: 7px }
   .q { font-size: 21px } .lh, .lr { grid-template-columns: 30px minmax(0, 1fr) 50px 50px; gap: 8px; padding: 8px } .lad { width: 44px; height: 44px } .lh { font-size: 12.5px }
   .docrow, .docrow.add:not(:has(select)) { grid-template-columns: 1fr } .docrow .btn { justify-self: start } .toolbar input[type=search] { width: 100% }
   .dock-in { flex-wrap: wrap; padding: 9px 14px } .sum { flex: 1 0 100%; margin: 0 } .dock .btn { padding-inline: 12px } .toast-wrap { bottom: 130px; width: calc(100% - 24px) }
-  .tree { margin-left: calc(var(--lv) * 14px) } .case { flex-wrap: wrap } .case-main { flex: 1 0 100% } .report { padding: 20px 16px; overflow-x: auto } .report h1 { margin-inline: -16px; padding-inline: 16px } .report-top { margin-top: 0 } .own-logo { max-width: 150px } .answer { top: 52px }
+  .tree { margin-left: calc(var(--lv) * 14px) } .case { flex-wrap: wrap } .case-main { flex: 1 0 100% } .report { padding: 20px 16px; overflow-x: auto } .report h1 { margin-inline: -16px; padding-inline: 16px } .report-top { margin-top: 0 } .own-logo { max-width: 150px } .answer { top: 52px } .strip { flex-wrap: wrap } .sq { flex: 0 0 24px; height: 24px }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 

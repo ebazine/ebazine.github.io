@@ -1,3 +1,4 @@
+import { today } from '../engine/newCase';
 import { openAi, type ViewProps } from '../App';
 import { contextNeeded, contextResult, gateNeeded } from '../engine/assess';
 import { CONTEXT_FACTORS, CONTEXT_LEVELS, ENG_TYPES, engType, GATE, SIMPLIFIED_GROUNDS } from '../engine/defaults';
@@ -119,7 +120,7 @@ export function Evidence({ c, up }: ViewProps) {
   const used: Record<string, number> = {};
   for (const r of Object.values(c.ratings)) for (const x of r.refs) used[x.doc] = (used[x.doc] ?? 0) + 1;
   return <>
-    <div className="spread"><h1>Documents</h1><EditBtn kind="primary" onClick={() => up(x => { x.evidence.push({ id: nextId('D', x.evidence.map(d => d.id)), title: '', type: '', date: '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' }); })}>Add a document</EditBtn></div>
+    <div className="spread"><h1>Documents</h1><EditBtn kind="primary" onClick={() => up(x => { x.evidence.push({ id: nextId('D', x.evidence.map(d => d.id)), title: '', type: '', date: '', source: 'Partner', received: today(), classification: 'Normal', note: '' }); })}>Add a document</EditBtn></div>
     <p className="lead">A list of what you rely on. You can also add documents while you rate a control. Lod keeps the names only, never the files. Never record the identity of a survivor or whistleblower.</p>
     {c.status !== 'final' && <p className="small soft">Do you have the partner's manuals or guidelines as files? <button className="link" onClick={() => openAi(c.id)}>AI help can read them and draft answers</button>. It is optional and needs your own account with an AI service.</p>}
     {!c.evidence.length && <Empty title="No documents yet">Add the first one here, or while you rate a control.</Empty>}

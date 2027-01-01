@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import type { ViewProps } from '../App';
 import { dueOf } from '../engine/decide';
-import { ACTION_TYPES, CLOSED } from '../engine/defaults';
-import { uid } from '../engine/newCase';
+import { CLOSED } from '../engine/defaults';
+import { today as localToday, uid } from '../engine/newCase';
 import { partnerPlan, RESPONSES, responseLabel } from '../engine/plan';
 import type { Action, Case } from '../engine/types';
 import { useLogo } from '../logo';
@@ -57,7 +57,7 @@ export function Responses({ c, up }: Pick<ViewProps, 'c' | 'up'>) {
 }
 
 function Review({ c, up, k, r, edit, drop }: { c: Case; up: ViewProps['up']; k: Card; r: Reply; edit: (f: (k: Card) => Card) => void; drop: () => void }) {
-  const today = new Date().toISOString().slice(0, 10), mine = partnerPlan(c).rows.map(x => x.a), foreign = !!r.ref && r.ref !== c.id;
+  const today = localToday(), mine = partnerPlan(c).rows.map(x => x.a), foreign = !!r.ref && r.ref !== c.id;
   const rows = r.answers.filter(x => !blank(x)).flatMap(x => { const a = mine.find(y => y.id === x.id); if (!a) return []; const m: Answer = { ...x, ...k.edits[x.id] }, dup = already(a, m), notes = remarks(c, a, m, today), clash = !!a.response?.view && !dup;
     // A second answer, or an answer to something else than what Lod now recommends, is not taken over without a decision.
     return [{ a, m, dup, notes, clash, on: !dup && (k.on[x.id] ?? !(clash || foreign || notes[0]?.startsWith('You have changed'))) }]; });
