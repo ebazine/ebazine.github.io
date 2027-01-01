@@ -8,7 +8,7 @@ export function LogoDialog({ open, onClose }: { open: boolean; onClose: () => vo
   const take = async (f?: File) => { if (!f) return; setErr(''); setNote('');
     try { const p = await prepareLogo(f), kept = setLogo(p.logo); setNote([p.pale && 'This logo is very light and may be hard to see on white paper. Use a dark version if you have one.', !kept && 'This browser could not save the logo. It is used until you close the tab.'].filter(Boolean).join(' ')); } catch (e) { setErr((e as Error).message); } };
   return <Modal open={open} onClose={onClose} title="Your logo">
-    <p>Your logo appears on the first page and at the top of every page in the final report and the action plan.</p>
+    <p>Your logo appears in the final report, the action plan, the forms and the slides, and at the top of Lod if you wish.</p>
     <div className="logo-box">{logo ? <img src={logo.src} alt="Your logo" /> : <span className="soft">No logo yet. The reports use the mark of Lod.</span>}</div>
     <Field label={logo ? 'Choose another picture' : 'Choose a picture'} hint="PNG, JPG, SVG or WebP. A dark logo on a transparent or white background works best."><input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={e => { take(e.target.files?.[0]); e.target.value = ''; }} /></Field>
     {err && <div className="notice bad gap" role="alert">{err}</div>}{note && <div className="notice gap" role="status">{note}</div>}

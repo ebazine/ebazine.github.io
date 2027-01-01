@@ -22,7 +22,7 @@ function Spot({ c }: { c: ViewProps['c'] }) {
   return <>{q.count ? <p>Picked from {fmtN(q.count)} payments{q.value ? ` with a total of ${fmtN(q.value)} ${c.contribution.currency}` : ''} ({q.source || 'source not recorded'}). {q.complete === 'yes' ? 'The total matched the financial report.' : q.complete === 'no' ? 'The total did not match the financial report.' : 'It is not recorded whether the total matched the financial report.'} {q.method}</p> : null}
     <SpotTable c={c} /><h3>Items with problems</h3><SpotProblems c={c} /></>;
 }
-export function Report({ c, ev }: ViewProps) {
+export function Report({ c, ev, go }: ViewProps) {
   const k = kpis(c, ev), sm = summary(c, ev), o = outputs(c, ev), fw = forwardingTree(c), ctx = contextResult(c);
   const ccy = c.contribution.currency || '';
   const limits = ev.states.filter(s => s.status === 'scope' || s.status === 'notprovided' || s.status === 'na');
@@ -33,7 +33,7 @@ export function Report({ c, ev }: ViewProps) {
   const tl = Object.fromEntries(ACTION_TYPES.map(t => [t.id, t.label]));
   let at = 0; const no = () => ++at;
   return <>
-    <div className="row noprint" style={{ marginBottom: 14 }}><WordBtn kind="report" c={c} label="Final report (Word)" primary /><WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" /><Btn onClick={() => print()}>Print this page</Btn><LogoBtn /></div>
+    <div className="row noprint" style={{ marginBottom: 14 }}><WordBtn kind="report" c={c} label="Final report (Word)" primary /><WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" /><Btn onClick={() => go('slides')}>Slides (PowerPoint)</Btn><Btn onClick={() => print()}>Print this page</Btn><LogoBtn /></div>
     <p className="soft small noprint">The Word report follows a standard structure and includes the action plan. You can edit it in Word or Google Docs. Empty fields are yellow.</p>
     {secret.length > 0 && <div className="notice bad noprint"><b>Do not send the report to the partner.</b> It describes {secret.map(f => f.id).join(', ')}, where a suspicion is being reported. The action plan for the partner leaves it out.</div>}
     <article className="report" tabIndex={0} aria-label="Report">

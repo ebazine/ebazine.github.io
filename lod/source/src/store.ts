@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { evaluate } from './engine/decide';
 import { normalise, now } from './engine/newCase';
 import type { Case } from './engine/types';
+import { isSealed, keyFor, newKey, seal, unseal, type Key, type Sealed } from './lock';
 
 const DB = 'lod', STORE = 'cases';
 let dbp: Promise<IDBDatabase> | null = null, conn: IDBDatabase | null = null;
@@ -16,11 +17,11 @@ function db(): Promise<IDBDatabase> {
 }
 async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const d = await db();
-  return new Promise((res, rej) => { const t = d.transaction(STORE, mode); const q = fn(t.objectStore(STORE)); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  return new Promise((res, rej) => { const t = d.transaction(STORE, mode); const q = fn(t.objectStore(STORE)); q.onsuccess = () => { if (mode === 'readonly') res(q.result); }; t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error ?? q.error); });
 }
 
-interface State { ready: boolean; cases: Record<string, Case>; storageError: string; /** Stored assessments that cannot be opened, as they are. */ broken: { id: string; raw: unknown }[]; undo: { label: string; prev: Case } | null }
-let state: State = { ready: false, cases: {}, storageError: '', broken: [], undo: null };
+interface State { ready: boolean; cases: Record<string, Case>; storageError: string; /** Stored assessments that cannot be opened, as they are. */ broken: { id: string; raw: unknown }[]; /** Assessments with a password, by id. They are in "cases" only while they are open. */ guarded: Record<string, { label: string; updatedAt: string }>; undo: { label: string; prev: Case } | null }
+let state: State = { ready: false, cases: {}, storageError: '', broken: [], guarded: {}, undo: null };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
 const set = (s: Partial<State>) => { state = { ...state, ...s }; emit(); };
@@ -30,22 +31,41 @@ export const useStore = () => useSyncExternalStore(cb => { subs.add(cb); return 
 function sound(raw: unknown): Case { const c = normalise(raw as Case); evaluate(c); return c; }
 export async function load() {
   try {
-    const all = await tx<Case[]>('readonly', s => s.getAll() as IDBRequest<Case[]>), cases: Record<string, Case> = {}, broken: State['broken'] = [];
+    const all = await tx<(Case | Sealed)[]>('readonly', s => s.getAll() as IDBRequest<(Case | Sealed)[]>), cases: Record<string, Case> = {}, broken: State['broken'] = [], guarded: State['guarded'] = {};
     // One damaged assessment must not stand in the way of the others.
-    for (const raw of all) try { cases[raw.id] = { ...sound(raw), id: raw.id }; } catch { broken.push({ id: raw.id, raw }); }
-    set({ ready: true, cases, broken });
+    for (const raw of all) if (isSealed(raw)) { guarded[raw.id] = guardOf(raw); const k = keys.get(raw.id); if (k) try { cases[raw.id] = waiting.has(raw.id) ? state.cases[raw.id] : { ...sound(await unseal(raw, k)), id: raw.id }; } catch { keys.delete(raw.id); } } else try { cases[raw.id] = { ...sound(raw), id: raw.id }; } catch { broken.push({ id: raw.id, raw }); }
+    set({ ready: true, cases, broken, guarded });
   } catch (e) {
     set({ ready: true, storageError: 'This browser does not allow local storage here (private window?). Work is kept only until the tab closes — export the case to keep it.' });
   }
 }
 const timers: Record<string, number> = {}, waiting = new Set<string>();
-const write = (id: string) => { waiting.delete(id); const c = state.cases[id]; if (c) tx('readwrite', s => s.put(c)).then(() => tell(id)).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); };
+// For an assessment with a password, "sealedNow" holds the encrypted form of the latest change, ready to be stored.
+const keys = new Map<string, Key>(), sealedNow = new Map<string, Sealed>(), turn: Record<string, number> = {}, sealing = new Set<Promise<void>>();
+const guardOf = (s: { label: string; updatedAt: string }) => ({ label: s.label, updatedAt: s.updatedAt });
+/** What may be stored now. An assessment with a password is never given out unencrypted. */
+const toStore = (id: string): Case | Sealed | undefined => keys.has(id) ? sealedNow.get(id) : state.guarded[id] ? undefined : state.cases[id];
+function sealLater(c: Case, then: (id: string) => void) {
+  const k = keys.get(c.id)!, mine = turn[c.id] = (turn[c.id] ?? 0) + 1;
+  const job: Promise<void> = seal(c, k).then(s => { if (turn[c.id] === mine && keys.get(c.id) === k) { sealedNow.set(c.id, s); then(c.id); } }).catch(() => set({ storageError: 'Saving failed. Save a copy to a file to keep your work.' })).finally(() => { sealing.delete(job); });
+  sealing.add(job);
+}
+const write = (id: string) => { const c = toStore(id); if (!c) return; waiting.delete(id); tx('readwrite', s => s.put(c)).then(() => tell(id)).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); };
 // The same assessment may be open in two tabs. Each tab tells the others what it has saved, so that none works on old answers.
 const line = typeof document !== 'undefined' && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lod') : null;
 const tell = (id: string) => line?.postMessage(id);
 if (line) line.onmessage = async e => {
-  const id = String(e.data); if (waiting.has(id)) return;
-  try { const raw = await tx<Case | undefined>('readonly', s => s.get(id) as IDBRequest<Case | undefined>); if (waiting.has(id)) return;
+  const id = String(e.data);
+  try { const raw = await tx<Case | Sealed | undefined>('readonly', s => s.get(id) as IDBRequest<Case | Sealed | undefined>);
+    if (isSealed(raw)) {
+      const k = keys.get(id); if (k && waiting.has(id)) return;
+      const open = k && await unseal(raw, k).then(sound).catch(() => null); if (open && waiting.has(id)) return;
+      // The other tab has set or changed the password. This tab then has to ask for it, and must not store what it had.
+      if (!open) { keys.delete(id); sealedNow.delete(id); waiting.delete(id); }
+      const { [id]: _, ...others } = state.cases; void _; set({ cases: open ? { ...others, [id]: open } : others, guarded: { ...state.guarded, [id]: guardOf(raw) }, undo: state.undo?.prev.id === id ? null : state.undo }); return;
+    }
+    if (state.guarded[id]) { keys.delete(id); sealedNow.delete(id); waiting.delete(id); const { [id]: _, ...g } = state.guarded; void _; set({ guarded: g }); }
+    if (waiting.has(id)) return;
     const { [id]: old, ...rest } = state.cases; if (!raw && !old) return;
     set({ cases: raw ? { ...rest, [id]: sound(raw) } : rest, undo: state.undo?.prev.id === id ? null : state.undo });
   } catch { /* the other tab keeps what it has */ }
@@ -56,12 +76,46 @@ function persist(id: string) {
   write(id); timers[id] = window.setTimeout(() => { delete timers[id]; if (waiting.has(id)) persist(id); }, 300);
 }
 /** Saves at once what is waiting to be saved, before the browser goes to another page. */
-export async function flush() { await Promise.all([...waiting].map(id => { waiting.delete(id); const c = state.cases[id]; return c && tx('readwrite', s => s.put(c)); })).catch(() => undefined); }
+export async function flush() { while (sealing.size) await Promise.all(sealing); await Promise.all([...waiting].map(id => { const c = toStore(id); waiting.delete(id); return c && tx('readwrite', s => s.put(c)); })).catch(() => undefined); }
 // Closing or reloading the page must not lose the last change.
 // The browser drops writes that are not under way when the page goes, so nothing here waits for a promise.
-function flushNow() { if (!conn || !waiting.size) return; try { const t = conn.transaction(STORE, 'readwrite'); for (const id of waiting) if (state.cases[id]) t.objectStore(STORE).put(state.cases[id]); t.commit?.(); waiting.clear(); } catch { /* the page is closing */ } }
+function flushNow() { if (!conn || !waiting.size) return; try { const t = conn.transaction(STORE, 'readwrite'); for (const id of waiting) { const c = toStore(id); if (c) t.objectStore(STORE).put(c); } t.commit?.(); waiting.clear(); } catch { /* the page is closing */ } }
 if (typeof document !== 'undefined') { addEventListener('pagehide', flushNow); addEventListener('pageshow', e => { if (e.persisted) load(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); }); }
-export function putCase(c: Case) { set({ cases: { ...state.cases, [c.id]: c } }); persist(c.id); }
+/** With "like", a new assessment gets the same password as the one it was made from. */
+export function putCase(c: Case, like?: string) {
+  const k = like ? keys.get(like) : undefined; if (k && !keys.has(c.id)) keys.set(c.id, k);
+  const mine = keys.get(c.id); set({ cases: { ...state.cases, [c.id]: c }, ...(mine && { guarded: { ...state.guarded, [c.id]: { label: mine.label, updatedAt: c.updatedAt } } }) });
+  if (mine) { waiting.add(c.id); sealLater(c, persist); } else persist(c.id);
+}
+const stored = (id: string) => tx<Case | Sealed | undefined>('readonly', s => s.get(id) as IDBRequest<Case | Sealed | undefined>);
+const without = <T,>(r: Record<string, T>, id: string) => { const { [id]: _, ...rest } = r; void _; return rest; };
+
+/** Encrypts an assessment from now on, or changes its password. It counts only when the encrypted form has been stored. */
+export async function setPassword(id: string, password: string, label: string): Promise<void> {
+  const k = await newKey(password, label.trim()), c = state.cases[id]; if (!c) throw new Error('not open');
+  turn[id] = (turn[id] ?? 0) + 1; const s = await seal(c, k);
+  // The key counts from here, so that a change made while this is being stored cannot be written unencrypted after it.
+  const before = keys.get(id), last = sealedNow.get(id); keys.set(id, k); sealedNow.set(id, s);
+  try { await tx('readwrite', o => o.put(s)); } catch (e) { if (before && last) { keys.set(id, before); sealedNow.set(id, last); } else { keys.delete(id); sealedNow.delete(id); } throw e; }
+  set({ guarded: { ...state.guarded, [id]: guardOf(s) }, undo: null }); tell(id);
+  if (state.cases[id] !== c) putCase(state.cases[id]); // something was changed in the meantime
+}
+/** True when the password is right. */
+export async function checkPassword(id: string, password: string): Promise<boolean> { const s = await stored(id); if (!isSealed(s)) return false; try { await unseal(s, await keyFor(s, password)); return true; } catch { return false; } }
+export async function removePassword(id: string): Promise<void> {
+  const c = state.cases[id]; if (!c || !keys.has(id)) throw new Error('not open'); await flush();
+  await tx('readwrite', o => o.put(c)); keys.delete(id); sealedNow.delete(id); set({ guarded: without(state.guarded, id) }); tell(id); if (state.cases[id] !== c) putCase(state.cases[id]);
+}
+export async function unlock(id: string, password: string): Promise<void> {
+  const s = await stored(id); if (!isSealed(s)) { await load(); return; }
+  const k = await keyFor(s, password); let raw: unknown;
+  try { raw = await unseal(s, k); } catch { throw new Error('The password is not right. Check capital letters and the keyboard language.'); }
+  let c: Case; try { c = { ...sound(raw), id }; } catch { throw new Error('The password is right, but the assessment is damaged.'); }
+  keys.set(id, k); set({ cases: { ...state.cases, [id]: c }, guarded: { ...state.guarded, [id]: guardOf(s) } });
+}
+/** Saves, and then loads the page anew. That takes the keys and the answers out of the memory. */
+export async function lockAll() { await flush(); location.reload(); }
+export const anyOpen = () => Object.keys(state.guarded).some(id => state.cases[id]);
 export function updateCase(id: string, fn: (c: Case) => void, logWhat?: string, undoLabel?: string) {
   const cur = state.cases[id]; if (!cur) return;
   if (cur.status === 'final' && !logWhat?.startsWith('Reopened')) return;
@@ -76,9 +130,8 @@ export function updateCase(id: string, fn: (c: Case) => void, logWhat?: string, 
 export function undoLast() { const u = state.undo; if (u) { putCase(u.prev); set({ undo: null }); } }
 export const clearUndo = () => set({ undo: null });
 export async function deleteCase(id: string) {
-  const { [id]: _, ...rest } = state.cases; void _; waiting.delete(id);
-  set({ cases: rest });
-  set({ broken: state.broken.filter(b => b.id !== id) });
+  const { [id]: _, ...rest } = state.cases; void _; waiting.delete(id); keys.delete(id); sealedNow.delete(id);
+  set({ cases: rest, guarded: without(state.guarded, id), broken: state.broken.filter(b => b.id !== id) });
   await tx('readwrite', s => s.delete(id)).then(() => tell(id)).catch(() => undefined);
 }
 

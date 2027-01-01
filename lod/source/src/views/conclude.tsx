@@ -53,7 +53,7 @@ export function Findings({ c, up, go, sub }: ViewProps) {
   const rank = { Critical: 0, High: 1, '': 2, Medium: 3, Low: 4 };
   const order = c.findings.map((f, i) => ({ f, i })).sort((a, b) => Number(!findingOpen(c, a.f)) - Number(!findingOpen(c, b.f)) || rank[a.f.severity] - rank[b.f.severity]);
   return <>
-    <div className="spread"><h1>Findings</h1><EditBtn kind="primary" onClick={add}>Add a finding</EditBtn></div>
+    <div className="spread"><h1>Findings</h1><div className="row">{c.findings.length > 0 && <Btn onClick={() => go('slides')}>Make slides</Btn>}<EditBtn kind="primary" onClick={add}>Add a finding</EditBtn></div></div>
     <p className="lead">What is wrong, and what you recommend. The partner's response comes under Action plan. Write facts, not names of whistleblowers or survivors.</p>
     <div className="notice"><b>Do you suspect corruption?</b> Report it to the donor's investigation function at once. Then add it here as a critical finding with the action “Reporting obligation”.</div>
     {!c.findings.length && <Empty title="No findings yet">Raise one from a control or a red flag, or add it here.</Empty>}

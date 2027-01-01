@@ -34,6 +34,18 @@ Optional, and only for full appraisals and amendments. The partner answers up to
 
 Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. The partner answers in a form, as Word or fillable PDF, and Lod reads the returned file into the action plan. Lod makes the final report and an action plan for the partner as Word files, and blank templates of them. They have the look of Lod, and carry your own logo if you add one. See `docs/DESIGN.md`.
 
+## Slides
+
+A PowerPoint presentation of the findings, before or after the management response. The version for the partner leaves out the donor's own measures, the conclusion, the comments on the answers and any finding where a suspicion is being reported. The version for the user's own organisation has everything and is marked as internal. The text and tables can be changed in PowerPoint, and the whole text is in the speaker notes.
+
+## Appearance
+
+Seven colour schemes, or the two colours of the user's own organisation; text size, typeface, space, light or dark, and logo. The files that Lod makes use the same colours. A small file carries the look to a colleague. Lod adjusts the colours so that text stays readable.
+
+## Password
+
+A single assessment can have a password. It is then stored encrypted in the browser (AES-256-GCM, key from PBKDF2-SHA256 with 600,000 rounds) and locks by itself. A lost password cannot be recovered, and downloaded files are not covered by it.
+
 ## Type of organisation and support
 
 Both follow the OECD DAC: the channels of delivery for the organisation and the co-operation modalities for the support. The lists are in `src/engine/dac.ts`.
@@ -92,6 +104,8 @@ The build uses relative paths (`base: './'`), so `dist/` can be served from any 
 src/engine/   decision logic, no UI — types, library, assess, modules, decide, steps (the guided process), demo
 src/data/     control library and Bestiary extract (JSON)
 src/views/    Overview, prepare, Controls, assess (extra checks), conclude, Report, admin
+src/slides/   slides: plan.ts decides what goes on them, make.ts draws them
+src/look.ts   appearance; src/lock.ts   encryption of one assessment
 src/ui/       shared components
 tests/        engine tests — each review counter-example is a test
 docs/         design notes and the response to the external review

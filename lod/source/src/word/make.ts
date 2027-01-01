@@ -15,12 +15,13 @@ import { newCase } from '../engine/newCase';
 import { findingOf, partnerPlan, planOrder, planStats, PRIORITIES, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
 import type { Action, Case, Finding } from '../engine/types';
 import type { Logo } from '../logo';
+import { fileLook } from '../look';
 import { BY, FIELDS, formRows, given as answered, HOW, ON, PROPOSAL, proposal, REC, REF, type Key } from '../respond/form';
 import { ANSWER, ANSWERS, FACTS, fieldName, known, QUESTION, SELF_HEADS, SELF_HOW, SELF_INTRO, showAsk, SHOWS, WORKS, type Fact } from '../respond/self';
 import { bytes, FONTS, LOD_MARK } from './brand';
 
-// The same colours and typefaces as the website: see styles.css.
-const INK = '291625', SLATE = '35122F', BRASS = '8A3A7C', LINK = '7A2F6D', LIME = 'D9EF4F', SOFT = '645660', RULE = 'D2C6CF', WELL = 'F7F2F6', FONT = 'Atkinson Hyperlegible Next', HEADFONT = 'Familjen Grotesk';
+// The same colours and typefaces as the page: Lod's own, or what the user has chosen under Appearance. Set anew for each file.
+let INK = '', SLATE = '', BRASS = '', LINK = '', LIME = '', SOFT = '', RULE = '', WELL = '', PALE = '', FONT = '', HEADFONT = '', ownFonts = true;
 const TONE: Record<string, string> = { Critical: 'F2C5BC', Urgent: 'F2C5BC', High: 'F6DBC3', Medium: 'F3EBC6', Low: 'D9EACF' };
 const PORTRAIT = 9638, LANDSCAPE = 14570;
 const SEVERITY = [['Critical', 'Fraud, illegality or loss is likely or has happened, or a control that must exist is missing. Needs a decision by management at once.'], ['High', 'A key control does not work. Money or people are exposed.'], ['Medium', 'A control works only in part. The exposure is limited.'], ['Low', 'An improvement that makes a working control better.']];
@@ -40,12 +41,17 @@ const li = (x: Bit | Bit[]) => new Paragraph({ children: runs(x), numbering: { r
 const guide = (x: string) => new Paragraph({ children: [new TextRun({ text: x, italics: true, color: SOFT })], spacing: { after: 120 }, border: { left: { style: BorderStyle.SINGLE, size: 18, color: BRASS, space: 8 } } });
 const h2 = (t: string) => new Paragraph({ text: clean(t), heading: HeadingLevel.HEADING_2 });
 type Cell = Bit | Bit[] | { x: Bit | Bit[]; fill?: string; span?: number; head?: boolean };
-const line = { style: BorderStyle.SINGLE, size: 4, color: RULE }, none = { style: BorderStyle.NONE, size: 0, color: 'auto' }, borders = { top: line, bottom: line, left: none, right: none }, bare = { top: none, bottom: none, left: none, right: none };
+let line = { style: BorderStyle.SINGLE, size: 4, color: RULE };
+const none = { style: BorderStyle.NONE, size: 0, color: 'auto' }, bare = { top: none, bottom: none, left: none, right: none };
+function dress() {
+  const f = fileLook(); [INK, SLATE, BRASS, LINK, LIME, SOFT, RULE, WELL, PALE] = [f.ink, f.deep, f.accent, f.link, f.mark, f.soft, f.rule, f.well, f.pale]; ownFonts = !f.font; FONT = f.font || 'Atkinson Hyperlegible Next'; HEADFONT = f.font || 'Familjen Grotesk';
+  line = { style: BorderStyle.SINGLE, size: 4, color: RULE };
+}
 function table(widths: number[], head: string[] | null, rows: Cell[][], size = 19, together = false) {
   const total = widths.reduce((x, y) => x + y, 0);
   const row = (r: Cell[], isHead: boolean, last = false) => { let at = 0; return new TableRow({ tableHeader: isHead, cantSplit: true, children: r.map(c => {
     const o = typeof c === 'object' && 'x' in c ? c : { x: c as Bit | Bit[] }, span = o.span ?? 1, w = widths.slice(at, at + span).reduce((x, y) => x + y, 0); at += span; const h = isHead || o.head, fill = o.fill ?? (isHead ? SLATE : h ? WELL : undefined);
-    return new TableCell({ columnSpan: span, width: { size: w, type: WidthType.DXA }, borders, verticalAlign: VerticalAlign.TOP, margins: { top: 60, bottom: 60, left: 90, right: 90 }, shading: fill ? { type: ShadingType.CLEAR, fill, color: 'auto' } : undefined, children: [new Paragraph({ children: runs(o.x, size, h, isHead ? 'FFFFFF' : undefined), keepNext: isHead || together && !last })] });
+    return new TableCell({ columnSpan: span, width: { size: w, type: WidthType.DXA }, borders: { top: line, bottom: line, left: none, right: none }, verticalAlign: VerticalAlign.TOP, margins: { top: 60, bottom: 60, left: 90, right: 90 }, shading: fill ? { type: ShadingType.CLEAR, fill, color: 'auto' } : undefined, children: [new Paragraph({ children: runs(o.x, size, h, isHead ? 'FFFFFF' : undefined), keepNext: isHead || together && !last })] });
   }) }); };
   return new Table({ width: { size: total, type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [...(head ? [row(head, true)] : []), ...rows.map((r, i) => row(r, false, i === rows.length - 1))] });
 }
@@ -67,7 +73,7 @@ function cover(title: string, lines: Bit[][], mark: string, wide: boolean, logo?
     new Paragraph({ children: [], spacing: { after: 0, line: 200 } }),
     new Table({ width: { size: paper + 2 * over, type: WidthType.DXA }, indent: { size: -1134 - over, type: WidthType.DXA }, columnWidths: [paper + 2 * over], layout: TableLayoutType.FIXED, borders: { ...bare, insideHorizontal: none, insideVertical: none }, rows: [new TableRow({ children: [
       new TableCell({ width: { size: paper + 2 * over, type: WidthType.DXA }, shading: { type: ShadingType.CLEAR, fill: SLATE, color: 'auto' }, margins: { top: 480, bottom: 420, left: 1134 + over, right: 1134 + over }, borders: { ...bare, bottom: { style: BorderStyle.SINGLE, size: 36, color: LIME } },
-        children: [new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: clean(title), color: 'FFFFFF' })] }), ...lines.map((x, i) => new Paragraph({ children: runs(x, i ? 22 : 28, false, x.some(y => typeof y === 'object' && y.ask) ? undefined : 'F0E3ED'), spacing: { after: 40 } }))] })] })] }),
+        children: [new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: clean(title), color: 'FFFFFF' })] }), ...lines.map((x, i) => new Paragraph({ children: runs(x, i ? 22 : 28, false, x.some(y => typeof y === 'object' && y.ask) ? undefined : PALE), spacing: { after: 40 } }))] })] })] }),
     new Paragraph({ children: [], spacing: { after: 160 } }),
   ];
 }
@@ -87,7 +93,7 @@ async function pack(title: string, mark: string, logo: Logo | null | undefined, 
   const sections: ISectionOptions[] = parts.map(x => { const width = x.wide ? LANDSCAPE : PORTRAIT; return { properties: { page: page(x.wide, !!x.cover) }, children: x.children,
     headers: { default: new Header({ children: x.cover ? [new Paragraph({ children: [], spacing: { line: 20 } })] : [new Paragraph({ spacing: { line: 240, lineRule: LineRuleType.AUTO }, tabStops: [{ type: TabStopType.RIGHT, position: width }], border: { bottom: { ...line, space: 5 } }, children: [...emblem(logo, 110, logo ? 20 : 15), new TextRun({ text: `\t${clean(mark)}`, size: 17, bold: true, color: SOFT })] })] }) },
     footers: { default: new Footer({ children: [new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: width }], children: [new TextRun({ size: 17, color: SOFT, children: [clean(title), '\t', PageNumber.CURRENT, ' of ', PageNumber.TOTAL_PAGES] })] })] }) } }; });
-  const doc = new Document({ title: clean(title), creator: 'Lod', description: '', sections, fonts: FONTS() as never,
+  const doc = new Document({ title: clean(title), creator: 'Lod', description: '', sections, ...(ownFonts && { fonts: FONTS() as never }),
     styles: { default: { document: { run: { font: FONT, size: 22, color: INK, language: { value: 'en-GB' } }, paragraph: { spacing: { line: 264, lineRule: LineRuleType.AUTO } } }, title: head(58, 0, 80), heading1: { ...head(31, 400, 140), paragraph: { ...head(31, 400, 140).paragraph, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: BRASS, space: 3 } } } }, heading2: head(24, 260, 80) } },
     numbering: { config: [{ reference: 'dots', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 425, hanging: 283 } } } }] }] } });
   // Word has refused files with folder entries in the ZIP, so they are left out.
@@ -126,6 +132,7 @@ const sign = (who: [string, string][], width: number) => table([3000, 3300, widt
 
 // ── Final report ──────────────────────────────────────────────────────
 export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
+  dress();
   const c = given ?? blank(), t = !given, ev = evaluate(c), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement, spot = e.type === 'spot', ss = spotStats(c);
   const name = c.partner.name, type = engType(e.type)?.label, final = c.status === 'final', kind = (a: Action) => ACTION_TYPES.find(x => x.id === a.type)?.label ?? '';
   const names = ['Executive summary', 'Background and purpose', 'Scope, method and limitations', spot ? 'What the spot check showed' : 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t || spot ? [] : ['Annex C. Control ratings'])];
@@ -170,7 +177,7 @@ export async function reportDocx(given?: Case, logo?: Logo | null): Promise<Uint
 
     h1(3), ...g('One line for each area. Explain every conclusion that is not “Adequate”.'),
     ...(spot ? spotResults(c) : [t ? table([3300, 2000, 4338], ['Area', 'Conclusion', 'Main reasons'], ['Governance', 'Financial management', 'Procurement', 'Human resources and payroll', 'Anti-corruption', 'Safeguarding'].map(x => [x, val('', 'Conclusion'), val('', 'Reasons')]), 20)
-      : table([2750, 1080, 1020, 1900, 2888], ['Area', 'Reviewed', 'Average', 'Conclusion', 'Main reasons'], ev.domains.filter(d => d.inScope).map(d => [DOMAIN[d.code].name, `${d.addressed} of ${d.inScope}`, d.average?.toFixed(1) ?? '–', `${CONCLUSION_LABEL[d.conclusion]}${d.overridden ? ` (changed from “${CONCLUSION_LABEL[d.computed]}”, approved by ${c.overrides[d.code].approver}: ${c.overrides[d.code].reason})` : ''}`, d.reasons.map(plain).join('; ') || '–'])),
+      : table([2650, 1220, 1120, 1850, 2798], ['Area', 'Reviewed', 'Average', 'Conclusion', 'Main reasons'], ev.domains.filter(d => d.inScope).map(d => [DOMAIN[d.code].name, `${d.addressed} of ${d.inScope}`, d.average?.toFixed(1) ?? '–', `${CONCLUSION_LABEL[d.conclusion]}${d.overridden ? ` (changed from “${CONCLUSION_LABEL[d.computed]}”, approved by ${c.overrides[d.code].approver}: ${c.overrides[d.code].reason})` : ''}`, d.reasons.map(plain).join('; ') || '–'])),
     gap(), ...(t ? [] : [p('Ratings run from 1 (missing) to 5 (leading). The average is for information and does not decide the conclusion.')]), ...(ss.entered ? [h2('What the spot check showed'), p(spotSummary(c)), ...spotResults(c)] : [])]),
 
     h1(4, true), ...g('One table for each finding. Build it in five parts: what you found, what it should have been, why it happened, what it leads to, and what you recommend. Recommend something that removes the cause, that one function can do, and that can be checked afterwards.'),
@@ -217,6 +224,7 @@ function spotResults(c: Case): Block[] {
 // ── Working papers for the spot check ─────────────────────────────────
 /** One page for each item, to take along and tick by hand. With a case, what is already known and answered is filled in. */
 export async function spotDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
+  dress();
   const t = !given, c = given ?? blank(), s = spotStats(c), items = t ? SPOT_AREAS.map(a => blankItem('', a.id)) : s.items, ccy = c.contribution.currency, mark = `INTERNAL${c.demo ? ' · INVENTED DATA' : ''}`, e = c.engagement, q = c.testing.population;
   const front: Block[] = [
     ...cover('Spot check', [[val(c.partner.name, 'Name of the partner'), ...(c.contribution.title || t ? [': ', val(c.contribution.title, 'Project')] : [])], ...(c.demo ? [['Example with invented data.']] : [])], mark, false, logo),
@@ -237,6 +245,7 @@ export async function spotDocx(given?: Case, logo?: Logo | null): Promise<Uint8A
 // ── Management response form ──────────────────────────────────────────
 /** The partner's part of the action plan, to fill in and send back. Lod reads the answers from the fields: see respond/read.ts. */
 export async function responseDocx(given?: Case, logo?: Logo | null, o: { until?: string; unanswered?: boolean } = {}): Promise<Uint8Array> {
+  dress();
   const t = !given, c = given ?? blank(), rows = t ? c.actions.map(a => ({ a, f: findingOf(c, a)! })) : formRows(c, o.unanswered), slots: Slot[] = [], w = [2700, PORTRAIT - 2700];
   const slot = (s: Slot): Cell => ({ x: `⟦${slots.push(s) - 1}⟧`, fill: 'FBF6E6' }), row = (k: string, v: Cell): Cell[] => [{ x: k, head: true }, v], kind = (k: Key) => k === 'view' ? 'choice' as const : k === 'due' ? 'date' as const : k === 'text' || k === 'plan' ? 'long' as const : 'text' as const;
   const findings = [...new Set(rows.map(x => x.f))], mark = `CONFIDENTIAL${c.demo ? ' · INVENTED DATA' : ''}`, who = c.partner.name;
@@ -257,6 +266,7 @@ export async function responseDocx(given?: Case, logo?: Logo | null, o: { until?
 // ── Self-assessment form ──────────────────────────────────────────────
 /** What the partner says about itself, before the review. Without a case it is a blank form with every question. See respond/self.ts. */
 export async function selfDocx(c?: Case, logo?: Logo | null, o: { until?: string } = {}): Promise<Uint8Array> {
+  dress();
   const slots: Slot[] = [], w = [2700, PORTRAIT - 2700], now = c ? known(c) : {}, who = c?.partner.name ?? '', mark = `CONFIDENTIAL${c?.demo ? ' · INVENTED DATA' : ''}`;
   const slot = (tag: string, name: string, ask: string, kind: Slot['kind'], value = '', options?: string[]): Cell => ({ x: `⟦${slots.push({ tag, name, ask, value, kind, options }) - 1}⟧`, fill: 'FBF6E6' }), row = (k: string, v: Cell): Cell[] => [{ x: k, head: true }, v];
   const about = (f: Fact): Cell[] => row(f.label, slot(`f/${f.key}`, f.label, f.ask, f.options ? 'choice' : f.lines > 1 ? 'long' : 'text', now[f.key], f.options));
@@ -277,6 +287,7 @@ export async function selfDocx(c?: Case, logo?: Logo | null, o: { until?: string
 
 // ── Action plan for the partner ───────────────────────────────────────
 export async function planDocx(given?: Case, logo?: Logo | null): Promise<Uint8Array> {
+  dress();
   const t = !given, all = given ?? blank(), rows = t ? all.actions.map(a => ({ a, f: findingOf(all, a)! })) : partnerPlan(all).rows;
   // Everything below sees only what the partner may see. What was left out is not mentioned either.
   const c: Case = { ...all, findings: all.findings.filter(f => rows.some(x => x.f === f)), actions: rows.map(x => x.a) };

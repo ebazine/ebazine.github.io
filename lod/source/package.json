@@ -1,7 +1,7 @@
 {
   "name": "lod",
   "private": true,
-  "version": "4.2.1",
+  "version": "5.0.0",
   "description": "Lod — partner control assessment across the grant cycle",
   "author": "Elies Bazine",
   "license": "MIT",
@@ -19,6 +19,7 @@
     "jszip": "^3.10.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "pptxgenjs": "^4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tesseract.js": "^7.0.0"

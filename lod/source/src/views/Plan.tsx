@@ -35,6 +35,7 @@ export function ActionPlan({ c, up, go, sub }: ViewProps) {
         <p>{s.answered < s.asked ? 'The whole plan, with the answers so far, an overview, the reporting dates and a page for signatures. Send it when the answers are in and you agree on them.' : 'The agreed plan, with an overview, the reporting dates and a page for signatures.'}</p>
         <WordBtn kind="plan" c={c} label="Action plan for the partner (Word)" />
       </Panel>}
+      <Panel title="Present it"><p>Slides of the findings for a meeting, before or after the management response.</p><Btn onClick={() => go('slides')}>Make slides (PowerPoint)</Btn></Panel>
       <Panel title="Reporting to the donor">
         <div className="grid4"><Field label="How often?"><Select value={rep.frequency} blank="Choose…" onChange={setRep('frequency')} options={FREQUENCIES.map(f => f.id)} /></Field><Field label="First progress report"><Text type="date" value={rep.first} onChange={setRep('first')} /></Field>
           <Field label="To whom?"><Text value={rep.to} placeholder="Such as the programme officer" onChange={setRep('to')} /></Field><Field label="In what form?"><Text value={rep.how} placeholder="Such as this plan, updated, with proof" onChange={setRep('how')} /></Field></div>

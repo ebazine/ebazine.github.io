@@ -23,6 +23,7 @@ Lod borrows Varde's calm working layout (one task on the page, help beside it), 
 - **Type:** Familjen Grotesk for headings and figures, as on the front page of the site; Atkinson Hyperlegible Next for text, chosen for reading long control descriptions. Both OFL.
 - **Pills** carry a glyph (`✓ ! ✕ ○`) so status reads without colour.
 - **Dark theme** follows the system or a toggle.
+- **The user's own look** (`src/look.ts`): two colours, a main one and one for highlights. The rest of the palette is worked out from them in OKLCH. It keeps the lightness of Lod's own palette and moves it where the contrast would fall below 4.5:1, which a test checks for any pair of colours. Rating colours stay. Text size works through `rem`. The look is kept in local storage and not in the case. The paper form does not follow it, because the reader of scans expects fixed places and tones.
 - **Responsive:** down to phone width; the steps shrink to their numbers and the help moves below the question.
 - **Print:** the report page prints as an A4 document with the classification line.
 
@@ -93,6 +94,12 @@ Version 4.0 gave the later features a place of their own. The decision rules and
 - The assessment type `spot` has no controls in scope. Its verdict rests on the items: the questioned share of the money looked at, against `spotLimit`.
 - The ledger is never stored, only the chosen payments and the totals.
 - The type is not on the paper form, since a new box would make printed forms unreadable.
+
+## Slides
+
+- `slides/plan.ts` decides the content and `slides/make.ts` draws it, so the page can list the slides before the file is made and the tests can read what the partner gets to see.
+- For the partner it uses the same selection as the action plan (`partnerPlan`). A finding with a reporting action is left out whole, also from the counts and the amounts. The page says so to the user; the slides do not.
+- Severity and answers are always written out, never shown by colour alone. Text is as large as the slide allows. What is shortened is whole in the speaker notes.
 
 ## Management response form
 
@@ -180,6 +187,7 @@ Verdict order: not started → reject (gate) → escalate → not recommended / 
 
 - IndexedDB store `lod/cases`; no server.
 - CSP: `connect-src 'none'`, except on `ai.html`; scripts only from the page's own origin.
+- **Password on one assessment** (`src/lock.ts`, `src/store.ts`): the record is stored as AES-256-GCM with a key from PBKDF2-SHA256 (600,000 rounds, random salt), a new IV for each write, and the ID as additional data, so that a record cannot take the place of another. The key is only in the memory of the page. What stays readable is the ID, the label and the time of the last change. `toStore` never hands out a plain record for an assessment that has a password. A write that cannot be encrypted is not made.
 - Export as JSON, optionally encrypted (AES-256-GCM, PBKDF2-SHA256, 310,000 iterations, random salt and IV).
 - A file opened with an ID that already exists becomes a copy with a new ID; nothing is overwritten.
 - Finalising locks editing and records a SHA-256 fingerprint of the case content (excluding the log, timestamps and ID). Reopening needs a reason that goes into the trail, and it withdraws the quality sign-off.

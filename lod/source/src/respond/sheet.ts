@@ -2,14 +2,15 @@
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFHexString, PDFName, rgb, StandardFonts, type PDFFont, type PDFPage, type PDFTextField } from 'pdf-lib';
 import type { Logo } from '../logo';
+import { fileLook } from '../look';
 import { bytes, FONTS, LOD_MARK } from '../word/brand';
 
 const hex = (h: string) => rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4), 16) / 255);
-const INK = hex('291625'), SLATE = hex('35122F'), BRASS = hex('8A3A7C'), SOFT = hex('645660'), RULE = hex('D2C6CF'), WELL = hex('F7F2F6'), PAPER = hex('FBF6E6'), WHITE = rgb(1, 1, 1), PALE = hex('F0E3ED');
+const PAPER = hex('FBF6E6'), WHITE = rgb(1, 1, 1);
 const PW = 595, PH = 842, L = 48, W = PW - 2 * L, LAB = 130, TOP = 74, END = PH - 58;
 
 export async function sheet(o: { title: string; name: string; lines: string; demo?: boolean; logo?: Logo | null }) {
-  const logo = o.logo;
+  const logo = o.logo, look = fileLook(), INK = hex(look.ink), SLATE = hex(look.deep), BRASS = hex(look.accent), SOFT = hex(look.soft), RULE = hex(look.rule), WELL = hex(look.well), PALE = hex(look.pale);
   const doc = await PDFDocument.create(); doc.registerFontkit(fontkit); const [text, head] = FONTS(), plainFont = { subset: true, features: { liga: false } };
   const body = await doc.embedFont(text.data, plainFont), bold = await doc.embedFont(text.bold, plainFont), big = await doc.embedFont(head.data, plainFont), helv = await doc.embedFont(StandardFonts.Helvetica), known = new Set(body.getCharacterSet()), type = new Set(helv.getCharacterSet());
   const safe = (s: string, set = known) => [...s.normalize('NFC').replace(/≥\s*/g, 'at least ').replace(/≤\s*/g, 'at most ').replace(/→/g, '–').replace(/[^\S\n]/g, ' ')].map(ch => ch === '\n' || set.has(ch.codePointAt(0)!) ? ch : [...ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '')].map(x => set.has(x.codePointAt(0)!) ? x : /[\p{L}\p{N}\p{S}]/u.test(x) ? '?' : '').join('')).join('');
@@ -36,7 +37,7 @@ export async function sheet(o: { title: string; name: string; lines: string; dem
   const list = (id: string, k: string, hint: string, options: string[], value: string, width: number, tip = `${k}. ${hint}`) => { const h = Math.max(36, hint ? 21 + wrap(hint, 7.5, LAB - 14).length * 9.5 : 0); need(h); box(L, y, LAB - 4, h); label(k, hint); const d = form.createDropdown(id); d.addOptions(options); if (value) d.select(value); d.addToPage(p!, { x: L + LAB, y: PH - y - 31, width, height: 26, font: helv, backgroundColor: PAPER, borderColor: BRASS, borderWidth: 0.7, textColor: INK }); d.setFontSize(10); describe(d, tip); y += h; rule(y); };
 
   page(true); emblem(L, logo ? 30 : 36, 190, logo ? 50 : 36); right(mark, 58, 8.5, bold);
-  const sub = [...wrap(o.lines, 13, W).slice(0, 3), ...(o.demo ? ['Example with invented data.'] : [])]; box(0, 96, PW, 74 + sub.length * 18, SLATE); put(o.title, L, 138, 27, big, WHITE); sub.forEach((t, i) => put(t, L, 163 + i * 18, 13, body, PALE)); y = 96 + 74 + sub.length * 18; p!.drawRectangle({ x: 0, y: PH - y - 4, width: PW, height: 4, color: hex('D9EF4F') }); y += 18;
+  const sub = [...wrap(o.lines, 13, W).slice(0, 3), ...(o.demo ? ['Example with invented data.'] : [])]; box(0, 96, PW, 74 + sub.length * 18, SLATE); put(o.title, L, 138, 27, big, WHITE); sub.forEach((t, i) => put(t, L, 163 + i * 18, 13, body, PALE)); y = 96 + 74 + sub.length * 18; p!.drawRectangle({ x: 0, y: PH - y - 4, width: PW, height: 4, color: hex(look.mark) }); y += 18;
   return {
     flow, fixed, field, list,
     space: (h: number) => { y += h; }, line: () => rule(y), need: (h: number) => need(Math.min(h, END - TOP)),

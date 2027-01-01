@@ -2,7 +2,7 @@
 import type { ViewProps } from '../App';
 import { nextStep, tools, type Step } from '../engine/steps';
 import { engType } from '../engine/defaults';
-import { LodName, Plumb } from './Logo';
+import { LodName, OwnPlate, Plumb } from './Logo';
 import { Menu } from './kit';
 
 export interface Entry { label: string; act: () => void; view?: string }
@@ -16,6 +16,7 @@ export function Rail({ c, ev, go, view, st, step, places, more, saved }: P) {
   const under = (s: Step) => { const own = s.id === 'controls' ? [] : s.sections.filter(x => x.label && x.view !== 'checks' || x.label === 'Other checks'); return s.id === 'checks' && !own.length ? all.filter(t => t.fits || t.view === view) : own; };
   return <aside className="rail" aria-label="Assessment">
     <a className="brand" href="#/" title="All assessments"><LodName size={34} /></a>
+    <OwnPlate />
     <Name c={c} go={go} />
     <nav aria-label="Steps">
       <button className="ov" aria-current={view === 'overview' ? 'page' : undefined} onClick={() => go('overview')}>Overview</button>
