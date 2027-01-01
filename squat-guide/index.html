@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Full squat guide</title>
+<meta name="description" content="Follow-along strength and mobility sessions that build towards a full squat, starting with a gentler phase for stiff hips and a sore lower back. A 3D figure shows every movement.">
+<meta name="author" content="Elies Bazine">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%239ad7e6'/%3E%3Cpath d='M14 20l18 14 18-14M14 36l18 14 18-14' fill='none' stroke='%23221c33' stroke-width='8'/%3E%3C/svg%3E">
+<style>
+/* Archivo: SIL Open Font Licence 1.1, see ARCHIVO-LICENSE.txt */
+@font-face{font-family:Archivo;src:url(archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17131f);--ink:light-dark(#221c33,#f6f2fb);--soft:light-dark(#5b5470,#b9b0c9);--line:light-dark(#ddd8e6,#3a3349);--hot:light-dark(#d60f33,#ff6b81);--hotbg:#d60f33;--sky:light-dark(#9ad7e6,#114653);--sun:light-dark(#ffca45,#6a4703);--skymat:light-dark(#3a8294,#2a7d90);--sunmat:light-dark(#e08a2c,#b8741c);--stage:var(--sky)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.strength{--stage:var(--sun)}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(36px,5vw,68px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,h3{font-stretch:112%;font-weight:820;line-height:1.08;margin:0;text-wrap:balance}h2{font-size:clamp(27px,3.6vw,42px);letter-spacing:-.01em}h3{font-size:20px}
+p{margin:.5em 0 0;max-width:66ch}a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;border-radius:10px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--stage);transition:background .4s;padding:0 max(5vw,16px) 22px}
+#top nav{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin:0 -4px}#top nav a{flex:none;padding:11px 4px;font-weight:600;font-size:15px;text-decoration:none}#top nav a:hover{text-decoration:underline}
+.head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding-bottom:8px}
+h1{font-size:clamp(32px,4.6vw,50px);letter-spacing:-.015em}
+.ph{margin:4px 0 0;font-size:15px}.ph a{display:inline-block;padding:10px 6px;margin:-10px 0}
+.seg{display:flex;border:2px solid var(--ink);border-radius:13px;padding:3px;gap:3px;flex:0 1 430px}.seg button{flex:1;font-weight:700;padding:4px 10px;line-height:1.15;font-size:15px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.play{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:0 36px;align-items:center}
+.stage{position:relative;height:clamp(270px,56vh,560px)}#fig{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#fig:active{cursor:grabbing}
+.hint{position:absolute;left:0;bottom:4px;margin:0;font-size:13px;font-weight:550;display:flex;align-items:center;gap:7px;pointer-events:none}.hint i{width:12px;height:12px;border-radius:50%;background:#f0183c;flex:none}
+#wait{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;text-align:center;margin:0}
+#where{margin:0;font-weight:650;font-size:15px}#name{font-size:clamp(24px,2.7vw,36px);margin-top:2px}
+#clock{font-size:clamp(76px,9vw,128px);font-weight:850;font-stretch:88%;line-height:.95;letter-spacing:-.02em;margin:6px 0 2px;max-width:none}
+#say{font-size:18px;font-weight:650;min-height:2.9em;line-height:1.35;margin:0}
+.ctl{display:flex;gap:8px;margin-top:8px}.ctl button{border:2px solid var(--ink);font-weight:700;padding:6px 14px}#go{flex:1;background:var(--ink);color:var(--bg);font-size:18px;min-height:54px}
+#line{display:flex;gap:4px;margin-top:14px}#line button{flex:1 1 0;min-height:44px;padding:0;border-radius:6px;position:relative}#line button::before{content:"";position:absolute;inset:15px 0;border-radius:5px;background:color-mix(in srgb,var(--ink) 22%,transparent)}#line i{position:absolute;left:0;top:15px;bottom:15px;border-radius:5px;background:var(--ink)}#line [aria-current]::before{box-shadow:0 0 0 2px var(--stage),0 0 0 4px var(--ink)}
+.tail{display:flex;justify-content:space-between;gap:12px;align-items:center;font-weight:600;font-size:15px}.tail button{text-decoration:underline;text-underline-offset:3px;padding:0 4px}
+@media(max-width:820px){.play{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(220px,35vh,330px);margin-inline:calc(-1*max(5vw,16px))}.stage .hint{position:static;padding:0 max(5vw,16px)}.stage{margin-bottom:26px}#where{grid-column:1/-1}.now{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;margin-top:8px}#clock{grid-row:2;grid-column:2;font-size:68px;margin:0}#say{grid-column:1/-1;margin-top:8px;font-size:17px;min-height:2.7em}.now>div{grid-column:1/-1}.ctl button{padding:6px 12px}}
+</style>
+<header id="top"><div class="in">
+  <nav aria-label="Page"><a href="#phase">Phase</a><a href="#check" id="navcheck">1-minute check</a><a href="#moves">Exercises</a><a href="#week">Week</a><a href="#log">Squat log</a><a href="#stop">When to stop</a></nav>
+  <div class="head"><div><h1>Full squat guide</h1><p class="ph"><b id="phnow"></b> <a href="#phase">Change</a></p></div>
+    <div class="seg" role="group" aria-label="Session"><button id="m-stretch" aria-pressed="true">Stretch 20 min</button><button id="m-strength" aria-pressed="false">Strength 20 min</button></div></div>
+  <div class="play">
+    <div class="stage"><canvas id="fig" role="img" aria-label="3D figure showing the current exercise"></canvas><p id="wait">Loading the 3D figure</p><p class="hint"><i></i>Where you should feel it. Drag to turn.</p></div>
+    <div class="now"><p id="where"></p><h2 id="name"></h2><p id="clock" class="num"></p><p id="say" aria-live="polite"></p>
+      <div class="ctl"><button id="back">Back</button><button id="go">Start</button><button id="skip">Next</button></div>
+      <div id="line" aria-label="Session timeline"></div>
+      <div class="tail"><span id="left" class="num"></span><button id="snd" aria-pressed="true">Sound on</button></div>
+    </div>
+  </div>
+</div></header>
+
+<style>
+#phase .pick button{text-align:left;padding:10px 18px;flex:0 1 300px}#phase .pick b,#phase .pick span{display:block}#phase .pick span{font-weight:500;font-size:15px}
+#phase .cols{margin-top:26px}#phase ul{margin:10px 0 0;padding-left:1.2em}#phase li{margin:5px 0}
+</style>
+<section class="band" id="phase"><div class="in">
+  <h2>Settle the back and hips, then go deeper</h2>
+  <p>If your lower back is sore or your hip pinches at the front, start with phase 1 for two to three weeks. It builds strength in a range that should not provoke either.</p>
+  <div class="pick" role="group" aria-label="Phase" id="phases"><button data-p="ease"><b>Phase 1: settle</b><span>Weeks 1 to 3</span></button><button data-p="full"><b>Phase 2: full squat</b><span>When phase 1 feels easy</span></button></div>
+  <div class="cols"><div><h3>Left out in phase 1</h3><ul><li>Deep squats and the deep squat hold</li><li>Forcing the hip to rotate inwards, as the back leg does in the 90/90 stretch</li><li>Long hamstring stretches, lying or standing</li><li>Split squats and adductor rock-backs</li></ul></div>
+  <div><h3>Move to phase 2 when</h3><ul><li>You have squatted to the high box for a week with no pain at the front of the hip</li><li>Your back feels no worse the morning after a strength day</li></ul>
+  <p>No better after three weeks? See a physio before you go further. If one hip or both barely rotate inwards and also hurt at the front, book that visit now.</p></div></div>
+</div></section>
+
+<style>
+#check .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 36px;margin:24px 0}#check figure{margin:0;display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);gap:18px;align-items:center}#check canvas{width:100%;border-radius:14px;background:var(--sky);display:block}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pick button{border:2px solid var(--line);padding:6px 16px;font-weight:650}.pick button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#verdict{font-size:19px;font-weight:600;margin-top:16px;line-height:1.4}#shift{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px 28px}#shift b{font-weight:800}
+@media(max-width:820px){#check .two{grid-template-columns:minmax(0,1fr)}#check figure{grid-template-columns:130px minmax(0,1fr);gap:14px}}
+</style>
+<section class="band" id="check"><div class="in">
+  <h2>Find what limits your squat first</h2>
+  <p>Squat as low as is comfortable three ways: normally, then with each change below. Whichever change makes it clearly easier points to your limit.</p>
+  <div class="two">
+    <figure><canvas data-snap="testheel" data-t="3" width="400" height="400"></canvas><figcaption><h3>Heels on books</h3><p>Put 2 to 3 cm under both heels. Easier means your ankles are the main limit.</p></figcaption></figure>
+    <figure><canvas data-snap="hold" data-t="3" width="400" height="400"></canvas><figcaption><h3>Holding a door frame</h3><p>Hold on at chest height and sit back. Easier means it is more about strength and control than flexibility.</p></figcaption></figure>
+  </div>
+  <h3 id="q">Which one helped more?</h3>
+  <div class="pick" role="group" aria-labelledby="q" id="pick"></div>
+  <p id="verdict"></p><ul id="shift" class="num"></ul>
+</div></section>
+
+<style>
+#moves{background:color-mix(in srgb,var(--stage) 24%,var(--bg));transition:background .4s}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 44px;margin-top:28px}#list article{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:6px 20px;align-content:start}
+#list .pic{grid-row:span 2;align-self:start}#list .txt{grid-column:2}#list aside{background:var(--stage);border-radius:14px;padding:22px 26px;align-self:start}
+#list canvas{width:100%;border-radius:14px;background:var(--stage);display:block;transition:background .4s}#list .pic{padding:0;display:block;width:100%;min-height:0;border-radius:14px}#list ol{margin:8px 0 0;padding-left:1.25em}#list li{margin:3px 0}.dose{font-weight:700;margin:4px 0 0}.no{margin-top:8px}.no b{color:var(--hot)}.run{border:2px solid var(--ink);font-weight:700;padding:4px 16px;margin-top:12px}
+@media(max-width:980px){#list{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){#list article{grid-template-columns:112px minmax(0,1fr);gap:4px 14px}#list .pic{grid-row:auto}#list .txt{grid-column:1/-1}}
+</style>
+<section class="band" id="moves"><div class="in"><h2 id="mtitle"></h2><p id="mintro"></p><div id="list"></div></div></section>
+
+<style>
+.wk{display:flex;align-items:center;gap:6px;margin-top:18px;font-weight:700}.wk button{border:2px solid var(--line);padding:4px 14px}.wk span{flex:1;text-align:center;max-width:260px}
+#grid{display:grid;grid-template-columns:150px repeat(7,minmax(0,1fr));gap:8px;margin-top:14px;align-items:center}#grid span{text-align:center;font-weight:650;font-size:14px}#grid em{font-style:normal}#grid .today em{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;text-decoration-color:var(--hot)}#grid strong{font-size:16px}
+#grid button{height:58px;border:2px solid var(--line);padding:0;font-weight:800;font-size:20px}#grid .plan{border:2px dashed var(--ink)}#grid .st[aria-pressed=true]{background:#9ad7e6;border:2px solid #9ad7e6;color:#221c33}#grid .sr[aria-pressed=true]{background:#ffca45;border:2px solid #ffca45;color:#221c33}
+#tally{font-size:19px;font-weight:650;margin-top:16px}.save{color:var(--soft);font-size:14px;margin-top:14px}
+@media(max-width:700px){#grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}#grid .corner{display:none}#grid strong{grid-column:1/-1;margin-top:6px}#grid button{height:48px}}
+</style>
+<section class="band" id="week"><div class="in">
+  <h2 id="wtitle"></h2>
+  <p id="wintro"></p>
+  <div class="wk"><button id="wprev" aria-label="Previous week">Back</button><span id="wname"></span><button id="wnext" aria-label="Next week">Next</button></div>
+  <div id="grid"></div><p id="tally"></p><p class="save" data-save></p>
+</div></section>
+
+<style>
+#log{background:color-mix(in srgb,var(--sun) 26%,var(--bg))}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px 56px;margin-top:24px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) 48px 84px 48px;gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.step b{display:block}.step small{font-size:14px;color:var(--soft)}.step button{border:2px solid var(--ink);font-size:22px;font-weight:700;padding:0;line-height:1}.step output{text-align:center;font-weight:800;font-size:21px}
+#keep{background:var(--ink);color:var(--bg);font-weight:750;font-size:17px;padding:10px 24px;margin-top:18px;min-height:52px}#note{font-weight:600;min-height:1.5em}
+#hist{list-style:none;margin:10px 0 0;padding:0}#hist li{display:grid;grid-template-columns:72px minmax(0,1fr) 44px;gap:2px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}#hist .bar{height:22px;background:color-mix(in srgb,var(--ink) 12%,transparent);border-radius:5px;overflow:hidden}#hist .bar i{display:block;height:100%;background:var(--hotbg);border-radius:5px}#hist small{grid-column:2;font-size:14px}#hist button{grid-row:1/3;grid-column:3;font-size:20px;padding:0}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="log"><div class="in">
+  <h2>Change one thing when every rep feels clean</h2>
+  <p>A lower box, a smaller heel lift or a heavier kettlebell, but only one at a time. Go only as deep as you can without hip pain or your lower back rounding. In phase 1, stay on a high box and leave the weight out. Expect a noticeable change in about 6 to 12 weeks, and judge it by depth, not posture.</p>
+  <div class="cols"><div><div id="steps"></div><button id="keep">Save today's squat</button><p id="note" aria-live="polite"></p></div>
+    <div><h3>How deep you get</h3><p id="none">No squats saved yet. Set your box, heel lift and kettlebell, then save the first one. The bar grows as the box gets lower.</p><ul id="hist" class="num"></ul></div></div>
+  <p class="save" data-save></p>
+</div></section>
+
+<style>
+#stop{background:#221c33;color:#fff}#stop .cols{gap:28px 56px}#stop ul{margin:12px 0 0;padding:0;list-style:none}#stop li{font-size:21px;font-weight:700;line-height:1.3;padding:10px 0;border-bottom:1px solid #554c6e}#stop a{color:#9ad7e6}#stop h3{color:#ffca45}
+footer{background:#221c33;color:#cfc6e0;padding:0 max(5vw,16px) 40px;font-size:14px}
+</style>
+<section class="band" id="stop"><div class="in">
+  <h2>Stop and see a physio if you get any of these</h2>
+  <div class="cols"><ul><li>Pinching at the front of the hip</li><li>Sharp pain anywhere</li><li>Tingling or numbness down the leg</li></ul>
+    <div><h3>Get emergency care for back pain with</h3>
+      <p>Numbness around the genitals or anus, new trouble controlling your bladder or bowels, or pain, tingling, weakness or numbness in both legs (<a href="https://www.nhs.uk/conditions/back-pain/">NHS</a>).</p>
+      <h3 style="margin-top:24px">What to ask a physio</h3>
+      <p>Ask them to measure your hip rotation, test for nerve tension behind the thigh, and say whether the hip needs an X-ray. Tell them if your back is stiff for more than 30 minutes in the morning and eases as you move.</p>
+      <h3 style="margin-top:24px">About the forward tilt</h3>
+      <p>A tilted pelvis can hold the hamstrings long, which can make them feel tight. So phase 1 strengthens them without stretching them, and phase 2 adds range and one gentle stretch.</p>
+      <p>Some tilt is normal. In a study of 120 people without symptoms, 85% of the men and 75% of the women had it (Herrington, 2011).</p>
+      <p>A review of 11 trials found no difference between strength training and stretching for range of motion, though the trials varied a lot (<a href="https://pubmed.ncbi.nlm.nih.gov/33917036/">Afonso et al., 2021</a>).</p>
+      <p>This page can't diagnose the tilt. A physio can check it, along with your hip and ankle range.</p></div></div>
+</div></section>
+<footer><div class="in"><a href="#top">Back to the session</a></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('fsg-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('fsg-'+k,JSON.stringify(v))}catch{}}};
+
+/* what: name, feel, how (steps), no (mistake), say (cue by second of the movement), key (moment for the picture) */
+const MOVES={
+catcow:{n:'Cat-cow',feel:'Along your back',how:['Hands under shoulders, knees under hips.','Breathe out: tuck your pelvis and round your back.','Breathe in: tip your pelvis and let your belly drop.'],no:'bending only your upper back. Start each move from the pelvis.',say:[[0,'Tuck and round, breathe out'],[1.9,'Tip and let the belly drop, breathe in']],key:1.6},
+tilts:{n:'Lying pelvic tilts',feel:'Lower abs',how:['Lie on your back, knees bent, feet flat.','Press your lower back into the floor by tucking your pelvis.','Release until there is a small gap again.'],no:'pushing with your feet. Your abs do the work.',say:[[0,'Press your lower back down'],[2.8,'Release slowly']],key:4.6},
+ankle:{n:'Knee-to-wall ankle rocks',feel:'Calf and front of the ankle',how:['Half-kneel facing a wall, front toes 5 to 10 cm away.','Drive your knee over your toes towards the wall.','Rock back and repeat.'],no:'the heel lifting. If it does, move your foot closer.',say:[[0,'Knee to the wall, heel down'],[2.4,'Rock back']],key:2},
+hipflexor:{n:'Half-kneeling hip flexor stretch',feel:'Front of the hip on the kneeling side',how:['Kneel on the side you are stretching.','Squeeze that glute and tuck your pelvis.','Keep the tuck and shift forward 2 to 3 cm. Stay and breathe.'],no:'arching your back to go further. The tuck matters more than the distance.',say:[[0,'Squeeze the glute and tuck'],[1.6,'Keep the tuck, shift forward'],[3.4,'Stay and breathe'],[6.4,'Ease off']],key:5},
+ninety:{n:'90/90 hip stretch',feel:'Outside of the front hip',how:['Sit with one leg bent in front and one to the side, both at 90 degrees.','Tip your pelvis forward and lean your chest over the front shin.','Hold, breathe out, then come back up.'],no:'rounding your back to get lower.',say:[[0,'Lean over your shin, long back'],[2.4,'Hold and breathe out'],[5,'Come back up']],key:3.5},
+adductor:{n:'Adductor rock-backs',feel:'Inner thigh of the straight leg',how:['On all fours, one leg straight out to the side, foot flat.','Push your hips back towards your heel.','Return and repeat.'],no:'your lower back rounding as you sit back.',say:[[0,'Hips back, long back'],[2.7,'Return']],key:2.2},
+strap:{n:'Lying leg raise with a strap',feel:'A light stretch behind the thigh',how:['Lie flat with a strap or towel around one foot.','Raise the leg until you feel a light stretch, knee soft.','Hold, then lower a little and repeat.'],no:'pulling hard. Keep this one gentle.',say:[[0,'Raise until a light stretch'],[2,'Hold, easy'],[4.4,'Lower a little']],key:3},
+hold:{n:'Deep squat hold',feel:'Inner thighs, calves and hips',how:['Hold a door frame at chest height and sit as low as you can.','Put books under your heels if they lift.','Lift your chest and let your knees travel over your toes.'],no:'holding your breath. Slow breaths help you sink.',say:[[0,'Sink and lift your chest'],[2,'Breathe, knees over toes']],key:3},
+deadbug:{n:'Dead bug',feel:'Deep in your abs',how:['On your back, arms up, knees above hips.','Press your lower back flat.','Lower the opposite arm and leg, return, then switch.'],no:'your lower back lifting. Lower less if it does.',say:[[0,'Reach long, back flat'],[1.8,'Return'],[3,'Other side'],[4.8,'Return']],key:1.6,unit:'per side'},
+bridge:{n:'Glute bridge with heel walkouts',feel:'Glutes and back of the thighs',how:['On your back, knees bent, weight on your heels.','Lift your hips.','Walk both heels out, walk them back in, then lower.'],no:'your hips sagging as the feet go out. Take smaller steps.',say:[[0,'Lift your hips'],[1.1,'Walk out, hips up'],[2.7,'Walk back in'],[4.6,'Lower']],key:2.8},
+rdl:{n:'Kettlebell Romanian deadlift',feel:'Back of the thighs, stretched and working',how:['Stand with the kettlebell in both hands, knees soft.','Push your hips back for 3 seconds, the weight close to your legs.','Stop when your hips stop moving back, then stand up tall.'],no:'rounding your back to reach lower. Go lighter on the first set.',say:[[0,'Hips back, 3 seconds down'],[3,'Pause'],[3.6,'Drive your hips forward']],key:3.2},
+goblet:{n:'Goblet squat to a box',feel:'Front of the thighs and glutes',how:['Heels on books, kettlebell held at your chest.','Sit down for 3 seconds to a box or chair.','Pause for 2 seconds without relaxing, then stand.'],no:'dropping onto the box. Touch it and stay tight.',say:[[0,'Sit down, 3 seconds'],[3,'Pause, stay tight'],[5,'Stand up']],key:4},
+split:{n:'Split squat',feel:'Front thigh and glute of the front leg',how:['Take a long step and stay on that spot.','Lower until the back knee is just above the floor.','Push up through the whole front foot.'],no:'the front heel lifting. Hold a wall if you wobble.',say:[[0,'Lower straight down'],[2.4,'Push up']],key:2.2},
+chintuck:{n:'Chin tucks',feel:'Deep at the front of the neck, a light stretch at the back',how:['Sit tall and look straight ahead.','Glide your head straight back, as if making a double chin.','Hold for 2 seconds, then let go.'],no:'tipping your chin up or down. The head slides back, level.',say:[[0,'Glide straight back'],[1.4,'Hold'],[3.6,'Let go']],key:2.5},
+upperback:{n:'Upper-back extensions over a chair',feel:'Between your shoulder blades',how:['Sit with the top of the chair back just below your shoulder blades.','Hands behind your head, elbows forward.','Lean your upper back over the chair, then come back up.'],no:'arching your lower back. Keep your ribs down and your hips still.',say:[[0,'Lean back over the chair'],[2,'Breathe out'],[3.2,'Come back up']],key:2.6},
+bridgeflat:{n:'Glute bridge',feel:'Glutes, more than the back of the thighs',how:['On your back, knees bent, feet flat.','Tuck your pelvis, then lift your hips.','Squeeze your glutes for 2 seconds, then lower slowly.'],no:'arching your lower back at the top. Stop when your body is straight from shoulders to knees.',say:[[0,'Tuck and lift'],[1.3,'Squeeze your glutes'],[3.2,'Lower slowly']],key:2.4},
+sideplank:{n:'Side plank',feel:'The side of your waist nearest the floor',how:['Lie on your side, elbow under your shoulder.','Lift your hips until your body is one straight line.','Hold and keep breathing. Too hard? Bend your knees and lift from there.'],no:'your hips sinking or rolling back.',say:[[0,'Hips high, one straight line'],[3,'Keep breathing']],key:1},
+rdlshort:{n:'Short-range Romanian deadlift',feel:'Glutes and back of the thighs, working but not stretched',how:['Stand with a light kettlebell in both hands, knees soft.','Push your hips back for 3 seconds, back long.','Stop with your hands just above your knees, then stand up tall.'],no:'chasing a stretch. Stop before you feel a pull behind the thighs.',say:[[0,'Hips back, 3 seconds'],[3,'Stop above the knees'],[3.5,'Stand tall']],key:3.2},
+boxhigh:{n:'High box squat',feel:'Glutes and front of the thighs',how:['Feet a little wider than usual, toes turned out. No weight.','Sit back for 3 seconds to a high, firm seat.','Touch it lightly, then stand.'],no:'any pinch at the front of the hip. Raise the seat until there is none.',say:[[0,'Sit back, knees out'],[3,'Touch lightly'],[4.2,'Stand up']],key:3.5}};
+
+const PLANS={ease:{stretch:['catcow','tilts','ankle','hipflexor','chintuck','upperback'],strength:['deadbug','bridgeflat','sideplank','rdlshort','boxhigh']},full:{stretch:['catcow','tilts','ankle','hipflexor','ninety','adductor','strap','hold'],strength:['deadbug','bridge','rdl','goblet','split']}};
+let phase=LS.get('phase','ease');if(!PLANS[phase])phase='ease';let ORDER=PLANS[phase];
+const BASE={catcow:60,tilts:60,ankle:90,hipflexor:60,ninety:90,adductor:60,strap:60,hold:4,deadbug:2,goblet:3};
+const LIMITS={none:{},ankles:{ankle:150,ninety:60,adductor:45,strap:45},control:{hold:6,ankle:60,ninety:60,deadbug:1,goblet:4},hips:{ninety:120,adductor:90,ankle:60,strap:45,catcow:45,tilts:45}};
+function build(mode,lim){
+  const d={...BASE,...LIMITS[lim]},o=[],w=(ex,s,x={})=>o.push({ex,s,k:'work',...x}),r=(ex,s)=>o.push({ex,s,k:'rest'});
+  if(phase==='ease'){
+    if(mode==='stretch'){w('catcow',60);w('tilts',60);for(const ex of['ankle','hipflexor'])for(const side of['Right','Left'])w(ex,60,{side});w('chintuck',55,{reps:10});w('upperback',65,{reps:10});return o}
+    const sets=(ex,n,a,b,reps)=>{for(let i=1;i<=n;i++){w(ex,a,{set:i,of:n,reps});r(ex,b)}};
+    sets('deadbug',2,50,40,8);sets('bridgeflat',3,52,28,10);
+    for(let i=1;i<4;i++){w('sideplank',20,{side:'Right',set:i,of:3});r('sideplank',10);w('sideplank',20,{side:'Left',set:i,of:3});r('sideplank',30)}
+    sets('rdlshort',3,45,45,8);sets('boxhigh',3,50,40,8);return o}
+  for(const ex of ORDER[mode]){
+    if(ex==='catcow'||ex==='tilts')w(ex,d[ex]);
+    else if(ex==='hipflexor')for(let i=1;i<3;i++)for(const side of['Right','Left'])w(ex,d[ex],{side,set:i,of:2});
+    else if(ex==='hold')for(let i=1;i<=d.hold;i++){w(ex,45,{set:i,of:d.hold});r(ex,15)}
+    else if(mode==='stretch')for(const side of['Right','Left'])w(ex,d[ex],{side});
+    else if(ex==='split')for(let i=1;i<3;i++){for(const side of['Right','Left'])w(ex,35,{side,set:i,of:2,reps:8});r(ex,50)}
+    else{const n=d[ex]??(ex==='rdl'?3:2),[a,b]=ex==='rdl'?[45,55]:ex==='goblet'?[50,50]:[50,40];for(let i=1;i<=n;i++){w(ex,a,{set:i,of:n,reps:8});r(ex,ex==='goblet'&&n===4&&i===4?40:b)}}
+  }return o}
+const total=q=>q.reduce((a,x)=>a+x.s,0),sumOf=(q,ex)=>q.filter(x=>x.ex===ex).reduce((a,x)=>a+x.s,0);
+function dose(q,ex){const w=q.filter(x=>x.ex===ex&&x.k==='work'),a=w[0],sd=a.side?' per side':'',n=a.of||1;return a.reps?`${n>1?n+' × '+a.reps:a.reps+' reps'}${a.side||MOVES[ex].unit?' per side':''}`:(n>1?n+' × ':'')+(a.s%60?a.s>60?mmss(a.s)+' min':a.s+' sec':a.s/60+' min')+sd}
+
+/* ---- session player ---- */
+let mode=LS.get('mode','stretch'),lim=LS.get('limit','none'),sound=LS.get('sound',true),Q=[],i=0,el=0,run=false,lead=0,last=0,idle=0,fig=null,spoken='',lock=null,done=false,seen=true,lastBeep=-1;
+if(!ORDER[mode])mode='stretch';if(!LIMITS[lim])lim='none';
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+let AC=null;const beep=(f,d=.14,v=.22)=>{if(!sound||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)};
+const talk=t=>{if(!sound||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';speechSynthesis.speak(u)}catch{}};
+const awake=async on=>{try{if(on&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}else if(!on&&lock){await lock.release();lock=null}}catch{}};
+const nextWork=()=>Q.slice(i+1).find(x=>x.k==='work');
+const swap=()=>{const n=nextWork();return n&&Q[i].k==='rest'&&n.ex===Q[i].ex&&n.side==='Left'};
+const shown=()=>{const s=Q[i];return s.k==='rest'?nextWork()||s:s};
+function announce(){const s=Q[i];talk(s.k==='rest'?(nextWork()&&nextWork().ex!==s.ex?'Rest. Next, '+MOVES[nextWork().ex].n:swap()?'Switch sides':'Rest'):(i&&Q[i-1].ex===s.ex&&Q[i-1].k==='work'&&s.side?s.side+' side':MOVES[s.ex].n+(s.side?', '+s.side.toLowerCase()+' side':'')))}
+function go(n,start){i=Math.max(0,Math.min(Q.length-1,n));el=0;idle=0;spoken='';lastBeep=-1;done=false;if(start!==undefined)run=start;if(fig)pose();paint();if(run)announce()}
+function finish(){run=false;done=true;awake(false);beep(880,.5);talk('Session done. Well done.');mark(dayKey(new Date()),mode,true);paint()}
+function tick(dt){
+  if(!run)return;
+  if(lead>0){const a=Math.ceil(lead);lead-=dt;if(Math.ceil(lead)!==a&&lead>0)beep(520,.08);if(lead<=0){beep(880,.25)}return}
+  const s=Q[i];el+=dt;const l=Math.ceil(s.s-el);if(l<=3&&l>0&&l!==lastBeep){lastBeep=l;beep(520,.08)}
+  if(el>=s.s){while(el>=Q[i].s){if(i===Q.length-1)return finish();el-=Q[i].s;i++}beep(Q[i].k==='work'?880:440,.25);idle=0;lastBeep=-1;if(fig)pose();announce();paint()}
+}
+function pose(){const s=shown();fig.set(s.ex,s.side==='Left')}
+function text(){
+  const s=Q[i],m=MOVES[s.ex],ex=window.Fig&&Fig.EX[s.ex],T=ex?ex.T:6,t=idle%T,nw=nextWork();
+  if(done)return['Session done. It is ticked in your week below.','Done'];
+  if(run&&lead>0)return['Get into position.','Starting'];
+  if(s.k==='rest')return[nw?(nw.ex!==s.ex?'Next: '+MOVES[nw.ex].n:swap()?'Roll over to your left side.':'Shake it out. Next: set '+nw.set+' of '+nw.of):'Last rest, then you are done.','Rest'];
+  const cue=m.say.filter(x=>x[0]<=t).pop()[1];
+  if(s.reps&&run){const r=Math.floor(el/T)+1;return r>s.reps?['Reps done. Breathe until the bell.','']:[`Rep ${r} of ${s.reps}. ${cue}`,'']}
+  return[cue,'']}
+function paint(){
+  const s=Q[i],m=MOVES[s.ex],rest=s.k==='rest',bits=[];if(!done){if(s.side)bits.push(s.side.toLowerCase()+' side');if(s.set)bits.push('set '+s.set+' of '+s.of);}
+  const pos=ORDER[mode].indexOf(s.ex)+1,w=`${pos} of ${ORDER[mode].length}${bits.length?', '+bits.join(', '):''}`;
+  const put=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
+  put('where',w);put('name',done?'Well done':rest?'Rest':m.n);put('clock',done?'0:00':run&&lead>0?String(Math.ceil(lead)):mmss(s.s-el));put('say',text()[0]);
+  put('go',done?'Do it again':run?'Pause':i||el?'Continue':'Start');
+  const before=total(Q.slice(0,i))+el;put('left',done?mmss(total(Q))+' done':mmss(total(Q)-before)+' left');
+  let acc=0;[...$('line').children].forEach((b,n)=>{const len=sumOf(Q,ORDER[mode][n]),f=done?1:Math.max(0,Math.min(1,(before-acc)/len));acc+=len;b.firstChild.style.width=f*100+'%';b.toggleAttribute('aria-current',n===pos-1)})}
+function load(m,keep){
+  mode=m;LS.set('mode',m);Q=build(m,lim);document.body.className=m;for(const k of['stretch','strength']){const b=$('m-'+k);b.setAttribute('aria-pressed',k===m);b.textContent=(k==='strength'?'Strength ':phase==='ease'?'Daily mobility ':'Stretch ')+Math.round(total(build(k,lim))/60)+' min'}
+  $('line').innerHTML=ORDER[m].map(x=>`<button data-x="${x}" style="flex-grow:${sumOf(Q,x)}" aria-label="Go to ${MOVES[x].n}"><i></i></button>`).join('');
+  if(fig)matColour();moves();go(0,false);run=false;awake(false)}
+function phasePaint(){const e=phase==='ease';$('phnow').textContent=e?'Phase 1: settle the back and hips.':'Phase 2: full squat.';$('check').hidden=$('navcheck').hidden=e;
+  for(const b of $('phases').children)b.setAttribute('aria-pressed',b.dataset.p===phase);
+  $('wtitle').textContent=e?'Strength three days, mobility every day':'Strength three days, stretching four or five';
+  $('wintro').textContent=(e?'Dashed days are the plan: strength on Monday, Wednesday and Friday, and the 8-minute mobility session daily. Your 30-minute Hip-Smart session can replace a strength day if you skip anything in it that brings on hip pain.':'Dashed days are a suggested rhythm: both sessions on Monday, Wednesday and Friday, stretching alone on Tuesday and Saturday. Your 30-minute Hip-Smart session counts as a strength day.')+' A session you finish above is ticked for you.'}
+$('phases').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p===phase)return;phase=b.dataset.p;LS.set('phase',phase);ORDER=PLANS[phase];lead=0;try{speechSynthesis.cancel()}catch{}phasePaint();load(mode);week();snaps()};
+$('m-stretch').onclick=()=>load('stretch');$('m-strength').onclick=()=>load('strength');
+$('line').onclick=e=>{const b=e.target.closest('button');if(b)go(Q.findIndex(x=>x.ex===b.dataset.x))};
+$('go').onclick=()=>{try{AC=AC||new(window.AudioContext||webkitAudioContext)();AC.resume()}catch{}
+  if(done){go(0,false)}run=!run;if(run){if(el<.1)lead=5;announce()}else{lead=0;try{speechSynthesis.cancel()}catch{}}awake(run);paint()};
+$('back').onclick=()=>{lead=0;go(el>3||!i?i:i-1)};$('skip').onclick=()=>{lead=0;if(i===Q.length-1){if(run)finish()}else go(i+1)};
+const sndPaint=()=>{$('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound)};$('snd').onclick=()=>{sound=!sound;LS.set('sound',sound);if(!sound)try{speechSynthesis.cancel()}catch{}sndPaint()};
+let acc=0;function clock(){const n=performance.now(),dt=Math.min(last?(n-last)/1000:0,run?65:.1);last=n;tick(dt);return dt}
+setInterval(()=>{if(document.hidden)clock()},500); // keeps time and sound going behind another app
+function frame(){
+  const dt=clock();
+  const s=Q[i],moving=run?!(lead>0):!still.matches;if(moving)idle+=dt;
+  const work=run&&s.k==='work'&&!(lead>0);if(work)idle=el;
+  acc+=dt;if(acc>.1){acc=0;paint()}
+  if(fig&&seen){const x=shown(),T=Fig.EX[x.ex].T;let t=still.matches&&!run||run&&lead>0?MOVES[x.ex].key:idle;if(work&&s.reps&&el>T*s.reps)t=0;fig.draw(t)}
+  requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&run)awake(true)});
+
+/* ---- exercise list ---- */
+function moves(){
+  const ez=phase==='ease';$('mtitle').textContent=mode==='stretch'?(ez?'Six easy moves, 8 minutes a day':'Eight stretches, 20 minutes'):'Five strength moves, 20 minutes';
+  $('mintro').textContent=ez?(mode==='stretch'?'You need a wall and a sturdy chair. Stay well short of pain, and skip a move if it pinches the front of your hip.':'You need a light kettlebell and a high, firm seat. Match the figure’s speed: it moves at the right tempo.'):mode==='stretch'?'You need a wall, a door frame and a strap or towel. Stretch to mild tension, never pain.':'You need a kettlebell, a box or chair, and two books for your heels. Match the figure’s speed: it moves at the right tempo.';
+  $('list').innerHTML=ORDER[mode].map(x=>{const m=MOVES[x];return`<article><button class="pic" data-x="${x}" aria-label="Show ${m.n} above"><canvas data-snap="${x}" data-t="${m.key}" width="400" height="${['rdl','goblet','split','rdlshort','boxhigh','chintuck','upperback'].includes(x)?440:360}"></canvas></button><div><h3>${m.n}</h3><p class="dose num">${dose(Q,x)}${sumOf(Q,x)>60?', '+mmss(sumOf(Q,x))+' in total':''}</p><p style="margin:2px 0 0">Feel it: ${m.feel.charAt(0).toLowerCase()+m.feel.slice(1)}</p></div><div class="txt"><ol>${m.how.map(h=>`<li>${h}</li>`).join('')}</ol><p class="no"><b>Avoid</b> ${m.no}</p><button class="run" data-x="${x}">Go to this one</button></div></article>`}).join('')+(mode==='strength'?`<aside><h3>How heavy?</h3><p>${ez?'Only the deadlift needs weight. Pick a kettlebell you could lift 15 times and do 8. Phase 1 should feel easy on your back, during and the day after.':'Pick a kettlebell you could lift about 10 times with clean form, then do 8. The last two reps should feel hard but look the same as the first.'}</p><p>Use the full rest. If a set gets messy, stop it early and go lighter on the next one.</p></aside>`:'');snaps()}
+$('list').onclick=e=>{const b=e.target.closest('[data-x]');if(b){go(Q.findIndex(x=>x.ex===b.dataset.x));$('top').scrollIntoView()}};
+let snapQ=[];function snaps(){if(!fig)return;snapQ=[...document.querySelectorAll('canvas[data-snap]:not([data-ok])')];const one=()=>{const c=snapQ.shift();if(!c)return;if(c.isConnected){fig.snap(c,c.dataset.snap,+c.dataset.t,css(c.closest('#check')||mode==='stretch'?'--skymat':'--sunmat'));c.dataset.ok=1}setTimeout(one,30)};setTimeout(one,30)}
+
+/* ---- limiter check ---- */
+const OPT={none:['Not tested yet','Until you test, you get the standard split.'],ankles:['Heels on books','Your ankles are the main limit, so they get the most time.'],control:['The door frame','You have the range but need strength and control at the bottom, so you get more time there.'],hips:['Neither','Your hips are the likelier limit, so they get the most time. Hip shape varies too: try a wider stance with your toes turned out.']};
+function check(){
+  $('pick').innerHTML=['ankles','control','hips','none'].map(k=>`<button data-k="${k}" aria-pressed="${k===lim}">${OPT[k][0]}</button>`).join('');$('verdict').textContent=OPT[lim][1];
+  const ch=[];for(const m of['stretch','strength']){const a=build(m,'none'),b=build(m,lim);for(const x of ORDER[m]){const p=sumOf(a,x),q=sumOf(b,x);if(p!==q)ch.push([MOVES[x].n,p,q])}}
+  ch.sort((a,b)=>(b[2]-b[1])-(a[2]-a[1]));$('shift').innerHTML=ch.map(([n,p,q])=>`<li>${n}: ${mmss(p)} to <b>${mmss(q)}</b></li>`).join('')+(ch.length?'<li>Both sessions still take 20:00.</li>':'')}
+$('pick').onclick=e=>{const k=e.target.dataset.k;if(k){lim=k;LS.set('limit',k);check();$('pick').querySelector(`[data-k=${k}]`).focus();load(mode)}};
+
+/* ---- saved data: page database when there is one, this browser otherwise ---- */
+const store={days:LS.get('days',{}),squats:LS.get('squats',{})},wait={},dirty={};let db=null;
+const status=t=>document.querySelectorAll('[data-save]').forEach(e=>e.textContent=t);
+function send(kind,id){const p=kind+'/'+id;dirty[p]=1;if(!db)return;wait[p]=(wait[p]||Promise.resolve()).then(async()=>{const v=store[kind][id];try{v?await db.doc(p).set(v):await db.doc(p).delete();delete dirty[p]}catch{status('Could not save to the page just now. It is kept in this browser.')}})}
+function put(kind,id,v){if(v)store[kind][id]=v;else delete store[kind][id];LS.set(kind,store[kind]);send(kind,id)}
+(async()=>{status('Saved in this browser.');try{db=await window.claude?.use?.('db')||null}catch{}if(!db)return;
+  Object.keys(dirty).forEach(p=>send(...p.split('/')));
+  for(const kind of['days','squats'])db.collection(kind).onSnapshot(s=>{if(s.metadata.fromCache)return;const o={};s.docs.forEach(d=>o[d.id]={...d.data()});for(const p in dirty){const[k,id]=p.split('/');if(k===kind){if(store[k][id])o[id]=store[k][id];else delete o[id]}}store[kind]=o;LS.set(kind,o);kind==='days'?week():hist();status('Saved with this page, so it follows you to your other devices.')},()=>status('Saved in this browser only for now.'))})();
+
+/* ---- week ---- */
+const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let off=0;const PLAN={get stretch(){return phase==='ease'?[0,1,2,3,4,5,6]:[0,1,2,4,5]},strength:[0,2,4]};
+function mark(k,m,v){const d={...store.days[k]};if(v)d[m]=true;else delete d[m];put('days',k,Object.keys(d).length?d:null);week()}
+function week(){
+  const t=new Date(),mon=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7+off*7),ds=[...Array(7)].map((_,n)=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+n)),f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  $('wname').textContent=off===0?'This week':f(ds[0])+' to '+f(ds[6]);$('wnext').disabled=off>=0;$('wnext').style.opacity=off>=0?.35:1;
+  const a=document.activeElement?.dataset?.d;let h='<b class="corner"></b>'+ds.map(d=>`<span class="${dayKey(d)===dayKey(t)?'today':''}"><em>${d.toLocaleDateString('en-GB',{weekday:'short'})}</em><br>${d.getDate()}</span>`).join('');const c={};
+  for(const[m,n,cl]of[['strength','Strengthening','sr'],['stretch',phase==='ease'?'Mobility':'Stretching','st']]){c[m]=0;h+=`<strong>${n}</strong>`+ds.map((d,j)=>{const k=dayKey(d),on=!!store.days[k]?.[m];c[m]+=on;return`<button class="${cl}${PLAN[m].includes(j)?' plan':''}" data-d="${k} ${m}" aria-pressed="${on}" aria-label="${n}, ${d.toLocaleDateString('en-GB',{weekday:'long'})}">${on?'✓':''}</button>`}).join('')}
+  $('grid').innerHTML=h;if(a)$('grid').querySelector(`[data-d="${a}"]`)?.focus();
+  $('tally').textContent=`${c.strength} of 3 strength days done, ${c.stretch} of ${phase==='ease'?'7 mobility':'4 to 5 stretching'} days done.`}
+$('grid').onclick=e=>{const b=e.target.closest('[data-d]');if(b){const[k,m]=b.dataset.d.split(' ');mark(k,m,b.getAttribute('aria-pressed')!=='true')}};
+$('wprev').onclick=()=>{off--;week()};$('wnext').onclick=()=>{if(off<0){off++;week()}};
+
+/* ---- squat log ---- */
+const S=[['box','Box height','0 is a full squat, no box','cm',0,60,5],['heel','Heel lift','0 is flat feet','cm',0,5,.5],['kb','Kettlebell','0 is bodyweight','kg',0,48,2]],val={box:50,heel:0,kb:0,...LS.get('val',{})};
+function steps(){$('steps').innerHTML=S.map(([k,n,h,u])=>`<div class="step"><div><b>${n}</b><small>${h}</small></div><button data-k="${k}" data-s="-1" aria-label="Less ${n}">−</button><output class="num" id="o-${k}">${val[k]} ${u}</output><button data-k="${k}" data-s="1" aria-label="More ${n}">+</button></div>`).join('')}
+$('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[k,,,u,lo,hi,st]=S.find(x=>x[0]===b.dataset.k);val[k]=Math.min(hi,Math.max(lo,val[k]+st*b.dataset.s));$('o-'+k).textContent=val[k]+' '+u;LS.set('val',val)};
+const rows=()=>Object.entries(store.squats).sort((a,b)=>b[0].localeCompare(a[0]));
+$('keep').onclick=()=>{const k=dayKey(new Date()),prev=rows().find(r=>r[0]!==k)?.[1],n=prev?S.filter(([x])=>Number(prev[x])!==val[x]).length:0;put('squats',k,{box:val.box,heel:val.heel,kb:val.kb});hist();$('note').textContent=n>1?`Saved. ${n===2?'Two':'Three'} things changed since last time. One at a time makes it clearer what works.`:'Saved for today. Saving again today replaces it.'};
+function hist(){const r=rows();$('none').hidden=!!r.length;$('hist').replaceChildren(...r.map(([k,v])=>{const li=document.createElement('li'),[y,m,d]=k.split('-').map(Number),box=+v.box||0,a=document.createElement('b'),b=document.createElement('div'),f=document.createElement('i'),s=document.createElement('small'),x=document.createElement('button');
+  a.textContent=new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});b.className='bar';f.style.width=Math.max(4,(60-box)/60*100)+'%';b.append(f);s.textContent=(box?box+' cm box':'Full squat')+', '+(+v.heel?+v.heel+' cm heel lift':'flat feet')+', '+(+v.kb?+v.kb+' kg':'bodyweight');x.textContent='×';x.setAttribute('aria-label','Delete '+a.textContent);x.onclick=()=>{put('squats',k,null);hist()};li.append(a,b,x,s);return li}))}
+
+/* ---- 3D figure, loaded after the page is usable ---- */
+const css=v=>{const d=document.createElement('i');d.style.color=`var(${v})`;document.body.append(d);const c=getComputedStyle(d).color;d.remove();return c};
+const matColour=()=>fig.mat(css(mode==='stretch'?'--skymat':'--sunmat'));
+const script=u=>new Promise((y,n)=>{const s=document.createElement('script');s.src=u;s.onload=y;s.onerror=n;document.body.append(s)});
+function boot(s={}){
+  if(ORDER[s.mode])mode=s.mode;phasePaint();load(mode);if(s.i>0||s.el>0){go(s.i|0,false);el=Math.min(+s.el||0,Q[i].s-.1);paint()}
+  check();sndPaint();steps();week();hist();requestAnimationFrame(frame);
+  script('three.min.js').then(()=>script('figure.js')).then(()=>{
+    const c=$('fig');fig=Fig.stage(c);matColour();pose();$('wait').remove();snaps();
+    let px=null;c.onpointerdown=e=>{px=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(px!==null){fig.turn((px-e.clientX)*.5);px=e.clientX}};c.onpointerup=c.onpointercancel=()=>px=null;c.ondblclick=()=>fig.reset();
+    const io=new IntersectionObserver(e=>seen=e[0].isIntersecting);io.observe(c);
+    const mo=new MutationObserver(matColour);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',matColour)
+  }).catch(()=>{fig=null;if($('wait'))$('wait').textContent='The 3D figure can’t run here. The timer and the written steps still work.'})}
+window.claude?.hot?.snapshot(()=>({mode,i,el}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
