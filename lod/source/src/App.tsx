@@ -24,6 +24,7 @@ import { Controls } from './views/Controls';
 import { Deep } from './views/Deep';
 import { Own } from './views/Own';
 import { Overview } from './views/Overview';
+import { Org } from './views/Org';
 import { Context, Engagement, Evidence, Gate } from './views/prepare';
 import { Audits, Budget, Checks, CorruptionMap, Delivery, Finance, Forwarding } from './views/assess';
 import { Conclusions, Disbursement, Exceptions, Findings, Outputs, Risks } from './views/conclude';
@@ -45,6 +46,7 @@ export interface ViewProps {
 const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Element }> = {
   overview: { label: 'Overview', C: Overview },
   engagement: { label: 'The basics', C: Engagement }, gate: { label: 'Basic requirements', C: Gate }, context: { label: 'Context risk', C: Context },
+  org: { label: 'Organisation and capacity', C: Org },
   own: { label: 'Self-assessment', C: Own },
   controls: { label: 'Rate controls', C: Controls }, deep: { label: 'Rate controls', C: Deep },
   checks: { label: 'Extra checks', C: Checks }, forwarding: { label: 'Forwarding of funds', C: Forwarding }, audits: { label: 'Audits', C: Audits }, budget: { label: 'Budget', C: Budget },

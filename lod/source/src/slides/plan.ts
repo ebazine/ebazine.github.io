@@ -3,6 +3,7 @@ import { CONCLUSION_LABEL } from '../engine/assess';
 import { dueOf, evaluate, spotSummary, VERDICT } from '../engine/decide';
 import { CLOSED, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN } from '../engine/library';
+import { CAP_ANSWERS, CAP_RESULT, CAPACITY, capacity, orgFacts, orgUsed } from '../engine/org';
 import { findingOf, partnerPlan, planOrder, priorityOf, responseLabel, schedule } from '../engine/plan';
 import type { Action, Case, Finding } from '../engine/types';
 import { fileLook } from '../look';
@@ -14,10 +15,12 @@ export interface Cover extends Base { kind: 'cover'; lines: string[]; mark: stri
 /** What is counted, one dot for each, in rows from the most serious to the least. */
 export interface Row { label: string; tone: string; ids: string[] }
 export interface Dots extends Base { kind: 'dots'; rows: Row[]; points: string[] }
+/** One dot for each post, filled or vacant. */
+export interface Posts extends Base { kind: 'posts'; rows: { label: string; posts: number; filled: number }[]; points: string[] }
 export interface Steps extends Base { kind: 'steps'; points: string[] }
 export interface Grid extends Base { kind: 'table'; intro?: string; /** The finding it is about. */ ref?: string; tags?: Cell[]; head: string[]; widths: number[]; rows: Cell[][]; /** Of the text, in points. */ size: number }
 export interface Detail extends Base { kind: 'finding'; ref: string; tags: Cell[]; parts: { head: string; text: string }[]; side: { text: string; sub: string; tone?: string }[] }
-export type Slide = Cover | Dots | Steps | Grid | Detail;
+export type Slide = Cover | Dots | Posts | Steps | Grid | Detail;
 /** The width of a slide between its margins, and where its content must end. In inches. */
 export const WIDE = 11.53, END = 6.7;
 const SEV = ['Critical', 'High', 'Medium', 'Low', ''] as const;
@@ -71,6 +74,12 @@ export function planSlides(c: Case, o: SlideChoice): Slide[] {
   out.push({ kind: 'dots', title: findings.length ? `${many(findings.length, 'finding')}: ${list(sevs.map(x => `${x.k} ${label(x.s).toLowerCase()}`))}` : 'No findings', rows: group(findings.map(f => ({ id: f.id, label: label(f.severity), tone: f.severity || 'none' }))),
     ...facts([period, spot ? (partner ? '' : spotSummary(c)) : rated ? `We looked at ${many(rated, 'control')}.` : '', `The findings lead to ${many(actions.length, 'recommendation')}.`, total ? `The findings concern ${n(total)} ${ccy}.` : '', o.only === 'severe' ? 'Only critical and high findings are shown here.' : '',
       ...(partner ? [] : [`${VERDICT[ev.verdict].text}.`, ...(spot ? [] : [`Overall conclusion on internal control: ${CONCLUSION_LABEL[ev.overall]}.`])])].filter(Boolean)) });
+  const org = orgFacts(c), level = c.org?.practice, staffed = org.rows.filter(r => r.posts > 0 && r.filled !== null), k = capacity(c), cap = orgUsed(c) ? CAPACITY.filter(q => c.org?.cap[q.id]?.v) : [];
+  if (staffed.length) out.push({ kind: 'posts', title: org.vacant ? `${org.vacant} of ${many(org.posts, 'post')} ${org.vacant === 1 ? 'is' : 'are'} vacant` : `All ${many(org.posts, 'post')} are filled`, rows: staffed.map(r => ({ label: r.name, posts: r.posts, filled: Math.min(r.posts, r.filled!) })),
+    points: [`${org.office} of ${org.filled} people in post work in management, finance and administration.`, orgUsed(c) && level ? { essential: 'We measured against essential practice, which fits a small organisation with a limited grant.', standard: 'We measured against standard practice: in place, but not necessarily best practice.', advanced: 'We measured against advanced practice, because of the size of the grant or the risk.' }[level] : ''].filter(Boolean), notes: partner ? '' : c.org!.vacant });
+  // The reviewer's own remarks are not for the partner.
+  if (cap.length) out.push(...grid({ title: k.result ? `Administrative capacity: ${CAP_RESULT[k.result].label.toLowerCase()}` : 'Administrative capacity', notes: '', head: ['Area', 'Assessment', ...(partner ? [] : ['Basis']), 'What can help'], widths: partner ? [2.4, 1.5, 5.3] : [2.1, 1.4, 2.6, 3.1],
+    rows: cap.map(q => { const a = c.org!.cap[q.id], v = a.v as keyof typeof CAP_ANSWERS; return [{ t: q.label }, { t: CAP_ANSWERS[v], tone: { yes: 'Low', part: 'Medium', no: 'Critical' }[v] }, ...(partner ? [] : [{ t: cut(a.note || '–', 160) }]), { t: v === 'yes' ? '–' : cut(q.help, 170) }]; }) }));
   if (findings.length > 1) out.push(...grid({ title: 'All findings at a glance', head: ['No.', 'Finding', 'Topic', 'Severity', 'Amount'], widths: [0.85, 3.4, 2.15, 1.2, 1.63], notes: '',
     rows: findings.map(f => [{ t: f.id, bold: true }, { t: cut(f.title || f.condition, 140) }, { t: cut(topics(f).join(', '), 70), soft: true }, { t: label(f.severity), tone: f.severity || 'none' }, { t: amount(f) || '–' }]) }));
 

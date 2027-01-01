@@ -7,6 +7,7 @@ import { DOMAIN } from '../engine/library';
 import { boardGroup, isKey, live, needsWork, type Group } from '../engine/board';
 import type { Case } from '../engine/types';
 import { MoveOn } from './MoveOn';
+import { PRACTICE } from '../engine/org';
 import { Btn, Empty, Pill, Seg } from '../ui/kit';
 import { toneOf } from './Overview';
 
@@ -16,7 +17,7 @@ const kept: { owner: string; view: string; group: Group | 'work' | ''; key: bool
 const GROUPS: { id: Group; label: string; cls: string }[] = [
   { id: 'weak', label: 'Weak, 1 or 2', cls: 'weak' }, { id: 'fair', label: 'Fair, 3', cls: 'fair' }, { id: 'good', label: 'Good, 4 or 5', cls: 'good' },
   { id: 'none', label: 'No evidence', cls: 'none' }, { id: 'todo', label: 'To do', cls: 'todo' }, { id: 'na', label: 'Does not apply', cls: 'na' }];
-const words = (s: CtrlState) => s.status === 'rated' ? `rated ${s.effective}` : s.status === 'notprovided' ? 'nothing provided' : s.status === 'scope' ? 'not tested' : s.status === 'na' ? 'does not apply' : s.status === 'out' ? 'not part of this assessment' : 'to do';
+const words = (s: CtrlState) => s.status === 'rated' ? `rated ${s.effective}${s.short ? ', below the level needed' : ''}` : s.status === 'notprovided' ? 'nothing provided' : s.status === 'scope' ? 'not tested' : s.status === 'na' ? 'does not apply' : s.status === 'out' ? 'not part of this assessment' : 'to do';
 const Chip = ({ s }: { s: CtrlState }) => <span className={'rate ' + (s.status === 'rated' ? `r${s.effective}` : boardGroup(s) === 'none' ? 'none' : 'r0')} aria-hidden="true">{s.status === 'rated' ? s.effective : boardGroup(s) === 'none' ? '?' : s.status === 'na' || s.status === 'out' ? '×' : ''}</span>;
 const Mark = ({ s }: { s: CtrlState }) => !isKey(s) ? null : <span className="gkey" title={s.ctrl.tier === 'floor' ? 'Floor control: must hold on its own' : 'Critical control: a failure decides the topic'}><span aria-hidden="true">{s.ctrl.tier === 'floor' ? '★' : '◆'}</span><span className="sr">{s.ctrl.tier} control</span></span>;
 const Trend = ({ now, was }: { now: number | null; was: number | null | undefined }) => !now || !was || now === was ? null : <span className={'small nowrap ' + (now > was ? 'up' : 'down')} title={`Last time ${was}`}><span aria-hidden="true">{now > was ? '▲' : '▼'}</span><span className="sr">{now > was ? 'better' : 'worse'} than last time, {was}</span></span>;
@@ -40,6 +41,8 @@ export function Board({ c, ev, go, up }: ViewProps) {
   const open = (s: CtrlState) => { kept.from = s.ctrl.id; go('controls', s.ctrl.id, k.key && !find && isKey(s) ? 'key' : undefined); };
   const topics = ev.domains.map(d => ({ d, list: hits.filter(s => s.ctrl.domain === d.code) })).filter(t => t.list.length);
   const narrow = !!find || !!group, folded = (code: string) => !narrow && k.fold !== k.flip.includes(code);
+  // The usual words hold while every control needs level 3 and none is replaced by something else.
+  const usual = base.every(s => s.need === 3 && !(s.status === 'rated' && !s.short && (s.effective as number) < 3)), name = (g: typeof GROUPS[number]) => usual ? g.label : ({ weak: 'Below the level needed', fair: 'Enough here', good: 'Good, 4 or 5' } as Record<string, string>)[g.id] ?? g.label;
   const props = { c, open, topics, go };
   return <>
     <div className="spread boardtop"><div><h1>Rate controls</h1><p className="lead">{todo.length ? `${scope.length - todo.length} of ${scope.length} controls answered.${keyTodo.length ? ` ${keyTodo.length} key controls left. Take those first: one that fails decides its whole topic.` : ' The key controls are done.'}` : `All ${scope.length} controls are answered.`}</p></div>
@@ -49,7 +52,7 @@ export function Board({ c, ev, go, up }: ViewProps) {
       <div className="distbar" aria-hidden="true">{GROUPS.map(g => n(g.id) > 0 && <i key={g.id} className={g.cls} style={{ flexGrow: n(g.id) }} />)}</div>
       <div className="sift" role="group" aria-label="Show">
         <button aria-pressed={!group && !find} onClick={() => { put({ group: '' }); setQ(''); }}><b>{pool.length}</b>All</button>
-        {GROUPS.map(g => n(g.id) > 0 && <button key={g.id} aria-pressed={group === g.id && !find} onClick={() => { put({ group: group === g.id ? '' : g.id }); setQ(''); }}><b>{n(g.id)}</b><span><i className={g.cls} aria-hidden="true" />{g.label}</span></button>)}
+        {GROUPS.map(g => n(g.id) > 0 && <button key={g.id} aria-pressed={group === g.id && !find} onClick={() => { put({ group: group === g.id ? '' : g.id }); setQ(''); }}><b>{n(g.id)}</b><span><i className={g.cls} aria-hidden="true" />{name(g)}</span></button>)}
         {work > 0 && <button aria-pressed={group === 'work' && !find} onClick={() => { put({ group: group === 'work' ? '' : 'work' }); setQ(''); }}><b>{work}</b>Unfinished</button>}
       </div>
     </section>
@@ -58,6 +61,7 @@ export function Board({ c, ev, go, up }: ViewProps) {
       <input type="search" placeholder="Search controls and questions" value={q} onChange={e => setQ(e.target.value)} aria-label="Search controls and questions" /></div>
     {subs.length > 0 && <><h2>Sub-topics with questions</h2><ul className="lines boxed subs">{subs.map(a => <li key={a.id}><SubRow a={a} c={c} go={go} note={DOMAIN[a.domain].name} /></li>)}</ul>{hits.length > 0 && <h2>Controls</h2>}</>}
     {!hits.length ? !subs.length && <Empty title={find ? 'Nothing matches your search' : 'No controls to show'} /> : k.view === 'table' ? <Table {...props} all={hits} sort={k.sort} setSort={x => put({ sort: x })} /> : <div className="board">{topics.map(({ d, list }) => <Card key={d.code} {...props} d={d} list={list} folded={folded(d.code)} turn={narrow ? undefined : () => put({ flip: k.flip.includes(d.code) ? k.flip.filter(x => x !== d.code) : [...k.flip, d.code] })} />)}</div>}
+    {c.org?.practice && <p className="small gap"><b>{PRACTICE[c.org.practice].label} practice.</b> {PRACTICE[c.org.practice].text} <button className="link" onClick={() => go('org')}>Change</button></p>}
     <p className="small soft gap">★ floor control, must hold on its own. ◆ critical control, a failure decides the topic. ▲ ▼ better or worse than last time. A question mark means that you asked but got no evidence, or could not test it. With names hidden, key controls have a dark frame. Choose a topic to see its names.</p>
     <p className="small soft">Prefer pen and paper? <button className="link" onClick={() => go('paper')}>Print the questions, or upload a form you have filled in</button>. Have you interviewed staff? <button className="link" onClick={() => openAi(c.id, 'interviews')}>AI can draft answers from your notes</button>.</p>
   </>;

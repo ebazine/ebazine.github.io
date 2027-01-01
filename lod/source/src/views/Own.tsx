@@ -36,7 +36,7 @@ export function Own({ c, ev, up, go }: ViewProps) {
     <h1>Self-assessment</h1>
     <p className="lead">The partner answers basic questions about itself. You see where to start, and where its picture differs from yours.</p>
     <Panel title="1. Send the form to the partner">
-      <p>It asks for facts about the organisation and {many(n, 'question')} to answer with yes, partly or no. For each one the partner says how it works and names a document that shows it.</p>
+      <p>It asks for facts about the organisation, its posts, vacancies and capacity, and {many(n, 'question')} to answer with yes, partly or no. For each one the partner says how it works and names a document that shows it.</p>
       <div className="grid2"><Field label="Answer needed by (optional)" hint="Printed in the form"><Text type="date" value={until} onChange={setUntil} /></Field></div>
       <div className="row gap"><Btn kind="primary" disabled={!!making} onClick={() => make('docx')}>{making === 'docx' ? 'Making the file…' : 'Self-assessment form (Word)'}</Btn><Btn kind="primary" disabled={!!making} onClick={() => make('pdf')}>{making === 'pdf' ? 'Making the file…' : 'Self-assessment form (PDF)'}</Btn></div>
       <p className="small soft gap">The name, type, legal form, country and registration number are filled in if you have entered them. Your own notes and ratings are never in the form.</p>
@@ -62,7 +62,7 @@ function Review({ c, up, k, r, edit, drop }: { c: Case; up: ViewProps['up']; k: 
     <p className="small soft">{k.name}</p>
     {other && <div className="notice bad"><b>{other}</b> Nothing is ticked.<div className="gap"><Check checked={k.sure} onChange={v => edit({ sure: v })} label="It is the right partner" /></div></div>}
     <div className="grid2"><Field label="Answered by"><Text value={k.by} placeholder="Name and function" onChange={v => edit({ by: v })} /></Field><Field label="Date of the answer" hint={r.on && !dateOf(r.on)?.sure ? `Written as “${r.on}”` : undefined}><Text type="date" value={k.date} onChange={v => edit({ date: v })} /></Field></div>
-    {rows.length > 0 && <><h4>Facts for The basics</h4><p className="small soft">Tick what you want to take over. What you have entered already is replaced only if you tick it.</p>
+    {rows.length > 0 && <><h4>Facts about the partner</h4><p className="small soft">Tick what you want to take over. What you have entered already is replaced only if you tick it.</p>
       {rows.map(x => <div key={x.key} className="ownfact"><Check checked={on(x)} onChange={v => x.put && !x.same && edit({ on: { ...k.on, [x.key]: v } })} label={<><b>{x.label}:</b> {x.said}</>} />
         <div className="small soft">{[x.same ? 'Already in Lod.' : x.now && `You have: ${x.now}.`, !x.same && x.note].filter(Boolean).join(' ')}</div></div>)}</>}
     <h4>{many(list.length, 'answer')}</h4>

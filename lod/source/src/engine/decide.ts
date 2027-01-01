@@ -6,6 +6,7 @@ import { CONTROL, DOMAIN, newQuestions } from './library';
 import { auditAlerts, corruptionMap, deliveryCheck, disbursement, finIndicators, forwardingTree, testingStats } from './modules';
 import { failed, hasProblem, isDone, isNamed, nameOf, problemShort, problemText, spotItems, spotLimit, spotStats } from './spot';
 import { SPOT } from './spotAreas';
+import { CAP_RESULT, capacity, orgFacts, orgMissing, orgOf, orgUsed } from './org';
 import { today } from './newCase';
 import type { Action, Case, Finding } from './types';
 
@@ -21,6 +22,13 @@ export function exceptions(c: Case, states: CtrlState[] = allStates(c)): Excepti
   if (appraisal) {
     for (const e of ELIGIBILITY) if (c.budget.items[e.id]?.found === 'yes') add(`budget:${e.id}`, 'budget', 'Budget screen', `Ineligible or restricted item: ${e.label}`, 'high');
     for (const m of MUSTS) if (c.budget.musts[m.id] === 'no') add(`must:${m.id}`, 'budget', 'Budget screen', `Missing budget line: ${m.label}`);
+  }
+  const org = orgOf(c);
+  if (org) {
+    const f = orgFacts(c), at = (id: string) => f.rows.find(r => r.id === id), k = capacity(c);
+    if (k.result === 'low') out.push({ id: 'org:low', view: 'org', source: 'Organisation', text: 'The administrative capacity is not enough yet for this grant', weight: 'high', controls: ['F.16'], condition: k.weak.map(q => `${q.label}: ${org.cap[q.id].v === 'no' ? 'not enough' : 'only just enough'}${org.cap[q.id].note.trim() ? `. ${org.cap[q.id].note.trim()}` : ''}`).join('\n') });
+    if (at('finance')?.filled === 0) out.push({ id: 'org:finance', view: 'org', source: 'Organisation', text: 'Nobody is in post in finance', weight: 'high', controls: ['O.08', 'F.16'], condition: org.vacant });
+    for (const [id, name] of [['lead', 'management'], ['finance', 'finance']]) if (at(id)?.vacant && at(id)!.filled && !org.vacant.trim()) out.push({ id: `org:vacant:${id}`, view: 'org', source: 'Organisation', text: `A post in ${name} is vacant, and it is not recorded who does the work`, weight: 'medium', controls: ['O.08'] });
   }
   const fw = forwardingTree(c);
   if (fw.mismatch) add('fwd:mismatch', 'forwarding', 'Forwarding', fw.mismatch, 'high');
@@ -96,6 +104,7 @@ export function readiness(c: Case, states: CtrlState[] = allStates(c)): Check[] 
     e.type === 'simplified' && !e.simplifiedGround && 'ground for simplified appraisal',
   ].filter(Boolean) as string[];
   add('info', 'Engagement information complete', !missing.length, `Missing: ${missing.join(', ')}`, 'engagement');
+  if (contextNeeded(c) && e.type && orgUsed(c) && newQuestions(c) && c.status !== 'final') { const miss = orgMissing(c); add('org', 'Organisation and capacity described', !miss.length, `Missing: ${miss.join(', ')}`, 'org'); }
   if (appraisal) {
     const must = gateNeeded(c), bad = GATE.filter(g => { const s = c.gate[g.id]; return (must || !!s?.status) && !(s?.status === 'yes' || (g.na && s?.status === 'na' && s.note.trim())); });
     if (must || bad.length) add('gate', 'Basic requirements passed', !bad.length, `Not passed: ${bad.map(g => g.label.split(':')[0]).join('; ')}`, 'gate');
@@ -215,7 +224,7 @@ export function followUpIntensity(c: Case, overall: Conclusion): string {
 export function outputs(c: Case, ev: Evaluation) {
   const byType = Object.fromEntries(ACTION_TYPES.map(t => [t.id, c.actions.filter(a => a.type === t.id)]));
   const irl = ev.states.filter(s => s.inScope && s.status === 'notprovided').map(s => ({ id: s.ctrl.id, title: s.ctrl.title, request: s.ctrl.evidence }));
-  const icrCandidates = ev.states.filter(s => s.status === 'rated' && s.ctrl.tier !== 'standard' && (s.effective as number) <= 2).map(s => ({ id: s.ctrl.id, title: s.ctrl.title, effective: s.effective }));
+  const icrCandidates = ev.states.filter(s => s.status === 'rated' && s.ctrl.tier !== 'standard' && (s.effective as number) <= 2 && s.short).map(s => ({ id: s.ctrl.id, title: s.ctrl.title, effective: s.effective }));
   return { byType, irl, icrCandidates };
 }
 
@@ -265,7 +274,7 @@ export function summary(c: Case, ev: Evaluation) {
   if (c.engagement.type === 'spot') return { en: [spotSummary(c), `Recommendation: ${VERDICT[ev.verdict].text}.`].join(' ') };
   const en = [
     `The partner is ${p.name || '[name]'}, ${p.legalForm || '[legal form]'}, registered in ${p.country || '[country]'}; ownership and control: ${p.ownership || '[to be stated]'}.${dacLine(c)}`,
-    `The controller's overall conclusion on the partner's internal control is: ${CONCLUSION_LABEL[ev.overall].toLowerCase()}.${ctx || contextNeeded(c) ? ` Context risk is assessed as ${ctx ? ctx.toLowerCase() : '[not rated]'}.` : ''}`,
+    `The controller's overall conclusion on the partner's internal control is: ${CONCLUSION_LABEL[ev.overall].toLowerCase()}.${ctx || contextNeeded(c) ? ` Context risk is assessed as ${ctx ? ctx.toLowerCase() : '[not rated]'}.` : ''}${capacity(c).result ? ` Administrative capacity: ${CAP_RESULT[capacity(c).result!].label.toLowerCase()}.` : ''}`,
     fw.count ? `The contribution involves forwarding of funds in ${fw.maxStep} step(s); ${fw.firstShare !== null ? Math.round(fw.firstShare * 100) + '% of the ceiling is forwarded by the agreement partner' : 'the forwarded share is to be established'}, and the decision must include an assessment of transaction costs.`
       : 'The contribution involves no forwarding of funds.',
     `The most material risks are: ${risks.length ? risks.map(x => `${x.r.name} [${x.level}]`).join('; ') : 'none registered yet'}. Responses are set out in the risk register, the conditions and the follow-up plan.`,

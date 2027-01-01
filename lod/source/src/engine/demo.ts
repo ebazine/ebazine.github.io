@@ -59,6 +59,12 @@ export function demoCase(): Case {
     if (ctrl.tier !== 'standard') { const of = MANY[ctrl.id] ?? 20, t = ctrl.whole ? of : sampleFor(of, false) ?? of; r.tested = { of, n: t, bad: n <= 2 ? Math.ceil(t * 0.3) : 0, what: n <= 2 ? 'Demo: approval or support was missing.' : '' }; r.asked = { a: 'Finance manager', b: 'Field officer', same: 'yes' as const }; } }
   c.ratings['T.07'] = { ...emptyRating(), evidence: 'notprovided' };
 
+  c.org = {
+    posts: { lead: { posts: 2, filled: 2 }, finance: { posts: 4, filled: 3 }, buy: { posts: 2, filled: 1 }, admin: { posts: 2, filled: 2 }, control: { posts: 0, filled: 0 }, monitor: { posts: 2, filled: 1 }, prog: { posts: 11, filled: 11 }, other: { posts: 3, filled: 3 } },
+    vacant: 'Accountant for field offices, vacant since August 2026; the finance manager does the work. Procurement officer since October 2026; the administrator stands in. Monitoring officer since September 2026; nobody does the work.',
+    cap: { people: { v: 'part', note: 'The finance manager also does the work of the vacant accountant.' }, split: { v: 'yes', note: '' }, skills: { v: 'yes', note: '' }, systems: { v: 'yes', note: '' }, lead: { v: 'yes', note: '' }, cover: { v: 'part', note: 'No stand-in is named for the finance manager.' } },
+    practice: 'standard', why: '', said: { people: 'yes', split: 'yes', skills: 'yes', systems: 'yes', lead: 'yes', cover: 'part' },
+  };
   const own = (v: OwnAnswer['v'], text = '', doc = ''): OwnAnswer => ({ v, text, doc });
   c.own = { by: 'TDI director', on: '2026-10-20', stopped: 'None', improve: 'Follow-up of the member groups that receive money. We would like training for two field officers.',
     answers: { ...Object.fromEntries(ownQuestions(c).map(q => [q.id, own('yes', '', q.show)])), 'F.10': own('yes', 'Advances are settled within 30 days.', 'Finance manual, section 7'), 'P.02': own('yes', 'We ask for three quotations.', 'Procurement guidelines 2025'), 'S.06': own('part', 'We visit the larger groups, but not all of them.', 'Two visit reports'), 'L.01': own('part', 'There is a register. The last count was in 2024.', 'Asset register') } };

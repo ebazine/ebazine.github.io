@@ -380,3 +380,6 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; 
 /* In print, a fixed box stands on every page. */
 @media print { .report { position: static } .water { position: fixed } .water span { top: 50% } }
 .tint { display: inline-block; width: 1.5rem; height: 1rem; margin-right: 4px; vertical-align: -2px; border: 1px solid var(--edge) }
+.posts { max-width: 720px } .scroll .posts { min-width: 430px } .posts tbody th, .posts tfoot th { font-size: 1rem; color: var(--ink); font-weight: 600; border-bottom: 1px solid var(--rule-2); vertical-align: middle } .posts th small { display: block; font-weight: 400; font-size: 0.84375rem; color: var(--soft) } .posts th small.needs { color: var(--accent-ink); font-weight: 600 } .posts td { vertical-align: middle } .posts input { width: 84px; text-align: center; margin: 0 auto } .posts tfoot td { font-weight: 600 }
+.capq { padding: 6px 0 12px; border-bottom: 1px solid var(--rule-2) } .capq:last-of-type { border-bottom: 0 } .capq .qrow { border-bottom: 0 } .caphelp { background: var(--well); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px }
+@media (max-width: 620px) { .scroll .posts { min-width: 0 } .posts th, .posts td { padding: 7px 3px } .scroll .posts td input.num { width: 52px; min-width: 0; padding-left: 4px; padding-right: 4px } }

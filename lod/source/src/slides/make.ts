@@ -46,17 +46,30 @@ export async function slidesPptx(c: Case, o: SlideChoice, logo?: Logo | null, wa
   const above = (s: S, ref: string, tags: Cell[]) => { dot(s, X, 0.635, 0.13, tags[0].tone ?? 'none', tags[0].t); write(s, [{ text: tags[0].t, options: { color: k.ink } }, { text: ['', ref, ...tags.slice(1).map(t => t.t)].join('      ') }], { x: X + 0.24, y: 0.58, w: 9, h: 0.25, fontSize: 12, color: k.soft, valign: 'middle' }); };
 
   for (const d of slides) {
-    const s = p.addSlide({ masterName: d.kind === 'cover' ? 'Cover' : d.kind === 'dots' ? 'Overview' : d.kind === 'steps' ? 'Last' : d.kind === 'finding' && d.side.length ? 'Finding with recommendation' : 'Page' }), ref = d.kind === 'finding' || d.kind === 'table' ? d.ref : undefined, head = ref && d.title.startsWith(`${ref} `) ? d.title.slice(ref.length + 1) : d.title, top = under(head);
+    const s = p.addSlide({ masterName: d.kind === 'cover' ? 'Cover' : d.kind === 'dots' || d.kind === 'posts' ? 'Overview' : d.kind === 'steps' ? 'Last' : d.kind === 'finding' && d.side.length ? 'Finding with recommendation' : 'Page' }), ref = d.kind === 'finding' || d.kind === 'table' ? d.ref : undefined, head = ref && d.title.startsWith(`${ref} `) ? d.title.slice(ref.length + 1) : d.title, top = under(head);
     // The size stands on the text itself, because a placeholder keeps its own.
-    s.addText([{ text: clean(head), options: { fontSize: d.kind === 'cover' ? 48 : d.kind === 'dots' || d.kind === 'steps' ? FIELD.size : titleSize(head) } }], { placeholder: 'title' });
+    s.addText([{ text: clean(head), options: { fontSize: d.kind === 'cover' ? 48 : d.kind === 'dots' || d.kind === 'posts' || d.kind === 'steps' ? FIELD.size : titleSize(head) } }], { placeholder: 'title' });
     if (d.notes) s.addNotes(clean(d.notes));
     if (d.kind === 'cover') {
       write(s, d.lines.map((t, i) => ({ text: t, options: { fontSize: i ? 14 : 20, color: i ? k.pale : 'FFFFFF', breakLine: true, paraSpaceAfter: i ? 4 : 10 } })), { x: X, y: 4.75, w: 9.6, h: 1.6 });
       write(s, d.mark, { x: X, y: FOOT, w: 9.6, h: 0.25, fontSize: 10, color: k.pale, valign: 'middle' });
     }
-    if (d.kind === 'dots') {
-      const text = d.points.map(t => t.trim()), at = fieldUnder(head), q = sizeFor(text, FIELD.w, END - at, 15, 11, 0.6), start = logo ? 1.35 : 0.95, tall = Math.min(1.2, (END - start) / Math.max(1, d.rows.length)), from = MID + 1.95;
+    if (d.kind === 'dots' || d.kind === 'posts') {
+      const text = d.points.map(t => t.trim()), at = fieldUnder(head), q = sizeFor(text, FIELD.w, END - at, 15, 11, 0.6);
       write(s, text.map(t => ({ text: t, options: { breakLine: true, paraSpaceAfter: 9 } })), { x: X, y: at, w: FIELD.w, h: END - at, fontSize: q });
+    }
+    if (d.kind === 'posts') {
+      // A dot for each post, and a ring where nobody is in post. Where there are too many for that, a bar.
+      const start = logo ? 1.35 : 0.95, tall = Math.min(0.72, (END - 0.45 - start) / d.rows.length), from = MID + 2.75, room = RIGHT - 1.15 - from, most = Math.max(...d.rows.map(r => r.posts)), step = Math.min(0.3, room / most), dots = step >= 0.19, size = Math.min(0.19, step * 0.72);
+      d.rows.forEach((r, i) => { const y = start + i * tall, mid = y + tall / 2, name = `${r.label}: ${r.filled} of ${r.posts} filled`;
+        rule(s, MID, y, RIGHT - MID); write(s, r.label, { x: MID, y: mid - 0.25, w: 2.6, h: 0.5, fontSize: 14, valign: 'middle' }); write(s, `${r.filled} of ${r.posts}`, { x: RIGHT - 1.05, y: mid - 0.15, w: 1.05, h: 0.3, fontSize: 14, align: 'right', valign: 'middle', color: r.filled < r.posts ? k.ink : k.soft });
+        if (dots) for (let j = 0; j < r.posts; j++) s.addShape(T.ellipse, { x: from + j * step, y: mid - size / 2, w: size, h: size, ...(j < r.filled ? { fill: { color: k.accent } } : { fill: { color: 'FFFFFF' }, line: { color: k.ink, width: 1.25 } }), objectName: name, altText: j < r.filled ? 'Filled post' : 'Vacant post' } as never);
+        else { const w = Math.max(0.06, room * r.posts / most), full = w * r.filled / r.posts; if (w - full > 0.01) s.addShape(T.rect, { x: from + full, y: mid - 0.08, w: w - full, h: 0.16, fill: { color: 'FFFFFF' }, line: { color: k.ink, width: 1 }, objectName: name, altText: name } as never); if (full > 0.01) s.addShape(T.rect, { x: from, y: mid - 0.08, w: full, h: 0.16, fill: { color: k.accent }, objectName: name, altText: name } as never); } });
+      const y = start + d.rows.length * tall + 0.14; rule(s, MID, y - 0.14, RIGHT - MID);
+      [[k.accent, 'Filled'], ['', 'Vacant']].forEach(([color, t], i) => { const x = from + i * 1.1; s.addShape(T.ellipse, { x, y: y + 0.055, w: 0.14, h: 0.14, ...(color ? { fill: { color } } : { fill: { color: 'FFFFFF' }, line: { color: k.ink, width: 1.25 } }), objectName: t, altText: t } as never); write(s, t, { x: x + 0.22, y, w: 0.8, h: 0.25, fontSize: 11, color: k.soft, valign: 'middle' }); });
+    }
+    if (d.kind === 'dots') {
+      const start = logo ? 1.35 : 0.95, tall = Math.min(1.2, (END - start) / Math.max(1, d.rows.length)), from = MID + 1.95;
       d.rows.forEach((r, i) => { const y = start + i * tall, large = r.ids.length <= 9, step = large ? 0.62 : 0.29, size = large ? 0.3 : 0.19, each = Math.floor((RIGHT - from) / step);
         rule(s, MID, y, RIGHT - MID); write(s, r.label, { x: MID, y: y + 0.17, w: 1.8, h: 0.3, fontSize: 16, valign: 'middle' });
         r.ids.forEach((id, j) => { const x = from + (j % each) * step, at = y + 0.17 + Math.floor(j / each) * step; dot(s, x, at, size, r.tone, `${id}: ${r.label}`); if (large) write(s, id, { x: x - 0.01, y: at + 0.37, w: step, h: 0.2, fontSize: 10, color: k.soft }); }); });

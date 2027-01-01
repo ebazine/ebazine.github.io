@@ -2,6 +2,7 @@
 import { CONTEXT_FACTORS, CONTEXT_LEVELS, engType } from './defaults';
 import { areasOf, deepState, homeOf } from './deep';
 import { controlsOf, DOMAINS, newQuestions } from './library';
+import { canReplace, needOf } from './org';
 import type { Case, Control, ContextLevel, Rating } from './types';
 
 export const emptyRating = (): Rating => ({
@@ -64,7 +65,7 @@ export function applies(ctrl: Control, c: Case): boolean {
 
 // ── One control ───────────────────────────────────────────────────────
 export type CtrlStatus = 'out' | 'unaddressed' | 'rated' | 'notprovided' | 'scope' | 'na';
-export interface CtrlState { ctrl: Control; inScope: boolean; status: CtrlStatus; effective: number | null; issues: string[]; evidenceUsed: string; ntOE: boolean; /** What speaks against the rating. */ against?: string[]; /** The most that the parts allow. */ partCap?: number }
+export interface CtrlState { ctrl: Control; inScope: boolean; status: CtrlStatus; effective: number | null; issues: string[]; evidenceUsed: string; ntOE: boolean; /** What speaks against the rating. */ against?: string[]; /** The most that the parts allow. */ partCap?: number; /** The rating it needs here. */ need: number; /** Rated below that, and nothing tested stands in for it. */ short?: boolean }
 
 const located = (r: Rating) => r.refs.filter(x => x.doc && x.location.trim()).length;
 
@@ -88,7 +89,13 @@ function speaksAgainst(ctrl: Control, c: Case, r: Rating, effective: number): st
   return out;
 }
 
+/** Another arrangement covers the risk: it is described, tested, and there are documents behind it. The rating itself stays as it is. */
+const replaced = (ctrl: Control, r: Rating, ev: string) => !!r.alt?.ok && !!r.alt.text.trim() && canReplace(ctrl) && (ev === 'verified' || ev === 'partly');
 export function controlState(ctrl: Control, c: Case): CtrlState {
+  const s = stateOf(ctrl, c), need = needOf(c, ctrl);
+  return { ...s, need, short: s.status === 'rated' && ((s.effective as number) < need || (need === 2 && s.evidenceUsed === 'asserted')) && !((ctrl.tier === 'standard' || s.effective !== 1) && replaced(ctrl, c.ratings[ctrl.id], s.evidenceUsed)) };
+}
+function stateOf(ctrl: Control, c: Case): Omit<CtrlState, 'need' | 'short'> {
   const r = c.ratings[ctrl.id] ?? emptyRating();
   const m = c.method;
   const issues: string[] = [];
@@ -147,7 +154,7 @@ export const SEVERITY_ORDER: Conclusion[] = ['inadequate', 'incomplete', 'notSta
 
 export interface DomainResult {
   code: string; inScope: number; addressed: number; unaddressed: number; rated: number; notProvided: number; scope: number;
-  average: number | null; strictFail1: string[]; strictAt2: string[]; strictNotProvided: string[]; strictScope: string[]; strictNT: string[];
+  average: number | null; strictFail1: string[]; strictAt2: string[]; /** In place, but more is needed here. */ strictBelow: string[]; strictNotProvided: string[]; strictScope: string[]; strictNT: string[];
   lowShare: number | null; computed: Conclusion; conclusion: Conclusion; overridden: boolean; reasons: string[]; previousAverage: number | null;
 }
 
@@ -163,23 +170,25 @@ export function domainResult(code: string, c: Case, states = allStates(c)): Doma
     rated: rated.length, notProvided: s.filter(x => x.status === 'notprovided').length, scope: s.filter(x => x.status === 'scope').length,
     average, previousAverage: prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : null,
     strictFail1: rated.filter(x => strict(x) && x.effective === 1).map(x => x.ctrl.id),
-    strictAt2: rated.filter(x => strict(x) && x.effective === 2).map(x => x.ctrl.id),
+    strictAt2: rated.filter(x => strict(x) && x.effective === 2 && x.short).map(x => x.ctrl.id),
+    strictBelow: rated.filter(x => strict(x) && x.short && (x.effective as number) >= 3).map(x => x.ctrl.id),
     strictNotProvided: s.filter(x => strict(x) && x.status === 'notprovided').map(x => x.ctrl.id),
     strictScope: s.filter(x => x.ctrl.tier === 'floor' && x.status === 'scope').map(x => x.ctrl.id),
     strictNT: rated.filter(x => strict(x) && x.ntOE).map(x => x.ctrl.id),
-    lowShare: rated.length ? rated.filter(x => (x.effective as number) <= 2).length / rated.length : null,
+    lowShare: rated.length ? rated.filter(x => (x.effective as number) <= 2 && x.short).length / rated.length : null,
     computed: 'notInScope', conclusion: 'notInScope', overridden: false, reasons: [],
   };
   const m = c.method, why = r.reasons;
   const standardRated = rated.filter(x => !strict(x));
-  const standardLow = standardRated.filter(x => (x.effective as number) <= 2).length;
+  const standardLow = standardRated.filter(x => x.short).length;
+  const low = s.some(x => x.need === 2) ? 'below the level needed' : 'at 2 or below';
   let k: Conclusion;
   if (!r.inScope) k = 'notInScope';
   else if (!r.addressed) k = 'notStarted';
   else if (r.strictFail1.length || (r.rated >= 3 && (r.lowShare as number) >= m.inadequateShare)) {
     k = 'inadequate';
     if (r.strictFail1.length) why.push(`Floor or critical control rated 1: ${r.strictFail1.join(', ')}`);
-    else why.push(`${Math.round((r.lowShare as number) * 100)}% of rated controls at 2 or below`);
+    else why.push(`${Math.round((r.lowShare as number) * 100)}% of rated controls ${low}`);
   } else if (r.unaddressed) { k = 'incomplete'; why.push(`${r.unaddressed} of ${r.inScope} controls not yet addressed`); }
   else if (r.strictNotProvided.length || r.strictScope.length || !r.rated) {
     k = 'cannotAssess';
@@ -188,9 +197,10 @@ export function domainResult(code: string, c: Case, states = allStates(c)): Doma
     if (!r.rated) why.push('No control could be rated');
   } else {
     if (r.strictAt2.length) why.push(`Floor or critical control at 2: ${r.strictAt2.join(', ')}`);
+    if (r.strictBelow.length) why.push(`Floor or critical control at 3, where 4 is needed: ${r.strictBelow.join(', ')}`);
     const std1 = standardRated.filter(x => x.effective === 1).map(x => x.ctrl.id);
     if (std1.length) why.push(`Control rated 1: ${std1.join(', ')}`);
-    if (standardRated.length && standardLow / standardRated.length >= m.conditionsShare) why.push(`${standardLow} of ${standardRated.length} standard controls at 2 or below`);
+    if (standardRated.length && standardLow / standardRated.length >= m.conditionsShare) why.push(`${standardLow} of ${standardRated.length} standard controls ${low}`);
     if (r.notProvided) why.push(`${r.notProvided} control(s) without evidence`);
     if (r.scope) why.push(`${r.scope} control(s) not tested (scope limitation)`);
     if (r.strictNT.length) why.push(`Operating effectiveness not yet testable: ${r.strictNT.join(', ')}`);

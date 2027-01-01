@@ -35,11 +35,12 @@ export async function responsePdf(c: Case, logo?: Logo | null, o: { until?: stri
 /** The partner's self-assessment. Without a case it is a blank form with every question. */
 export async function selfPdf(c?: Case, logo?: Logo | null, o: { until?: string } = {}): Promise<Uint8Array> {
   const name = c?.partner.name ?? '', now = c ? known(c) : {}, list = ownQuestions(c), s = await sheet({ title: 'Self-assessment', name, lines: [name, c?.contribution.title].filter(Boolean).join(': ') || 'For partner organisations', demo: c?.demo, logo });
-  const fact = (f: Fact) => f.options ? s.list(`f/${f.key}`, f.label, f.hint, f.options, now[f.key] ?? '', f.options.length > 2 ? 369 : 170) : s.field(`f/${f.key}`, f.label, f.hint, now[f.key] ?? '', f.lines);
+  const fact = (f: Fact) => f.options ? s.list(`f/${f.key}`, f.label, f.hint, f.options, now[f.key] ?? '', f.options.length > 3 ? 369 : 170) : s.field(`f/${f.key}`, f.label, f.hint, now[f.key] ?? '', f.lines);
   s.flow(SELF_INTRO, 10.5); s.space(4); s.points(SELF_HOW); s.space(10); s.line();
   if (o.until) s.fixed('Please answer by', o.until, undefined, true);
   s.field('by', BY.label, 'Name and function', '', 1); s.field('on', ON.label, '', '', 1); if (c) s.fixed(REF, c.id);
-  s.head(SELF_HEADS.about, 200); s.line(); FACTS.filter(f => !f.end).forEach(fact);
+  s.head(SELF_HEADS.about, 200); s.line(); FACTS.filter(f => !f.end && !f.people).forEach(fact);
+  s.head(SELF_HEADS.people, 200); s.line(); FACTS.filter(f => f.people).forEach(fact);
   for (const t of topicsOf(list)) { s.head(t.name, 190);
     for (const q of t.list) { s.need(s.tall(q.q) + 112); s.line();
       s.fixed(`${QUESTION} ${q.id}`, q.q, undefined, true); s.list(fieldName(q.id, 'v'), ANSWER.label, ANSWER.hint, ANSWERS, '', 170, `${q.id} ${q.q}`);

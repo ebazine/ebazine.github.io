@@ -7,7 +7,7 @@ export const isKey = (s: CtrlState) => s.ctrl.tier !== 'standard';
 export const live = (s: CtrlState) => s.inScope || s.status === 'na' || s.issues.length > 0;
 /** Every control is in exactly one group. */
 export function boardGroup(s: CtrlState): Group {
-  if (s.status === 'rated') { const v = s.effective as number; return v <= 2 ? 'weak' : v === 3 ? 'fair' : 'good'; }
+  if (s.status === 'rated') { const v = s.effective as number; return s.short ? 'weak' : v <= 3 ? 'fair' : 'good'; }
   return s.status === 'notprovided' || s.status === 'scope' ? 'none' : s.status === 'unaddressed' ? 'todo' : 'na';
 }
 /** Begun, but something is missing. */

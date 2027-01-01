@@ -43,6 +43,15 @@ export interface Rating {
   /** How many there were, how many were tested, how many failed and how. */ tested?: { of: number | null; n: number | null; bad: number | null; what: string };
   /** Two people asked separately, by role. */ asked?: { a: string; b: string; same: '' | 'yes' | 'no' };
   /** Why the rating stands although something speaks against it. */ why?: string;
+  /** What the partner does instead, when the control cannot be solved in the usual way. */ alt?: { text: string; ok: boolean };
+}
+
+/** The level of practice that fits the partner and the grant. */
+export type Practice = 'essential' | 'standard' | 'advanced';
+export interface Org {
+  posts: Record<string, { posts: number | null; filled: number | null }>; /** Which posts are vacant, since when, and who does the work. */ vacant: string;
+  cap: Record<string, { v: '' | 'yes' | 'part' | 'no'; note: string }>; practice: '' | Practice; why: string;
+  /** What the partner says itself about its capacity. A claim. */ said?: Record<string, 'yes' | 'part' | 'no'>;
 }
 
 export interface DeepAnswer { v: '' | 'good' | 'part' | 'weak' | 'na'; note: string }
@@ -109,6 +118,7 @@ export interface Method {
   deliveryGap: number;
   /** Percent. Left out until changed, so that finished assessments keep their fingerprint. */
   spotLimit?: number;
+  /** Up to the first a grant is small, from the second it is large. Euros a year. Left out until changed. */ grantSize?: [number, number];
   fin: Record<string, { watch: number | null; concern: number | null }>;
 }
 
@@ -132,6 +142,8 @@ export interface Case {
   deep?: Record<string, DeepRecord>;
   /** The partner's self-assessment. Left out until used. */
   own?: { by: string; on: string; answers: Record<string, OwnAnswer>; stopped: string; improve: string };
+  /** Posts, vacancies, capacity and the level of practice. Left out until used. */
+  org?: Org;
   /** What AI help has drafted. Left out until used. */
   ai?: AiUse[];
   forwarding: Recipient[];

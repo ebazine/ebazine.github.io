@@ -97,6 +97,16 @@ Version 4.0 gave the later features a place of their own. The decision rules and
 - The ledger is never stored, only the chosen payments and the totals.
 - The type is not on the paper form, since a new box would make printed forms unreadable.
 
+## Level of practice
+
+`src/engine/org.ts`. The record `c.org` is left out until used, so older cases keep their fingerprint and results.
+
+- `needOf` gives the rating a control needs: 3 as standard; 2 for the controls in `SCALES` with essential practice; 4 for key controls with advanced practice. No key control and no control with the authority Law or Agreement is in `SCALES` (tested).
+- `controlState` sets `short` when the rating is below the need. The conclusions use it in place of "2 or below". Where 2 is enough, the partner's word alone is not.
+- `alt` on a rating describes another arrangement. It removes `short` but never changes the rating. Not for law, for `ABSOLUTE`, for a key control rated 1, or without evidence.
+- `suggestPractice` looks at the grant per year, the context risk, forwarding and staff. Weak capacity is never a reason for a lower level; it gives a red flag (`org:low`) and support measures.
+- What the partner answers about its capacity is kept in `said` and never sets the reviewer's answer.
+
 ## Slides
 
 - `slides/plan.ts` decides the content and `slides/make.ts` draws it, so the page can list the slides before the file is made and the tests can read what the partner gets to see.
@@ -181,6 +191,7 @@ The engine (`src/engine`) has no UI code and is tested on its own.
 - `assess.ts` — context result, control states, domain conclusions, overall conclusion.
 - `modules.ts` — forwarding tree, audit alerts, cash counts, sampling, financial indicators, delivery check, corruption map, disbursement.
 - `decide.ts` — exceptions, readiness checks, verdict, follow-up intensity, outputs, KPIs, decision summary.
+- `org.ts` — posts, capacity and the level of practice.
 - `steps.ts` — the five steps, the next thing to do and suggestions for the context questions. Reads the evaluation and changes nothing.
 - `newCase.ts` — case creation, normalisation of older files, fingerprint.
 

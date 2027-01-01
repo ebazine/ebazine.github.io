@@ -17,6 +17,7 @@ import type { Action, Case, Finding } from '../engine/types';
 import type { Logo } from '../logo';
 import { DOT, fileLook } from '../look';
 import { BY, FIELDS, formRows, given as answered, HOW, ON, PROPOSAL, proposal, REC, REF, type Key } from '../respond/form';
+import { CAP_ANSWERS, CAP_RESULT, CAPACITY, capacity, hasOrg, orgFacts, orgText, POSTS, practiceText } from '../engine/org';
 import { ANSWER, ANSWERS, FACTS, fieldName, known, QUESTION, SELF_HEADS, SELF_HOW, SELF_INTRO, showAsk, SHOWS, WORKS, type Fact } from '../respond/self';
 import { bytes, FONTS } from './brand';
 
@@ -139,9 +140,11 @@ export async function reportDocx(given?: Case, logo?: Logo | null, water = ''): 
   dress();
   const c = given ?? blank(), t = !given, ev = evaluate(c), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement, spot = e.type === 'spot', ss = spotStats(c);
   const name = c.partner.name, type = engType(e.type)?.label, final = c.status === 'final', kind = (a: Action) => ACTION_TYPES.find(x => x.id === a.type)?.label ?? '';
-  const names = ['Executive summary', 'Background and purpose', 'Scope, method and limitations', spot ? 'What the spot check showed' : 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t || spot ? [] : ['Annex C. Control ratings'])];
+  const withOrg = !spot && (t || hasOrg(c)), names = ['Executive summary', 'Background and purpose', ...(withOrg ? ['The organisation and its capacity'] : []), 'Scope, method and limitations', spot ? 'What the spot check showed' : 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t || spot ? [] : ['Annex C. Control ratings'])];
   const label = (i: number) => names[i].startsWith('Annex') ? names[i] : `${i + 1}. ${names[i]}`;
-  const h1 = (i: number, breakBefore = false) => new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: breakBefore, children: [new Bookmark({ id: `s${i}`, children: [new TextRun(label(i))] })] });
+  /** By the number it has without the chapter on the organisation. */
+  const h1 = (k: number, breakBefore = false) => heading(withOrg && k >= 2 ? k + 1 : k, breakBefore);
+  const heading = (i: number, breakBefore = false) => new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: breakBefore, children: [new Bookmark({ id: `s${i}`, children: [new TextRun(label(i))] })] });
   const g = (x: string) => t ? [guide(x)] : [];
   const sev = (s: string) => c.findings.filter(f => f.severity === s).length, bySev = ['Critical', 'High', 'Medium', 'Low'].filter(s => sev(s)).map(s => `${sev(s)} ${s.toLowerCase()}`).join(', ');
   const order = [...c.findings].sort((x, y) => ['Critical', 'High', 'Medium', 'Low', ''].indexOf(x.severity) - ['Critical', 'High', 'Medium', 'Low', ''].indexOf(y.severity)), top = order.filter(f => f.severity === 'Critical' || f.severity === 'High');
@@ -168,6 +171,8 @@ export async function reportDocx(given?: Case, logo?: Logo | null, water = ''): 
     ...(c.partner.history.trim() ? [p(c.partner.history)] : []),
     p(spot ? 'The purpose of the spot check is to see whether the money was used as agreed and reported. It follows payments to the invoices, goods, people and activities behind them.' : 'The purpose of the review is to assess whether the partner can manage the funds as agreed: that its internal control is suitable, works in practice and gives reliable reports.'),
     ...(fw.count ? [p(`The partner forwards funds to ${plural(fw.count, 'recipient')} in up to ${plural(fw.maxStep, 'step')}: ${n(fw.firstPlanned)} ${ccy}${fw.firstShare !== null ? `, or ${pct(fw.firstShare)} of the amount` : ''}.`)] : []),
+
+    ...(withOrg ? [heading(2), ...g('Who works there, which posts are vacant, and whether the partner can manage this grant. Say which level of practice you measured it against, and why that is fair.'), ...orgBlocks(c, t)] : []),
 
     h1(2), ...g('Say what was covered, how, and above all what was not. A limitation that is left out makes the conclusion look safer than it is.'),
     ...(spot ? sampling(c) : [p([t ? val('', 'Number of controls or areas covered, and how they were chosen') : `The review covered ${an.controlsDone} of ${an.controls} applicable controls in ${ev.domains.filter(d => d.inScope).length} areas.${an.controlsDone ? ` ${pct((an.proof.verified) / an.controlsDone)} of the answers rest on documents that were read and tested.` : ''}`]),
@@ -198,9 +203,23 @@ export async function reportDocx(given?: Case, logo?: Logo | null, water = ''): 
     h2('Sign-off'), sign([['Prepared by', e.controller], ['Quality review', c.qa.reviewer || e.reviewer], ['Approved by', '']], PORTRAIT),
     h1(8, true), h2('Severity of a finding'), table([1500, 8138], null, SEVERITY.map(([x, y]) => [{ x: b(x), dot: DOT[x] }, y]), 20), h2('Priority of a recommendation'), table([1500, 8138], null, PRIORITIES.map(x => [{ x: b(x.id), dot: DOT[x.id] }, x.text]), 20),
     h1(9), ...(c.evidence.length || t ? [table([900, 4838, 1400, 2500], ['No.', 'Document', 'Date', 'Source'], c.evidence.length ? c.evidence.map(d => [d.id, d.title, d.date, d.source]) : [['D01', val('', 'Title'), val('', 'Date'), val('', 'Who provided it')]])] : [p('None registered.')]),
-    ...(t || spot ? [] : [h1(10), table([900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating'], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; const more = r && (s.status === 'rated' || s.status === 'unaddressed') ? [testText(r, s.ctrl), ...weakParts(r, s.ctrl), s.against?.length && r.why?.trim() ? `Why the rating stands: ${r.why.trim()}` : ''].filter(Boolean) : []; return [s.ctrl.id, more.length ? [`${s.ctrl.title}\n`, { t: more.join('\n'), soft: true }] : s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–']; }), 17)]),
+    ...(t || spot ? [] : [h1(10), table(c.org?.practice ? [800, 3988, 900, 1000, 1050, 900, 1000] : [900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating', ...(c.org?.practice ? ['Needed'] : [])], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; const more = r && (s.status === 'rated' || s.status === 'unaddressed') ? [testText(r, s.ctrl), ...weakParts(r, s.ctrl), s.status === 'rated' && r.alt?.ok && r.alt.text.trim() ? `Solved in another way: ${r.alt.text.trim()}` : '', s.against?.length && r.why?.trim() ? `Why the rating stands: ${r.why.trim()}` : ''].filter(Boolean) : []; return [s.ctrl.id, more.length ? [`${s.ctrl.title}\n`, { t: more.join('\n'), soft: true }] : s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–', ...(c.org?.practice ? [String(s.need)] : [])]; }), 17)]),
   ];
   return pack(t ? 'Final report' : `${final ? 'Final' : 'Draft'} report: ${name || 'partner'}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: first }, { wide: true, children: plan }, { wide: false, children: last }], undefined, water);
+}
+
+/** Posts and vacancies, the capacity, and the level of practice. */
+function orgBlocks(c: Case, t: boolean): Block[] {
+  const f = orgFacts(c), k = capacity(c), o = c.org, tones = { yes: DOT.Low, part: DOT.Medium, no: DOT.Critical }, w = [4438, 1700, 1700, 1800];
+  const cap = CAPACITY.filter(q => t || o?.cap[q.id]?.v);
+  return [
+    ...(t ? [table(w, ['Function', 'Posts', 'In post', 'Vacant'], POSTS.map(x => [x.name, val('', 'No.'), val('', 'No.'), val('', 'No.')]), 20), gap(), p([b('Vacant posts: '), val('', 'Which ones, since when, and who does the work now')])]
+      : f.rows.length ? [p(orgText(c), { keep: true }), table(w, ['Function', 'Posts', 'In post', 'Vacant'], [...f.rows.map(x => [x.name, `${x.posts}`, x.filled === null ? '–' : `${x.filled}`, x.vacant ? { x: b(`${x.vacant}`), dot: DOT.Medium } : x.vacant === 0 ? '0' : '–']), [b('All'), b(`${f.posts}`), b(`${f.filled}`), b(`${f.vacant}`)]], 20), gap()] : []),
+    ...(!t && o?.vacant.trim() ? [p([b('Vacant posts: '), o.vacant])] : []),
+    ...(cap.length ? [h2('Administrative capacity'), ...(t ? [p([b('Result: '), val('', 'Enough for this grant, enough with support, or not enough yet')])] : k.result ? [p([b(`${CAP_RESULT[k.result].label}. `), CAP_RESULT[k.result].text], { keep: true })] : []),
+      table([2100, 1500, 2900, 3138], ['Area', 'Assessment', 'Basis', 'What can help'], cap.map(q => { const a = o?.cap[q.id]; return t || !a?.v ? [q.label, val('', 'Assessment'), val('', 'Basis'), val('', 'Support')] : [q.label, { x: CAP_ANSWERS[a.v], dot: tones[a.v] }, a.note || '–', a.v === 'yes' ? '–' : q.help]; }), 19), gap()] : []),
+    ...(t || o?.practice ? [h2('Level of practice that fits'), ...(t ? [p([val('', 'Essential, standard or advanced'), '. ', val('', 'Why it fits the size of the partner, the grant and the risk')])] : [p(practiceText(c)), ...(o!.why.trim() ? [p([b('Why this level: '), o!.why])] : [])])] : []),
+  ];
 }
 
 function findingBlock(c: Case, f: Finding, kind: (a: Action) => string, ccy: string): Block[] {
@@ -280,7 +299,8 @@ export async function selfDocx(c?: Case, logo?: Logo | null, o: { until?: string
     table(w, null, [...(o.until ? [row('Please answer by', o.until)] : []), row(BY.label, slot('by', BY.label, BY.ask, 'text')), row(ON.label, slot('on', ON.label, ON.ask, 'date')), ...(c ? [row(REF, { t: c.id, soft: true })] : [])], 20),
   ], h1 = (t: string) => new Paragraph({ text: t, heading: HeadingLevel.HEADING_1 });
   const body: Block[] = [
-    h1(SELF_HEADS.about), table(w, null, FACTS.filter(f => !f.end).map(about), 20),
+    h1(SELF_HEADS.about), table(w, null, FACTS.filter(f => !f.end && !f.people).map(about), 20),
+    h1(SELF_HEADS.people), table(w, null, FACTS.filter(f => f.people).map(about), 20),
     ...topicsOf(ownQuestions(c)).flatMap(t => [h1(t.name), ...t.list.flatMap(q => [table(w, null, [
       row(`${QUESTION} ${q.id}`, b(q.q)), row(ANSWER.label, slot(fieldName(q.id, 'v'), `${q.id} ${ANSWER.label}`, ANSWER.ask, 'choice', '', ANSWERS)), row(WORKS.label, slot(fieldName(q.id, 'text'), `${q.id} ${WORKS.label}`, WORKS.ask, 'long')), row(SHOWS.label, slot(fieldName(q.id, 'doc'), `${q.id} ${SHOWS.label}`, showAsk(q), 'text')),
     ], 20, true), gap()])]),

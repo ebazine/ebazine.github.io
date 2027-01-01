@@ -3,13 +3,14 @@
 import { today as now } from '../engine/newCase';
 import { ORG_TYPES, orgLabel } from '../engine/dac';
 import { OWN, OWN_LABEL, topicsOf, type OwnQuestion } from '../engine/own';
+import { CAP_ANSWERS, CAPACITY, orgIn, POSTS, type CapId, type Post } from '../engine/org';
 import type { Case, OwnAnswer } from '../engine/types';
 import { nextId } from '../ui/kit';
 import { BY, dateOf, norm, ON, REF, tidier } from './form';
 import { pageRows, type Marks } from './read';
 
-export type FactKey = 'name' | 'type' | 'form' | 'country' | 'reg' | 'owner' | 'lead' | 'income' | 'passes' | 'mobile' | 'buys' | 'goods' | 'before' | 'stopped' | 'improve';
-export interface Fact { key: FactKey; label: string; ask: string; hint: string; lines: number; options?: string[]; end?: true }
+export type FactKey = 'name' | 'type' | 'form' | 'country' | 'reg' | 'owner' | 'lead' | 'income' | 'passes' | 'mobile' | 'buys' | 'goods' | 'before' | 'stopped' | 'improve' | `post_${Post}` | 'vacant' | `cap_${CapId}`;
+export interface Fact { key: FactKey; label: string; ask: string; hint: string; lines: number; options?: string[]; end?: true; /** Under “Your people”. */ people?: true }
 const YESNO = ['Yes', 'No'];
 export const FACTS: Fact[] = [
   { key: 'name', label: 'Legal name', ask: 'Write the name as it is registered', hint: 'As it is registered', lines: 1 },
@@ -25,6 +26,9 @@ export const FACTS: Fact[] = [
   { key: 'buys', label: 'Large purchases', ask: 'Do you hold tenders, build, or buy for large amounts? Choose Yes or No', hint: 'Do you hold tenders, build, or buy for large amounts?', lines: 1, options: YESNO },
   { key: 'goods', label: 'Goods to people', ask: 'Do you hand out goods or build things for people? Choose Yes or No', hint: 'Do you hand out goods or build things for people?', lines: 1, options: YESNO },
   { key: 'before', label: 'Earlier donors', ask: 'Write your main donors in the last three years', hint: 'The main ones in the last three years', lines: 2 },
+  ...POSTS.map((p): Fact => ({ key: `post_${p.id}`, label: p.label, ask: `Write such as: 4 posts, 3 filled. ${p.about}`, hint: `Such as 4 posts, 3 filled. ${p.about}`, lines: 1, people: true })),
+  { key: 'vacant', label: 'Vacant posts', ask: 'Write which posts are vacant, since when, and who does the work now', hint: 'Which ones, since when, and who does the work now', lines: 3, people: true },
+  ...CAPACITY.map((q): Fact => ({ key: `cap_${q.id}`, label: q.label, ask: `${q.own} Choose: Enough, Only just or Not enough`, hint: q.own, lines: 1, options: Object.values(CAP_ANSWERS), people: true })),
   { key: 'stopped', label: 'Money claimed back', ask: 'Has a donor stopped payments or asked for money back in the last three years? Write which one and why, or None', hint: 'Has a donor stopped payments or asked for money back in the last three years? Write which one and why, or None', lines: 3, end: true },
   { key: 'improve', label: 'What to improve', ask: 'Write what you most want to do better, and what help you need for it', hint: 'What do you most want to do better, and what help do you need?', lines: 4, end: true },
 ];
@@ -33,7 +37,7 @@ export const showAsk = (q: OwnQuestion) => `${SHOWS.ask}, such as: ${q.show}`;
 export const ANSWERS = [OWN_LABEL.yes, OWN_LABEL.part, OWN_LABEL.no, OWN_LABEL.na];
 export const SELF_INTRO = 'This is your own picture of how your organisation works. It helps the reviewer to prepare and to ask better questions. It is not an exam: “No” and “Partly” are useful answers, and every organisation has some.';
 export const SELF_HOW = ['Let the people who do the work help with the answers. Answer for how things are today, not for how they are planned to be.', 'Write only in the fields. Answer every question, and choose “Does not apply” where that is true.', 'Name one document for each “Yes”, and send the documents with the form if you can. The reviewer will ask to see them.', 'Do not write about a suspicion here, and never the name of a person who has reported wrongdoing or been harmed. Use the reporting channel for that.', 'Save the file and send it back as it is. Do not fill it in by hand, because handwriting cannot be read.'];
-export const SELF_HEADS = { about: 'About your organisation', end: 'Finally' };
+export const SELF_HEADS = { about: 'About your organisation', people: 'Your people and capacity', end: 'Finally' };
 /** What we know already is filled in, for the partner to correct. The reviewer's own remarks are left out. */
 export const known = (c: Case): Partial<Record<FactKey, string>> => ({ name: c.partner.name, type: ORG_TYPES.some(t => t.code === c.partner.type) ? orgLabel(c.partner.type) : '', form: c.partner.legalForm, country: c.partner.country, reg: c.partner.regNo });
 export const fieldName = (id: string, part: 'v' | 'text' | 'doc') => `q/${id.replace('.', '-')}/${part}`;
@@ -71,6 +75,13 @@ export function amountOf(s: string): { n: number; ccy: string } | null {
   const n = Math.round(Number(t) * big), ccy = /\b(?!DAC)[A-Z]{3}\b/.exec(s)?.[0] ?? (/€|\beuros?\b/i.test(s) ? 'EUR' : /£/.test(s) ? 'GBP' : /rwandan? francs?|\bfrw\b/i.test(s) ? 'RWF' : ''); return Number.isFinite(n) && n > 0 ? { n, ccy } : null;
 }
 
+/** "4 and 3", "4 posts, 3 filled". One number alone says only how many posts there are. */
+export function postsOf(s: string): { posts: number; filled: number | null } | null {
+  const n = (s.match(/\d+/g) ?? []).map(Number).filter(x => x < 100_000); if (!n.length) return /^\s*(none|no|nobody|nil|[-–])\b|^\s*[-–]\s*$/i.test(s) ? { posts: 0, filled: 0 } : null;
+  return n.length === 1 ? { posts: n[0], filled: n[0] ? null : 0 } : { posts: Math.max(n[0], n[1]), filled: Math.min(n[0], n[1]) };
+}
+const capOf = (s: string) => (/not enough|^no\b/i.test(s) ? 'no' : /just|part/i.test(s) ? 'part' : /^(yes|enough)\b/i.test(s.trim()) ? 'yes' : '') as '' | 'yes' | 'part' | 'no';
+
 /** One fact from the form beside what stands in the case. `put` is missing when it has to be entered by hand. */
 export interface FactRow { key: FactKey; label: string; said: string; now: string; same: boolean; note: string; put?: (c: Case) => void }
 export function factRows(c: Case, r: SelfReply): FactRow[] {
@@ -79,7 +90,10 @@ export function factRows(c: Case, r: SelfReply): FactRow[] {
     const said = r.facts[f.key]?.trim(); if (!said || f.end) continue;
     const add = (now: string, put?: (x: Case) => void, note = '', same = norm(now) === norm(said)) => out.push({ key: f.key, label: f.label, said, now, same, note, put }), text = (k: 'name' | 'legalForm' | 'country' | 'regNo' | 'ownership' | 'leaders' | 'history') => add(p[k], x => { x.partner[k] = said; });
     const yes = ownAnswer(said), flag = (k: 'procurement' | 'mobile' | 'delivery', what: string) => add(say(m[k]), yes === 'yes' || yes === 'no' ? x => { x.engagement.modules[k] = yes === 'yes'; } : undefined, yes === 'yes' && !m[k] ? what : '', (yes === 'yes') === m[k]);
-    if (f.key === 'name') text('name'); else if (f.key === 'form') text('legalForm'); else if (f.key === 'country') text('country'); else if (f.key === 'reg') text('regNo'); else if (f.key === 'owner') text('ownership'); else if (f.key === 'lead') text('leaders'); else if (f.key === 'before') text('history');
+    if (f.key.startsWith('post_')) { const id = f.key.slice(5), x = postsOf(said), now = c.org?.posts[id], show = (y?: { posts: number | null; filled: number | null }) => typeof y?.posts === 'number' ? `${y.posts} ${y.posts === 1 ? 'post' : 'posts'}, ${y.filled ?? 'unknown'} filled` : ''; add(show(now), x ? y => { orgIn(y).posts[id] = x; } : undefined, !x ? 'No number was found. Enter it under Organisation and capacity.' : x.filled === null ? 'Only one number. Ask how many are in post.' : `Read as ${show(x)}.`, !!x && show(now) === show(x)); }
+    else if (f.key === 'vacant') add(c.org?.vacant ?? '', x => { orgIn(x).vacant = said; });
+    else if (f.key.startsWith('cap_')) { const id = f.key.slice(4), v = capOf(said), now = c.org?.said?.[id]; add(now ? CAP_ANSWERS[now] : '', v ? x => { const o = orgIn(x); o.said = { ...o.said, [id]: v }; } : undefined, 'Shown beside your own answer. It does not set it.', !!v && now === v); }
+    else if (f.key === 'name') text('name'); else if (f.key === 'form') text('legalForm'); else if (f.key === 'country') text('country'); else if (f.key === 'reg') text('regNo'); else if (f.key === 'owner') text('ownership'); else if (f.key === 'lead') text('leaders'); else if (f.key === 'before') text('history');
     else if (f.key === 'type') { const t = ORG_TYPES.find(x => norm(orgLabel(x.code)) === norm(said) || norm(x.name) === norm(said) || said.includes(`(${x.code})`)); add(orgLabel(p.type), t && (x => { x.partner.type = t.code; }), t ? '' : 'This is not one of the types on the list. Choose it under The basics.', !!t && t.code === p.type); }
     else if (f.key === 'income') { const a = amountOf(said), own = c.contribution.currency, fits = a && a.ccy === own; add(c.contribution.partnerIncome ? `${c.contribution.partnerIncome.toLocaleString('en-GB')} ${own}` : '', a && (fits || !a.ccy) ? x => { x.contribution.partnerIncome = a.n; } : undefined, !a ? 'No amount was found. Enter it under The basics.' : !a.ccy ? `No currency was given. Check that it is ${own || 'the currency of the agreement'}.` : fits ? `Read as ${a.n.toLocaleString('en-GB')} ${a.ccy}.` : `The assessment is in ${own || 'another currency'}. Convert the amount and enter it under The basics.`, !!a && !!fits && a.n === c.contribution.partnerIncome); }
     else if (f.key === 'passes') add(m.forwarding === 'yes' ? 'Yes' : m.forwarding === 'no' ? 'No' : '', yes === 'yes' || yes === 'no' ? x => { x.engagement.modules.forwarding = yes; } : undefined, yes === 'yes' && m.forwarding !== 'yes' ? 'Adds the questions on forwarding of funds.' : '', m.forwarding === yes);

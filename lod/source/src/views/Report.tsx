@@ -15,6 +15,8 @@ import { LogoBtn, ReportLogo } from './Brand';
 import { SpotProblems, SpotTable } from './SpotCheck';
 import { spotStats } from '../engine/spot';
 import { DepthTable, FocusBars, ScoreTable } from './Analysis';
+import { OrgReport } from './Org';
+import { hasOrg } from '../engine/org';
 import { useWaterWords, WaterChoice } from '../water';
 import { Btn, fmtN, pct } from '../ui/kit';
 
@@ -51,6 +53,7 @@ export function Report({ c, ev, go }: ViewProps) {
       {followUpIntensity(c, ev.overall) && <p>Follow-up: {followUpIntensity(c, ev.overall)}</p>}
       <h2>{no()}. Decision-memo summary</h2>
       <p>{sm.en}</p>
+      {hasOrg(c) && <><h2>{no()}. The organisation and its capacity</h2><OrgReport c={c} /></>}
       {spot ? <><h2>{no()}. What the spot check showed</h2><Spot c={c} /></> : <><h2>{no()}. Domain conclusions</h2>
       <table><thead><tr><th>Domain</th><th>Controls</th><th>Average</th><th>Conclusion</th><th>Reasons</th></tr></thead><tbody>
         {ev.domains.filter(d => d.inScope).map(d => <tr key={d.code}><td>{DOMAIN[d.code].name}</td><td>{d.addressed}/{d.inScope}</td><td>{d.average?.toFixed(2) ?? '–'}</td><td>{CONCLUSION_LABEL[d.conclusion]}{d.overridden ? ' (override)' : ''}</td><td>{d.reasons.join('; ')}</td></tr>)}
@@ -96,8 +99,8 @@ export function Report({ c, ev, go }: ViewProps) {
           {dug.map(({ a, s }) => <tr key={a.id}><td>{DOMAIN[a.domain].name}: {a.title}</td><td>{s.level ? `${s.level} ${LEVELS[s.level - 1]}` : '–'}{s.previous ? ` (last time ${s.previous})` : ''}</td><td>{s.answered}/{s.total}</td><td>{s.good} / {s.part} / {s.weak}</td><td>{s.note}{weakPoints(c, a).map((x, i) => <div key={i}>• {x}</div>)}</td></tr>)}
         </tbody></table></>}
       {!spot && <><h2>Annex. Control ratings</h2>
-      <table><thead><tr><th>ID</th><th>Control</th><th>Design</th><th>Operation</th><th>Evidence</th><th>Effective</th></tr></thead><tbody>
-        {ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return <tr key={s.ctrl.id}><td>{s.ctrl.id}{s.ctrl.tier === 'floor' ? ' ★' : s.ctrl.tier === 'critical' ? ' ◆' : ''}</td><td>{s.ctrl.title}{r && (s.status === 'rated' || s.status === 'unaddressed') && <>{r.tested?.n ? <div>{testText(r, s.ctrl)}</div> : null}{weakParts(r, s.ctrl).map(x => <div key={x}>• {x}</div>)}{s.against?.length && r.why?.trim() ? <div>Why the rating stands: {r.why}</div> : null}</>}</td><td>{r?.design ?? '–'}</td><td>{r?.oe === 'nt' ? 'n/t' : r?.oe ?? '–'}</td><td>{s.evidenceUsed || '–'}</td><td>{s.effective ?? (s.status === 'unaddressed' ? 'open' : s.status)}</td></tr>; })}
+      <table><thead><tr><th>ID</th><th>Control</th><th>Design</th><th>Operation</th><th>Evidence</th><th>Effective</th>{c.org?.practice && <th>Needed</th>}</tr></thead><tbody>
+        {ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; return <tr key={s.ctrl.id}><td>{s.ctrl.id}{s.ctrl.tier === 'floor' ? ' ★' : s.ctrl.tier === 'critical' ? ' ◆' : ''}</td><td>{s.ctrl.title}{r && (s.status === 'rated' || s.status === 'unaddressed') && <>{r.tested?.n ? <div>{testText(r, s.ctrl)}</div> : null}{weakParts(r, s.ctrl).map(x => <div key={x}>• {x}</div>)}{s.status === 'rated' && r.alt?.ok && r.alt.text.trim() ? <div>Solved in another way: {r.alt.text}</div> : null}{s.against?.length && r.why?.trim() ? <div>Why the rating stands: {r.why}</div> : null}</>}</td><td>{r?.design ?? '–'}</td><td>{r?.oe === 'nt' ? 'n/t' : r?.oe ?? '–'}</td><td>{s.evidenceUsed || '–'}</td><td>{s.effective ?? (s.status === 'unaddressed' ? 'open' : s.status)}</td>{c.org?.practice && <td>{s.need}</td>}</tr>; })}
       </tbody></table></>}
       <p style={{ marginTop: 24, fontSize: 11 }}>Prepared with Lod, a personal tool by Elies Bazine. Requirements should be checked against the donor's current rules and the signed agreement.</p>
     </article>

@@ -2,6 +2,7 @@
 import { DEEP_AREA } from './deep';
 import type { Evaluation } from './decide';
 import { newCase, now } from './newCase';
+import { blankOrg } from './org';
 import type { Case } from './types';
 
 export function followOn(c: Case, ev: Evaluation): Case {
@@ -11,7 +12,7 @@ export function followOn(c: Case, ev: Evaluation): Case {
     // A spot check in between rates no controls, so the rating before it still is the last one.
     const last = ev.states.find(x => x.ctrl.id === k)?.effective ?? r.previous ?? null;
     n.ratings[k] = { ...r, previous: last, design: null, oe: null, evidence: '', refs: [], observation: '', testRef: '', self: null, scopeReason: '' };
-    for (const x of ['parts', 'tested', 'asked', 'why'] as const) delete n.ratings[k][x];
+    for (const x of ['parts', 'tested', 'asked', 'why', 'alt'] as const) delete n.ratings[k][x];
   }
   for (const [k, r] of Object.entries(n.deep ?? {})) { if (DEEP_AREA[k]) n.deep![k] = { level: null, previous: r.level ?? r.previous, note: '', a: {} }; else delete n.deep![k]; }
   Object.assign(n.engagement, { type: '', date: fresh.engagement.date, periodFrom: '', periodTo: '', simplifiedGround: '' });
@@ -20,6 +21,8 @@ export function followOn(c: Case, ev: Evaluation): Case {
   n.noDonorRisks = { ...n.noDonorRisks, confirmed: false };
   for (const g of Object.values(n.gate)) g.status = '';
   for (const [k, d] of Object.entries(n.exceptions)) if (d.disposition !== 'finding') delete n.exceptions[k];
+  // The posts are where to start from. The judgement is made anew.
+  if (n.org) n.org = { ...blankOrg(), posts: n.org.posts, vacant: n.org.vacant };
   delete n.ai; delete n.own;
   n.log = [{ at: n.createdAt, who: n.engagement.controller, what: `Started from ${c.partner.acronym || c.partner.name} ${c.engagement.date}; previous ratings carried over` }];
   return n;

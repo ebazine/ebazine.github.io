@@ -3,6 +3,7 @@
 import { contextNeeded, gateNeeded } from './assess';
 import { exceptionDone, findingOpen, type Check, type Evaluation } from './decide';
 import { CONTEXT_FACTORS, engType } from './defaults';
+import { orgFacts, orgUsed } from './org';
 import { ownUsed } from './own';
 import { spotStats } from './spot';
 import type { Case } from './types';
@@ -13,7 +14,7 @@ export interface Section { view: string; label: string; optional?: boolean }
 export interface Step { id: StepId; n: number; label: string; about: string; sections: Section[]; status: StepStatus; detail: string; progress: number | null; open: Check[] }
 
 const CHECK_STEP: Record<string, StepId> = {
-  info: 'setup', gate: 'setup', context: 'setup', controls: 'controls', integrity: 'controls', floors: 'controls', testing: 'checks', sample: 'checks',
+  info: 'setup', org: 'setup', gate: 'setup', context: 'setup', controls: 'controls', integrity: 'controls', floors: 'controls', testing: 'checks', sample: 'checks',
   exceptions: 'resolve', critical: 'resolve', findings: 'resolve', risks: 'resolve', plan: 'conclude', overrides: 'conclude', qa: 'conclude',
 };
 const ORDER: StepId[] = ['setup', 'controls', 'checks', 'resolve', 'conclude'];
@@ -49,7 +50,7 @@ export function steps(c: Case, ev: Evaluation): Step[] {
   const resolveNothing = !ev.exceptions.length && !c.findings.length && !c.risks.length && addressed < scope.length;
   const all: Step[] = [
     { id: 'setup', n: 1, label: 'Set up', about: contextNeeded(c) ? 'The partner, the basic requirements and the risk around them' : appraisal ? 'The partner and the agreement' : 'The partner and the period', open: o.setup,
-      sections: [{ view: 'engagement', label: 'The basics' }, ...(ownUsed(c) ? [{ view: 'own', label: 'Self-assessment (optional)', optional: true }] : []), ...(appraisal ? [gateNeeded(c) ? { view: 'gate', label: 'Basic requirements' } : { view: 'gate', label: 'Basic requirements (optional)', optional: true }] : []), contextNeeded(c) ? { view: 'context', label: 'Context risk' } : { view: 'context', label: 'Context risk (optional)', optional: true }],
+      sections: [{ view: 'engagement', label: 'The basics' }, ...(ownUsed(c) ? [{ view: 'own', label: 'Self-assessment (optional)', optional: true }] : []), ...(orgUsed(c) ? [contextNeeded(c) ? { view: 'org', label: 'Organisation and capacity' } : { view: 'org', label: 'Organisation and capacity (optional)', optional: true }] : []), ...(appraisal ? [gateNeeded(c) ? { view: 'gate', label: 'Basic requirements' } : { view: 'gate', label: 'Basic requirements (optional)', optional: true }] : []), contextNeeded(c) ? { view: 'context', label: 'Context risk' } : { view: 'context', label: 'Context risk (optional)', optional: true }],
       status: !o.setup.length ? 'done' : 'active', progress: setupDone / total('setup'), detail: !o.setup.length ? 'Done' : `${setupDone} of ${total('setup')} parts done` },
     { id: 'controls', n: 2, label: 'Rate controls', about: 'Topic by topic: ask the questions, then rate', open: o.controls, sections: [{ view: 'controls', label: 'Controls' }, { view: 'deep', label: '' }],
       status: scope.length && !o.controls.length ? 'done' : addressed ? 'active' : 'todo', progress: scope.length ? addressed / scope.length : 0,
@@ -84,6 +85,7 @@ export function nextStep(c: Case, ev: Evaluation): Next {
   if (!x) return { title: 'Everything is in place', text: 'Read the recommendation, then finalise the assessment.', button: 'Review and finalise', view: 'conclusions' };
   switch (x.id) {
     case 'info': return { title: 'Fill in the basics', text: x.detail + '.', button: 'Continue', view: 'engagement' };
+    case 'org': return { title: 'Describe the organisation', text: 'Its posts and vacancies, its capacity, and the level of practice that fits it.', button: 'Continue', view: 'org' };
     case 'gate': return { title: 'Check the basic requirements', text: 'A few yes-or-no questions. If one answer is no, the assessment can stop there.', button: 'Continue', view: 'gate' };
     case 'context': { const n = CONTEXT_FACTORS.filter(f => !c.context.scores[f.id]?.score && !(c.context.scores[f.id]?.unknown && c.context.scores[f.id].note.trim())).length;
       return { title: 'Describe the context risk', text: n ? `${plural(n, 'question')} left. The answers set how deep the assessment goes.` : 'Your own risk level needs a reason.', button: 'Continue', view: 'context' }; }
@@ -106,6 +108,7 @@ export function contextSuggestion(c: Case, factor: string): number | null {
   const { donorAnnual: g, partnerIncome: inc } = c.contribution;
   if (factor === 'amount' && g) return g < 2e6 ? 1 : g <= 1e7 ? 2 : g <= 3e7 ? 3 : 4;
   if (factor === 'share' && g && inc) { const s = g / inc; return s < 0.25 ? 1 : s <= 0.5 ? 2 : s <= 0.75 ? 3 : 4; }
+  if (factor === 'staff') { const f = orgFacts(c), at = (id: string) => f.rows.find(r => r.id === id); return !at('lead') || !at('finance') ? null : at('lead')!.vacant || at('finance')!.vacant ? 4 : !f.vacant && f.rows.every(r => r.vacant !== null) ? 1 : null; }
   if (factor === 'forwarding' && c.engagement.modules.forwarding === 'no') return 1;
   return null;
 }

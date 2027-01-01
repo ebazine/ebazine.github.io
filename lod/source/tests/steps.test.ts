@@ -1,3 +1,4 @@
+import { CAPACITY } from '../src/engine/org';
 import { describe, expect, it } from 'vitest';
 import { applies, emptyRating } from '../src/engine/assess';
 import { evaluate, summary } from '../src/engine/decide';
@@ -15,6 +16,7 @@ function setUp(type: Case['engagement']['type'] = 'full') {
   const c = newCase({ type, partner: 'Example NGO', controller: 'Controller' });
   c.partner.legalForm = 'NGO'; c.partner.type = '23000'; c.contribution.supportForm = 'C01'; c.partner.ownership = 'Members'; c.contribution.ceiling = 1e6; c.engagement.modules.forwarding = 'no';
   for (const g of GATE) c.gate[g.id] = { status: 'yes', note: '' };
+  c.org = { posts: { lead: { posts: 1, filled: 1 }, finance: { posts: 2, filled: 2 } }, vacant: '', cap: Object.fromEntries(CAPACITY.map(q => [q.id, { v: 'yes' as const, note: '' }])), practice: 'standard', why: '' };
   for (const f of CONTEXT_FACTORS) c.context.scores[f.id] = { score: 1, unknown: false, note: '' };
   return c;
 }
@@ -82,7 +84,7 @@ describe('the context risk', () => {
 
 it('the basic requirements are optional for an amendment, but an answer still counts', () => {
   const c = setUp('amendment'), gate = () => evaluate(c).checks.find(x => x.id === 'gate'); c.gate = newCase().gate;
-  expect(gate()).toBeUndefined(); expect(next(c).view).toBe('controls'); expect(steps(c, evaluate(c))[0].sections.map(s => !!s.optional)).toEqual([false, true, true, true]);
+  expect(gate()).toBeUndefined(); expect(next(c).view).toBe('controls'); expect(steps(c, evaluate(c))[0].sections.map(s => !!s.optional)).toEqual([false, true, true, true, true]);
   c.gate.funds.status = 'yes'; expect(gate()).toBeUndefined(); c.gate.funds.status = 'pending'; expect(gate()?.ok).toBe(false);
   c.gate.funds.status = 'no'; expect(evaluate(c).verdict).toBe('REJECT_GATE');
   for (const type of ['full', 'simplified'] as const) { c.engagement.type = type; c.gate = newCase().gate; expect(gate()?.ok).toBe(false); }

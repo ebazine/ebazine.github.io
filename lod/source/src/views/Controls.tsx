@@ -9,8 +9,9 @@ import { areasOf, deepFor, deepInScope, deepState, homeOf, LEVELS, type DeepArea
 import { BEAST, DOMAIN, DOMAINS } from '../engine/library';
 import type { ControlPart, Method, PartAnswer, Rating } from '../engine/types';
 import { isKey, live } from '../engine/board';
+import { canReplace, PRACTICE, practiceOf } from '../engine/org';
 import { Board, SubRow } from './Board';
-import { Area, Btn, Choice, EditBtn, Field, More, nextId, Num, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
+import { Area, Btn, Check, Choice, EditBtn, Field, More, nextId, Num, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
 
 const MODULE_LABEL: Record<string, string> = { fwd: 'forwarding of funds', mfi: 'a licensed financial institution', overlay: 'the Rwanda country rules', procurement: 'substantial procurement', mobile: 'cash transfers or mobile money', delivery: 'distributions or works' };
 const LINKS: Record<string, [string, string]> = {
@@ -121,6 +122,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
   const addDoc = () => { const id = nextId('D', c.evidence.map(d => d.id)), title = doc.trim(); if (!title) return;
     up(x => { x.evidence.push({ id, title, type: '', date: '', source: 'Partner', received: today(), classification: 'Normal', note: '' }); const cur = x.ratings[ctrl.id] ?? emptyRating(); x.ratings[ctrl.id] = { ...cur, refs: [...cur.refs, { doc: id, location: '' }] }; }); setDoc(''); };
   const raise = () => { const id = nextId('F-', c.findings.map(f => f.id)); up(x => { x.findings.push({ id, controls: [ctrl.id], title: ctrl.title, criteria: '', condition: [r.observation.trim(), ctrl.unit ? testText(r, ctrl) : '', ...weakParts(r, ctrl)].filter(Boolean).join('\n'), cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' } }); }, `Finding ${id} raised on ${ctrl.id}`); go('findings', id); };
+  const area = homeOf(ctrl, areasOf(c)), practice = practiceOf(c), alt = r.alt ?? { text: '', ok: false }, low = s.status === 'rated' && (s.effective as number) < s.need, offer = (low || !!r.alt) && canReplace(ctrl) && (!strict || s.effective !== 1), proof = r.evidence === 'verified' || r.evidence === 'partly';
   const t = r.tested ?? { of: null, n: null, bad: null, what: '' }, asked = r.asked ?? { a: '', b: '', same: '' as const }, setT = (p: Partial<typeof t>) => set({ tested: { ...t, ...p } }), setA = (p: Partial<typeof asked>) => set({ asked: { ...asked, ...p } });
   const high = ['High', 'Very high'].includes(contextResult(c).level ?? ''), advise = ctrl.whole ? t.of : sampleFor(t.of, high), two = !!ctrl.paper && !!ctrl.practice;
   const said = ownOf(c)?.answers[ctrl.id];
@@ -161,6 +163,10 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
               <Ladder levels={ctrl.levels} r={r} set={set} m={m} locked={locked} /></section>}
             {!!s.against?.length && <section className="part"><h2>Why does the rating stand?</h2><ul>{s.against.map(x => <li key={x}>{x.replace(/^./, y => y.toUpperCase())}.</li>)}</ul>
               <Area aria="Why the rating stands" rows={2} value={r.why ?? ''} bad={!r.why?.trim()} placeholder="Explain, or change the rating" onChange={v => set({ why: v })} /></section>}
+            {offer && <section className="part"><h2>Do they solve it in another way?</h2><p className="soft small">Small organisations often do. If something else covers the same risk and you have seen that it works, the control counts as solved. The rating itself stays.</p>
+              <Field label="What they do instead" hint="Such as “The board treasurer checks the bank reconciliation every month and signs it”"><Area aria="What they do instead" rows={2} value={alt.text} onChange={v => set({ alt: v || alt.ok ? { ...alt, text: v } : undefined })} /></Field>
+              <Check checked={alt.ok} onChange={v => set({ alt: v || alt.text ? { ...alt, ok: v } : undefined })} label="I have seen that it works and covers the risk" />
+              {alt.ok && !alt.text.trim() && <p className="small" role="alert">Describe what they do.</p>}{alt.ok && !proof && <p className="small" role="alert">This needs evidence. What the partner says is not enough.</p>}</section>}
             <section className="part"><h2>What is it based on?</h2>
               <Field label="What you saw" hint="A fact, such as “3 of 15 vouchers lacked a second signature”"><Area aria="What you saw" value={r.observation} rows={3} bad={r.evidence === 'verified' && !r.observation.trim()} onChange={v => set({ observation: v })} /></Field>
               {r.evidence !== 'asserted' && <div className="docs">
@@ -180,6 +186,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
       </article>
       <aside className="help">
         <h2>How to check</h2>
+        {c.org?.practice && why.length === 0 && <><h3>Good enough here</h3><p>Level {s.need} or better, with {PRACTICE[practice].label.toLowerCase()} practice.{practice === 'essential' && area && ` ${area.small}`}</p></>}
         <h3>Ask for</h3><ul>{ctrl.evidence.split(/;\s*/).filter(Boolean).map((x, i) => <li key={i}>{x.replace(/^./, y => y.toUpperCase())}</li>)}</ul>
         <h3>Test</h3><p>{ctrl.test}</p>
         {ctrl.redFlags && <><h3>Watch out for</h3><p>{ctrl.redFlags}</p></>}
@@ -194,7 +201,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
     </div>
     <div className="dock">
       <div className="dock-in">
-        <div className="sum" role="status">{s.status === 'rated' ? <><Rate v={s.effective} /><span><b>Counts as {s.effective}</b><small>{s.issues[0] ?? because(s, r, m)}{r.previous ? `. Last time: ${r.previous}` : ''}</small></span></>
+        <div className="sum" role="status">{s.status === 'rated' ? <><Rate v={s.effective} /><span><b>Counts as {s.effective}</b><small>{s.issues[0] ?? [s.short ? (s.effective as number) >= s.need ? 'Not enough on the partner’s word alone' : s.need === 3 && !c.org?.practice ? '' : `Level ${s.need} is needed here` : low ? 'Solved in another way' : '', because(s, r, m)].filter(Boolean).join('. ')}{r.previous ? `. Last time: ${r.previous}` : ''}</small></span></>
           : <span><b>{why.length ? 'Not part of this assessment' : { notprovided: 'On the request list', scope: 'Not tested', na: 'Does not apply', unaddressed: 'Not rated yet', out: '' }[s.status]}</b>{(s.issues[0] || r.previous) && <small>{s.issues[0] ?? `Last time: ${r.previous}`}</small>}</span>}</div>
         {raised.length ? <button className="btn" onClick={() => go('findings', raised[0].id)}>See finding {raised[0].id}</button> : done && !why.length && s.status !== 'na' && <EditBtn onClick={raise}>Raise a finding</EditBtn>}
         <span className="grow" />

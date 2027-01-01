@@ -13,7 +13,7 @@ import { Area, Btn, Check, Choice, EditBtn, Empty, Field, Fold, fmtN, More, next
 import { Reason, toneOf, Verdict } from './Overview';
 import { SpotTable } from './SpotCheck';
 
-const blankFinding = (id: string, p: Partial<Finding> = {}): Finding => ({ id, controls: [], title: '', criteria: '', condition: '', cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' }, ...p });
+export const blankFinding = (id: string, p: Partial<Finding> = {}): Finding => ({ id, controls: [], title: '', criteria: '', condition: '', cause: '', consequence: '', amount: null, severity: '', decision: { text: '', by: '', date: '' }, ...p });
 
 // ── Red flags ─────────────────────────────────────────────────────────
 export function Exceptions({ c, ev, up, go }: ViewProps) {
@@ -41,7 +41,7 @@ export function Exceptions({ c, ev, up, go }: ViewProps) {
 }
 
 // ── Findings and actions ──────────────────────────────────────────────
-const blankAction = (findingId: string, id: string): Action => ({ id, findingId, type: '', text: '', owner: '', donorOfficer: '', originalDue: '', revisedDue: '', extensionReason: '', status: 'Open', implementationEvidence: '', verificationProcedure: '', verifier: '', verificationDate: '', closureNote: '', residualExposure: '', acceptanceAuthority: '' });
+export const blankAction = (findingId: string, id: string): Action => ({ id, findingId, type: '', text: '', owner: '', donorOfficer: '', originalDue: '', revisedDue: '', extensionReason: '', status: 'Open', implementationEvidence: '', verificationProcedure: '', verifier: '', verificationDate: '', closureNote: '', residualExposure: '', acceptanceAuthority: '' });
 const sevTone = (s: string) => s === 'Critical' ? 'bad' as const : s === 'High' ? 'warn' as const : 'neutral' as const;
 /** What a finding still lacks, in words. */
 function lacks(c: Case, f: Finding): string[] {

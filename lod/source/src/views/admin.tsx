@@ -1,3 +1,4 @@
+import { GRANT_SIZE } from '../engine/org';
 import { useContext, useState } from 'react';
 import { SPOT_LIMIT } from '../engine/spot';
 import type { ViewProps } from '../App';
@@ -33,10 +34,11 @@ export function Method({ c, up }: ViewProps) {
         <Field label="Highest rating when “partly verified”">{num('cap partly', m.capPartly, m.capAsserted, 4, (x, v) => { x.capPartly = v; }, { whole: true })}</Field>
         <Field label="Highest rating when “asserted only”">{num('cap asserted', m.capAsserted, 1, Math.min(3, m.capPartly), (x, v) => { x.capAsserted = v; }, { whole: true })}</Field>
         <Field label="Highest rating when practice cannot be tested yet">{num('cap not testable', m.capNotTestable, 1, 4, (x, v) => { x.capNotTestable = v; }, { whole: true })}</Field>
-        <Field label="Inadequate when this share of rated controls is at 2 or below" hint="0.5 = half">{num('inadequate share', m.inadequateShare, 0.05, 1, (x, v) => { x.inadequateShare = v; })}</Field>
-        <Field label="Conditions when this share of standard controls is at 2 or below">{num('conditions share', m.conditionsShare, 0.01, 1, (x, v) => { x.conditionsShare = v; })}</Field>
+        <Field label="Inadequate when this share of rated controls is below the level needed" hint="0.5 = half">{num('inadequate share', m.inadequateShare, 0.05, 1, (x, v) => { x.inadequateShare = v; })}</Field>
+        <Field label="Conditions when this share of standard controls is below the level needed">{num('conditions share', m.conditionsShare, 0.01, 1, (x, v) => { x.conditionsShare = v; })}</Field>
         <Field label="Delivery gap that raises a red flag (points)">{num('delivery gap', m.deliveryGap, 1, 100, (x, v) => { x.deliveryGap = v; })}</Field>
         <Field label="Spot check: questioned share that makes the result unsatisfactory (%)">{num('spot check limit', m.spotLimit ?? SPOT_LIMIT, 0.1, 100, (x, v) => { x.spotLimit = v; })}</Field>
+        {(['Small grant: up to', 'Large grant: from'] as const).map((l, i) => { const now = m.grantSize ?? GRANT_SIZE; return <Field key={l} label={l} hint="Euros a year. Used to suggest the level of practice.">{num(l.toLowerCase(), now[i], i ? now[0] : 1, i ? big : now[1], (x, v) => { const y = [...(x.grantSize ?? GRANT_SIZE)] as [number, number]; y[i] = v; x.grantSize = y; })}</Field>; })}
         <div className="field"><span>Quality review</span><Check checked={m.qaRequired} onChange={v => set('quality review required', x => { x.qaRequired = v; }, m.qaRequired, v)} label="A second reviewer must sign before finalising" /></div>
       </div>
     </Panel>

@@ -34,6 +34,10 @@ Optional, and only for full appraisals and amendments. The partner answers up to
 
 Each recommendation has a priority, a management response, an agreed action, a responsible function, a deadline, proof of completion and a date for reporting to the donor. The partner answers in a form, as Word or fillable PDF, and Lod reads the returned file into the action plan. Lod makes the final report and an action plan for the partner as Word files, and blank templates of them. They carry your own logo if you add one, and never the one of Lod. Until the assessment is final, they can have a watermark: draft, confidential or both. See `docs/DESIGN.md`.
 
+## Organisation, capacity and the level of practice
+
+Posts and vacancies, six questions on administrative capacity, and a level of practice (Essential, Standard or Advanced) that decides what a control needs to be good enough. See the guide and `docs/DESIGN.md`.
+
 ## Slides
 
 A PowerPoint presentation of the findings, before or after the management response. The version for the partner leaves out the donor's own measures, the conclusion, the comments on the answers and any finding where a suspicion is being reported. The version for the user's own organisation has everything and is marked as internal. The design is plain: flat fields in the user's two colours, wide margins, and a small coloured dot for severity. The text, shapes and tables can be changed in PowerPoint, and the whole text is in the speaker notes.

@@ -2,6 +2,7 @@
 import { ownGaps } from './own';
 import type { Conclusion } from './assess';
 import type { Evaluation } from './decide';
+import { CAP_RESULT, capacity } from './org';
 import { areasOf, deepInScope, deepState, homeOf } from './deep';
 import { CONTROL, DOMAIN, DOMAINS } from './library';
 import type { Case } from './types';
@@ -68,7 +69,9 @@ export function analyse(c: Case, ev: Evaluation): Analysis {
     topics, types, proof, controls: sum(topics.map(t => t.controls)), controlsDone: sum(topics.map(t => t.controlsDone)), questions: sum(topics.map(t => t.questions)), questionsDone: sum(topics.map(t => t.questionsDone)),
     rated: eff.length, average: eff.length ? sum(eff) / eff.length : null, high: eff.filter(x => x >= 4).length, low: eff.filter(x => x <= 2).length, gap: topics.flatMap(t => t.gap), held, text: [], looks: [],
   };
-  a.text = words(a); a.looks = looks(c, ev, a);
+  a.text = words(a);
+  const below = rated.filter(s => s.short).length, k = capacity(c).result;
+  if (rated.length && c.org?.practice) a.text.push(`${below ? `${some(below, 'control is', 'controls are')} below the level needed here` : 'No rated control is below the level needed here'} (${c.org.practice} practice).${k ? ` Administrative capacity: ${CAP_RESULT[k].label.toLowerCase()}.` : ''}`); a.looks = looks(c, ev, a);
   return a;
 }
 

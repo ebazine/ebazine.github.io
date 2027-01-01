@@ -1,3 +1,4 @@
+import { CAPACITY } from '../src/engine/org';
 import { describe, expect, it } from 'vitest';
 import { spotStats } from '../src/engine/spot';
 import { applies, contextResult, controlState, domainResult, emptyRating } from '../src/engine/assess';
@@ -15,6 +16,7 @@ function base(type: Case['engagement']['type'] = 'full'): Case {
   const c = newCase({ type, partner: 'Example NGO', controller: 'Controller' });
   c.partner.legalForm = 'NGO'; c.partner.type = '23000'; c.contribution.supportForm = 'C01'; c.partner.ownership = 'Members'; c.contribution.ceiling = 10_000_000;
   c.engagement.modules.forwarding = 'no'; c.evidence.push(doc);
+  c.org = { posts: { lead: { posts: 1, filled: 1 }, finance: { posts: 2, filled: 2 } }, vacant: '', cap: Object.fromEntries(CAPACITY.map(q => [q.id, { v: 'yes' as const, note: '' }])), practice: 'standard', why: '' };
   for (const f of CONTEXT_FACTORS) c.context.scores[f.id] = { score: 1, unknown: false, note: '' };
   return c;
 }
