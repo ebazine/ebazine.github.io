@@ -2,4 +2,5 @@
   Body mesh, skeleton, skin weights and skin texture: derived from MakeHuman (http://www.makehumancommunity.org), released under CC0 1.0.
   Changes: reshaped, reduced skeleton, added muscle maps and clothing, cleaned and resized the skin texture.
 three.js: MIT licence, see THREE-LICENSE.txt (bundled inside figure.js).
+fflate: MIT licence, copyright Arjun Barrett (bundled inside figure.js).
 Archivo typeface: SIL Open Font Licence 1.1, see ARCHIVO-LICENSE.txt.

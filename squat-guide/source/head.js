@@ -5,6 +5,7 @@
 import * as T from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { gunzipSync } from 'fflate';
 const D = Math.PI / 180, V = (x, y, z) => new T.Vector3(x, y, z);
 const THIGH = .425, SHIN = .425, UARM = .275, FARM = .268;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);
