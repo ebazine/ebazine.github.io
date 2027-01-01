@@ -24,7 +24,7 @@ function poseAt(ex, t) {
 
 let DATA = null;
 async function load(base = '') {
-  const [buf, tex] = await Promise.all([fetch(base + 'body.bin?v=3').then(r => { if (!r.ok) throw Error('body'); return r.arrayBuffer(); }).then(z => { const u = new Uint8Array(z), r = u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u; return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength); }), new T.TextureLoader().loadAsync(base + 'skin.jpg?v=3')]);
+  const [buf, tex] = await Promise.all([fetch(base + 'body.bin?v=4').then(r => { if (!r.ok) throw Error('body'); return r.arrayBuffer(); }).then(z => { const u = new Uint8Array(z), r = u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u; return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength); }), new T.TextureLoader().loadAsync(base + 'skin.jpg?v=4')]);
   const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), K = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array }, A = {};
   for (const [k, t, o, c] of h.a) A[k] = new K[t](buf.slice(4 + n + o, 4 + n + o + c * K[t].BYTES_PER_ELEMENT));
   tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
@@ -161,7 +161,7 @@ function solve(F, PR, ex, po, t) {
     let qf, f = q.f; if (f >= 179) f = 204;
     if (ex.rel) qf = qs.clone().multiply(Qs.clone().invert()).multiply(Rz(-(ex.point || 0) * D)); else qf = new T.Quaternion().setFromAxisAngle(Y, -q.y * D).multiply(Rz(f * D));
     rigid(F, 'foot' + K, qf, an0, r.end); const t0 = hd('toes' + K), tp = fk(qf, r.end, an0, t0);
-    const bend = !ex.rel && f < -14 && f > -75; rigid(F, 'toes' + K, bend ? new T.Quaternion().setFromAxisAngle(Y, -q.y * D) : qf, t0, tp); F.ank[k] = { p: r.end, q: qf, r: an0 };
+    const bend = !ex.rel && f < -.5 && f > -75; rigid(F, 'toes' + K, bend ? new T.Quaternion().setFromAxisAngle(Y, -q.y * D) : qf, t0, tp); F.ank[k] = { p: r.end, q: qf, r: an0 };
   }
   // arms: the collarbone follows the arm a little, then the arm is solved
   const wr = {}, S1 = N.spine01, hdN = N.head, md = ex.mode;
@@ -194,6 +194,7 @@ function solve(F, PR, ex, po, t) {
     else if (own === 'goblet') { dir = V(.35, .72, -s * .25).applyQuaternion(S1.q); pn = V(0, 0, -s); curl = 34; }
     else if (own === 'headhold') { dir = V(-.25, .42, -s).applyQuaternion(hdN.q); pn = V(1, 0, -s * .15).applyQuaternion(hdN.q); curl = 14; }
     else if (own === 'bell') { dir = fd.clone().lerp(V(0, -1, 0), .6).normalize(); pn = V(-1, 0, 0); curl = 62; th = 1; }
+    else if (own === 'curl') { dir = fd.clone(); pn = V(-fd.y, fd.x, -s * .1); curl = 64; th = 1; }
     else if (own === 'strap') { pn = V(0, -s * .2, -s); curl = 66; th = 1; }
     else if (own === 'post') { dir = fd.clone().lerp(V(1, .35, 0), .7).normalize(); pn = V(0, 0, -s); curl = 22; }
     else if (own === 'reach') { pn = V(0, -1, -s * .4); curl = 5; }

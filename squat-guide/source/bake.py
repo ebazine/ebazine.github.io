@@ -127,6 +127,7 @@ for s,k in((1,'R'),(-1,'L')):
     dl=np.linalg.norm((P-(S0+d*.03))/np.array([1,1,1]),axis=1); outw=np.clip(nx*0+ (N@np.array([0,.55,.83*s])),-1,1)
     H['delt'+k]=(1-ss(dl,.075,.125))*ss(outw,-.15,.4)*(zz>.1)
     H['tri'+k]=ua_*ss(t,.18,.34)*(1-ss(t,.86,1.02))*ss(-(N@np.array([1,.35,0]))/1.06,.0,.5)
+    H['bic'+k]=ua_*ss(t,.22,.40)*(1-ss(t,.84,1.0))*ss((N@np.array([1,.35,0]))/1.06,.0,.5)
     H['lat'+k]=trunk*ss(zz,.045,.075)*ss(y,ysh-.34,ysh-.25)*(1-ss(y,ysh-.10,ysh-.04))*ss(-nx,-.35,.15)*(1-np.clip(arms*2,0,1))
     H['gmed'+k]=(zz>0)*(arms<.02)*(np.abs(z)<.26)*ss(nz*s,.35,.75)*ss(y,yh-.045,yh+.005)*(1-ss(y,yh+.075,yh+.105))*ss(-nx,-.5,-.1)
 names=list(H); HM=np.stack([H[n] for n in names],1)
