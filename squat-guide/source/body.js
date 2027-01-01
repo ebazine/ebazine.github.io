@@ -19,12 +19,17 @@ function mix(a, b, t) {
 }
 function poseAt(ex, t) {
   const f = ex.fr; t = ((t % ex.T) + ex.T) % ex.T; let i = 0; while (i < f.length - 2 && f[i + 1][0] <= t) i++;
+  if (ex.spline) { // one flowing movement, no stop at each key pose
+    const n = f.length - 1, a = f[i ? i - 1 : n - 1], b = f[i], c = f[i + 1], d = f[i + 2 <= n ? i + 2 : 1], ta = i ? a[0] : a[0] - ex.T, td = i + 2 <= n ? d[0] : d[0] + ex.T, h = c[0] - b[0], u = (t - b[0]) / h, u2 = u * u, u3 = u2 * u;
+    const g = (w, x, y, z) => typeof x === 'number' ? (2 * u3 - 3 * u2 + 1) * x + (u3 - 2 * u2 + u) * h * (y - w) / (c[0] - ta) + (3 * u2 - 2 * u3) * y + (u3 - u2) * h * (z - x) / (td - b[0]) : Array.isArray(x) ? x.map((_, k) => g(w[k], x[k], y[k], z[k])) : typeof x === 'string' ? x : Object.fromEntries(Object.keys(x).map(k => [k, g(w[k], x[k], y[k], z[k])]));
+    return g(a[1], b[1], c[1], d[1]);
+  }
   return mix(f[i][1], f[i + 1][1], ease(clamp((t - f[i][0]) / (f[i + 1][0] - f[i][0]), 0, 1)));
 }
 
 let DATA = null;
 async function load(base = '') {
-  const [buf, tex] = await Promise.all([fetch(base + 'body.bin?v=4').then(r => { if (!r.ok) throw Error('body'); return r.arrayBuffer(); }).then(z => { const u = new Uint8Array(z), r = u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u; return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength); }), new T.TextureLoader().loadAsync(base + 'skin.jpg?v=4')]);
+  const [buf, tex] = await Promise.all([fetch(base + 'body.bin?v=5').then(r => { if (!r.ok) throw Error('body'); return r.arrayBuffer(); }).then(z => { const u = new Uint8Array(z), r = u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u; return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength); }), new T.TextureLoader().loadAsync(base + 'skin.jpg?v=5')]);
   const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), K = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array }, A = {};
   for (const [k, t, o, c] of h.a) A[k] = new K[t](buf.slice(4 + n + o, 4 + n + o + c * K[t].BYTES_PER_ELEMENT));
   tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
@@ -158,7 +163,7 @@ function solve(F, PR, ex, po, t) {
     place(F, 'upperleg01' + K, h, q1, Qt, h0, L[0]);
     const u2 = hd('upperleg02' + K), f2 = u2.distanceTo(h0) / kn0.distanceTo(h0); place(F, 'upperleg02' + K, h, qt, Qt, h0, L[0]);
     place(F, 'lowerleg01' + K, r.mid, qs, Qs, kn0, L[1]); place(F, 'lowerleg02' + K, r.mid, qs, Qs, kn0, L[1]);
-    let qf, f = q.f; if (f >= 179) f = 204;
+    let qf, f = q.f; if (f > 260) f -= 360; else if (f >= 179) f = Math.max(f, 204);
     if (ex.rel) qf = qs.clone().multiply(Qs.clone().invert()).multiply(Rz(-(ex.point || 0) * D)); else qf = new T.Quaternion().setFromAxisAngle(Y, -q.y * D).multiply(Rz(f * D));
     rigid(F, 'foot' + K, qf, an0, r.end); const t0 = hd('toes' + K), tp = fk(qf, r.end, an0, t0);
     const bend = !ex.rel && f < -.5 && f > -75; rigid(F, 'toes' + K, bend ? new T.Quaternion().setFromAxisAngle(Y, -q.y * D) : qf, t0, tp); F.ank[k] = { p: r.end, q: qf, r: an0 };
@@ -173,7 +178,7 @@ function solve(F, PR, ex, po, t) {
     if (own === 'hips') { h = V(.045, .075, s * .178).applyQuaternion(Rp).add(P0); e = V(-1, .1, s * 1.1); }
     if (own === 'goblet') { h = loc('spine02', .262, .135, s * .066); e = V(.1, -1, s * .35); }
     if (own === 'headhold') { h = loc('head', -.095, .045, s * .088); e = V(.75, .25, s * 1); }
-    const sp0 = fk(S1.q, S1.p, S1.r, s0), want = h.clone().sub(sp0), inv = S1.q.clone().invert(), lw = want.clone().applyQuaternion(inv).normalize();
+    const sp0 = fk(S1.q, S1.p, S1.r, s0); if (ex.lock && k === 'R') h = sp0.clone().add(V(0, .6, 0)); const want = h.clone().sub(sp0), inv = S1.q.clone().invert(), lw = want.clone().applyQuaternion(inv).normalize();
     const up = clamp((lw.y + .35) / 1.35, 0, 1), fw = clamp(lw.x, -.4, 1) * clamp(want.length() / .5, .3, 1), cq = S1.q.clone().multiply(new T.Quaternion().setFromAxisAngle(X, -s * (up * 34 - 9) * D)).multiply(new T.Quaternion().setFromAxisAngle(Y, s * fw * 15 * D));
     rigid(F, 'clavicle' + K, cq, c0, cp); const S = fk(cq, cp, c0, s0), r = ik(S, h, UARM, FARM, e), L = F.len[k]; wr[k] = r.end;
     const qu = basis(S, r.mid, r.front), qf = basis(r.mid, r.end, r.front), Qu = F.Q['ua' + k], Qf = F.Q['fa' + k];
@@ -194,6 +199,8 @@ function solve(F, PR, ex, po, t) {
     else if (own === 'goblet') { dir = V(.35, .72, -s * .25).applyQuaternion(S1.q); pn = V(0, 0, -s); curl = 34; }
     else if (own === 'headhold') { dir = V(-.25, .42, -s).applyQuaternion(hdN.q); pn = V(1, 0, -s * .15).applyQuaternion(hdN.q); curl = 14; }
     else if (own === 'bell') { dir = fd.clone().lerp(V(0, -1, 0), .6).normalize(); pn = V(-1, 0, 0); curl = 62; th = 1; }
+    else if (own === 'swing') { dir = fd.clone(); pn = V(fd.y, -fd.x, 0); curl = 62; th = 1; }
+    else if (own === 'clean') { const u = ease(clamp((r.end.y - S.y + .06) / .4, 0, 1)); dir = fd.clone(); pn = V(.15 + .85 * u, 0, -s * (1 - u * .8)).normalize(); curl = 64; th = 1; }
     else if (own === 'curl') { dir = fd.clone(); pn = V(-fd.y, fd.x, -s * .1); curl = 64; th = 1; }
     else if (own === 'strap') { pn = V(0, -s * .2, -s); curl = 66; th = 1; }
     else if (own === 'post') { dir = fd.clone().lerp(V(1, .35, 0), .7).normalize(); pn = V(0, 0, -s); curl = 22; }
@@ -216,7 +223,7 @@ function solve(F, PR, ex, po, t) {
   DATA.h.bones.forEach((_, i) => F.bones[i].matrixWorld.copy(F.M[i]));
   F.skel.update();
   const m = wr.R.clone().add(wr.L).multiplyScalar(.5);
-  if (PR.bell.visible) { const pr = N.palmR; if (md === 'row' || md === 'suit') { PR.bell.position.copy(wr.R).addScaledVector(pr.dir, .086); PR.bell.rotation.set(0, Math.PI / 2, 0); } else if (md === 'press') { const dn = pr.pn.clone().multiplyScalar(-.82).addScaledVector(pr.dir, -.57).normalize(), zz = pr.dir.clone().cross(pr.pn).normalize(), yy = dn.multiplyScalar(-1); yy.addScaledVector(zz, -yy.dot(zz)).normalize(); PR.bell.quaternion.setFromRotationMatrix(M2.makeBasis(yy.clone().cross(zz), yy, zz)); PR.bell.position.copy(wr.R).addScaledVector(pr.dir, .078).addScaledVector(pr.pn, .012); } else if (md === 'goblet') { PR.bell.position.copy(m).add(V(.045, .085, 0)); PR.bell.rotation.set(0, Math.PI, 0); PR.bell.rotation.z = -.1; } else { PR.bell.position.copy(m).addScaledVector(N.palmR.dir, .088).add(V(-.012, 0, 0)); PR.bell.rotation.set(0, 0, 0); } }
+  if (PR.bell.visible) { const pr = N.palmR; if (md === 'row' || md === 'suit') { PR.bell.position.copy(wr.R).addScaledVector(pr.dir, .086); PR.bell.rotation.set(0, Math.PI / 2, 0); } else if (md === 'swing') { const dv = pr.dir.clone().add(N.palmL.dir).normalize(); PR.bell.position.copy(m).addScaledVector(dv, .086); PR.bell.quaternion.setFromUnitVectors(V(0, -1, 0), dv); } else if (md === 'press' || md === 'clean') { const v = md === 'clean' ? ease(clamp((wr.R.y - N.spine01.p.y + .30) / .34, 0, 1)) : 1, dn = pr.dir.clone().lerp(pr.pn.clone().multiplyScalar(-.82).addScaledVector(pr.dir, -.57), v).addScaledVector(pr.pn, -.35 * Math.sin(v * Math.PI)).normalize(), zz = pr.dir.clone().cross(pr.pn).normalize(), yy = dn.multiplyScalar(-1); yy.addScaledVector(zz, -yy.dot(zz)).normalize(); PR.bell.quaternion.setFromRotationMatrix(M2.makeBasis(yy.clone().cross(zz), yy, zz)); PR.bell.position.copy(wr.R).addScaledVector(pr.dir, .078).addScaledVector(pr.pn, .012); } else if (md === 'goblet') { PR.bell.position.copy(m).add(V(.045, .085, 0)); PR.bell.rotation.set(0, Math.PI, 0); PR.bell.rotation.z = -.1; } else { PR.bell.position.copy(m).addScaledVector(N.palmR.dir, .088).add(V(-.012, 0, 0)); PR.bell.rotation.set(0, 0, 0); } }
   if (PR.strap.visible) {
     const A = F.ank.R, c = z => V(.115, -.055, z).applyQuaternion(A.q).add(A.p);
     [[wr.R, .03], [wr.L, -.03]].forEach(([w, z], i) => { const b = c(z), a = w.clone().addScaledVector(N['palm' + (i ? 'L' : 'R')].dir, .07), q = PR.strap.userData.r[i]; a.add(a.clone().sub(b).normalize().multiplyScalar(.1)); q.position.copy(a).add(b).multiplyScalar(.5); q.scale.y = a.distanceTo(b); q.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize()); });
@@ -246,7 +253,7 @@ function stage(canvas) {
   const glow = o => new T.MeshBasicMaterial({ map: gl, transparent: true, opacity: o, depthWrite: false, toneMapped: false }), pool = new T.Mesh(new T.PlaneGeometry(1, 1), glow(.55)), halo = new T.Mesh(new T.PlaneGeometry(1, 1), glow(.62)); pool.rotation.x = -Math.PI / 2; pool.position.y = -.0099; pool.renderOrder = -2; halo.renderOrder = -3; sc.add(pool, halo);
   const F = build(), PR = props(); root.add(F.g); Object.values(PR).forEach(p => root.add(p));
   let id = null, spin = 0, cur = null, w = 0, h = 0, flip = false, sway = 0, sw = 0, shh = 0, res = 1, slow = 16, cnt = 0, last = 0;
-  function set(n, mirror) { const ex = EX[n]; if (n !== id) { heat(F, ex.heat); for (const k in PR) PR[k].visible = (ex.props || []).includes(k); rug.geometry = n === 'banana' ? matB : n === 'adductor' || n === 'ninety' ? matL : matS; } id = n; flip = !!mirror; root.scale.set(mirror && ex.flipX ? -1 : 1, 1, mirror && !ex.flipX ? -1 : 1); }
+  function set(n, mirror) { const ex = EX[n]; if (n !== id) { heat(F, ex.heat); for (const k in PR) PR[k].visible = (ex.props || []).includes(k); rug.geometry = n === 'banana' ? matB : n === 'adductor' || n === 'ninety' || n === 'getup' ? matL : matS; } id = n; flip = !!mirror; root.scale.set(mirror && ex.flipX ? -1 : 1, 1, mirror && !ex.flipX ? -1 : 1); }
   function aim(c, asp, k) { // c: azimuth, elevation, centre x, centre y, width, height to fit
     cur = cur && k < 1 ? cur.map((v, i) => v + (c[i] - v) * k) : c.slice(); const [az, el, tx, ty, fw, fh] = cur, tn = Math.tan(12 * D), d = Math.max(fh / 2 / tn, fw / 2 / (tn * asp)) * 1.02 + .25, a = (az + spin + sway) * D, e = el * D;
     cam.aspect = asp; cam.position.set(tx + Math.sin(a) * Math.cos(e) * d, ty + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); cam.lookAt(tx, ty, 0); cam.updateProjectionMatrix();
