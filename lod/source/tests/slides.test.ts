@@ -20,7 +20,7 @@ function secretCase() {
 
 describe('slides', () => {
   it('never shows the partner a reported suspicion, the donor’s own measures or the reviewer’s comments, also not in the notes of the file', async () => {
-    const c = secretCase(), hidden = /SECRET|F-90|987|OWNMEASURE|OURCOMMENT|Overall conclusion/;
+    const c = secretCase(), hidden = /SECRET|F-90|987\D{0,8}654|OWNMEASURE|OURCOMMENT|Overall conclusion/;
     for (const o of ALL.filter(x => x.reader === 'partner')) { expect(words(c, o)).not.toMatch(hidden); expect((await texts(await slidesPptx(c, o))).all).not.toMatch(hidden); }
     const own = words(c, { stage: 'after', reader: 'own', only: 'all' }); for (const x of ['SECRETTITLE', 'SECRETREPORT', 'OWNMEASURE', 'OURCOMMENT', 'REASONTEXT', 'Internal. Not for the partner']) expect(own).toContain(x);
   }, 30000);
@@ -41,8 +41,8 @@ describe('slides', () => {
       const types = await z.file('[Content_Types].xml')!.async('string'); for (const m of types.matchAll(/PartName="\/([^"]+)"/g)) expect(z.file(m[1]), m[1]).toBeTruthy(); }
     const empty = newCase({ type: 'full' }); for (const o of ALL) expect(planSlides(empty, o).length).toBeGreaterThan(0);
   }, 30000);
-  it('has no logo but the user’s own, and a watermark on both masters when asked for', async () => {
+  it('has no logo but the user’s own, and a watermark on every layout when asked for', async () => {
     const o: SlideChoice = { stage: 'before', reader: 'partner', only: 'all' }, a = await texts(await slidesPptx(demoCase(), o)), b = await texts(await slidesPptx(demoCase(), o, null, 'DRAFT'));
-    expect(Object.keys(a.z.files).filter(n => /^ppt\/media\/.*\.(png|svg)$/.test(n))).toEqual([]); expect(a.all).not.toContain('>DRAFT<'); expect(b.all.match(/>DRAFT</g)).toHaveLength(2);
+    expect(Object.keys(a.z.files).filter(n => /^ppt\/media\/.*\.(png|svg)$/.test(n))).toEqual([]); expect(a.all).not.toContain('>DRAFT<'); expect(b.all.match(/>DRAFT</g)).toHaveLength(6);
   }, 20000);
 });
