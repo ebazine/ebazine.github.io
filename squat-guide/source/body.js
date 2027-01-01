@@ -29,7 +29,7 @@ function poseAt(ex, t) {
 
 let DATA = null;
 async function load(base = '') {
-  const [buf, tex] = await Promise.all([fetch(base + 'body.bin?v=5').then(r => { if (!r.ok) throw Error('body'); return r.arrayBuffer(); }).then(z => { const u = new Uint8Array(z), r = u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u; return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength); }), new T.TextureLoader().loadAsync(base + 'skin.jpg?v=5')]);
+  const [buf, tex] = await Promise.all([fetch(base + 'body.bin?v=6').then(r => { if (!r.ok) throw Error('body'); return r.arrayBuffer(); }).then(z => { const u = new Uint8Array(z), r = u[0] === 31 && u[1] === 139 ? gunzipSync(u) : u; return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength); }), new T.TextureLoader().loadAsync(base + 'skin.jpg?v=6')]);
   const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), K = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array }, A = {};
   for (const [k, t, o, c] of h.a) A[k] = new K[t](buf.slice(4 + n + o, 4 + n + o + c * K[t].BYTES_PER_ELEMENT));
   tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
@@ -128,6 +128,14 @@ function props() {
   const path = new T.CatmullRomCurve3([V(0, -.078, .050), V(0, -.045, .068), V(0, -.012, .064), V(0, .008, .040), V(0, .012, 0), V(0, .008, -.040), V(0, -.012, -.064), V(0, -.045, -.068), V(0, -.078, -.050)]);
   const handle = new T.Mesh(new T.TubeGeometry(path, 60, .0158, 18), iron); [body, handle].forEach(m => { m.castShadow = true; m.receiveShadow = true; }); bell.add(body, band, handle);
   const webb = new T.MeshStandardMaterial({ color: '#2d6fb3', roughness: .8 }), s = put('strap'); s.userData.r = [0, 1].map(() => { const m = new T.Mesh(new T.BoxGeometry(.004, 1, .026), webb); m.castShadow = true; s.add(m); return m; }); const loop = new T.Mesh(new T.BoxGeometry(.03, .005, .1), webb); s.add(loop); s.userData.loop = loop;
+  // foam roller, loop band and long band
+  const foam = new T.MeshStandardMaterial({ color: '#3b4a63', roughness: .9, bumpMap: canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#444'; c.fillRect(0, 0, w, h); c.fillStyle = '#ccc'; for (let i = 0; i < 4; i++) { c.fillRect(i * 32 + 4, 0, 22, 52); c.fillRect(i * 32 + 4, 64, 22, 52); } }, [5, 5]), bumpScale: 2.2 }), core = new T.MeshStandardMaterial({ color: '#e98a3a', roughness: .6 });
+  const ro = new T.Group(), rc = new T.Mesh(new T.CylinderGeometry(.07, .07, .46, 56, 1, true), foam), ends = [1, -1].map(s => { const e = new T.Mesh(new T.RingGeometry(.044, .07, 48), foam), i = new T.Mesh(new T.CylinderGeometry(.046, .046, .01, 40), core); e.position.y = s * .23; e.rotation.x = -s * Math.PI / 2; i.position.y = s * .224; return [e, i]; }).flat();
+  rc.castShadow = rc.receiveShadow = true; ro.add(rc, ...ends); ro.rotation.x = Math.PI / 2; const rg = put('roller', ro); rg.userData.roll = ro; rg.position.y = .07;
+  const rub = new T.MeshPhysicalMaterial({ color: '#0fa08f', roughness: .55, sheen: .4, side: T.DoubleSide }), N2 = 64, lg = new T.BufferGeometry(), li = []; lg.setAttribute('position', new T.BufferAttribute(new Float32Array((N2 + 1) * 6), 3)); for (let i = 0; i < N2; i++) li.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); lg.setIndex(li);
+  const lm = new T.Mesh(lg, rub); lm.frustumCulled = false; lm.castShadow = true; put('loop', lm).userData.m = lm;
+  const lb = put('long'); lb.userData.r = [0, 1].map(() => { const m = new T.Mesh(new T.BoxGeometry(.03, 1, .004), rub); m.castShadow = true; lb.add(m); return m; }); const under = new T.Mesh(new T.BoxGeometry(.03, .004, .36), rub); lb.add(under); lb.userData.u = under;
+  const c2 = put('chair2', ...o.chair.children.map(m => m.clone())); c2.rotation.y = Math.PI; c2.position.x = .075;
   return o;
 }
 function smoothProfile(p, n) { const c = new T.CatmullRomCurve3(p.map(q => V(q[0], q[1], 0)), false, 'centripetal'), o = []; for (let i = 0; i <= n; i++) { const q = c.getPoint(i / n); o.push(new T.Vector2(Math.max(0, q.x), q.y)); } o[0].x = o[n].x = 0; return o; }
@@ -164,9 +172,9 @@ function solve(F, PR, ex, po, t) {
     const u2 = hd('upperleg02' + K), f2 = u2.distanceTo(h0) / kn0.distanceTo(h0); place(F, 'upperleg02' + K, h, qt, Qt, h0, L[0]);
     place(F, 'lowerleg01' + K, r.mid, qs, Qs, kn0, L[1]); place(F, 'lowerleg02' + K, r.mid, qs, Qs, kn0, L[1]);
     let qf, f = q.f; if (f > 260) f -= 360; else if (f >= 179) f = Math.max(f, 204);
-    if (ex.rel) qf = qs.clone().multiply(Qs.clone().invert()).multiply(Rz(-(ex.point || 0) * D)); else qf = new T.Quaternion().setFromAxisAngle(Y, -q.y * D).multiply(Rz(f * D));
+    if (ex.rel === 1 || ex.rel === k) qf = qs.clone().multiply(Qs.clone().invert()).multiply(Rz(-(ex.point || 0) * D)); else qf = new T.Quaternion().setFromAxisAngle(Y, -q.y * D).multiply(Rz(f * D));
     rigid(F, 'foot' + K, qf, an0, r.end); const t0 = hd('toes' + K), tp = fk(qf, r.end, an0, t0);
-    const bend = !ex.rel && f < -.5 && f > -75; rigid(F, 'toes' + K, bend ? new T.Quaternion().setFromAxisAngle(Y, -q.y * D) : qf, t0, tp); F.ank[k] = { p: r.end, q: qf, r: an0 };
+    const bend = ex.rel !== 1 && ex.rel !== k && f < -.5 && f > -75; rigid(F, 'toes' + K, bend ? new T.Quaternion().setFromAxisAngle(Y, -q.y * D) : qf, t0, tp); F.ank[k] = { p: r.end, q: qf, r: an0, h, kn: r.mid };
   }
   // arms: the collarbone follows the arm a little, then the arm is solved
   const wr = {}, S1 = N.spine01, hdN = N.head, md = ex.mode;
@@ -224,6 +232,13 @@ function solve(F, PR, ex, po, t) {
   F.skel.update();
   const m = wr.R.clone().add(wr.L).multiplyScalar(.5);
   if (PR.bell.visible) { const pr = N.palmR; if (md === 'row' || md === 'suit') { PR.bell.position.copy(wr.R).addScaledVector(pr.dir, .086); PR.bell.rotation.set(0, Math.PI / 2, 0); } else if (md === 'swing') { const dv = pr.dir.clone().add(N.palmL.dir).normalize(); PR.bell.position.copy(m).addScaledVector(dv, .086); PR.bell.quaternion.setFromUnitVectors(V(0, -1, 0), dv); } else if (md === 'press' || md === 'clean') { const v = md === 'clean' ? ease(clamp((wr.R.y - N.spine01.p.y + .30) / .34, 0, 1)) : 1, dn = pr.dir.clone().lerp(pr.pn.clone().multiplyScalar(-.82).addScaledVector(pr.dir, -.57), v).addScaledVector(pr.pn, -.35 * Math.sin(v * Math.PI)).normalize(), zz = pr.dir.clone().cross(pr.pn).normalize(), yy = dn.multiplyScalar(-1); yy.addScaledVector(zz, -yy.dot(zz)).normalize(); PR.bell.quaternion.setFromRotationMatrix(M2.makeBasis(yy.clone().cross(zz), yy, zz)); PR.bell.position.copy(wr.R).addScaledVector(pr.dir, .078).addScaledVector(pr.pn, .012); } else if (md === 'goblet') { PR.bell.position.copy(m).add(V(.045, .085, 0)); PR.bell.rotation.set(0, Math.PI, 0); PR.bell.rotation.z = -.1; } else { PR.bell.position.copy(m).addScaledVector(N.palmR.dir, .088).add(V(-.012, 0, 0)); PR.bell.rotation.set(0, 0, 0); } }
+  if (PR.roller.visible) { PR.roller.position.set(po.rx || 0, .07, po.rz || 0); PR.roller.userData.roll.rotation.set(Math.PI / 2, (po.rx || 0) / .07, 0); }
+  if (PR.loop.visible) { // elastic loop just above the knees, drawn round both thighs
+    const A = F.ank.R, B = F.ank.L, c1 = A.h.clone().lerp(A.kn, .80), c2 = B.h.clone().lerp(B.kn, .80), u = A.kn.clone().sub(A.h).add(B.kn.clone().sub(B.h)).normalize(), v = c1.clone().sub(c2), w = (v.addScaledVector(u, -v.dot(u))).clone().normalize(), f = u.clone().cross(w), g = PR.loop.userData.m.geometry, q = g.attributes.position, n = q.count / 2 - 1, r1 = .074;
+    for (let i = 0; i <= n; i++) { const t = i / n * 2 * Math.PI - Math.PI / 2, ce = i <= n / 2 ? c1 : c2, p = ce.clone().addScaledVector(w, Math.cos(t) * r1).addScaledVector(f, Math.sin(t) * r1); for (const s of [0, 1]) { const z = p.clone().addScaledVector(u, (s - .5) * .055); q.setXYZ(i * 2 + s, z.x, z.y, z.z); } }
+    const e0 = V(q.getX(0), q.getY(0), q.getZ(0)), e1 = V(q.getX(1), q.getY(1), q.getZ(1)); q.setXYZ(n * 2, e0.x, e0.y, e0.z); q.setXYZ(n * 2 + 1, e1.x, e1.y, e1.z); q.needsUpdate = true; g.computeVertexNormals();
+  }
+  if (PR.long.visible) { const x0 = .07; [[wr.R, .17, 'R'], [wr.L, -.17, 'L']].forEach(([w, z, k], i) => { const a = w.clone().addScaledVector(N['palm' + k].dir, .075), b = V(x0, .004, z), c = PR.long.userData.r[i]; c.position.copy(a).add(b).multiplyScalar(.5); c.scale.y = a.distanceTo(b); c.quaternion.setFromUnitVectors(Y, a.clone().sub(b).normalize()); }); PR.long.userData.u.position.set(x0, .003, 0); }
   if (PR.strap.visible) {
     const A = F.ank.R, c = z => V(.115, -.055, z).applyQuaternion(A.q).add(A.p);
     [[wr.R, .03], [wr.L, -.03]].forEach(([w, z], i) => { const b = c(z), a = w.clone().addScaledVector(N['palm' + (i ? 'L' : 'R')].dir, .07), q = PR.strap.userData.r[i]; a.add(a.clone().sub(b).normalize().multiplyScalar(.1)); q.position.copy(a).add(b).multiplyScalar(.5); q.scale.y = a.distanceTo(b); q.quaternion.setFromUnitVectors(Y, b.clone().sub(a).normalize()); });
@@ -253,7 +268,7 @@ function stage(canvas) {
   const glow = o => new T.MeshBasicMaterial({ map: gl, transparent: true, opacity: o, depthWrite: false, toneMapped: false }), pool = new T.Mesh(new T.PlaneGeometry(1, 1), glow(.55)), halo = new T.Mesh(new T.PlaneGeometry(1, 1), glow(.62)); pool.rotation.x = -Math.PI / 2; pool.position.y = -.0099; pool.renderOrder = -2; halo.renderOrder = -3; sc.add(pool, halo);
   const F = build(), PR = props(); root.add(F.g); Object.values(PR).forEach(p => root.add(p));
   let id = null, spin = 0, cur = null, w = 0, h = 0, flip = false, sway = 0, sw = 0, shh = 0, res = 1, slow = 16, cnt = 0, last = 0;
-  function set(n, mirror) { const ex = EX[n]; if (n !== id) { heat(F, ex.heat); for (const k in PR) PR[k].visible = (ex.props || []).includes(k); rug.geometry = n === 'banana' ? matB : n === 'adductor' || n === 'ninety' || n === 'getup' ? matL : matS; } id = n; flip = !!mirror; root.scale.set(mirror && ex.flipX ? -1 : 1, 1, mirror && !ex.flipX ? -1 : 1); }
+  function set(n, mirror) { const ex = EX[n]; if (n !== id) { heat(F, ex.heat); for (const k in PR) PR[k].visible = (ex.props || []).includes(k); rug.geometry = n === 'banana' ? matB : n === 'adductor' || n === 'ninety' || n === 'getup' || n === 'kneeroll' || n === 'rollquad' ? matL : matS; } id = n; flip = !!mirror; root.scale.set(mirror && ex.flipX ? -1 : 1, 1, mirror && !ex.flipX ? -1 : 1); }
   function aim(c, asp, k) { // c: azimuth, elevation, centre x, centre y, width, height to fit
     cur = cur && k < 1 ? cur.map((v, i) => v + (c[i] - v) * k) : c.slice(); const [az, el, tx, ty, fw, fh] = cur, tn = Math.tan(12 * D), d = Math.max(fh / 2 / tn, fw / 2 / (tn * asp)) * 1.02 + .25, a = (az + spin + sway) * D, e = el * D;
     cam.aspect = asp; cam.position.set(tx + Math.sin(a) * Math.cos(e) * d, ty + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); cam.lookAt(tx, ty, 0); cam.updateProjectionMatrix();
