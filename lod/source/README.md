@@ -36,7 +36,7 @@ Each recommendation has a priority, a management response, an agreed action, a r
 
 ## Slides
 
-A PowerPoint presentation of the findings, before or after the management response. The version for the partner leaves out the donor's own measures, the conclusion, the comments on the answers and any finding where a suspicion is being reported. The version for the user's own organisation has everything and is marked as internal. The design is plain: white ground, wide margins, and a small coloured dot for severity. The text, shapes and tables can be changed in PowerPoint, and the whole text is in the speaker notes.
+A PowerPoint presentation of the findings, before or after the management response. The version for the partner leaves out the donor's own measures, the conclusion, the comments on the answers and any finding where a suspicion is being reported. The version for the user's own organisation has everything and is marked as internal. The design is plain: flat fields in the user's two colours, wide margins, and a small coloured dot for severity. The text, shapes and tables can be changed in PowerPoint, and the whole text is in the speaker notes.
 
 ## Appearance
 

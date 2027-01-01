@@ -102,10 +102,11 @@ if (here) { paint(); system?.addEventListener('change', () => change({})); addEv
 /** Severity, priority and answers in the files: a small dot beside the word. Calm colours, in the order red, orange, yellow, green. */
 export const DOT: Record<string, string> = { Critical: 'B5392B', Urgent: 'B5392B', High: 'D9823B', Medium: 'E0B93F', Low: '8DAA8A', none: 'B4BABF' };
 /** Colours and typeface for the files that Lod makes, without the # that Word and PowerPoint do not want. */
-export interface FileLook { ink: string; deep: string; accent: string; link: string; mark: string; soft: string; rule: string; well: string; pale: string; /** Empty: Lod's own typefaces. */ font: string }
+export interface FileLook { ink: string; deep: string; accent: string; link: string; mark: string; soft: string; rule: string; well: string; pale: string; /** The main colour, very light, for a field behind dark text. */ wash: string; /** Empty: Lod's own typefaces. */ font: string }
+const thin = (h: string) => [0, 2, 4].map(i => Math.round(255 - (255 - parseInt(h.slice(i, i + 2), 16)) * 0.15).toString(16).padStart(2, '0')).join('').toUpperCase();
 export function fileLook(l: Look = state.look): FileLook {
-  if (l.scheme === 'lod' || !l.inFiles) return { ink: '1E2022', deep: '35122F', accent: '8A3A7C', link: '7A2F6D', mark: 'D9EF4F', soft: '62686D', rule: 'D6D9DB', well: 'F4F5F5', pale: 'E9EBEC', font: l.inFiles ? officeFont(l) : '' };
+  if (l.scheme === 'lod' || !l.inFiles) return { ink: '1E2022', deep: '35122F', accent: '8A3A7C', link: '7A2F6D', mark: 'D9EF4F', soft: '62686D', rule: 'D6D9DB', well: 'F4F5F5', pale: 'F0E3ED', wash: thin('8A3A7C'), font: l.inFiles ? officeFont(l) : '' };
   const p = palette(l.main, l.mark, l.scheme === 'contrast').light, x = (k: string) => p[k].slice(1).toUpperCase();
-  return { ink: x('ink'), deep: x('deep'), accent: x('accent'), link: x('link'), mark: x('lime'), soft: x('soft'), rule: x('rule'), well: x('well'), pale: x('deep-ink'), font: officeFont(l) };
+  return { ink: x('ink'), deep: x('deep'), accent: x('accent'), link: x('link'), mark: x('lime'), soft: x('soft'), rule: x('rule'), well: x('well'), pale: x('deep-ink'), wash: thin(x('accent')), font: officeFont(l) };
 }
 const officeFont = (l: Look) => l.font === 'own' ? fontWord(l.fontName).trim() : FONTS_TO_PICK.find(f => f.value === l.font)!.office;

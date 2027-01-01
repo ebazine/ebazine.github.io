@@ -379,3 +379,4 @@ fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; 
 .report { position: relative } .water { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1 } .water span { position: absolute; left: 50%; top: min(560px, 50%); transform: translate(-50%, -50%) rotate(-45deg); font: 700 190px/1 var(--head); letter-spacing: .04em; white-space: nowrap; color: #808080; opacity: .17; print-color-adjust: exact } .water.long span { font-size: 78px }
 /* In print, a fixed box stands on every page. */
 @media print { .report { position: static } .water { position: fixed } .water span { top: 50% } }
+.tint { display: inline-block; width: 1.5rem; height: 1rem; margin-right: 4px; vertical-align: -2px; border: 1px solid var(--edge) }

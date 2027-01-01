@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { ViewProps } from '../App';
 import { partnerPlan, planStats } from '../engine/plan';
 import { useLogo } from '../logo';
-import { useLook } from '../look';
+import { fileLook, useLook } from '../look';
 import { planSlides, visible, type SlideChoice } from '../slides/plan';
 import { download } from '../store';
 import { useWaterWords, WaterChoice } from '../water';
@@ -18,6 +18,7 @@ export function Slides({ c, go }: ViewProps) {
       download(new Blob([b as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), `${o.stage === 'after' ? 'Findings_and_response' : 'Findings'}_${who}${o.reader === 'own' ? '_INTERNAL' : ''}.pptx`); } catch { setErr(true); }
     setBusy(false); };
   if (!c.findings.length) return <><h1>Slides</h1><Empty title="No findings yet"><p>The slides are made from your findings. Add a finding first.</p><Btn kind="primary" onClick={() => go('findings')}>Go to findings</Btn></Empty></>;
+  const tints = fileLook();
   return <Locked.Provider value={false}>
     <h1>Slides</h1>
     <p className="lead">A PowerPoint presentation of the findings, ready to show in a meeting. You can change everything in it afterwards.</p>
@@ -37,6 +38,7 @@ export function Slides({ c, go }: ViewProps) {
     <Panel title={`The ${slides.length} slides`}>
       <ol className="slidelist">{slides.map((x, i) => <li key={i}>{x.title}</li>)}</ol>
       <div className="gap"><WaterChoice c={c} /></div>
+      <p className="gap">The slides use these two colours: {[tints.deep, tints.mark].map(x => <span key={x} className="tint" style={{ background: `#${x}` }} aria-hidden="true" />)}</p>
       <div className="row gap"><Btn kind="primary" disabled={busy || !shown} onClick={make}>{busy ? 'Making the slides…' : 'Download the slides (PowerPoint)'}</Btn><a className="btn" href="#/look">Change colours or logo</a></div>
       {!shown && <p className="small soft gap">There is no finding to show with these choices.</p>}
       {err && <div className="notice bad gap" role="alert">The file could not be made. Reload the page and try again.</div>}

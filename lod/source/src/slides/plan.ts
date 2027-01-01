@@ -41,6 +41,8 @@ const LARGEST = 15, SMALLEST = 12, tall = (row: Cell[], widths: number[], z: num
 export const TITLE = { y: 0.95, w: 9.6 }, titleSize = (t: string) => t.length > 95 ? 20 : t.length > 52 ? 24 : 28;
 /** Where the content under a title begins. */
 export const under = (t: string) => Math.max(1.95, TITLE.y + lines(t, TITLE.w, titleSize(t)) * titleSize(t) * 1.2 / 72 + 0.4);
+/** The overview and the last slide have their title in a coloured field at the left. */
+export const FIELD = { w: 3.15, size: 26 }, fieldUnder = (t: string) => TITLE.y + lines(t, FIELD.w * 0.92, FIELD.size) * FIELD.size * 1.2 / 72 + 0.35;
 /** How high the text above a table is, with the space under it. */
 export const introRoom = (t?: string) => t ? lines(t, 9.6, 16) * 0.28 + 0.35 : 0;
 /** The text is as large as the slide allows. A table that is too long even for small text goes on to the next slide. */
