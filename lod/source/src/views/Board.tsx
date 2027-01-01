@@ -1,6 +1,7 @@
 // All controls on one page: a board with every control by name and rating, or a table to compare them.
 import { useEffect, useState } from 'react';
-import { openAi, type ViewProps } from '../App';
+import type { ViewProps } from '../App';
+import { AiOffer } from './AiStart';
 import { CONCLUSION_LABEL, type CtrlState } from '../engine/assess';
 import { areasOf, deepState, LEVELS, type DeepArea } from '../engine/deep';
 import { DOMAIN } from '../engine/library';
@@ -48,6 +49,7 @@ export function Board({ c, ev, go, up }: ViewProps) {
     <div className="spread boardtop"><div><h1>Rate controls</h1><p className="lead">{todo.length ? `${scope.length - todo.length} of ${scope.length} controls answered.${keyTodo.length ? ` ${keyTodo.length} key controls left. Take those first: one that fails decides its whole topic.` : ' The key controls are done.'}` : `All ${scope.length} controls are answered.`}</p></div>
       {start ? <Btn kind="primary" onClick={() => { kept.from = start.ctrl.id; go('controls', start.ctrl.id, keyTodo.length ? 'key' : undefined); }}>Rate the next one →</Btn> : scope.length > 0 && <Btn kind="primary" onClick={() => go('analysis')}>Open the analysis →</Btn>}</div>
     <MoveOn c={c} up={up} />
+    {todo.length > 0 && <AiOffer c={c} />}
     <section className="panel dist" aria-label="How the controls are spread">
       <div className="distbar" aria-hidden="true">{GROUPS.map(g => n(g.id) > 0 && <i key={g.id} className={g.cls} style={{ flexGrow: n(g.id) }} />)}</div>
       <div className="sift" role="group" aria-label="Show">
@@ -63,7 +65,7 @@ export function Board({ c, ev, go, up }: ViewProps) {
     {!hits.length ? !subs.length && <Empty title={find ? 'Nothing matches your search' : 'No controls to show'} /> : k.view === 'table' ? <Table {...props} all={hits} sort={k.sort} setSort={x => put({ sort: x })} /> : <div className="board">{topics.map(({ d, list }) => <Card key={d.code} {...props} d={d} list={list} folded={folded(d.code)} turn={narrow ? undefined : () => put({ flip: k.flip.includes(d.code) ? k.flip.filter(x => x !== d.code) : [...k.flip, d.code] })} />)}</div>}
     {c.org?.practice && <p className="small gap"><b>{PRACTICE[c.org.practice].label} practice.</b> {PRACTICE[c.org.practice].text} <button className="link" onClick={() => go('org')}>Change</button></p>}
     <p className="small soft gap">★ floor control, must hold on its own. ◆ critical control, a failure decides the topic. ▲ ▼ better or worse than last time. A question mark means that you asked but got no evidence, or could not test it. With names hidden, key controls have a dark frame. Choose a topic to see its names.</p>
-    <p className="small soft">Prefer pen and paper? <button className="link" onClick={() => go('paper')}>Print the questions, or upload a form you have filled in</button>. Have you interviewed staff? <button className="link" onClick={() => openAi(c.id, 'interviews')}>AI can draft answers from your notes</button>.</p>
+    <p className="small soft">Prefer pen and paper? <button className="link" onClick={() => go('paper')}>Print the questions, or upload a form you have filled in</button>.</p>
   </>;
 }
 

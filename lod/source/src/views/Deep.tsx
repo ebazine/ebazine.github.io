@@ -4,6 +4,7 @@ import { answerOf, areaOf, areasOf, deepOf, deepState, homeOf, LEVELS, VERDICTS,
 import { emptyRating } from '../engine/assess';
 import { CONTROL, DOMAIN } from '../engine/library';
 import type { DeepAnswer } from '../engine/types';
+import { AiLine } from './AiStart';
 import { Area, Btn, EditBtn, Meter, nextId, Rate, Seg } from '../ui/kit';
 
 const list = (s: string) => <ul>{s.split(/;\s*/).filter(Boolean).map((x, i) => <li key={i}>{x.replace(/^./, y => y.toUpperCase())}</li>)}</ul>;
@@ -32,6 +33,7 @@ function Sheet({ c, ev, up, go, a }: ViewProps & { a: DeepArea }) {
         <h1>{a.title}</h1>
         <p className="lead">{a.why}</p>
         <p className="soft small">Ask each question openly, and use the points under it to follow up. The grey text says what a good answer looks like.</p>
+        {s.answered < s.total && <AiLine c={c} topic={a.domain} />}
         <section className="part"><h2>Questions</h2>
           <ol className="deepq">{a.qs.map(q => { const r = answerOf(c, a, q); return <li key={q.key}><h3>{q.q}</h3>
             <ul className="guide">{q.points.map(x => <li key={x.key}>{x.q} <span>{x.look}</span></li>)}</ul>

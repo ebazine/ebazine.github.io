@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewProps } from '../App';
+import { AiOffer } from './AiStart';
 import { MoveOn } from './MoveOn';
 import { CONCLUSION_LABEL, contextNeeded, contextResult, type Conclusion } from '../engine/assess';
 import { dueOf, followUpIntensity, kpis, overdueDays, VERDICT } from '../engine/decide';
@@ -43,9 +44,11 @@ export function Overview({ c, ev, go, up }: ViewProps) {
     <MoveOn c={c} up={up} />
     <section className="next"><div><span className="k">Next</span><h2>{nx.title}</h2><p>{nx.text}</p></div><Btn kind="accent" onClick={() => go(nx.view, nx.sub, nx.mode)}>{nx.button} →</Btn></section>
     {!undecided && <Verdict ev={ev} go={go} />}
+    {undecided && <AiOffer c={c} />}
     {undecided && <ol className="path">{st.map(s => <li key={s.id} className={s.status}><button onClick={() => go(s.sections[0].view)}>
       <i aria-hidden="true">{s.status === 'done' ? '✓' : s.n}</i><span><b>{s.label}</b><span className="soft">{s.about}</span></span>
       <span className="path-side"><span>{s.detail}</span>{s.progress !== null && s.status !== 'done' && <Meter value={s.progress} />}</span></button></li>)}</ol>}
+    {undecided && c.status !== 'final' && c.engagement.type && <p className="small">Do you have a form that came back, an audit report or a scan? <button className="link" onClick={() => go('fill')}>Fill in from a file</button></p>}
     {rated.length > 0 && <><h2>Results by topic</h2><div className="heat">{rated.map(d => <button key={d.code} className={toneOf(d.conclusion)} onClick={() => go('controls', d.code)}><b>{d.average === null ? '–' : d.average.toFixed(1)}</b><span>{DOMAIN[d.code].name}<small>{d.addressed < d.inScope ? `${d.addressed} of ${d.inScope} answered` : CONCLUSION_LABEL[d.conclusion]}{d.overridden ? ' (changed by hand)' : ''}{d.previousAverage !== null && `, last time ${d.previousAverage.toFixed(1)}`}</small></span></button>)}</div>
       <p className="small soft">The colour follows the conclusion. The number is the average rating, from 1 (weak) to 5 (strong). A weak key control can decide a topic whatever the average. <button className="link" onClick={() => go('controls')}>See all controls</button> or <button className="link" onClick={() => go('analysis')}>the analysis</button></p></>}
     <Panel title="With the partner" right={<button className="link" onClick={() => go('partner')}>See all</button>}><ul className="lines">

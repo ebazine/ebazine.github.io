@@ -11,3 +11,7 @@ export function LodName({ size = 28, dark = true }: { size?: number; dark?: bool
 export const Plumb = ({ size = 28 }: { size?: number }) => <svg className="plumb" aria-hidden="true" width={size * 0.75} height={size} viewBox="18.5 13 21 28"><path d="M29 13 18.5 21 29 41z" fill="var(--bob)" /><path d="m29 13 10.5 8L29 41z" fill="var(--bob-2)" /></svg>;
 /** The user's own logo beside the mark of Lod. It stands on white, because most logos are made for paper. */
 export function OwnPlate() { const logo = useLogo(), { look } = useLook(); return logo && look.logoOnTop ? <span className="plate"><img src={logo.src} alt="Your logo" /></span> : null; }
+
+/** Marks everything that has to do with AI help. */
+export const Spark = () => <svg className="spark" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8 2l1.9 5.1L15 9l-5.1 1.9L8 16l-1.9-5.1L1 9l5.1-1.9zM15.5 12l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor" /></svg>;
+export const Lens = () => <svg className="spark" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM12.7 12.7L17 17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>;

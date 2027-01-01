@@ -1,5 +1,6 @@
 import { today } from '../engine/newCase';
-import { openAi, type ViewProps } from '../App';
+import type { ViewProps } from '../App';
+import { AiOffer } from './AiStart';
 import { contextNeeded, contextResult, gateNeeded } from '../engine/assess';
 import { CONTEXT_FACTORS, CONTEXT_LEVELS, engType, GATE, SIMPLIFIED_GROUNDS, typesFor } from '../engine/defaults';
 import { auditHint, misfit, ORG_TYPES, SUPPORT_TYPES, type DacType } from '../engine/dac';
@@ -122,7 +123,7 @@ export function Evidence({ c, up }: ViewProps) {
   return <>
     <div className="spread"><h1>Documents</h1><EditBtn kind="primary" onClick={() => up(x => { x.evidence.push({ id: nextId('D', x.evidence.map(d => d.id)), title: '', type: '', date: '', source: 'Partner', received: today(), classification: 'Normal', note: '' }); })}>Add a document</EditBtn></div>
     <p className="lead">A list of what you rely on. You can also add documents while you rate a control. Lod keeps the names only, never the files. Never record the identity of a survivor or whistleblower.</p>
-    {c.status !== 'final' && <p className="small soft">Do you have the partner's manuals or guidelines as files? <button className="link" onClick={() => openAi(c.id)}>AI help can read them and draft answers</button>. It is optional and needs your own account with an AI service.</p>}
+    <AiOffer c={c} />
     {!c.evidence.length && <Empty title="No documents yet">Add the first one here, or while you rate a control.</Empty>}
     {c.evidence.map((d, i) => { const s = (f: keyof typeof d) => (v: string) => up(x => { (x.evidence[i] as unknown as Record<string, string>)[f] = v; }); return <Fold key={d.id} start={!d.title} head={<><span className="mono soft">{d.id}</span><b>{d.title || 'New document'}</b>{d.classification !== 'Normal' && <Pill tone="warn">{d.classification}</Pill>}<span className="soft small">{used[d.id] ? `used in ${used[d.id]} rating${used[d.id] === 1 ? '' : 's'}` : 'not used yet'}</span></>}>
       <div className="grid2"><Field label="Name" wide><Text value={d.title} bad={!d.title.trim()} onChange={s('title')} /></Field><Field label="Kind"><Text value={d.type} onChange={s('type')} placeholder="Policy, audit, interview…" /></Field><Field label="Sensitivity"><Select value={d.classification} blank={null} onChange={s('classification')} options={['Normal', 'Sensitive', 'Restricted']} /></Field>

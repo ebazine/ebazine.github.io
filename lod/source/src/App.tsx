@@ -6,12 +6,15 @@ import { demoCase } from './engine/demo';
 import { newCase } from './engine/newCase';
 import { followOn } from './engine/followOn';
 import { nextStep, steps, tools } from './engine/steps';
+import { areasOf } from './engine/deep';
+import { DOMAIN } from './engine/library';
 import type { Case } from './engine/types';
 import { anyOpen, clearUndo, deleteCase, download, exportCase, fileName, load, lockAll, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
 import { isDark, setMode, useLook } from './look';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Panel, Pill, Text } from './ui/kit';
 import { LodName, OwnPlate, Plumb } from './ui/Logo';
 import { Guard } from './ui/Guard';
+import { Find, type Spot } from './ui/Find';
 import { Rail, TopBar, type Entry } from './ui/Shell';
 import { FillIn, WithPartner } from './views/Exchange';
 import { ActionPlan, WordBtn } from './views/Plan';
@@ -32,6 +35,7 @@ import { Report } from './views/Report';
 import { SpotCheck } from './views/SpotCheck';
 import { unsaved } from './ai/unsaved';
 import { AiHelp } from './views/AiHelp';
+import { AiStart } from './views/AiStart';
 import { AiLedger } from './views/AiLedger';
 import { Paper, PaperPage } from './views/Paper';
 import { Library, Method, Trail } from './views/admin';
@@ -54,7 +58,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, plan: { label: 'Action plan', C: ActionPlan }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
   partner: { label: 'With the partner', C: WithPartner }, fill: { label: 'Fill in from a file', C: FillIn },
-  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, slides: { label: 'Slides', C: Slides }, ai: { label: 'AI help', C: p => p.sub === 'ledger' ? <AiLedger {...p} /> : <AiHelp key={p.sub} {...p} /> },
+  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, slides: { label: 'Slides', C: Slides }, ai: { label: 'AI help', C: p => p.sub === 'ledger' ? <AiLedger {...p} /> : p.sub === 'manuals' || p.sub === 'interviews' ? <AiHelp key={`${p.sub}/${p.mode}`} {...p} /> : <AiStart {...p} /> },
 };
 const toneOfVerdict = (t: string) => t === 'good' || t === 'bad' || t === 'warn' ? t : 'neutral';
 
@@ -69,7 +73,8 @@ export const nav = (...parts: string[]) => { location.hash = '/' + parts.filter(
 
 /** AI help stands on a page of its own, ai.html. The browser lets only that page connect to the AI services, so the rest of Lod cannot send anything. */
 const AI_PAGE = /\/ai\.html$/.test(location.pathname);
-export async function openAi(id: string, part = '') { await flush(); location.assign(`ai.html#/c/${id}/ai${part && `/${part}`}`); }
+/** Opens its first page, one of its tasks, or a task with one topic ticked. */
+export async function openAi(id: string, task = '', topic = '') { await flush(); location.assign(`ai.html#/${['c', id, 'ai', task, topic].filter(Boolean).join('/')}`); }
 
 function useTheme() { useLook(); const dark = isDark(); return [dark ? 'dark' : 'light', () => setMode(dark ? 'light' : 'dark')] as const; }
 
@@ -109,7 +114,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   const { storageError, guarded } = useStore(), secure = !!guarded[c.id];
   const up: ViewProps['up'] = (fn, log, undo) => updateCase(c.id, fn, log, undo);
   const go: ViewProps['go'] = (v, s, m) => nav('c', c.id, v, s ?? '', s && m ? m : '');
-  const [exp, setExp] = useState(false), [pw, setPw] = useState(false);
+  const [exp, setExp] = useState(false), [pw, setPw] = useState(false), [find, setFind] = useState(false);
   const main = useRef<HTMLElement>(null), first = useRef(true);
   useEffect(() => { document.title = `${VIEWS[view].label} · ${c.partner.acronym || c.partner.name || 'Assessment'} · Lod`; }, [view, c.partner.name, c.partner.acronym]);
   useEffect(() => { if (first.current) { first.current = false; return; } scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [view, sub]);
@@ -121,15 +126,22 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   const at = order.findIndex(x => x.view === view), after = at >= 0 ? order[at + 1] : undefined;
   const wide = view === 'method' || view === 'controls' && !sub || view === 'testing' && sub === 'counts';
   const places: Entry[] = [{ label: 'With the partner', view: 'partner', act: () => go('partner') }, { label: 'Fill in from a file', view: 'fill', act: () => go('fill') }, { label: 'Documents', view: 'evidence', act: () => go('evidence') }];
-  const more: Entry[] = [{ label: 'Save a copy to a file', act: () => setExp(true) }, ...(secure ? [{ label: 'Lock now', act: () => { lockAll(); } }] : []), { label: secure ? 'Change or remove the password' : 'Set a password', act: () => setPw(true) }, { label: 'Make slides', view: 'slides', act: () => go('slides') }, { label: 'Appearance and logo', act: () => nav('look') }, { label: 'Control library', act: () => nav('library') }, { label: 'Method settings', act: () => go('method') }, { label: 'Audit trail', act: () => go('trail') }, { label: theme === 'dark' ? 'Light theme' : 'Dark theme', act: toggle }, { label: 'All assessments', act: () => nav('') }];
-  const frame = { c, ev, go, view, st, step, places, more, saved: storageError ? 'Not saved' : c.status === 'final' ? 'Final, read only' : secure ? 'Saved, encrypted' : 'Saved on this computer' };
+  const mine: Entry[] = [{ label: 'Save a copy to a file', act: () => setExp(true) }, ...(secure ? [{ label: 'Lock now', act: () => { lockAll(); } }] : []), { label: secure ? 'Change or remove the password' : 'Set a password', act: () => setPw(true) }, { label: 'Make slides', view: 'slides', act: () => go('slides') }, { label: 'Method settings', act: () => go('method') }, { label: 'Audit trail', act: () => go('trail') }];
+  const lod: Entry[] = [{ label: 'Guide', act: () => location.assign('guide.html') }, { label: 'Control library', act: () => nav('library') }, { label: 'Appearance and logo', act: () => nav('look') }, { label: theme === 'dark' ? 'Light theme' : 'Dark theme', act: toggle }];
+  const ai = c.status === 'final' ? undefined : () => { if (AI_PAGE) go('ai'); else openAi(c.id); };
+  const spots = (): Spot[] => { const page = (l: { label: string; view: string }[], kind: string) => l.filter(x => x.label).map(x => ({ label: x.label, kind, act: () => go(x.view) })), seen = new Set<string>();
+    return [{ label: 'Overview', kind: 'Page', act: () => go('overview') }, ...st.flatMap(s => page(s.sections, s.label)), ...page(tools(c), 'Extra checks'), ...(ai ? [{ label: 'AI help', kind: 'Page', act: ai, words: 'artificial intelligence claude chatgpt gemini mistral model key draft manuals interview notes' }] : []),
+      ...places.map(x => ({ label: x.label, kind: 'Page', act: x.act, words: 'upload import send evidence' })), ...mine.map(x => ({ label: x.label, kind: 'This assessment', act: x.act, words: 'export powerpoint encrypt lock' })), ...lod.map(x => ({ label: x.label, kind: 'Lod', act: x.act, words: 'help colour font settings' }))]
+      .filter(x => !seen.has(x.label) && !!seen.add(x.label)).concat(areasOf(c).map(a => ({ label: a.title, kind: `Questions · ${DOMAIN[a.domain].name}`, act: () => go('deep', a.id), words: a.qs.map(x => x.q).join(' ') })), ev.states.filter(s => s.inScope).map(s => ({ label: s.ctrl.title, kind: `Control ${s.ctrl.id}`, act: () => go('controls', s.ctrl.id), words: s.ctrl.question }))); };
+  const frame = { c, ev, go, view, st, step, places, mine, lod, ai, find: () => setFind(true), saved: storageError ? 'Not saved' : c.status === 'final' ? 'Final, read only' : secure ? 'Saved, encrypted' : 'Saved on this computer' };
   return <Locked.Provider value={c.status === 'final'}><div className="shell">
     <Rail {...frame} /><TopBar {...frame} />
     <PasswordDialog c={c} open={pw} onClose={() => setPw(false)} />
+    <Find all={spots} open={find} setOpen={setFind} />
     <main className={'page' + (wide ? ' wide' : '')} id="main" ref={main} tabIndex={-1}>
       {storageError && <div className="notice bad" role="alert">{storageError}</div>}
       {tool && <button className="link back" onClick={() => go('checks')}>← {step?.sections.some(x => x.view === 'testing') ? 'Other checks' : 'Extra checks'}</button>}
-      {!step && !['overview', 'partner', 'fill', 'evidence'].includes(view) && <button className="link back" onClick={() => history.back()}>← Back</button>}
+      {!step && !['overview', 'partner', 'fill', 'evidence', 'ai'].includes(view) && <button className="link back" onClick={() => history.back()}>← Back</button>}
       <Guard key={view} c={c}><V c={c} ev={ev} up={up} go={go} sub={sub} mode={mode} /></Guard>
       {after && !((view === 'controls' || view === 'deep' || own) && sub && sub !== 'shows') && <div className="onward noprint"><Btn kind="primary" onClick={() => go(after.view)}>Continue to {after.label.toLowerCase()} →</Btn></div>}
       {tool && !(view === 'testing' && sub) && <div className="onward noprint"><Btn onClick={() => go('checks')}>Done, back to extra checks</Btn></div>}

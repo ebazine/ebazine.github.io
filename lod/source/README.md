@@ -16,7 +16,7 @@ A personal project by Elies Bazine. It does not represent my employer. It is not
 4. **Decide what to do** — red flags, findings, the action plan, risks and disbursement.
 5. **Conclude** — the recommendation, lists to copy, the report and the sign-off.
 
-The Overview always names the one thing to do next. On wide screens the steps hang on a line at the left, and the plumb marks where the next work is. **With the partner** gathers what is sent and what comes back. **Fill in from a file** gathers everything Lod can read.
+The Overview always names the one thing to do next. On wide screens the steps hang on a line at the left, and the plumb marks where the next work is. **With the partner** gathers what is sent and what comes back. **Fill in from a file** gathers everything Lod can read on its own. **AI help** and **Find** are at the top of every page.
 
 ## Topics, sub-topics and questions
 

@@ -18,14 +18,12 @@ const n = (x: number, one: string, many = one + 's') => `${fmtN(x)} ${x === 1 ? 
 const wordsIn = (d: Doc) => { const w = d.parts.reduce((s, p) => s + p.text.length, 0) / 6, step = w < 300 ? 10 : 100; return Math.max(step, Math.round(w / step) * step); };
 const tokens = (chars: number) => Math.ceil(chars / 4 / 1000) * 1000;
 
-/** The three things AI can help with. */
-export const AiParts = ({ at, go }: { at: string; go: ViewProps['go'] }) => <nav className="tabs start" aria-label="What AI should read">{[['', 'Read manuals'], ['interviews', 'Read interview notes'], ['ledger', 'Look for patterns in the ledger']].map(([v, l]) => <button key={v} aria-current={at === v ? 'page' : undefined} onClick={() => go('ai', v)}>{l}</button>)}</nav>;
-
+export const AiBack = ({ go }: Pick<ViewProps, 'go'>) => <button className="link back" onClick={() => go('ai')}>← AI help</button>;
 export function AiHelp(p: ViewProps) {
-  return newQuestions(p.c) ? <Reader {...p} /> : <><h1>AI help</h1><MoveOn c={p.c} up={p.up} need="AI help answers only the present questions." /><AiParts at={p.sub === 'interviews' ? p.sub : ''} go={p.go} /></>;
+  return newQuestions(p.c) || p.c.status === 'final' ? <Reader {...p} /> : <><AiBack go={p.go} /><h1>AI help</h1><MoveOn c={p.c} up={p.up} need="AI can draft answers only to the present questions." /></>;
 }
 
-function Reader({ c, ev, up, go, sub }: ViewProps) {
+function Reader({ c, ev, up, go, sub, mode }: ViewProps) {
   // The same page reads manuals, which show the rules, and interview notes, which show what people say they do.
   const talk = sub === 'interviews', task: AiTask = talk ? 'interviews' : 'manuals', system = talk ? TALK_SYSTEM : SYSTEM, schema = talk ? TALK_SCHEMA : SCHEMA;
   const [files, setFiles] = useState<Doc[]>([]), [talks, setTalks] = useState<Record<string, Talk>>({}), [paste, setPaste] = useState('');
@@ -44,7 +42,8 @@ function Reader({ c, ev, up, go, sub }: ViewProps) {
   const model = ai ? modelFor(ai, task) : '';
   const topics = useMemo(() => (talk ? talkTopics : topicsOf)(c, ev, all), [c, ev, all, talk]);
   // Until the person chooses, interviews go only to the topics that the role usually knows about.
-  const guess = talk ? topicsFor(files.map(d => who(d).role)) : null, skip = (t: Topic) => off[t.id] ?? (!!guess?.size && !guess.has(t.id)), chosen = topics.filter(t => !skip(t));
+  // Opened from a topic, only that topic is ticked.
+  const from = topics.find(t => t.id === mode), guess = talk && !from ? topicsFor(files.map(d => who(d).role)) : null, skip = (t: Topic) => off[t.id] ?? (from ? t !== from : !!guess?.size && !guess.has(t.id)), chosen = topics.filter(t => !skip(t));
   const unnamed = talk && files.some(d => !who(d).role.trim() || !who(d).date), fixed = running || talk && found.length > 0;
   const sent = useMemo(() => { const w = [...words.split(/[\n,;]+/), ...(talk ? nameWords(files.map(who)) : [])]; return docs.map(d => ({ ...d, title: hide(d.title, w, numbers), parts: d.parts.map(p => ({ ...p, text: hide(p.text, w, numbers) })) })); }, [docs, words, numbers, talk]);
   const parts = useMemo(() => batches(sent), [sent]), service = ai && serviceOf(ai.service);
@@ -83,9 +82,9 @@ function Reader({ c, ev, up, go, sub }: ViewProps) {
   if (c.status === 'final') return <><h1>AI help</h1><Empty title="This assessment is final">AI help cannot change it.</Empty></>;
   const stopBtn = <Btn onClick={() => { halt.current = true; stop.current?.abort(); setBusy('Stopping…'); }}>Stop</Btn>, groups = [...new Set(found.map(p => p.item.topic))].map(id => ({ id, list: found.filter(p => p.item.topic === id) })), names = Object.fromEntries((talk ? talkTopics : topicsOf)(c, ev, true).map(t => [t.id, t.name]));
   return <div className="ai">
-    <h1>AI help</h1>
-    <AiParts at={talk ? 'interviews' : ''} go={go} />
-    <p className="lead">{talk ? 'Optional. An AI service reads your notes from interviews with staff and drafts answers to the control questions. You check every draft before it is added.' : "Optional. An AI service reads the partner's manuals and guidelines and drafts answers. You check every draft before it is added."}</p>
+    <AiBack go={go} />
+    <h1>{talk ? 'Read interview notes' : 'Read manuals and policies'}</h1>
+    <p className="lead">{talk ? 'AI drafts answers to the control questions from your notes. You check every draft before it is added.' : "AI drafts answers from the partner's manuals and guidelines. You check every draft before it is added."}</p>
     <div className="notice"><b>Only AI help sends anything.</b> The text of the documents you choose goes to the service you choose, under your own account with it. {talk ? 'Nothing else from the assessment is sent. Never use notes that could identify a whistleblower or a survivor. Report suspected fraud or abuse through your own channels, not here.' : 'Your own answers and notes are not sent. Never use documents that could identify a whistleblower or a survivor.'}</div>
 
     <Connect task={task} ai={ai} disabled={running} set={s => { saveAi(s); setAi(s); setOk(false); }} />
@@ -104,7 +103,8 @@ function Reader({ c, ev, up, go, sub }: ViewProps) {
     </Panel>
 
     <Panel title="3. Choose what to fill in">
-      {talk && <p className="soft">{guess?.size ? 'Lod has ticked the topics that these people usually know about. Change them as you like.' : 'When you have written who you spoke to, Lod ticks the topics they usually know about.'}</p>}
+      {from && <p className="soft">You came from <b>{from.name}</b>, so only that topic is ticked. Tick more if the {talk ? 'notes' : 'documents'} cover them.</p>}
+      {talk && !from && <p className="soft">{guess?.size ? 'Lod has ticked the topics that these people usually know about. Change them as you like.' : 'When you have written who you spoke to, Lod ticks the topics they usually know about.'}</p>}
       <div className="checks-col two">{topics.map(t => <Check key={t.id} checked={!skip(t)} onChange={v => { setOff(x => ({ ...x, [t.id]: !v })); setOk(false); }} label={<span>{t.name} <span className="small soft">({t.items.length})</span></span>} />)}</div>
       {!topics.length && <p className="soft">Everything has an answer already.</p>}
       <div className="row gap"><Btn small onClick={() => { setOff(Object.fromEntries(topics.map(t => [t.id, false]))); setOk(false); }}>Tick all</Btn><Btn small onClick={() => { setOff(Object.fromEntries(topics.map(t => [t.id, true]))); setOk(false); }}>Tick none</Btn></div>
@@ -119,7 +119,7 @@ function Reader({ c, ev, up, go, sub }: ViewProps) {
       {running && <div className="gap" role="status"><p className="small">{busy}{share === 0 && ' The first answer can take a few minutes.'}</p><Meter value={share} /></div>}
       {sum && <p className="gap" role="status">{sum}</p>}
       {failed.map(f => <div key={f.name} className="notice bad gap" role="alert"><b>{f.name}</b><br />{f.why}{f.ids.length > 0 && <> <Btn small disabled={running || !ok} onClick={() => run(chosen.filter(t => f.ids.includes(t.id)))}>Try again</Btn></>}</div>)}
-      {added && <div className="notice info gap" role="status">{added} <Btn small onClick={() => go('controls')}>Go to the questions</Btn></div>}
+      {added && <div className="notice info gap" role="status">{added} <Btn small onClick={() => go('controls', from?.id === 'basics' ? undefined : mode)}>Go to the questions</Btn></div>}
     </Panel>
 
     {found.length > 0 && <section className="panel read"><h2>5. Check the drafts</h2>
@@ -145,30 +145,32 @@ function TalkFields({ t, set, disabled }: { t: Talk; set: (p: Partial<Talk>) => 
     <Field label="Name, to hide it" hint="Optional. Lod takes the name out of the text before it is sent. The name itself is not sent or saved."><Text value={t.name} onChange={v => set({ name: v })} /></Field></fieldset>;
 }
 
-/** The key, and which model does this task. */
-export function Connect({ ai, set, disabled, task }: { ai: AiSettings | null; set: (s: AiSettings | null) => void; disabled: boolean; task: AiTask }) {
+/** The key, and which model does this task. When connected, it takes one line. Without a task it stands alone, on the first page. */
+export function Connect({ ai, set, disabled, task }: { ai: AiSettings | null; set: (s: AiSettings | null) => void; disabled: boolean; task?: AiTask }) {
   const [id, setId] = useState<ServiceId>(ai?.service ?? 'claude'), [key, setKey] = useState(''), [keep, setKeep] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const s = serviceOf(ai?.service ?? id);
   const test = async (service: ServiceId, k: string, then: (m: string[]) => void) => { setErr(''); setBusy(true);
     try { const m = await models(service, k, AbortSignal.timeout(60000)); if (!m.length) throw new AiError('This key gives no access to any suitable model.'); then(m); }
     catch (e) { setErr(e instanceof AiError ? e.message : `${serviceOf(service).company} did not answer in time. Try again.`); } setBusy(false); };
   const connect = () => { const k = key.trim(); test(id, k, list => { set({ service: id, key: k, keep, list, picked: {} }); setKey(''); }); };
-  const t = TASKS[task], options = ai ? suggest(ai.service, task, ai.list) : [], model = ai ? modelFor(ai, task) : '', other = !!model && !options.some(o => o.id === model), choose = (m: string) => ai && set({ ...ai, picked: { ...ai.picked, [task]: m } });
-  return <><Panel title="1. Connect to an AI service">
+  const t = task && TASKS[task], options = ai && task ? suggest(ai.service, task, ai.list) : [], model = ai && task ? modelFor(ai, task) : '', other = !!model && !options.some(o => o.id === model), choose = (m: string) => ai && task && set({ ...ai, picked: { ...ai.picked, [task]: m } });
+  const inner = <>
     {ai ? <>
-      <p>Connected to <b>{s.name}</b> ({s.company}). <span className="soft">{ai.keep ? 'Your key is saved in this browser until you disconnect.' : 'Your key is forgotten when you close this tab.'}</span></p>
+      <p><span className="soft">{ai.keep ? 'Your key is saved in this browser until you disconnect.' : 'Your key is forgotten when you close this tab.'}</span></p>
       <div className="row gap"><Btn small disabled={disabled} onClick={() => { setId(ai.service); setErr(''); set(null); }}>Disconnect and forget the key</Btn></div>
     </> : <div className="stack">
-      <Field label="Service" hint={`For ${t.name}, Lod suggests ${kindFor(id, task)} here. You can choose another model when you are connected.`}><Select blank={null} value={id} onChange={v => { setId(v as ServiceId); setErr(''); }} options={SERVICES.map(x => ({ value: x.id, label: `${x.name} (${x.company})` }))} /></Field>
-      <Field label="Your API key" hint={`You get one at ${s.keys}. It is not the same as a subscription to the ${s.name} app, and ${s.company} charges for what you use.`}><input type="password" autoComplete="off" spellCheck={false} value={key} onChange={e => setKey(e.target.value)} /></Field>
+      <p className="soft">You do this once. AI help uses your own account with the service.</p>
+      <Field label="Service" hint={t ? `For ${t.name}, Lod suggests ${kindFor(id, task!)} here. You can choose another model when you are connected.` : undefined}><Select blank={null} value={id} onChange={v => { setId(v as ServiceId); setErr(''); }} options={SERVICES.map(x => ({ value: x.id, label: `${x.name} (${x.company})` }))} /></Field>
+      <p className="small"><b>No key yet?</b> Sign in at <a href={`https://${s.keys}`} target="_blank" rel="noopener noreferrer">{s.keys} ↗</a>, create an API key there, and paste it here. It is not the same as a subscription to the {s.name} app, and {s.company} charges for what you use.</p>
+      <Field label="Your API key"><input type="password" autoComplete="off" spellCheck={false} value={key} onChange={e => setKey(e.target.value)} /></Field>
       <Check checked={keep} onChange={setKeep} label={<span>Remember the key in this browser. Do not tick this on a shared computer.</span>} />
       <div className="row"><Btn kind="primary" disabled={!key.trim() || busy} onClick={connect}>{busy ? 'Connecting…' : 'Connect'}</Btn></div>
       <p className="small soft">The key goes only to {s.company}. It is never part of an assessment, a saved file or a report.</p>
     </div>}
     {s.note && <div className="notice gap">{s.note}</div>}
     {err && <div className="notice bad gap" role="alert">{err}</div>}
-  </Panel>
-  {ai && <Panel title="Model for this task">
+  </>, pick = ai && t && <>
+    <h3>Model for this task</h3>
     <p className="soft">For {t.name}. Each task has its own choice. Using <b>{label(model) || 'no model yet'}</b>.</p>
     {options.length > 0 && <div className="choice models" role="group" aria-label="Model">{options.map(o => <button key={o.id} type="button" disabled={disabled} aria-pressed={o.id === model} onClick={() => choose(o.id)}><span className="dot" aria-hidden="true" /><span><span className={'tag' + (o.role === 'best' ? ' best' : '')}>{o.title}</span><b>{label(o.id)}</b><span className="tx">{o.text}</span></span></button>)}</div>}
     {ai.list.length > 0 && !options.length && <p>Lod knows none of the models that your account offers, so it cannot suggest one. Choose from the list.</p>}
@@ -176,5 +178,6 @@ export function Connect({ ai, set, disabled, task }: { ai: AiSettings | null; se
     <div className="row gap"><Btn small disabled={busy || disabled} onClick={() => test(ai.service, ai.key, list => set({ ...ai, list }))}>{busy ? 'Loading…' : ai.list.length ? 'Update the list' : 'Show models and suggestions'}</Btn></div>
     {storage(model) && <p className="small gap">{storage(model)}</p>}
     <p className="small soft gap">The suggestions are Lod's judgement of what the task needs. They are not based on a test of the models against each other.</p>
-  </Panel>}</>;
+  </>;
+  return ai ? <section className="panel conn"><More label={<><b>Connected to {s.name}</b>{model && <>, using {label(model)}</>}. <span className="chg">Change</span></>} open={!!t && !model}>{pick}<h3>Your key</h3>{inner}</More></section> : <Panel title={`${t ? '1. ' : ''}Connect to an AI service`}>{inner}</Panel>;
 }

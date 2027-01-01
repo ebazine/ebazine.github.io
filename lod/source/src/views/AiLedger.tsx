@@ -10,7 +10,7 @@ import { spotItems } from '../engine/spot';
 import { SPOT, SPOT_AREAS } from '../engine/spotAreas';
 import { flag } from '../spot/ledger';
 import { Area, Btn, Check, EditBtn, Empty, Field, fmtN, Fold, More, Num, Panel, Pill, Select } from '../ui/kit';
-import { AiParts, Connect } from './AiHelp';
+import { AiBack, Connect } from './AiHelp';
 import { LedgerColumns, LedgerInput, useLedger } from './LedgerFile';
 
 const many = (n: number, one: string, more = `${one}s`) => `${fmtN(n)} ${n === 1 ? one : more}`;
@@ -47,9 +47,9 @@ export function AiLedger({ c, up, go }: ViewProps) {
 
   if (c.status === 'final') return <><h1>AI help</h1><Empty title="This assessment is final">AI help cannot change it.</Empty></>;
   return <div className="ai">
-    <h1>AI help</h1>
-    <AiParts at="ledger" go={go} />
-    <p className="lead">Optional. An AI service reads the list of payments, points out patterns, and says what to look at on the spot. You decide what to check.</p>
+    <AiBack go={go} />
+    <h1>Look for patterns in the ledger</h1>
+    <p className="lead">AI reads the list of payments, points out patterns, and says what to look at on the spot. You decide what to check.</p>
     <div className="notice"><b>Only AI help sends anything.</b> The list goes to the service you choose, under your own account with it. Your findings, answers and notes are not sent.</div>
 
     <Connect task="ledger" ai={ai} disabled={running} set={s => { saveAi(s); setAi(s); setOk(false); }} />

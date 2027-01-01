@@ -49,7 +49,14 @@ Version 4.0 gave the later features a place of their own. The decision rules and
 - *With the partner* and *Fill in from a file* (`src/views/Exchange.tsx`) gather what is spread over the steps. They show how far each part has come and lead on. The work is done on the page of each part, so that there is one place for each thing. Every upload says whether the file stays in the browser or goes to an AI service.
 - *The Overview* shows the results by topic once topics are rated. Colour follows the conclusion of a topic, not its average, because one weak key control can decide a topic.
 - *All controls on one page* (`src/views/Board.tsx`, version 4.1). Every control stands there by name and rating, because a list of topics hid them one level down. `src/engine/board.ts` puts each control in exactly one group. The filter, the view and the last control opened are remembered while Lod is open.
-- Documents sits beside these two. The rest (control library, method settings, audit trail, logo) is under More.
+- Documents sits beside these two. The rest is under More, in two groups: this assessment, and Lod as a whole.
+
+Version 5.7 made AI help and navigation easier to reach.
+
+- *AI help has a fixed place*, in the rail and in the bar on a phone, because it stood only at the end of another page. It is not under Fill in from a file any more, so that there is one place for each thing. Its first page (`src/views/AiStart.tsx`) says what it can do before it asks for a key. When a service is connected, the connection takes one line.
+- *It is offered where the work is*: on the Overview, on the list of controls, and on each topic, sub-topic and unrated control. From there, the address names the topic (`ai/manuals/F`) and only that topic is ticked. The offers go away when everything is answered or the assessment is final.
+- *Find* (`src/ui/Find.tsx`) opens any page, control or sub-topic by name. Every place in the menus must be in its list too.
+- *On a phone every step has its name* under its number, in one short word.
 
 ## Topics, sub-topics and questions
 

@@ -50,9 +50,10 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p></p>
 <p>On a wide screen the steps hang on a line at the left, and the plumb shows where the next work is. On a small screen they are at the top. Below the steps, or under <b>Menu</b>, are three places that serve every step:</p>
 <ul><li><b>With the partner</b> gathers what you send and what comes back: the self-assessment, the list of missing documents, the management response, the action plan and the report.</li>
-<li><b>Fill in from a file</b> gathers everything Lod can read: audit reports, returned forms, paper forms, the ledger and, with AI, manuals and interview notes.</li>
+<li><b>Fill in from a file</b> gathers everything Lod can read: audit reports, returned forms, paper forms and the ledger.</li>
 <li><b>Documents</b> lists the evidence you have.</li></ul>
-<p>The control library, the method settings, the audit trail, the password and the appearance are under <b>More</b>. "Key controls" means the floor and critical controls together: ★ a floor control must hold on its own, ◆ a critical control is essential for protecting the money.</p>
+<p><b>AI help</b> and <b>Find</b> stand at the top on every page; on a small screen Find is under <b>Menu</b>. Find takes you to any page, control or question by name: write a word such as <i>payroll</i>, or a number such as <i>F.10</i>. On a keyboard, press Ctrl and K. <b>More</b> has what belongs to this assessment (copy, password, slides, method settings, audit trail) and what belongs to Lod as a whole (this guide, the control library, the appearance).</p>
+<p> "Key controls" means the floor and critical controls together: ★ a floor control must hold on its own, ◆ a critical control is essential for protecting the money.</p>
 
 <h3 id="board">All controls on one page</h3>
 <p><b>Rate controls</b> opens with every control in the assessment, sorted by topic, with its rating. Choose a control to rate it. When you come back, you are at the same place in the list.</p>
@@ -175,8 +176,8 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p>Lod reads English only, and Word files must be saved as PDF first. The report is read in your browser, is not sent anywhere and is not kept.</p>
 
 <h2 id="ai">AI help (optional)</h2>
-<p>An AI service can read the partner's manuals, policies and guidelines, and <a href="#ai-interviews">your notes from interviews</a>, and draft answers for you. It is off until you use it. Open it under <b>Fill in from a file</b>, or from the list of documents.</p>
-<ol><li><b>Connect.</b> Choose Claude, ChatGPT, Gemini or Mistral, and enter your own API key. You get a key on the service's site for developers, and the service charges you for what you use. A subscription to the chat app is not enough. Lod forgets the key when you close the tab, unless you ask it to remember it.</li>
+<p>An AI service can read the partner's manuals, policies and guidelines, and <a href="#ai-interviews">your notes from interviews</a>, and draft answers for you. It is off until you use it. Choose <b>AI help</b>, which is at the top of every page in an assessment, and say what it should read. You can also start from a topic or a control that is not yet rated: then only that topic is ticked.</p>
+<ol><li><b>Connect.</b> Choose Claude, ChatGPT, Gemini or Mistral, and enter your own API key. You get a key on the service's site for developers, and the service charges you for what you use. A subscription to the chat app is not enough. Lod forgets the key when you close the tab, unless you ask it to remember it. When you are connected, this takes one line, and <b>Change</b> opens it again.</li>
 <li><b>Choose the documents.</b> PDF, Word (.docx), text files and scans. You can see the exact text that will be sent, and hide names and numbers first. Check the title of each document, because the notes quote it.</li>
 <li><b>Choose the topics.</b> Lod shows how much text goes to the service. Each topic is one request, and the documents go along each time.</li>
 <li><b>Check the drafts.</b> Every draft has a quote and a page. Lod looks up each quote and drops answers whose quote is not in the document. Correct what you disagree with, and tick what you accept.</li></ol>
@@ -186,7 +187,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p><b>Before you send:</b> check that the partner, your employer and the data protection rules allow it. Look up how the service stores and uses what you send. Free plans may use it to improve the service. Never send a document that could identify a survivor or a whistleblower. If a service cannot be reached, your employer's network may block it, or the service may refuse requests from web pages.</p>
 
 <h3 id="ai-interviews">Draft answers from interview notes</h3>
-<p>Have you spoken with the HR officer, the procurement officer or others? Upload your notes, and AI drafts answers to the control questions. Open it under <b>Fill in from a file, Interview notes</b>.</p>
+<p>Have you spoken with the HR officer, the procurement officer or others? Upload your notes, and AI drafts answers to the control questions. Choose <b>AI help, Read interview notes</b>.</p>
 <ol><li><b>Add the notes.</b> One file for each interview, as Word, PDF or text, or paste them. They must be typed. Lod cannot read handwriting.</li>
 <li><b>Say who you spoke to.</b> Write the role and the date. Add the name if it stands in the notes: Lod takes it out before anything is sent, and does not save it. Open the notes to see what is sent.</li>
 <li><b>Choose the topics.</b> Lod ticks those that the role usually knows about, such as Human resources for an HR officer.</li>
@@ -206,7 +207,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p>The suggestions are a judgement of what each task needs. The models have not been tested against each other. If you are unsure, try two of them on a document or ledger you know well. Some models store what you send for longer than others; Lod tells you where it knows. Check prices and storage with the service.</p>
 
 <h3 id="ai-ledger">Let AI look for patterns in the ledger</h3>
-<p>Before a spot check, an AI service can also read the list of payments and suggest what to look at. Open it from <b>Spot check, Choose</b>, or under <b>Fill in from a file, Patterns in the ledger</b>. The spot check works in full without it.</p>
+<p>Before a spot check, an AI service can also read the list of payments and suggest what to look at. Open it from <b>Spot check, Choose</b>, or choose <b>AI help, Look for patterns in the ledger</b>. The spot check works in full without it.</p>
 <ol><li><b>Choose the ledger again.</b> Lod does not store it, so you pick the file on this page too.</li>
 <li><b>See what is sent.</b> Payees are replaced by codes such as Payee-7, also inside the descriptions, and Lod puts the names back in the answer. A name that stands only in a description can still be visible, so read some of them and add words to hide.</li>
 <li><b>Tell it about the project, if you like.</b> A line on when the workshops took place helps it see what does not fit.</li>

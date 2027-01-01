@@ -1,3 +1,4 @@
+import { AiLine } from './AiStart';
 import { today } from '../engine/newCase';
 import { useState } from 'react';
 import { OWN_LABEL, ownOf } from '../engine/own';
@@ -49,6 +50,7 @@ function Topic({ c, ev, go, code }: ViewProps & { code: string }) {
     <div className="crumb"><button className="link" onClick={() => go('controls')}>← All controls</button><span className="soft">{scope.length - todo.length} of {scope.length} controls rated</span></div>
     <h1>{DOMAIN[code].name}</h1>
     <p className="lead">Open a sub-topic in bold for its questions. Rate the controls listed under it.</p>
+    {todo.length > 0 && <AiLine c={c} topic={code} />}
     {todo[0] && <p><Btn kind="primary" onClick={() => go('controls', todo[0].ctrl.id)}>Go straight to rating →</Btn></p>}
     <ul className="lines boxed subs">{fits.map(a => <li key={a.id}><SubRow a={a} c={c} go={go} />
       {of(a).map(s => <button key={s.ctrl.id} className="ctl" onClick={() => go('controls', s.ctrl.id)}><span>{s.ctrl.title}<small>{s.ctrl.id}{mark(s)}</small></span><span className="row"><Status s={s} /></span></button>)}</li>)}</ul>
@@ -137,6 +139,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
         <h1 id="ctrl-title" className="q">{ctrl.question}</h1>
         {strict && <p className="small"><TierTag tier={ctrl.tier} /> <span className="soft">{ctrl.tier === 'floor' ? 'This must hold on its own. Strengths elsewhere cannot make up for it.' : 'Essential for protecting the money. If it fails, the whole topic fails.'}</span></p>}
         {why.length > 0 ? <div className="notice info">Not part of this assessment: {why.join('; ')}.</div> : <>
+          {s.inScope && s.status === 'unaddressed' && <AiLine c={c} topic={ctrl.domain} />}
           {ctrl.last && <p className="lastcase"><b>Ask for the last real case:</b> {ctrl.last}</p>}
           {said && <div className="lastcase"><b>The partner says: {OWN_LABEL[said.v].toLowerCase()}.</b> {said.text}{said.doc && <> <span className="soft">Names this document: {said.doc}.</span></>} <span className="soft">This is their own answer, not proof.</span></div>}
           <section className="part"><h2>What did you see?</h2>

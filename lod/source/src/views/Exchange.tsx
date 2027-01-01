@@ -1,7 +1,8 @@
 // Two places that gather what is otherwise spread over the steps: what goes to and from the partner, and the files that can fill in answers.
 // They only show how far things have come and lead on. The work itself is done on the page of each part.
 import type { ReactNode } from 'react';
-import { openAi, type ViewProps } from '../App';
+import type { ViewProps } from '../App';
+import { AiOffer } from './AiStart';
 import { outputs } from '../engine/decide';
 import { ownCount, ownUsed } from '../engine/own';
 import { partnerPlan, planStats } from '../engine/plan';
@@ -37,22 +38,16 @@ export function WithPartner({ c, ev, go }: ViewProps) {
     </ol></>;
 }
 
-const here = 'Read in your browser', out = 'Goes to the AI service you choose';
+const here = 'Read in your browser';
 export function FillIn({ c, go }: ViewProps) {
   return <><h1>Fill in from a file</h1>
     <p className="lead">Do you have it on file already? Let Lod read it. You see what it found first, and choose what to keep.</p>
+    <AiOffer c={c} />
     <ul className="flow">
       {ownUsed(c) && <Item title="The partner’s self-assessment" state={here} tone="good" act={<Btn onClick={() => go('own')}>Upload</Btn>}>The form that came back, in Word or PDF. Fills in facts about the partner and shows its answers next to your ratings.</Item>}
       <Item title="Audit reports and management letters" state={here} tone="good" act={<Btn onClick={() => go('audits')}>Upload</Btn>}>PDF or a photo. Fills in the auditor, the opinion and the observations.</Item>
       {c.engagement.type !== 'spot' && newQuestions(c) && <Item title="A paper form filled in by hand" state={here} tone="good" act={<Btn onClick={() => go('paper')}>Print or upload</Btn>}>Print the questions, tick with a pen, and upload the scan.</Item>}
       <Item title="The partner’s ledger" state={here} tone="good" act={<Btn onClick={() => go('testing', 'pick')}>Upload</Btn>}>Excel or CSV. Lod looks for warning signs and picks the payments to check on the spot.</Item>
       <Item title="The management response" state={here} tone="good" act={<Btn onClick={() => go('plan')}>Upload</Btn>}>The form that came back, in Word or PDF. Fills in the partner’s part of the action plan.</Item>
-    </ul>
-    <h2>With help from AI (optional)</h2>
-    <p className="soft">You need a key of your own from Claude, ChatGPT, Gemini or Mistral. Check first that your organisation and the partner allow it.</p>
-    <ul className="flow">
-      <Item title="Manuals, policies and guidelines" state={out} tone="warn" act={<Btn onClick={() => openAi(c.id)}>Open AI help</Btn>}>AI drafts answers, and quotes the document, paragraph and page for each one.</Item>
-      <Item title="Interview notes" state={out} tone="warn" act={<Btn onClick={() => openAi(c.id, 'interviews')}>Upload notes</Btn>}>Your notes from talks with staff, such as the HR or procurement officer. AI drafts answers to the questions on their topics, and says who said what.</Item>
-      <Item title="Patterns in the ledger" state={out} tone="warn" act={<Btn onClick={() => openAi(c.id, 'ledger')}>Open AI help</Btn>}>AI looks for signs of fraud, as a forensic accountant would, and says what to look at.</Item>
     </ul></>;
 }
