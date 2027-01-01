@@ -47,7 +47,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, plan: { label: 'Action plan', C: ActionPlan }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
   partner: { label: 'With the partner', C: WithPartner }, fill: { label: 'Fill in from a file', C: FillIn },
-  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, ai: { label: 'AI help', C: p => p.sub === 'ledger' ? <AiLedger {...p} /> : <AiHelp {...p} /> },
+  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, ai: { label: 'AI help', C: p => p.sub === 'ledger' ? <AiLedger {...p} /> : <AiHelp key={p.sub} {...p} /> },
 };
 const toneOfVerdict = (t: string) => t === 'good' || t === 'bad' || t === 'warn' ? t : 'neutral';
 

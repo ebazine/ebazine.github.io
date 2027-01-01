@@ -1,6 +1,6 @@
 // All controls on one page: a board with every control by name and rating, or a table to compare them.
 import { useEffect, useState } from 'react';
-import type { ViewProps } from '../App';
+import { openAi, type ViewProps } from '../App';
 import { CONCLUSION_LABEL, type CtrlState } from '../engine/assess';
 import { areasOf, deepState, LEVELS, type DeepArea } from '../engine/deep';
 import { DOMAIN } from '../engine/library';
@@ -59,7 +59,7 @@ export function Board({ c, ev, go, up }: ViewProps) {
     {subs.length > 0 && <><h2>Sub-topics with questions</h2><ul className="lines boxed subs">{subs.map(a => <li key={a.id}><SubRow a={a} c={c} go={go} note={DOMAIN[a.domain].name} /></li>)}</ul>{hits.length > 0 && <h2>Controls</h2>}</>}
     {!hits.length ? !subs.length && <Empty title={find ? 'Nothing matches your search' : 'No controls to show'} /> : k.view === 'table' ? <Table {...props} all={hits} sort={k.sort} setSort={x => put({ sort: x })} /> : <div className="board">{topics.map(({ d, list }) => <Card key={d.code} {...props} d={d} list={list} folded={folded(d.code)} turn={narrow ? undefined : () => put({ flip: k.flip.includes(d.code) ? k.flip.filter(x => x !== d.code) : [...k.flip, d.code] })} />)}</div>}
     <p className="small soft gap">★ floor control, must hold on its own. ◆ critical control, a failure decides the topic. ▲ ▼ better or worse than last time. A question mark means that you asked but got no evidence, or could not test it. With names hidden, key controls have a dark frame. Choose a topic to see its names.</p>
-    <p className="small soft">Prefer pen and paper? <button className="link" onClick={() => go('paper')}>Print the questions, or upload a form you have filled in</button>.</p>
+    <p className="small soft">Prefer pen and paper? <button className="link" onClick={() => go('paper')}>Print the questions, or upload a form you have filled in</button>. Have you interviewed staff? <button className="link" onClick={() => openAi(c.id, 'interviews')}>AI can draft answers from your notes</button>.</p>
   </>;
 }
 

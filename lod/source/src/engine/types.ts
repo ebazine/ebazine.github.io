@@ -50,7 +50,7 @@ export interface DeepRecord { level: number | null; previous?: number | null; no
 /** What the partner says about itself on one control. A claim, never a rating. */
 export interface OwnAnswer { v: '' | 'yes' | 'part' | 'no' | 'na'; text: string; doc: string }
 /** One time that proposals from AI help were added. */
-export interface AiUse { at: string; service: string; model: string; docs: string[]; answers: number; /** Suggested payments for the spot check, from a ledger. */ kind?: 'ledger' }
+export interface AiUse { at: string; service: string; model: string; docs: string[]; answers: number; /** Suggested payments for the spot check, from a ledger, or answers from interview notes. */ kind?: 'ledger' | 'interviews' }
 export interface Doc { id: string; title: string; type: string; date: string; source: string; received: string; classification: string; note: string }
 
 export type GateStatus = '' | 'yes' | 'no' | 'pending' | 'na';

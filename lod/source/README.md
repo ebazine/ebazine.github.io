@@ -69,6 +69,8 @@ The same page can also read the list of payments for a spot check and point out 
 
 Optional. Claude, ChatGPT, Gemini or Mistral reads the partner's manuals and drafts answers, each with a quote and a page. Lod drops answers whose quote is not in the document, and the user accepts the rest one by one or by topic. For each task Lod suggests a model, with a stronger and a cheaper one beside it, and the user can choose any that the account offers. AI help never says that a rule is followed or that evidence is verified, and it takes no part in conclusions.
 
+It can also read the user's notes from interviews with staff, such as the HR or procurement officer. The drafts cover the sub-topic questions and what people do in practice, say who said what, and point out when people contradict each other. Everything from an interview counts as told and not as proof, so the limit for answers without proof still holds. Names can be taken out before anything is sent.
+
 ## Privacy
 
 Everything runs in the browser. Cases are stored in IndexedDB on the user's computer. The Content Security Policy forbids network connections (`connect-src 'none'`). The one exception is the optional AI help on `ai.html`, which may connect to the four AI services and nothing else. It sends the documents the user chooses, with the user's own key, after the user has confirmed. The key is never part of a case, an export or a report. Exports can be encrypted with AES-256-GCM, the key derived with PBKDF2-SHA256 (310,000 iterations).

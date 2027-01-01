@@ -50,7 +50,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p></p>
 <p>On a wide screen the steps hang on a line at the left, and the plumb shows where the next work is. On a small screen they are at the top. Below the steps, or under <b>Menu</b>, are three places that serve every step:</p>
 <ul><li><b>With the partner</b> gathers what you send and what comes back: the self-assessment, the list of missing documents, the management response, the action plan and the report.</li>
-<li><b>Fill in from a file</b> gathers everything Lod can read: audit reports, returned forms, paper forms, the ledger and, with AI, manuals.</li>
+<li><b>Fill in from a file</b> gathers everything Lod can read: audit reports, returned forms, paper forms, the ledger and, with AI, manuals and interview notes.</li>
 <li><b>Documents</b> lists the evidence you have.</li></ul>
 <p>The control library, the method settings, the audit trail and your logo are under <b>More</b>. "Key controls" means the floor and critical controls together: ★ a floor control must hold on its own, ◆ a critical control is essential for protecting the money.</p>
 
@@ -135,7 +135,7 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p>Lod reads English only, and Word files must be saved as PDF first. The report is read in your browser, is not sent anywhere and is not kept.</p>
 
 <h2 id="ai">AI help (optional)</h2>
-<p>An AI service can read the partner's manuals, policies and guidelines and draft answers for you. It is off until you use it. Open it under <b>Fill in from a file</b>, or from the list of documents.</p>
+<p>An AI service can read the partner's manuals, policies and guidelines, and <a href="#ai-interviews">your notes from interviews</a>, and draft answers for you. It is off until you use it. Open it under <b>Fill in from a file</b>, or from the list of documents.</p>
 <ol><li><b>Connect.</b> Choose Claude, ChatGPT, Gemini or Mistral, and enter your own API key. You get a key on the service's site for developers, and the service charges you for what you use. A subscription to the chat app is not enough. Lod forgets the key when you close the tab, unless you ask it to remember it.</li>
 <li><b>Choose the documents.</b> PDF, Word (.docx), text files and scans. You can see the exact text that will be sent, and hide names and numbers first. Check the title of each document, because the notes quote it.</li>
 <li><b>Choose the topics.</b> Lod shows how much text goes to the service. Each topic is one request, and the documents go along each time.</li>
@@ -145,14 +145,24 @@ footer { color: var(--soft); font-size: 13px; max-width: 860px; margin: 0 auto; 
 <p>AI makes mistakes even when the quote is right, so read the quote before you accept. The audit trail and the reports say how many answers were drafted with AI and from which documents.</p>
 <p><b>Before you send:</b> check that the partner, your employer and the data protection rules allow it. Look up how the service stores and uses what you send. Free plans may use it to improve the service. Never send a document that could identify a survivor or a whistleblower. If a service cannot be reached, your employer's network may block it, or the service may refuse requests from web pages.</p>
 
+<h3 id="ai-interviews">Draft answers from interview notes</h3>
+<p>Have you spoken with the HR officer, the procurement officer or others? Upload your notes, and AI drafts answers to the control questions. Open it under <b>Fill in from a file, Interview notes</b>.</p>
+<ol><li><b>Add the notes.</b> One file for each interview, as Word, PDF or text, or paste them. They must be typed. Lod cannot read handwriting.</li>
+<li><b>Say who you spoke to.</b> Write the role and the date. Add the name if it stands in the notes: Lod takes it out before anything is sent, and does not save it. Open the notes to see what is sent.</li>
+<li><b>Choose the topics.</b> Lod ticks those that the role usually knows about, such as Human resources for an HR officer.</li>
+<li><b>Check the drafts.</b> Each has the words from your notes and says who said them. If two people contradict each other, the draft says <b>They disagree</b>.</li></ol>
+<p><b>What it fills in:</b> the questions under each sub-topic, and for each control what people actually do. What the rules say must come from you or from a manual, so a control is finished only when you have both.</p>
+<p><b>What someone says is not proof.</b> Controls filled in this way are marked <i>The partner told me</i>, and count 2 at most in the standard method. When you have seen the proof, change that on the control. A rating that already rests on documents is not changed. Then only what was said is added.</p>
+<p><b>Protect the people you spoke to.</b> Notes and reports quote the role and the words. If the role gives away who it is, write a wider one, such as <i>staff member</i>, and read the quotes before you share anything with the partner. Keep reports of fraud or abuse out of the notes you send, and use your own reporting channels.</p>
+
 <h3 id="ai-model">Which model to use</h3>
 <p>When you have connected, Lod shows the models that suit the task: one suggestion, and a stronger and a cheaper one if your account has them. Under <b>Choose another model</b> are all the others. Each task has its own choice.</p>
-<table><tr><th>Service</th><th>Reading manuals</th><th>Patterns in the ledger</th></tr>
-<tr><td>Claude</td><td>Claude Sonnet</td><td>Claude Opus</td></tr>
-<tr><td>ChatGPT</td><td>GPT Terra</td><td>GPT Sol</td></tr>
-<tr><td>Gemini</td><td>Gemini Flash</td><td>Gemini Neon</td></tr>
-<tr><td>Mistral</td><td>Mistral Large</td><td>Mistral Large</td></tr></table>
-<p>Lod picks the newest version that your account offers. <b>Manuals</b> take many requests, but the work is to find and quote, and Lod checks every quote. A middle model does that at a lower price. <b>The ledger</b> is one request, but the reasoning is harder and Lod cannot check it, so a stronger model is worth the price.</p>
+<table><tr><th>Service</th><th>Reading manuals</th><th>Interview notes</th><th>Patterns in the ledger</th></tr>
+<tr><td>Claude</td><td>Claude Sonnet</td><td>Claude Opus</td><td>Claude Opus</td></tr>
+<tr><td>ChatGPT</td><td>GPT Terra</td><td>GPT Sol</td><td>GPT Sol</td></tr>
+<tr><td>Gemini</td><td>Gemini Flash</td><td>Gemini Neon</td><td>Gemini Neon</td></tr>
+<tr><td>Mistral</td><td>Mistral Large</td><td>Mistral Large</td><td>Mistral Large</td></tr></table>
+<p>Lod picks the newest version that your account offers. <b>Manuals</b> take many requests, but the work is to find and quote, and Lod checks every quote. A middle model does that at a lower price. <b>Interview notes</b> are short, but people contradict each other and mix what they do with what they think should happen, so a stronger model is suggested. <b>The ledger</b> is one request, but the reasoning is harder and Lod cannot check it, so a stronger model is worth the price.</p>
 <p>The suggestions are a judgement of what each task needs. The models have not been tested against each other. If you are unsure, try two of them on a document or ledger you know well. Some models store what you send for longer than others; Lod tells you where it knows. Check prices and storage with the service.</p>
 
 <h3 id="ai-ledger">Let AI look for patterns in the ledger</h3>

@@ -5,12 +5,13 @@ import type { Evaluation } from '../engine/decide';
 import { answerOf, areasOf, DEEP_AREA, deepInScope, deepOf, VERDICTS } from '../engine/deep';
 import { CONTROL, DOMAINS } from '../engine/library';
 import { ORG_TYPES, orgType } from '../engine/dac';
-import type { AiUse, Case, DeepAnswer } from '../engine/types';
+import type { AiUse, Case, DeepAnswer, Rating } from '../engine/types';
 import { nextId } from '../ui/kit';
 import type { Doc } from './docs';
 import { finder, type Source } from './places';
 
-export interface Item { id: string; topic: string; kind: 'q' | 'c' | 'f'; title: string; prompt: string; area?: string; key?: string; control?: string; field?: string; now: string }
+export interface Item { id: string; topic: string; kind: 'q' | 'c' | 'f'; title: string; prompt: string; area?: string; key?: string; control?: string; field?: string; now: string;
+  /** What people do, from interviews, and not what the rules say. */ practice?: boolean; /** Answered with stronger proof, so an interview only adds a note. */ fixed?: boolean; levels?: string[] }
 export interface Topic { id: string; name: string; items: Item[] }
 
 const FACTS: [string, string, string][] = [
@@ -21,17 +22,17 @@ const FACTS: [string, string, string][] = [
 ];
 const label = (v: string) => VERDICTS.find(x => x.value === v)?.label ?? '';
 
+/** The questions in the sub-topics of one topic. */
+export const questionItems = (c: Case, ev: Evaluation, topic: string): Item[] => areasOf(c).filter(a => a.domain === topic && deepInScope(ev, a)).flatMap(a => a.qs.map(q => ({ id: `Q-${a.id}-${q.key}`, topic, kind: 'q' as const, area: a.id, key: q.key, title: q.q, now: label(answerOf(c, a, q).v),
+  prompt: `[${a.title}] ${q.q}${q.points.length ? `\n${q.points.map(p => `  - ${p.q}${p.look ? ` (good: ${p.look})` : ''}`).join('\n')}` : ''}` })));
 /** Every field AI help can propose an answer to. With "all", also those that already have one. */
 export function topicsOf(c: Case, ev: Evaluation, all: boolean): Topic[] {
   const facts: Item[] = FACTS.map(([f, title, prompt]) => ({ id: `F-${f}`, topic: 'basics', kind: 'f', title, prompt, field: f, now: (c.partner as Record<string, string>)[f] ?? '' }));
   const out: Topic[] = [{ id: 'basics', name: 'The basics about the partner', items: facts }];
   for (const d of DOMAINS) {
-    const items: Item[] = [];
-    for (const a of areasOf(c).filter(a => a.domain === d.code && deepInScope(ev, a))) for (const q of a.qs)
-      items.push({ id: `Q-${a.id}-${q.key}`, topic: d.code, kind: 'q', area: a.id, key: q.key, title: q.q, now: label(answerOf(c, a, q).v),
-        prompt: `[${a.title}] ${q.q}${q.points.length ? `\n${q.points.map(p => `  - ${p.q}${p.look ? ` (good: ${p.look})` : ''}`).join('\n')}` : ''}` });
+    const items = questionItems(c, ev, d.code);
     for (const s of ev.states.filter(s => s.inScope && s.ctrl.domain === d.code && !['na', 'scope'].includes(c.ratings[s.ctrl.id]?.evidence ?? ''))) {
-      const k = s.ctrl, v = c.ratings[k.id]?.design; items.push({ id: `C-${k.id}`, topic: d.code, kind: 'c', control: k.id, title: k.question, now: v ? String(v) : '', prompt: `${k.question}\n${(k.paper ?? k.levels).map((l, i) => `  ${i + 1} = ${l}`).join('\n')}` });
+      const k = s.ctrl, v = c.ratings[k.id]?.design; items.push({ id: `C-${k.id}`, topic: d.code, kind: 'c', control: k.id, title: k.question, now: v ? `level ${v}` : '', levels: k.paper ?? k.levels, prompt: `${k.question}\n${(k.paper ?? k.levels).map((l, i) => `  ${i + 1} = ${l}`).join('\n')}` });
     }
     out.push({ id: d.code, name: d.name, items });
   }
@@ -85,7 +86,7 @@ export function taskOf(t: Topic): { text: string; ids: Record<string, Item> } {
   return { ids, text: `Topic: ${t.name}\n\n<items>\n${text}\n</items>\n\nAnswer the items that the documents above say something about.` };
 }
 
-export interface Proposal { item: Item; answer: string; note: string; sources: Source[] }
+export interface Proposal { item: Item; answer: string; note: string; sources: Source[]; /** Whether the people interviewed agree. Only when at least two are quoted. */ people?: 'same' | 'different'; /** Leave the present answer and add only the note. */ keep?: boolean }
 
 const WORD: Record<string, string> = { strong: 'good', partly: 'part', weak: 'weak' };
 /** Reads a reply. "lost" counts the answers without a quote that is really in the documents. */
@@ -98,14 +99,16 @@ export function readReply(text: string, ids: Record<string, Item>, find: ReturnT
     const answer = item.kind === 'q' ? WORD[v] : item.kind === 'c' ? (/^[1-5]$/.test(v) ? v : undefined) : /\[(hidden|number|phone|e-mail|account)\]/.test(note) ? undefined : item.field === 'type' ? orgType(note.match(/\b\d{5}\b/)?.[0] ?? '')?.code : note.slice(0, 600); if (!answer) continue;
     const sources: Source[] = []; for (const q of Array.isArray(a.quotes) ? a.quotes.slice(0, 4) : []) { const s = find(String(q?.page ?? ''), String(q?.text ?? '')); if (s && !sources.some(x => x.text === s.text && x.label === s.label)) sources.push(s); }
     if (!sources.length) { lost++; continue; }
-    seen.add(item.id); found.push({ item, answer, note: item.kind === 'f' ? '' : note.slice(0, 1500), sources });
+    const people = (a.people === 'same' || a.people === 'different') && new Set(sources.map(s => s.doc)).size > 1 ? { people: a.people as 'same' | 'different' } : {};
+    seen.add(item.id); found.push({ item, answer, note: item.kind === 'f' ? '' : note.slice(0, 1500), sources, ...people });
   }
   return { found, lost };
 }
-/** Long documents are read in parts. The part that covers a question best decides, and the other parts add their sources. */
-export function merge(old: Proposal[], more: Proposal[]): Proposal[] {
+/** Long documents are read in parts. The part that covers a question best decides, and the other parts add their sources.
+ * With "careful", for interviews, the lower answer decides: nobody can talk a gap away. */
+export function merge(old: Proposal[], more: Proposal[], careful = false): Proposal[] {
   const rank = (p: Proposal) => p.item.kind === 'q' ? ['weak', 'part', 'good'].indexOf(p.answer) : p.item.kind === 'c' ? Number(p.answer) : 0, out = [...old];
-  for (const p of more) { const i = out.findIndex(x => x.item.id === p.item.id); if (i < 0) { out.push(p); continue; } const [best, rest] = rank(p) > rank(out[i]) ? [p, out[i]] : [out[i], p];
+  for (const p of more) { const i = out.findIndex(x => x.item.id === p.item.id); if (i < 0) { out.push(p); continue; } const [best, rest] = (careful ? rank(p) < rank(out[i]) : rank(p) > rank(out[i])) ? [p, out[i]] : [out[i], p];
     out[i] = { ...best, note: best.note === rest.note ? best.note : [best.note, rest.note].filter(Boolean).join(' '), sources: [...best.sources, ...rest.sources].slice(0, 5) }; }
   return out;
 }
@@ -115,25 +118,33 @@ export const cite = (s: Source) => `Source: ${s.doc}, ${s.label}: “${s.text}�
 const add = (old: string, more: string) => [old.trim(), more].filter(Boolean).join('\n');
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** Puts accepted proposals into the case. Existing notes stay. What was seen, and whether the rule is followed, is left for the person. */
-export function applyProposals(c: Case, list: Proposal[], use: { service: string; model: string }) {
+export function applyProposals(c: Case, list: Proposal[], use: { service: string; model: string }, talks?: Record<string, { role: string; date: string }>) {
   const ids: Record<string, string> = {};
-  const doc = (title: string) => ids[title] ??= (() => { const old = c.evidence.find(d => same(d.title, title)); if (old) return old.id; const id = nextId('D', c.evidence.map(d => d.id)); c.evidence.push({ id, title, type: 'Manual or policy', date: '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: 'Normal', note: '' }); return id; })();
+  const doc = (title: string) => ids[title] ??= (() => { const old = c.evidence.find(d => same(d.title, title)); if (old) return old.id; const id = nextId('D', c.evidence.map(d => d.id)); const t = talks?.[title]; c.evidence.push({ id, title, type: t ? 'Interview' : 'Manual or policy', date: t?.date ?? '', source: 'Partner', received: new Date().toISOString().slice(0, 10), classification: t ? 'Sensitive' : 'Normal', note: '' }); return id; })();
   for (const p of list) {
     const { item } = p, note = [p.note, ...p.sources.map(cite)].filter(Boolean).join('\n');
     p.sources.forEach(s => doc(s.doc));
     // The facts about the partner have no note of their own, so their source goes with the document.
     if (item.kind === 'f') { (c.partner as Record<string, string>)[item.field!] = p.answer; for (const s of p.sources) { const d = c.evidence.find(d => d.id === doc(s.doc))!; d.note = add(d.note, `${item.title.replace(/\?$/, '')}: ${s.label}: “${s.text}”`); } }
-    else if (item.kind === 'q') { const a = DEEP_AREA[item.area!], q = a.qs.find(q => q.key === item.key)!, r = deepOf(c, a.id), old = answerOf(c, a, q); r.a[q.key] = { v: p.answer as DeepAnswer['v'], note: add(old.note, note) }; }
-    else { const r = c.ratings[CONTROL[item.control!].id] ??= emptyRating(); r.design = Number(p.answer); r.observation = add(r.observation, note);
+    else if (item.kind === 'q') { const a = DEEP_AREA[item.area!], q = a.qs.find(q => q.key === item.key)!, r = deepOf(c, a.id), old = answerOf(c, a, q); r.a[q.key] = { v: p.keep ? old.v : p.answer as DeepAnswer['v'], note: add(old.note, note) }; }
+    else { const r = c.ratings[CONTROL[item.control!].id] ??= emptyRating(); if (item.practice) tell(c, p, r, talks ?? {}); else r.design = Number(p.answer); r.observation = add(r.observation, note);
       for (const s of p.sources) { const id = doc(s.doc), old = r.refs.find(x => x.doc === id); if (!old) r.refs.push({ doc: id, location: s.label }); else if (!old.location.split('; ').includes(s.label)) old.location = [old.location, s.label].filter(Boolean).join('; '); } }
   }
-  if (list.length) (c.ai ??= []).push({ at: new Date().toISOString(), ...use, docs: Object.keys(ids), answers: list.length } satisfies AiUse);
+  if (list.length) (c.ai ??= []).push({ at: new Date().toISOString(), ...use, docs: Object.keys(ids), answers: list.length, ...(talks ? { kind: 'interviews' as const } : {}) } satisfies AiUse);
+}
+/** What people say they do. It counts as told, never as seen, and it does not touch a rating that rests on stronger proof. */
+function tell(c: Case, p: Proposal, r: Rating, talks: Record<string, { role: string; date: string }>) {
+  const k = CONTROL[p.item.control!], roles = [...new Set(p.sources.map(s => s.doc))].map(d => talks[d]?.role).filter(Boolean);
+  if (!p.keep && !['verified', 'partly', 'notprovided'].includes(r.evidence)) { r.oe = Number(p.answer); r.evidence ||= 'asserted'; }
+  // Only key controls with two scales ask whether two people said the same.
+  if (p.people && roles.length > 1 && k.tier !== 'standard' && k.paper && k.practice && !r.asked?.same) r.asked = { a: roles[0], b: roles[1], same: p.people === 'same' ? 'yes' : 'no' };
 }
 /** For the method section of the reports. */
 export function aiNote(c: Case): string {
 const uses = c.ai ?? [], names = (l: AiUse[]) => [...new Set(l.map(x => `${x.service}, model ${x.model}`))].join('; '), files = (l: AiUse[]) => [...new Set(l.flatMap(x => x.docs))], total = (l: AiUse[]) => l.reduce((s, x) => s + x.answers, 0);
-  const drafts = uses.filter(x => x.kind !== 'ledger'), ledger = uses.filter(x => x.kind === 'ledger'), out: string[] = [];
+  const drafts = uses.filter(x => !x.kind), talks = uses.filter(x => x.kind === 'interviews'), ledger = uses.filter(x => x.kind === 'ledger'), out: string[] = [];
   if (drafts.length) { const n = total(drafts), docs = files(drafts); out.push(`${n} ${n === 1 ? 'answer was' : 'answers were'} first drafted with artificial intelligence (${names(drafts)}) from ${docs.length === 1 ? 'this document' : 'these documents'}: ${docs.join('; ')}. The controller accepted each draft. The AI did not judge whether rules are followed in practice, and it took no part in the conclusions.`); }
+  if (talks.length) { const n = total(talks), docs = files(talks); out.push(`${n} ${n === 1 ? 'answer was' : 'answers were'} first drafted with artificial intelligence (${names(talks)}) from the controller's notes of ${docs.length === 1 ? 'this interview' : 'these interviews'}: ${docs.join('; ')}. The controller accepted each draft. What people said is recorded as their account and not as proof, and the AI took no part in the conclusions.`); }
   if (ledger.length) { const n = total(ledger); out.push(`Artificial intelligence (${names(ledger)}) looked for unusual patterns in the list of payments (${files(ledger).join('; ')}). The controller chose ${n} of the payments it pointed to for the spot check. A pattern is a reason to look and not a finding, and the AI took no part in the results.`); }
   return out.join(' ');
 }

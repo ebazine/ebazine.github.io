@@ -51,6 +51,7 @@ export function FillIn({ c, go }: ViewProps) {
     <p className="soft">You need a key of your own from Claude, ChatGPT, Gemini or Mistral. Check first that your organisation and the partner allow it.</p>
     <ul className="flow">
       <Item title="Manuals, policies and guidelines" state={out} tone="warn" act={<Btn onClick={() => openAi(c.id)}>Open AI help</Btn>}>AI drafts answers, and quotes the document, paragraph and page for each one.</Item>
+      <Item title="Interview notes" state={out} tone="warn" act={<Btn onClick={() => openAi(c.id, 'interviews')}>Upload notes</Btn>}>Your notes from talks with staff, such as the HR or procurement officer. AI drafts answers to the questions on their topics, and says who said what.</Item>
       <Item title="Patterns in the ledger" state={out} tone="warn" act={<Btn onClick={() => openAi(c.id, 'ledger')}>Open AI help</Btn>}>AI looks for signs of fraud, as a forensic accountant would, and says what to look at.</Item>
     </ul></>;
 }
