@@ -11,18 +11,15 @@ export interface SlideChoice { stage: 'before' | 'after'; reader: 'partner' | 'o
 export interface Cell { t: string; tone?: string; bold?: boolean; soft?: boolean }
 interface Base { title: string; /** The whole text, where the slide had to shorten it. */ notes: string }
 export interface Cover extends Base { kind: 'cover'; lines: string[]; mark: string }
-/** One line that hangs from the top of the slide. `lean` is how far it is from true: 0 is straight, 1 is the most. */
-export interface Line { id: string; label: string; text: string; tone: string; lean: number }
-export interface Hang extends Base { kind: 'hang'; lines: Line[]; points: string[] }
+/** What is counted, one dot for each, in rows from the most serious to the least. */
+export interface Row { label: string; tone: string; ids: string[] }
+export interface Dots extends Base { kind: 'dots'; rows: Row[]; points: string[] }
 export interface Steps extends Base { kind: 'steps'; points: string[] }
-export interface Grid extends Base { kind: 'table'; intro?: string; /** The finding it is about, for the margin. */ ref?: string; tags?: Cell[]; head: string[]; widths: number[]; rows: Cell[][]; /** Of the text, in points. */ size: number }
+export interface Grid extends Base { kind: 'table'; intro?: string; /** The finding it is about. */ ref?: string; tags?: Cell[]; head: string[]; widths: number[]; rows: Cell[][]; /** Of the text, in points. */ size: number }
 export interface Detail extends Base { kind: 'finding'; ref: string; tags: Cell[]; parts: { head: string; text: string }[]; side: { text: string; sub: string; tone?: string }[] }
-export type Slide = Cover | Hang | Steps | Grid | Detail;
-/** How far a line leans for each severity. */
-export const LEAN: Record<string, number> = { Critical: 1, High: 0.66, Medium: 0.38, Low: 0.16, none: 0 };
-
-/** The width of the part to the right of the line. */
-export const WIDE = 9.23;
+export type Slide = Cover | Dots | Steps | Grid | Detail;
+/** The width of a slide between its margins, and where its content must end. In inches. */
+export const WIDE = 11.53, END = 6.7;
 const SEV = ['Critical', 'High', 'Medium', 'Low', ''] as const;
 const n = (x: number) => Math.round(x).toLocaleString('en-GB'), many = (x: number, one: string) => `${x} ${one}${x === 1 ? '' : 's'}`;
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
@@ -39,12 +36,16 @@ export function visible(c: Case, o: SlideChoice): { findings: Finding[]; actions
 
 // How much room a text takes. Only an estimate, so it is on the careful side, above all for a typeface other than Arial. Widths are in inches.
 export const lines = (s: string, wide: number, size: number, em = fileLook().font ? 0.55 : 0.49) => s.split('\n').reduce((a, p) => a + Math.max(1, Math.ceil(p.length / Math.max(4, wide * 72 / (size * em)))), 0);
-const ROOM = 6.05, LARGEST = 17, SMALLEST = 12, tall = (row: Cell[], widths: number[], z: number) => Math.max(...row.map((c, i) => lines(c.t, widths[i] - 0.2, z, fileLook().font ? 0.53 : 0.46))) * z * 1.2 / 72 + 0.13;
+const LARGEST = 15, SMALLEST = 12, tall = (row: Cell[], widths: number[], z: number) => Math.max(...row.map((c, i) => lines(c.t, widths[i] - 0.2, z, fileLook().font ? 0.53 : 0.46))) * z * 1.2 / 72 + 0.13;
+/** The title stands at the same place on every slide. A long one is smaller. */
+export const TITLE = { y: 0.95, w: 9.6 }, titleSize = (t: string) => t.length > 95 ? 20 : t.length > 52 ? 24 : 28;
+/** Where the content under a title begins. */
+export const under = (t: string) => Math.max(1.95, TITLE.y + lines(t, TITLE.w, titleSize(t)) * titleSize(t) * 1.2 / 72 + 0.4);
 /** How high the text above a table is, with the space under it. */
-export const introRoom = (t?: string) => t ? lines(t, WIDE, 16) * 0.28 + 0.25 : 0;
+export const introRoom = (t?: string) => t ? lines(t, 9.6, 16) * 0.28 + 0.35 : 0;
 /** The text is as large as the slide allows. A table that is too long even for small text goes on to the next slide. */
-function grid(g: Omit<Grid, 'kind' | 'size'>): Grid[] {
-  const rest = ROOM - (g.tags ? 1.25 : 0), first = rest - introRoom(g.intro), pages: Cell[][][] = [[]], all = (z: number) => [g.head.map(t => ({ t })), ...g.rows].reduce((a, r) => a + tall(r, g.widths, z), 0); let used = 0.4, size = LARGEST; while (size > SMALLEST && all(size) > first) size--;
+function grid(x: Omit<Grid, 'kind' | 'size'>): Grid[] {
+  const sum = x.widths.reduce((a, b) => a + b, 0), g = { ...x, widths: x.widths.map(w => w * WIDE / sum) }, rest = END - under(`${g.title} (1 of 2)`), first = rest - introRoom(g.intro), pages: Cell[][][] = [[]], all = (z: number) => [g.head.map(t => ({ t })), ...g.rows].reduce((a, r) => a + tall(r, g.widths, z), 0); let used = 0.4, size = LARGEST; while (size > SMALLEST && all(size) > first) size--;
   for (const r of g.rows) { const h = tall(r, g.widths, size); if (used + h > (pages.length > 1 ? rest : first) && pages.at(-1)!.length) { pages.push([]); used = 0.4; } pages.at(-1)!.push(r); used += h; }
   return pages.map((rows, i) => ({ ...g, kind: 'table', size, rows, intro: i ? undefined : g.intro, title: pages.length > 1 ? `${g.title} (${i + 1} of ${pages.length})` : g.title, notes: i ? '' : g.notes }));
 }
@@ -63,24 +64,24 @@ export function planSlides(c: Case, o: SlideChoice): Slide[] {
 
   const total = findings.reduce((a, f) => a + (f.amount ?? 0), 0), period = c.engagement.periodFrom && c.engagement.periodTo ? `The review covers ${c.engagement.periodFrom} to ${c.engagement.periodTo}.` : '';
   const rated = ev.states.filter(s => s.inScope && s.status !== 'unaddressed').length;
-  /** Up to 20 lines fit beside each other. With more, each line stands for a group. */
-  const hang = (xs: Line[]): Line[] => xs.length <= 20 ? xs : [...new Set(xs.map(x => x.label))].map(l => { const g = xs.filter(x => x.label === l); return { ...g[0], id: `${g.length}`, text: '' }; });
+  const group = (xs: { id: string; label: string; tone: string }[]): Row[] => [...new Set(xs.map(x => x.label))].map(l => ({ label: l, tone: xs.find(x => x.label === l)!.tone, ids: xs.filter(x => x.label === l).map(x => x.id) }));
   const facts = (xs: string[]) => ({ points: xs, notes: xs.join(' ').length > 420 ? xs.join('\n') : '' });
-  out.push({ kind: 'hang', title: findings.length ? `${many(findings.length, 'finding')}: ${list(sevs.map(x => `${x.k} ${label(x.s).toLowerCase()}`))}` : 'No findings', lines: hang(findings.map(f => ({ id: f.id, label: label(f.severity), text: f.title, tone: f.severity || 'none', lean: LEAN[f.severity || 'none'] }))),
+  out.push({ kind: 'dots', title: findings.length ? `${many(findings.length, 'finding')}: ${list(sevs.map(x => `${x.k} ${label(x.s).toLowerCase()}`))}` : 'No findings', rows: group(findings.map(f => ({ id: f.id, label: label(f.severity), tone: f.severity || 'none' }))),
     ...facts([period, spot ? (partner ? '' : spotSummary(c)) : rated ? `We looked at ${many(rated, 'control')}.` : '', `The findings lead to ${many(actions.length, 'recommendation')}.`, total ? `The findings concern ${n(total)} ${ccy}.` : '', o.only === 'severe' ? 'Only critical and high findings are shown here.' : '',
-      ...(partner ? [] : [`${VERDICT[ev.verdict].text}.`, ...(spot ? [] : [`Overall conclusion on internal control: ${CONCLUSION_LABEL[ev.overall]}.`])]), findings.length > 1 ? 'The further a line leans, the more serious the finding.' : ''].filter(Boolean)) });
+      ...(partner ? [] : [`${VERDICT[ev.verdict].text}.`, ...(spot ? [] : [`Overall conclusion on internal control: ${CONCLUSION_LABEL[ev.overall]}.`])])].filter(Boolean)) });
   if (findings.length > 1) out.push(...grid({ title: 'All findings at a glance', head: ['No.', 'Finding', 'Topic', 'Severity', 'Amount'], widths: [0.85, 3.4, 2.15, 1.2, 1.63], notes: '',
     rows: findings.map(f => [{ t: f.id, bold: true }, { t: cut(f.title || f.condition, 140) }, { t: cut(topics(f).join(', '), 70), soft: true }, { t: label(f.severity), tone: f.severity || 'none' }, { t: amount(f) || '–' }]) }));
 
   if (after) {
     const rec = actions.filter(need), by = (v: string) => rec.filter(a => (a.response?.view ?? '') === v).length, yes = by('agree'), part = by('part'), no = by('no'), none = by('');
-    if (rec.length) out.push({ kind: 'hang', title: none === rec.length ? 'Management has not answered yet' : `Management agrees with ${yes} of ${many(rec.length, 'recommendation')}`, lines: hang(rec.map(a => ({ id: a.id, label: answer(a), text: a.text, tone: answerTone(a), lean: ({ part: 0.38, no: 1 } as Record<string, number>)[a.response?.view ?? ''] ?? 0 }))),
-      ...facts([part + no ? `${many(part + no, 'recommendation')} ${part + no === 1 ? 'is' : 'are'} not fully agreed. The reasons follow.` : '', none ? `An answer is missing for ${list(rec.filter(a => !a.response?.view).map(a => a.id))}.` : 'Every recommendation has an answer.', part + no ? 'The further a line leans, the further apart we are.' : ''].filter(Boolean)) });
+    const order = (a: Action) => ['agree', 'part', 'no', ''].indexOf(a.response?.view ?? '');
+    if (rec.length) out.push({ kind: 'dots', title: none === rec.length ? 'Management has not answered yet' : `Management agrees with ${yes} of ${many(rec.length, 'recommendation')}`, rows: group([...rec].sort((a, b) => order(a) - order(b)).map(a => ({ id: a.id, label: answer(a), tone: answerTone(a) }))),
+      ...facts([part + no ? `${many(part + no, 'recommendation')} ${part + no === 1 ? 'is' : 'are'} not fully agreed. The reasons follow.` : '', none ? `An answer is missing for ${list(rec.filter(a => !a.response?.view).map(a => a.id))}.` : 'Every recommendation has an answer.'].filter(Boolean)) });
   }
   for (const f of findings) {
     const as = own(f), full = [`${f.id} ${f.title}`, f.condition && `What we found: ${f.condition}`, f.criteria && `What it should be: ${f.criteria}`, f.cause && `Why it happened: ${f.cause}`, f.consequence && `What it leads to: ${f.consequence}`, ...as.map(a => [`${a.id} ${a.text}`, after && need(a) && `Response: ${answer(a)}. ${a.response?.text ?? ''}`, after && a.plan && `Agreed action: ${a.plan}`, `Responsible: ${a.owner || 'not set'}. Deadline: ${dueOf(a) || 'not set'}.`].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n');
     if (!after || !as.length) { out.push({ kind: 'finding', title: name(f), ref: f.id, tags: tags(f), notes: full, parts: fitParts([['What we found', f.condition], ['What it should be', f.criteria], ['Why it happened', f.cause], ['What it leads to', f.consequence]]),
-      side: as.slice(0, 3).map(a => ({ text: cut(a.text || 'Recommendation not written', as.length > 2 ? 150 : as.length > 1 ? 240 : 420), sub: [a.owner, dueOf(a) && `by ${dueOf(a)}`].filter(Boolean).join(', ') || 'Function and deadline to be agreed', tone: priorityOf(c, a) || undefined })) });
+      side: as.slice(0, 3).map(a => ({ text: cut(a.text || 'Recommendation not written', as.length > 2 ? 140 : as.length > 1 ? 230 : 330), sub: [a.owner, dueOf(a) && `by ${dueOf(a)}`].filter(Boolean).join(', ') || 'Function and deadline to be agreed', tone: priorityOf(c, a) || undefined })) });
       if (as.length > 3) out.push(...grid({ title: `More recommendations for ${f.id}`, head: ['No.', 'Recommendation', 'Responsible', 'Deadline'], widths: [0.8, 5.2, 1.8, 1.43], notes: '', rows: as.slice(3).map(a => [{ t: a.id, bold: true }, { t: cut(a.text, 320) }, { t: a.owner || 'To be agreed' }, { t: dueOf(a) || 'To be agreed' }]) })); continue; }
     out.push(...grid({ title: name(f), ref: f.id, tags: tags(f), intro: cut(f.condition || 'What was found is not written yet.', 330), notes: full, head: ['We recommend', 'Answer', 'What will be done', 'Who and by when'], widths: [2.9, 1.35, 3.1, 1.88],
       rows: as.map(a => [{ t: cut(`${a.id} ${a.text}`, 260) }, { t: answer(a), tone: answerTone(a), bold: true }, { t: cut(a.plan || (need(a) ? '–' : 'Done by us'), 260) }, { t: [a.owner, dueOf(a)].filter(Boolean).join('\n') || '–' }]) }));
@@ -100,6 +101,6 @@ export function planSlides(c: Case, o: SlideChoice): Slide[] {
   return out;
 }
 /** What was found stands first and large. The other three stand beside each other below it, so each is short. */
-function fitParts(xs: [string, string][]) { return xs.filter(x => /[\p{L}\p{N}]/u.test(x[1])).map(([head, t]) => ({ head, text: cut(t, head === 'What we found' ? 480 : 200) })); }
+function fitParts(xs: [string, string][]) { return xs.filter(x => /[\p{L}\p{N}]/u.test(x[1])).map(([head, t]) => ({ head, text: cut(t, head === 'What we found' ? 460 : 140) })); }
 /** The largest size at which the text fits in the box. */
 export function sizeFor(texts: string[], wide: number, high: number, from: number, least: number, extra = 0): number { for (let z = from; z > least; z--) if (texts.reduce((a, t) => a + (lines(t, wide, z) + extra) * z * 1.22 / 72, 0) <= high) return z; return least; }

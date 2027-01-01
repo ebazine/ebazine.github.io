@@ -89,7 +89,7 @@ function paint() {
   root.style.fontSize = l.size === 'm' ? '' : `${SIZES.find(s => s.value === l.size)!.share}%`; if (l.tight) root.dataset.tight = ''; else delete root.dataset.tight;
   const list = (p: Palette) => Object.entries(p).map(([k, v]) => `--${k}:${v}`).join(';'), p = l.scheme === 'lod' ? null : palette(l.main, l.mark, l.scheme === 'contrast'), f = face(l);
   let el = document.getElementById('look'); if (!el) { el = document.createElement('style'); el.id = 'look'; document.head.append(el); }
-  el.textContent = `${p ? `:root,.report{${list(p.light)}}:root[data-theme='dark']{${list(p.dark)}}` : ''}${f ? `:root{--head:${f};--body:${f}}` : ''}${p && !l.inFiles ? '.report{--rep:#35122f;--rep-line:#8a3a7c;--rep-mark:#d9ef4f}' : ''}`;
+  el.textContent = `${p ? `:root,.report{${list(p.light)}}:root[data-theme='dark']{${list(p.dark)}}` : ''}${f ? `:root{--head:${f};--body:${f}}` : ''}${p && !l.inFiles ? '.report{--rep:#35122f;--rep-line:#8a3a7c}' : ''}`;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p ? p.light.deep : '#35122f');
 }
 const change = (s: Partial<typeof state>) => { state = { ...state, ...s }; paint(); subs.forEach(f => f()); };
@@ -99,10 +99,12 @@ export function setLook(p: Partial<Look>): boolean { const look = soundLook({ ..
 export function setMode(mode: Mode) { change({ mode }); try { if (mode === 'auto') localStorage.removeItem(THEME); else localStorage.setItem(THEME, mode); } catch { /* lasts until the tab closes */ } }
 if (here) { paint(); system?.addEventListener('change', () => change({})); addEventListener('storage', e => { if ([KEY, THEME, null].includes(e.key)) change(read()); }); }
 
+/** Severity, priority and answers in the files: a small dot beside the word. Calm colours, in the order red, orange, yellow, green. */
+export const DOT: Record<string, string> = { Critical: 'B5392B', Urgent: 'B5392B', High: 'D9823B', Medium: 'E0B93F', Low: '8DAA8A', none: 'B4BABF' };
 /** Colours and typeface for the files that Lod makes, without the # that Word and PowerPoint do not want. */
 export interface FileLook { ink: string; deep: string; accent: string; link: string; mark: string; soft: string; rule: string; well: string; pale: string; /** Empty: Lod's own typefaces. */ font: string }
 export function fileLook(l: Look = state.look): FileLook {
-  if (l.scheme === 'lod' || !l.inFiles) return { ink: '291625', deep: '35122F', accent: '8A3A7C', link: '7A2F6D', mark: 'D9EF4F', soft: '645660', rule: 'D2C6CF', well: 'F7F2F6', pale: 'F0E3ED', font: l.inFiles ? officeFont(l) : '' };
+  if (l.scheme === 'lod' || !l.inFiles) return { ink: '1E2022', deep: '35122F', accent: '8A3A7C', link: '7A2F6D', mark: 'D9EF4F', soft: '62686D', rule: 'D6D9DB', well: 'F4F5F5', pale: 'E9EBEC', font: l.inFiles ? officeFont(l) : '' };
   const p = palette(l.main, l.mark, l.scheme === 'contrast').light, x = (k: string) => p[k].slice(1).toUpperCase();
   return { ink: x('ink'), deep: x('deep'), accent: x('accent'), link: x('link'), mark: x('lime'), soft: x('soft'), rule: x('rule'), well: x('well'), pale: x('deep-ink'), font: officeFont(l) };
 }

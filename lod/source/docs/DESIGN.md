@@ -101,7 +101,7 @@ Version 4.0 gave the later features a place of their own. The decision rules and
 
 - `slides/plan.ts` decides the content and `slides/make.ts` draws it, so the page can list the slides before the file is made and the tests can read what the partner gets to see.
 - For the partner it uses the same selection as the action plan (`partnerPlan`). A finding with a reporting action is left out whole, also from the counts and the amounts. The page says so to the user; the slides do not.
-- The design has one idea, the plumb line. What a slide is about stands to the left of a true vertical, what there is to say to the right. `LEAN` says how far the line leans for each severity; an answer leans by how far the partner disagrees. No cards, icons or number tiles. It does not use Lod's own logo.
+- The design holds back, in the Nordic way: white ground, one typeface in its regular weight, wide margins, hairlines only where they separate something. Size and space show what matters. The only colour beside the title is a small dot for severity or answer (`DOT` in `look.ts`), always with the word. The Word files, the PDF forms and the report on screen follow the same rules. None of them uses Lod's own logo.
 - Severity and answers are always written out, never shown by colour alone. Text is as large as the slide allows. What is shortened is whole in the speaker notes.
 
 ## Management response form

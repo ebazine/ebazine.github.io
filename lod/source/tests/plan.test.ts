@@ -30,7 +30,7 @@ describe('Word files', () => {
   });
   it('fills in the report and leaves a template to fill in', async () => {
     const x = await text(await reportDocx(demoCase())); for (const w of ['Draft report', 'Sitting allowances in the workshop budget', 'Agree in part', 'Approved budget and board minutes', '2027-04-30', 'Acceptable if exceptions']) expect(x).toContain(w); expect(x).not.toMatch(/undefined|NaN|>null</);
-    for (const y of [await text(await reportDocx()), await text(await planDocx())]) { expect(y).toContain('w:val="yellow"'); expect(y).toContain('A-02'); expect(y).not.toMatch(/undefined|NaN|>null<|Rwanda/); }
+    for (const y of [await text(await reportDocx()), await text(await planDocx())]) { expect(y).toContain('w:fill="FBEFA6"'); expect(y).toContain('A-02'); expect(y).not.toMatch(/undefined|NaN|>null<|Rwanda/); }
   });
   it('shows the test, the missing parts and the explanation for a key control', async () => {
     const c = demoCase(), r = c.ratings['F.04']; r.tested = { of: 900, n: 25, bad: 5, what: 'No second signature' }; r.parts = { ...r.parts, p1: 'part' }; r.why = 'All from one month';
@@ -44,7 +44,7 @@ describe('the look of the Word files', () => {
   it('carries its typefaces and only the logo of the user, never the one of Lod', async () => {
     for (const make of [reportDocx, planDocx]) {
       const plain = await JSZip.loadAsync(await make(demoCase())), own = await JSZip.loadAsync(await make(demoCase(), { src: png, w: 400, h: 100 })), heads = async (z: JSZip) => (await Promise.all(Object.keys(z.files).filter(n => /^word\/(header\d|document)\.xml$/.test(n)).map(n => z.file(n)!.async('string')))).join('');
-      expect(await plain.file('word/fontTable.xml')!.async('string')).toMatch(/Atkinson Hyperlegible Next[\s\S]*Familjen Grotesk/); expect(Object.keys(plain.files).some(n => /^word\/media\//.test(n))).toBe(false); expect(await heads(plain)).not.toMatch(/<pic:pic|PowerPlus/); const x = await heads(own); expect(x.match(/<pic:pic/g)!.length).toBeGreaterThan(1);
+      expect(await plain.file('word/fontTable.xml')!.async('string')).toMatch(/Atkinson Hyperlegible Next/); expect(Object.keys(plain.files).some(n => /^word\/media\//.test(n))).toBe(false); expect(await heads(plain)).not.toMatch(/<pic:pic|PowerPlus/); const x = await heads(own); expect(x.match(/<pic:pic/g)!.length).toBeGreaterThan(1);
       expect(Object.keys(own.files).filter(n => /^word\/media\//.test(n)).length).toBe(1);
     }
   });

@@ -7,8 +7,8 @@ import { BY, FIELDS, formRows, given, HOW, ON, PROPOSAL, proposal, REC, REF } fr
 import { fieldOf } from './read';
 import { ANSWER, ANSWERS, FACTS, fieldName, known, QUESTION, SELF_HEADS, SELF_HOW, SELF_INTRO, SHOWS, WORKS, type Fact } from './self';
 import { sheet } from './sheet';
+import { DOT } from '../look';
 
-const TONE: Record<string, string> = { Urgent: 'F2C5BC', High: 'F6DBC3', Medium: 'F3EBC6', Low: 'D9EACF' };
 
 export async function responsePdf(c: Case, logo?: Logo | null, o: { until?: string; unanswered?: boolean } = {}): Promise<Uint8Array> {
   const name = c.partner.name || 'Partner', rows = formRows(c, o.unanswered), s = await sheet({ title: 'Management response', name, lines: [name, c.contribution.title].filter(Boolean).join(': '), demo: c.demo, logo });
@@ -24,7 +24,7 @@ export async function responsePdf(c: Case, logo?: Logo | null, o: { until?: stri
     const pr = priorityOf(c, a), now = given(a), prop = proposal(a);
     // The recommendation stays together with its first fields.
     s.need(s.tall(a.text) + 170); s.line(); s.within(a.id);
-    s.fixed(`${REC} ${a.id}`, a.text || '–', undefined, true); if (pr) s.fixed('Priority', `${pr}. ${PRIORITIES.find(x => x.id === pr)!.text}`, TONE[pr]); if (prop) s.fixed(PROPOSAL, prop);
+    s.fixed(`${REC} ${a.id}`, a.text || '–', undefined, true); if (pr) s.fixed('Priority', `${pr}. ${PRIORITIES.find(x => x.id === pr)!.text}`, DOT[pr]); if (prop) s.fixed(PROPOSAL, prop);
     for (const x of FIELDS) { const id = fieldOf(a.id, x.key), tip = `${a.id} ${x.label}. ${x.hint}`;
       if (x.key === 'view') s.list(id, x.label, x.hint, ['Agree', 'Agree in part', 'Disagree'], now.view, 170, tip); else s.field(id, x.label, x.hint, now[x.key], x.lines, tip); }
     s.space(18); s.within('');
