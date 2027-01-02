@@ -21,9 +21,9 @@ const ledger = async (csv: string) => { const [s] = await openLedger('a.csv', bu
 
 describe('the areas', () => {
   it('have checks with guidance, real controls and real next steps', () => {
-    expect(SPOT_AREAS.length).toBe(16); expect(new Set(SPOT_AREAS.map(a => a.id)).size).toBe(16);
+    expect(SPOT_AREAS.length).toBe(19); expect(new Set(SPOT_AREAS.map(a => a.id)).size).toBe(19);
     for (const a of SPOT_AREAS) { expect(SPOT_GROUPS).toContain(a.group); expect(a.qs.length).toBeGreaterThan(4); expect(a.qs.length).toBeLessThan(10); expect(new Set(a.qs.map(q => q.key)).size).toBe(a.qs.length); for (const n of a.next) expect(SPOT[n]).toBeTruthy();
-      for (const q of a.qs) { expect(q.look.length).toBeGreaterThan(20); expect(q.ctl.length).toBeGreaterThan(0); for (const id of q.ctl) { expect(CONTROL[id], id).toBeTruthy(); expect(CONTROL[id].stages, id).toContain('F'); } } }
+      for (const q of a.qs) { expect(q.look.length).toBeGreaterThan(20); expect(q.ctl.length).toBeGreaterThan(0); for (const id of q.ctl) { expect(CONTROL[id], id).toBeTruthy(); if (!['D.03', 'D.04'].includes(id)) expect(CONTROL[id].stages, id).toContain('F'); } } }
   });
 });
 describe('an item', () => {

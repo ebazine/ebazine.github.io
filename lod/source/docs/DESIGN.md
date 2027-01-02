@@ -97,11 +97,13 @@ Version 5.7 made AI help and navigation easier to reach.
 
 ## Spot check
 
-`src/engine/spotAreas.ts` holds the 16 areas and their checks; each check names the controls it shows in practice. `src/engine/spot.ts` works out what is finished, the difference between two figures, the totals and `inPractice`. `src/spot/ledger.ts` reads the ledger, marks warning signs and picks the sample. The view is `src/views/SpotCheck.tsx`.
+`src/engine/spotAreas.ts` holds the 19 areas and their checks; each check names the controls it shows in practice (backup and incidents, D.03 and D.04, are the only ones not asked at follow-up). `src/engine/spot.ts` works out what is finished, the difference between two figures, the totals and `inPractice`. `src/spot/ledger.ts` reads the ledger, marks warning signs and picks the sample. The view is `src/views/SpotCheck.tsx`.
 
 - Items are in `testing.items`, which is left out until first used. `txns` and `proc` come from earlier versions: `spotItems` shows them as items, and `adopt` moves them at the first change. A finished assessment is therefore never altered, and its fingerprint holds. `method.spotLimit` is left out for the same reason.
 - An item followed from another has `from`. Such a chain counts as one payment, and its questioned amount is at most the amount paid.
 - The assessment type `spot` has no controls in scope. Its verdict rests on the items: the questioned share of the money looked at, against `spotLimit`.
+- The focus quiz is `src/engine/focus.ts` (view `Focus.tsx`): 14 questions, one tap each. An answer gives points to themes. From four points a theme is in focus, at most four at a time. Each theme has kinds of items (`areas`) and sub-topics (`deep`). `plan` shares three quarters of the sample between the kinds by weight and leaves a quarter to warning signs and chance. `CORE` names the checks that are asked where there is no focus, and an option can add checks with `must`. Advice needs all answers. Only the answers and the reviewer's own changes are stored, in `testing.focus`; the checks chosen for an item are in `only`. It never sets a rating.
+- Recruitment, IT security, and security and protection are kinds of items without an amount, so they do not count towards the number of payments.
 - The ledger is never stored, only the chosen payments and the totals.
 - The type is not on the paper form, since a new box would make printed forms unreadable.
 

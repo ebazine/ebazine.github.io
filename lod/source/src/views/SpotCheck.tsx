@@ -2,12 +2,14 @@ import { useContext, useMemo, useState } from 'react';
 import { openAi, type ViewProps } from '../App';
 import { PAYROLL_TESTS } from '../engine/defaults';
 import { testingStats } from '../engine/modules';
+import { checksFor, hasFocus, mixOf, themes } from '../engine/focus';
 import { uid } from '../engine/newCase';
 import { adopt, blankItem, chainOf, gapOf, hasProblem, held, inPractice, isDone, leftOf, nameOf, problemShort, problemText, questions, spotItems, spotLimit, spotStats, suggested } from '../engine/spot';
 import { SIGNS, SPOT, SPOT_AREAS, SPOT_GROUPS } from '../engine/spotAreas';
 import type { Case, SpotAnswer, SpotItem } from '../engine/types';
 import { AI_CHOSEN } from '../ai/ledger';
 import { choose, flag } from '../spot/ledger';
+import { FocusPage, QuizPage } from './Focus';
 import { LedgerColumns, LedgerInput, useLedger } from './LedgerFile';
 import { Area, Btn, Check, EditBtn, Empty, Field, fmtN, More, Num, Panel, pct, Pill, Scroll, Seg, Select, Text, Locked } from '../ui/kit';
 import { WordBtn } from './Plan';
@@ -29,31 +31,33 @@ export function SpotCheck(p: ViewProps) {
   const it = sub ? items.find(x => x.id === sub) : undefined;
   if (it) return <Item key={it.id} {...p} it={it} items={items} />;
   if (sub && SPOT[sub]) return <AreaPage {...p} items={items.filter(x => x.area === sub)} />;
-  const tab = sub === 'pick' || sub === 'counts' || sub === 'shows' ? sub : sub === 'items' || items.length ? 'items' : 'pick';
+  if (sub === 'quiz') return <QuizPage {...p} />;
+  const tab = sub === 'focus' || sub === 'pick' || sub === 'counts' || sub === 'shows' ? sub : sub === 'items' || items.length ? 'items' : 'focus';
   return <>
     <h1>Spot check</h1>
     <p className="lead">Follow the money to the real thing: the invoice, the goods, the person, the workshop. Pick a payment, go and look, and write down what you saw.</p>
-    <Seg aria="Part of the spot check" value={tab} allowClear={false} onChange={v => go('testing', String(v))} options={[{ value: 'pick', label: '1. Choose' }, { value: 'items', label: `2. Check (${s.complete}/${s.entered})` }, { value: 'counts', label: '3. Cash, assets and payroll' }, { value: 'shows', label: '4. What it shows' }]} />
+    <Seg aria="Part of the spot check" value={tab} allowClear={false} onChange={v => go('testing', String(v))} options={[{ value: 'focus', label: '1. Focus' }, { value: 'pick', label: '2. Choose' }, { value: 'items', label: `3. Check (${s.complete}/${s.entered})` }, { value: 'counts', label: '4. Cash, assets and payroll' }, { value: 'shows', label: '5. What it shows' }]} />
     <div style={{ height: 18 }} />
-    {tab === 'pick' ? <Choose {...p} /> : tab === 'items' ? <Items {...p} items={items} /> : tab === 'counts' ? <Counts {...p} /> : <Shows {...p} />}
+    {tab === 'focus' ? <FocusPage {...p} /> : tab === 'pick' ? <Choose {...p} /> : tab === 'items' ? <Items {...p} items={items} /> : tab === 'counts' ? <Counts {...p} /> : <Shows {...p} />}
   </>;
 }
 
-// ── 1. Choose ─────────────────────────────────────────────────────────
+// ── 2. Choose ─────────────────────────────────────────────────────────
 function Choose({ c, up, go }: ViewProps) {
   const pop = c.testing.population, s = spotStats(c), ccy = c.contribution.currency || '', locked = useContext(Locked);
   const ps = (f: keyof typeof pop) => (v: unknown) => up(x => { (x.testing.population as Record<string, unknown>)[f] = v; });
   const L = useLedger(), { file, at, ledger } = L;
-  const [limit, setLimit] = useState<number | null>(null), [off, setOff] = useState<number[]>([]), [count, setCount] = useState<number | null>(null);
+  const [limit, setLimit] = useState<number | null>(null), [off, setOff] = useState<number[]>([]), [count, setCount] = useState<number | null>(null), quiz = hasFocus(c), [follow, setFollow] = useState(true);
   const from = pop.from || c.engagement.periodFrom, to = pop.to || c.engagement.periodTo;
   const seed = pop.seed || c.engagement.date, need = count ?? c.method.sampleSizes[s.level ?? 'Medium'] ?? 25;
-  const picks = useMemo(() => { if (!ledger) return []; flag(ledger.rows, { limit, from, to }); return choose(ledger.rows, { need, large: pop.materiality, seed }); }, [ledger, limit, from, to, need, pop.materiality, seed]);
+  const mix = quiz && follow ? mixOf(c, need) : undefined, mixKey = JSON.stringify(mix);
+  const picks = useMemo(() => { if (!ledger) return []; flag(ledger.rows, { limit, from, to }); return choose(ledger.rows, { need, large: pop.materiality, seed, mix }); }, [ledger, limit, from, to, need, pop.materiality, seed, mixKey]);
   const has = new Set(spotItems(c).map(x => `${x.ref}|${x.date}|${x.amount}`)), fresh = picks.filter(x => !off.includes(x.row.n) && !has.has(`${x.row.ref}|${x.row.date}|${x.row.amount}`));
   const signs = ledger ? Object.entries(ledger.rows.flatMap(r => r.flags).reduce((a, f) => ({ ...a, [f]: (a[f] ?? 0) + 1 }), {} as Record<string, number>)).sort((a, b) => b[1] - a[1]) : [];
   const add = () => { if (!ledger || !file) return; up(x => { const l = adopt(x);
-    for (const { row: r, basis } of fresh) l.push(blankItem(uid('s-'), r.area, { ref: r.ref || `Row ${r.n}`, date: r.date, who: r.who, what: r.what, line: r.line, amount: r.amount, basis }));
+    for (const { row: r, basis, area = r.area } of fresh) l.push(blankItem(uid('s-'), area, { ref: r.ref || `Row ${r.n}`, date: r.date, who: r.who, what: r.what, line: r.line, amount: r.amount, basis, ...(mix ? checksFor(x, area) : {}) }));
     const q = x.testing.population; q.count = ledger.rows.length; q.value = Math.round(ledger.value * 100) / 100; q.source = `${file.name}${file.sheets.length > 1 ? `, sheet ${file.sheets[at].name}` : ''}`; q.seed = seed; q.from ||= from; q.to ||= to;
-    q.method = [pop.materiality ? `All payments of ${fmtN(pop.materiality)} or more.` : '', `Payments with most warning signs, up to a third of ${need}.`, 'One from each kind of spending, and the rest at random.', q.method.split('\n').find(l => l.startsWith(AI_CHOSEN))].filter(Boolean).join('\n');
+    q.method = [pop.materiality ? `All payments of ${fmtN(pop.materiality)} or more.` : '', `Payments with most warning signs, up to a third of ${need}.`, mix && Object.keys(mix).length ? 'More from the kinds of spending that the focus quiz pointed to.' : '', 'One from each kind of spending, and the rest at random.', q.method.split('\n').find(l => l.startsWith(AI_CHOSEN))].filter(Boolean).join('\n');
   }, `${fresh.length} payments picked from ${file.name}`); L.close(); go('testing', 'items'); };
   return <>
     <Panel title="Pick from the ledger">
@@ -66,12 +70,13 @@ function Choose({ c, up, go }: ViewProps) {
             <Field label="Always check amounts from" hint="Every payment this large"><Num value={pop.materiality} onChange={ps('materiality')} /></Field><Field label="Limit for quotes" hint="Finds purchases just below it, or split"><Num value={limit} onChange={setLimit} /></Field>
             <Field label="How many to check" hint={s.level ? `Suggested for ${s.level.toLowerCase()} context risk` : 'Suggested when the context risk is not set'}><Num value={need} onChange={v => setCount(v === null ? null : Math.max(1, Math.min(500, Math.round(v))))} /></Field><Field label="Text for the random draw" hint="The same text gives the same draw"><Text value={pop.seed} placeholder={c.engagement.date} onChange={ps('seed')} /></Field>
           </div>
+          {quiz ? <Check checked={follow} onChange={setFollow} label={`Follow the focus from the quiz${themes(c).some(t => t.depth === 'high') ? `: ${themes(c).filter(t => t.depth === 'high').map(t => t.theme.title.toLowerCase().replace(/^it /, 'IT ')).join(', ')}` : ''}`} /> : <p className="small soft">Not sure where to look? <button className="link" onClick={() => go('testing', 'focus')}>Take the quiz first</button>, and Lod picks more from what matters most for this partner.</p>}
           {signs.length > 0 && <More label={`Warning signs in the whole list (${signs.length} kinds)`}><ul>{signs.map(([f, n]) => <li key={f}>{f}: {fmtN(n)}</li>)}</ul><p className="small soft">They say where to look first. They do not show that something is wrong. For QuickBooks files, <Link>Crookbook</Link> tests the books much further.</p></More>}
           <h3>Suggested ({picks.length})</h3>
           {picks.length > need && <p className="small">There are more large payments than the number you asked for. All of them are included.</p>}
-          <div className="tablewrap picks"><table><thead><tr><th><span className="sr">Pick</span></th><th>Payment</th><th className="num">Amount</th><th>Kind</th><th>Why</th></tr></thead><tbody>{picks.map(({ row: r, basis }) => <tr key={r.n}>
+          <div className="tablewrap picks"><table><thead><tr><th><span className="sr">Pick</span></th><th>Payment</th><th className="num">Amount</th><th>Kind</th><th>Why</th></tr></thead><tbody>{picks.map(({ row: r, basis, area }) => <tr key={r.n}>
             <td><input type="checkbox" aria-label={`Pick row ${r.n}`} checked={!off.includes(r.n)} onChange={e => setOff(o => e.target.checked ? o.filter(x => x !== r.n) : [...o, r.n])} /></td>
-            <td>{[r.who, r.what].filter(Boolean).join(', ') || '–'}<small>{[r.date, r.ref, r.line].filter(Boolean).join(' · ')}</small></td><td className="num">{fmtN(r.amount)}</td><td>{SPOT[r.area].title}</td><td>{basis}</td></tr>)}</tbody></table></div>
+            <td>{[r.who, r.what].filter(Boolean).join(', ') || '–'}<small>{[r.date, r.ref, r.line].filter(Boolean).join(' · ')}</small></td><td className="num">{fmtN(r.amount)}</td><td>{SPOT[area ?? r.area].title}</td><td>{basis}</td></tr>)}</tbody></table></div>
           <div className="row gap"><EditBtn kind="primary" disabled={!fresh.length} onClick={add}>{`Add ${many(fresh.length, 'payment')} to check`}</EditBtn><Btn onClick={L.close}>Close the file</Btn>{picks.length - off.length > fresh.length && <span className="small soft">{picks.length - off.length - fresh.length} already in your list</span>}</div>
         </>}
       </div>}
@@ -95,10 +100,10 @@ function Choose({ c, up, go }: ViewProps) {
   </>;
 }
 
-// ── 2. Check ──────────────────────────────────────────────────────────
+// ── 3. Check ──────────────────────────────────────────────────────────
 const Line = ({ it, go, area }: { it: SpotItem; go: ViewProps['go']; area?: boolean }) => { const left = leftOf(it); return <li><button onClick={() => go('testing', it.id)}><span>{nameOf(it)}<small>{[area && SPOT[it.area].title, it.date, it.amount !== null && fmtN(it.amount), it.basis].filter(Boolean).join(' · ')}</small></span>
   {hasProblem(it) ? <Pill tone="bad">{problemShort(it).replace(/^./, x => x.toUpperCase())}</Pill> : null}{left.length ? <span className="soft small nowrap">{Object.keys(it.checks).length ? left[0].replace(/^./, x => x.toUpperCase()) : 'Not started'}</span> : !hasProblem(it) && <Pill tone="good">In order</Pill>}</button></li>; };
-const newItem = (up: ViewProps['up'], go: ViewProps['go'], area: string, p: Partial<SpotItem> = {}) => { const id = uid('s-'); up(x => { adopt(x).push(blankItem(id, area, p)); }); go('testing', id); };
+const newItem = (up: ViewProps['up'], go: ViewProps['go'], area: string, p: Partial<SpotItem> = {}) => { const id = uid('s-'); up(x => { adopt(x).push(blankItem(id, area, { ...p, ...checksFor(x, area) })); }); go('testing', id); };
 
 function Items({ c, go, items }: ViewProps & { items: SpotItem[] }) {
   const [open, setOpen] = useState(false), s = spotStats(c), list = items.filter(x => !open || !isDone(x)), next = items.find(x => !isDone(x));
@@ -139,7 +144,7 @@ function Item({ c, up, go, it, items }: ViewProps & { it: SpotItem; items: SpotI
       <div className="grid3">
         <Field label="Voucher or reference"><Text value={it.ref} onChange={v => set({ ref: v })} /></Field><Field label="Date"><Text type="date" value={it.date} onChange={v => set({ date: v })} /></Field><Field label={`Amount${ccy && ` (${ccy})`}`}><Num value={it.amount} onChange={v => set({ amount: v })} /></Field>
         <Field label={a.who}><Text value={it.who} onChange={v => set({ who: v })} /></Field><Field label={a.what}><Text value={it.what} onChange={v => set({ what: v })} /></Field><Field label="Budget line"><Text value={it.line} onChange={v => set({ line: v })} /></Field>
-        {!it.old && <Field label="Kind of item"><Select value={it.area} blank={null} onChange={v => { if (!Object.keys(it.checks).length || confirm('The answers to the checks belong to the kind you chose first, and will be removed. Change the kind?')) set({ area: v, checks: {}, signs: [], a: null, b: null }); }} options={SPOT_AREAS.map(x => ({ value: x.id, label: x.title }))} /></Field>}
+        {!it.old && <Field label="Kind of item"><Select value={it.area} blank={null} onChange={v => { if (!Object.keys(it.checks).length || confirm('The answers to the checks belong to the kind you chose first, and will be removed. Change the kind?')) set({ area: v, checks: {}, signs: [], a: null, b: null, only: checksFor(c, v).only }); }} options={SPOT_AREAS.map(x => ({ value: x.id, label: x.title }))} /></Field>}
       </div>
     </Panel>
     {a.count && <Panel title="Two figures to compare">
@@ -148,6 +153,7 @@ function Item({ c, up, go, it, items }: ViewProps & { it: SpotItem; items: SpotI
     </Panel>}
     <h2>Look at the real thing</h2>
     <ol className="deepq spotq">{qs.map(q => <li key={q.key}><h3>{q.q}</h3><p className="soft">{q.look}</p><Seg aria={q.q} value={it.checks[q.key] ?? ''} options={ANSWERS} onChange={v => up(x => { const y = adopt(x).find(z => z.id === it.id); if (!y) return; if (v) y.checks[q.key] = v as SpotAnswer; else delete y.checks[q.key]; })} /></li>)}</ol>
+    {it.only && qs.length < a.qs.length && <p className="small soft">The focus quiz left out {many(a.qs.length - qs.length, 'question')} for this kind. <EditBtn small onClick={() => set({ only: undefined })}>Ask all of them</EditBtn></p>}
     <Panel title="What you saw">
       <div className="stack">
         <Field label="Note" hint="Facts: what you looked at, where, and what you saw. Do not name anyone who told you something in confidence."><Area value={it.note} rows={3} bad={!it.old && bad && !it.note.trim()} onChange={v => set({ note: v })} /></Field>
@@ -170,7 +176,7 @@ function Item({ c, up, go, it, items }: ViewProps & { it: SpotItem; items: SpotI
   </>;
 }
 
-// ── 3. Cash, assets and payroll ───────────────────────────────────────
+// ── 4. Cash, assets and payroll ───────────────────────────────────────
 function Counts({ c, up }: ViewProps) {
   const st = testingStats(c);
   return <>
@@ -203,7 +209,7 @@ function Counts({ c, up }: ViewProps) {
   </>;
 }
 
-// ── 4. What it shows ──────────────────────────────────────────────────
+// ── 5. What it shows ──────────────────────────────────────────────────
 /** By area: shared with the report. */
 export function SpotTable({ c, go }: { c: Case; go?: ViewProps['go'] }) {
   const s = spotStats(c);

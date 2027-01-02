@@ -11,6 +11,7 @@ import { ACTION_TYPES, CLOSED, engType } from '../engine/defaults';
 import { CONTROL, DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
 import { blankItem, gapOf, hasProblem, nameOf, problemText, questions, spotStats } from '../engine/spot';
+import { focusText } from '../engine/focus';
 import { SIGNS, SPOT, SPOT_AREAS } from '../engine/spotAreas';
 import { ownQuestions, ownText, topicsOf } from '../engine/own';
 import { newCase } from '../engine/newCase';
@@ -245,7 +246,7 @@ function findingBlock(c: Case, f: Finding, kind: (a: Action) => string, ccy: str
 
 function sampling(c: Case): Block[] {
   const q = c.testing.population, s = spotStats(c), ccy = c.contribution.currency;
-  return [p([b('Spot check. '), q.count ? `The items were picked from ${n(q.count)} payments${q.value ? ` with a total of ${n(q.value)} ${ccy}` : ''} (${q.source || 'source not recorded'}). ` : `${plural(s.entered, 'item')} were picked. `, q.complete === 'yes' ? 'The total matched the financial report. ' : q.complete === 'no' ? 'The total did not match the financial report. ' : '', q.method, ' Each item was followed to the real thing where that was possible.'])];
+  return [p([b('Spot check. '), focusText(c) ? `${focusText(c)} ` : '', q.count ? `The items were picked from ${n(q.count)} payments${q.value ? ` with a total of ${n(q.value)} ${ccy}` : ''} (${q.source || 'source not recorded'}). ` : `${plural(s.entered, 'item')} were picked. `, q.complete === 'yes' ? 'The total matched the financial report. ' : q.complete === 'no' ? 'The total did not match the financial report. ' : '', q.method, ' Each item was followed to the real thing where that was possible.'])];
 }
 function spotResults(c: Case): Block[] {
   const s = spotStats(c), bad = s.items.filter(hasProblem);
@@ -260,7 +261,7 @@ export async function spotDocx(given?: Case, logo?: Logo | null, water = ''): Pr
   const t = !given, c = given ?? blank(), s = spotStats(c), items = t ? SPOT_AREAS.map(a => blankItem('', a.id)) : s.items, ccy = c.contribution.currency, mark = `INTERNAL${c.demo ? ' · INVENTED DATA' : ''}`, e = c.engagement, q = c.testing.population;
   const front: Block[] = [
     ...cover('Spot check', [[val(c.partner.name, 'Name of the partner'), ...(c.contribution.title || t ? [': ', val(c.contribution.title, 'Project')] : [])], ...(c.demo ? [['Example with invented data.']] : [])], mark, false, logo),
-    facts([['Period', e.periodFrom || e.periodTo ? `${e.periodFrom || '–'} to ${e.periodTo || '–'}` : val('', 'From and to')], ['Checked by', val(e.controller, 'Name')], ['Picked from', q.source ? `${q.source}${q.count ? `, ${n(q.count)} payments` : ''}${q.value ? `, ${n(q.value)} ${ccy}` : ''}` : val('', 'Ledger, with number of payments and total')], ['How they were picked', val(q.method, 'Large, risky and random')]]), gap(),
+    facts([['Period', e.periodFrom || e.periodTo ? `${e.periodFrom || '–'} to ${e.periodTo || '–'}` : val('', 'From and to')], ['Checked by', val(e.controller, 'Name')], ['Picked from', q.source ? `${q.source}${q.count ? `, ${n(q.count)} payments` : ''}${q.value ? `, ${n(q.value)} ${ccy}` : ''}` : val('', 'Ledger, with number of payments and total')], ['How they were picked', val(q.method, 'Large, risky and random')], ...(focusText(c) ? [['Focus', focusText(c)]] as [string, string][] : [])]), gap(),
     ...['Ask for original papers, and go and look at the real thing. Do not say in advance what you will look at.', 'Mark each check: yes, no, not shown (the partner could not show it) or not relevant.', 'Write facts: what you looked at, where, and what you saw. Do not write down who told you something in confidence.', 'If you suspect corruption, do not confront anyone. Report it to the donor’s investigation function first.'].map(x => li(x)), gap(),
     ...(t ? [h2('Contents'), ...SPOT_AREAS.map(a => li(a.title))] : [table([700, 4738, 2700, 1500], ['No.', 'Item', 'Kind', `Amount${ccy ? ` ${ccy}` : ''}`], items.map((x, i) => [`${i + 1}`, nameOf(x), SPOT[x.area].title, x.amount === null ? '–' : n(x.amount)]), 19)]),
   ];

@@ -14,6 +14,7 @@ import { partnerPlan, planOrder, priorityOf, reportDue, responseLabel, schedule 
 import { WordBtn } from './Plan';
 import { LogoBtn, ReportLogo } from './Brand';
 import { SpotProblems, SpotTable } from './SpotCheck';
+import { focusText } from '../engine/focus';
 import { spotStats } from '../engine/spot';
 import { hasProject } from '../engine/project';
 import { ProjectReport } from './Project';
@@ -25,7 +26,7 @@ import { Btn, fmtN, pct } from '../ui/kit';
 
 function Spot({ c }: { c: ViewProps['c'] }) {
   const q = c.testing.population;
-  return <>{q.count ? <p>Picked from {fmtN(q.count)} payments{q.value ? ` with a total of ${fmtN(q.value)} ${c.contribution.currency}` : ''} ({q.source || 'source not recorded'}). {q.complete === 'yes' ? 'The total matched the financial report.' : q.complete === 'no' ? 'The total did not match the financial report.' : 'It is not recorded whether the total matched the financial report.'} {q.method}</p> : null}
+  return <>{focusText(c) && <p>{focusText(c)}</p>}{q.count ? <p>Picked from {fmtN(q.count)} payments{q.value ? ` with a total of ${fmtN(q.value)} ${c.contribution.currency}` : ''} ({q.source || 'source not recorded'}). {q.complete === 'yes' ? 'The total matched the financial report.' : q.complete === 'no' ? 'The total did not match the financial report.' : 'It is not recorded whether the total matched the financial report.'} {q.method}</p> : null}
     <SpotTable c={c} /><h3>Items with problems</h3><SpotProblems c={c} /></>;
 }
 export function Report({ c, ev, go }: ViewProps) {

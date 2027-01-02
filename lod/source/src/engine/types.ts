@@ -85,7 +85,10 @@ export interface SpotItem {
   checks: Record<string, SpotAnswer>; a: number | null; b: number | null; signs: string[]; note: string; place: string; questioned: number | null;
   /** The item it was followed from. */ from?: string;
   /** From an earlier version, with fewer checks. */ old?: boolean;
+  /** The checks the focus quiz chose for it. Left out when all are asked. */ only?: string[];
 }
+/** The focus quiz: the answers, and what the reviewer changed in the advice. */
+export interface Focus { a: Record<string, string[]>; n?: Record<string, number>; keys?: Record<string, string[]> }
 export interface CashCount { id: string; location: string; date: string; custodian: string; counter: string; book: number | null; cash: number | null; vouchers: number | null }
 export interface AssetCheck { id: string; tag: string; description: string; registerLocation: string; foundLocation: string; donor: string; match: string; note: string }
 export interface Finding {
@@ -161,6 +164,7 @@ export interface Case {
     population: { count: number | null; value: number | null; from: string; to: string; source: string; complete: string; materiality: number | null; method: string; seed: string };
     /** What was picked and checked. The two lists after it come from earlier versions. */
     items?: SpotItem[];
+    /** Left out until the quiz is used. */ focus?: Focus;
     txns: Txn[]; proc: ProcFile[]; cash: CashCount[]; assets: AssetCheck[]; payroll: Record<string, { done: string; result: string }>;
   };
   exceptions: Record<string, { disposition: string; note: string; findingId: string }>;

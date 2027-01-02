@@ -3,6 +3,7 @@
 import tracks from '../data/tracks.json';
 import { uid } from '../engine/newCase';
 import { BEAST } from '../engine/library';
+import { checksFor } from '../engine/focus';
 import { adopt, blankItem } from '../engine/spot';
 import { SPOT, SPOT_AREAS } from '../engine/spotAreas';
 import type { Case } from '../engine/types';
@@ -133,7 +134,7 @@ export function addPatterns(c: Case, chosen: { p: Pattern; rows: Row[] }[], use:
   for (const { p, rows } of chosen) for (const r of rows) {
     const ref = refOf(r), key = keyOf({ ...r, ref }), old = l.find(x => !x.from && keyOf(x) === key), hint = hintOf(p), why = `AI saw a pattern: ${p.title}`; touched.add(key);
     if (old) { if (!old.hint?.includes(hint)) old.hint = [old.hint, hint].filter(Boolean).join('\n\n'); if (!old.basis.includes(p.title)) old.basis = [old.basis, why].filter(Boolean).join('; '); }
-    else l.push(blankItem(uid('s-'), p.area, { ref, date: r.date, who: r.who, what: r.what, line: r.line, amount: r.amount, basis: why, hint }));
+    else l.push(blankItem(uid('s-'), p.area, { ref, date: r.date, who: r.who, what: r.what, line: r.line, amount: r.amount, basis: why, hint, ...checksFor(c, p.area) }));
   }
   if (!touched.size) return 0;
   const q = c.testing.population; q.count ??= src.count; q.value ??= Math.round(src.value * 100) / 100; q.source ||= src.name;

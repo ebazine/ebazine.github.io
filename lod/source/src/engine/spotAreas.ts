@@ -19,7 +19,7 @@ export const SIGNS = [
   'Invoice numbers in a row from one supplier', 'Paid in cash although a transfer was possible', 'Someone tried to steer what we looked at', 'Staff could not explain it',
 ];
 
-export const SPOT_GROUPS = ['What was paid', 'What was bought', 'People and travel', 'Activities', 'Money held and passed on'];
+export const SPOT_GROUPS = ['What was paid', 'What was bought', 'People and travel', 'Activities', 'Money held and passed on', 'Systems and safety'];
 
 export const SPOT_AREAS: SpotArea[] = [
   { id: 'pay', group: 'What was paid', title: 'Payments and invoices', one: 'payment', who: 'Paid to', what: 'For what', money: true, next: ['proc', 'goods', 'consult', 'events'],
@@ -91,6 +91,18 @@ export const SPOT_AREAS: SpotArea[] = [
       q('account', 'Was the pay sent to the person’s own account?', 'Compare the name and number with the bank file. Two people with one account need an explanation.', 'H.07'),
       q('there', 'Was the person employed and at work in the month?', 'Leave records, attendance, and the date of joining or leaving.', 'H.06', 'H.08'),
       q('deduct', 'Were tax and social security taken off and paid in?', 'Compare the payslip with the monthly return.', 'R.03', 'R.04'),
+    ] },
+  { id: 'hire', group: 'People and travel', title: 'Recruitment', one: 'recruitment', who: 'Post', what: 'Who was hired, and when', money: false, next: ['staff'],
+    signs: ['The advert was out for only a few days', 'The advert fits one person too well', 'Only one candidate was interviewed', 'The scores were written by one hand or changed', 'The person began before the decision', 'Staff could not explain the choice'],
+    pick: 'Pick from the list of staff who joined, not from the files you are offered. Take one key post, one that was filled fast, and one in a field office.', qs: [
+      q('need', 'Was the post approved, with a job description, before it was advertised?', 'Dates, and who approved it. Is it in the budget, at that level of pay?', 'O.08', 'H.01'),
+      q('advert', 'Was the post advertised openly, and for long enough?', 'See the advert itself: where it was published, from when to when, and if the demands fit the job. Two weeks is normal.', 'H.01'),
+      q('same', 'Were all candidates judged in the same way?', 'The list of those who applied, the shortlist, and the scores of each person on the panel. Work out the total yourself.', 'H.01'),
+      q('coi', 'Did those who chose declare that they have no ties to the candidates?', 'Signed before the interviews. Compare the names with those of staff, managers and board.', 'O.07'),
+      q('checks', 'Were the references, diplomas and background checked before the contract?', 'Notes from the calls, with dates. For work with children or others at risk, also a check for earlier abuse.', 'H.01', 'T.03'),
+      q('approved', 'Was the best candidate hired, and the decision approved?', 'Compare the scores with the contract. If someone else was hired, there must be a reason in writing.', 'H.01', 'O.05'),
+      q('other', 'Does a candidate who was not hired confirm the process?', 'Call one that you choose yourself. Ask when they applied, if they were interviewed, and if anyone asked for something in return.', 'H.01'),
+      q('pay', 'Do the contract and the pay match what was advertised?', 'Title, level, length and start date. Did the person begin after the contract was signed?', 'H.02', 'H.03'),
     ] },
   { id: 'consult', group: 'People and travel', title: 'Consultants and services', one: 'assignment', who: 'Consultant or company', what: 'The assignment', money: true, next: ['proc', 'pay'], count: { a: 'Days invoiced', b: 'Days shown by the contract, reports and results' },
     pick: 'Pick the largest, and one with vague wording such as “support” or “coordination”.', qs: [
@@ -176,6 +188,30 @@ export const SPOT_AREAS: SpotArea[] = [
       q('visit', 'Has the partner followed up, and acted on what it found?', 'Visit reports with dates, and what happened afterwards.', 'S.06'),
       q('onward', 'Has the money stopped there?', 'Ask if some of it was passed on again, and to whom.', 'S.07'),
       q('unspent', 'Has money that was not used been reported or paid back?', 'Compare what was transferred, spent and left in the bank.', 'F.13', 'S.06'),
+    ] },
+
+  { id: 'it', group: 'Systems and safety', title: 'IT security', one: 'system or device', who: 'User', what: 'System or device', money: false, next: [],
+    signs: ['Passwords on paper or shared', 'Someone who has left still has access', 'Private email used for payments or personal data', 'Programs without a licence or updates', 'A supplier changed bank account by email', 'Staff could not explain it'],
+    pick: 'Pick the online bank, the accounting system, and one computer or phone with personal data. Sit next to the user and let them show you. Never ask for a password.', qs: [
+      q('users', 'Do only the right people have access?', 'See the list of users on the screen. Compare it with the staff list, and look for people who have left and for accounts without a name.', 'D.02'),
+      q('login', 'Does each person log in with their own account and a second step?', 'Watch the user log in, but look away from the password. A code by phone or an app is a second step.', 'D.02', 'F.18'),
+      q('two', 'Does it take two people to send a payment?', 'Ask them to show the rights in the online bank. Each person keeps their own code or device.', 'F.18', 'F.03'),
+      q('change', 'Are new bank details checked by a call to a known number?', 'Ask for the last change of a supplier’s account. Who called, which number, and when?', 'F.17', 'D.05'),
+      q('devices', 'Is the device locked, up to date and protected if it is stolen?', 'Screen lock, latest update, virus protection, and encryption of the disk. Who owns it?', 'D.02', 'D.05'),
+      q('data', 'Is sensitive information about people kept where only a few can see it?', 'Ask who can open the folder or the list. Look for copies in email, chats and on memory sticks. Do not copy any of it.', 'D.06'),
+      q('backup', 'Can lost files be brought back?', 'Ask for one file from last month to be restored while you wait. Is a copy kept somewhere else?', 'D.03'),
+      q('incident', 'Do staff know what to do about a false email or a lost device?', 'Ask two users what they would do and whom they would tell. Has it happened, and what was done?', 'D.05', 'D.04'),
+    ] },
+  { id: 'safe', group: 'Systems and safety', title: 'Security and protection', one: 'office or place', who: 'Who you spoke to, by role', what: 'Office or place, and date', money: false, next: ['results'],
+    signs: ['Staff are afraid to speak', 'A manager wants to sit in on every talk', 'No one can say how to report abuse', 'Names of participants lie open', 'Incidents that were not written down'],
+    pick: 'Pick the office or place with the highest risk, and one that head office seldom visits. Do not go where it is not safe for you or for those you meet.', qs: [
+      q('plan', 'Is there a security plan for this place, and do staff know it?', 'Ask two people what they do in an emergency and whom they call. Compare with the plan and its date.', 'H.10'),
+      q('log', 'Are incidents written down and followed up?', 'See the last three. What changed afterwards?', 'H.10'),
+      q('move', 'Are trips, cash and papers moved in a safe way?', 'Who knows where the car is? How much cash is carried, by whom, and is it insured?', 'H.10', 'F.06'),
+      q('report', 'Do staff and participants know how to report abuse, and can they do it safely?', 'Ask a few, in private. Look for posters, numbers and a contact who is not a manager. Try the number.', 'T.05', 'M.05'),
+      q('people', 'Have all who meet participants signed the code of conduct and been trained?', 'Pick three names, also volunteers and drivers. See the signature and the date.', 'T.02', 'T.04'),
+      q('names', 'Are the names of participants protected?', 'Look at how lists, photos and case notes are kept. Could someone who walks in read them?', 'D.06'),
+      q('told', 'Is the donor told when something serious happens?', 'Compare the list of incidents with the reports to the donor. Do not ask those affected to tell you their story.', 'T.05', 'O.09'),
     ] },
 ];
 export const SPOT = Object.fromEntries(SPOT_AREAS.map(a => [a.id, a])) as Record<string, SpotArea>;

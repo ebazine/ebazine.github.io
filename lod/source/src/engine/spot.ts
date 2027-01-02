@@ -27,7 +27,7 @@ export function adopt(c: Case): SpotItem[] {
   return c.testing.items;
 }
 
-export const questions = (it: SpotItem): SpotQ[] => { const qs = SPOT[it.area]?.qs ?? []; return it.old && OLD[it.area] ? qs.filter(q => OLD[it.area].includes(q.key)) : qs; };
+export const questions = (it: SpotItem): SpotQ[] => { const qs = SPOT[it.area]?.qs ?? []; return it.old && OLD[it.area] ? qs.filter(q => OLD[it.area].includes(q.key)) : it.only ? qs.filter(q => it.only!.includes(q.key) || it.checks[q.key]) : qs; };
 export const isNamed = (it: SpotItem) => !!(it.ref.trim() || it.who.trim() || it.what.trim());
 export const nameOf = (it: SpotItem) => [it.ref, it.who, it.what].map(x => x.trim()).filter(Boolean).join(', ') || `New ${SPOT[it.area]?.one ?? 'item'}`;
 /** The difference between the papers and what was found, where it matters. */

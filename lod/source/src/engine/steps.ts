@@ -30,7 +30,7 @@ export function tools(c: Case): Tool[] {
     { view: 'audits', label: 'Audits', about: 'What did the last two audits and management letters say, and does anything come back? Upload the reports and Lod fills in what it finds.', fits: true },
     { view: 'budget', label: 'Budget', about: 'Are there costs the donor does not fund, or lines that are missing?', fits: !!t?.appraisal },
     { view: 'finance', label: 'Financial health', about: 'Can the partner pay its bills over the coming months?', fits: t?.id === 'full' || t?.id === 'auditreview' || t?.id === 'followup' },
-    { view: 'testing', label: 'Spot check', about: 'Follow the money to real invoices, goods, people and activities. Lod can pick the payments from the ledger.', fits: true },
+    { view: 'testing', label: 'Spot check', about: 'Follow the money to real invoices, goods, people and activities. A short quiz tells you where to look, and Lod can pick the payments from the ledger.', fits: true },
     { view: 'delivery', label: 'Delivery', about: 'Does spending match what was actually delivered?', fits: m.delivery || t?.id === 'followup' || t?.id === 'completion' },
     { view: 'map', label: 'Corruption map', about: 'Where could money be stolen, and do the controls there hold? Filled in from your ratings.', fits: true },
   ];
@@ -68,8 +68,8 @@ export function steps(c: Case, ev: Evaluation): Step[] {
   if (!spot) return all;
   // A spot check has no rating of controls. The items are the work.
   return all.filter(s => s.id !== 'controls').map((s, i) => ({ ...s, n: i + 1,
-    ...(s.id === 'checks' ? { label: 'Spot check', about: 'Pick payments from the ledger, and look at the real thing behind each one', sections: [{ view: 'testing', label: 'Spot check' }, { view: 'checks', label: 'Other checks' }], progress: ss.need ? Math.min(1, ss.tested / ss.need) : null,
-      detail: !tested ? 'Pick what to check' : ss.incomplete ? `${ss.complete} of ${ss.entered} items finished` : s.status === 'done' ? `All ${ss.entered} items finished` : `${ss.tested} of ${ss.need} payments checked` } : {}),
+    ...(s.id === 'checks' ? { label: 'Spot check', about: 'Find out where to look, pick payments, and see the real thing behind each one', sections: [{ view: 'testing', label: 'Spot check' }, { view: 'checks', label: 'Other checks' }], progress: ss.need ? Math.min(1, ss.tested / ss.need) : null,
+      detail: !tested ? 'Find out where to look' : ss.incomplete ? `${ss.complete} of ${ss.entered} items finished` : s.status === 'done' ? `All ${ss.entered} items finished` : `${ss.tested} of ${ss.need} payments checked` } : {}),
     ...(s.id === 'resolve' && !c.findings.length && !ev.exceptions.length && !c.risks.length ? { status: ss.complete && !o.checks.length ? 'done' as const : 'todo' as const, detail: ss.complete && !o.checks.length ? 'Nothing to decide' : 'Fills up as you work' } : {}),
     ...(s.id === 'conclude' ? { sections: s.sections.filter(x => x.view !== 'analysis') } : {}) }));
 }

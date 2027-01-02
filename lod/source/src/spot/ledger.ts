@@ -193,15 +193,21 @@ export function flag(rows: Row[], o: { limit?: number | null; from?: string; to?
   }
 }
 
-export interface Pick { row: Row; basis: string }
+export interface Pick { row: Row; basis: string; /** Another kind than the ledger suggests: a payment for goods that is to be checked as a purchase. */ area?: string }
 export const RANDOM = 'Random';
 /** All large payments, those with most warning signs, one from each kind of spending, and the rest at random. The same file, settings and text give the same sample. */
-export function choose(rows: Row[], o: { need: number; large?: number | null; seed: string }): Pick[] {
+export function choose(rows: Row[], o: { need: number; large?: number | null; seed: string; /** How many of each kind, from the focus quiz. */ mix?: Record<string, number> }): Pick[] {
   const picks: Pick[] = [], used = new Set<Row>(), add = (row: Row, basis: string) => { if (!used.has(row)) { used.add(row); picks.push({ row, basis }); } };
   if (o.large) for (const r of rows) if (r.amount >= o.large) add(r, 'Large amount');
   const risky = rows.filter(r => r.weight > 1 && !used.has(r)).sort((a, b) => b.weight - a.weight || b.amount - a.amount || a.n - b.n);
   for (const r of risky.slice(0, Math.min(Math.ceil(o.need / 3), Math.max(0, o.need - picks.length)))) add(r, `Warning sign: ${r.flags.join('; ').toLowerCase()}`);
   const draw = (from: Row[], n: number, seed: string, basis: string) => { if (n > 0 && from.length) for (const i of sampleNumbers(from.length, n, seed)) add(from[i - 1], basis); };
+  // The kinds in focus, the largest share first. What was picked above counts towards it.
+  const mix = { ...o.mix }, buy = mix.proc ?? 0; delete mix.proc;
+  for (const [kind, n] of Object.entries(mix).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) draw(rows.filter(r => r.area === kind && !used.has(r)), Math.min(n - picks.filter(p => p.row.area === kind).length, o.need - picks.length), `${o.seed}/focus/${kind}`, `Random, from the focus on ${SPOT[kind].title.toLowerCase()}`);
+  // A ledger shows what was bought, not how. The purchases to check are therefore payments for goods, or else other payments to a supplier.
+  const asBuy = (kinds: string[]) => { for (const kind of kinds) { const own = picks.filter(p => p.row.area === kind && !p.area).sort((a, b) => b.row.amount - a.row.amount || a.row.n - b.row.n), spare = own.length - (mix[kind] ?? 0); for (const p of own.slice(0, Math.max(0, spare))) if (bought() < buy) p.area = 'proc'; } }, bought = () => picks.filter(p => p.area === 'proc').length;
+  if (buy) { asBuy(['goods', 'stores']); for (const kinds of [['goods', 'stores'], ['pay']]) { const was = picks.length; draw(rows.filter(r => kinds.includes(r.area) && !used.has(r)), Math.min(buy - bought(), o.need - picks.length), `${o.seed}/focus/proc/${kinds[0]}`, 'Random, from the focus on purchases and contracts'); for (const p of picks.slice(was)) p.area = 'proc'; } }
   for (const kind of [...new Set(rows.map(r => r.area))].sort()) if (picks.length < o.need && !picks.some(p => p.row.area === kind)) draw(rows.filter(r => r.area === kind && !used.has(r)), 1, `${o.seed}/${kind}`, `Random, to cover ${SPOT[kind].title.toLowerCase()}`);
   draw(rows.filter(r => !used.has(r)), o.need - picks.length, o.seed, RANDOM);
   return picks.sort((a, b) => a.row.n - b.row.n);
