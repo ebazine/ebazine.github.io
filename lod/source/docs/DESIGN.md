@@ -228,3 +228,7 @@ Verdict order: not started → reject (gate) → escalate → not recommended / 
 - A file or a stored assessment that is damaged is refused or set aside by itself, so that it never blocks the others (`normalise`, `load`). Tabs tell each other what they have saved (`BroadcastChannel`).
 - The next assessment of a partner (`engine/followOn.ts`) keeps what is known and drops what was checked, decided or signed.
 - Methodology changes are logged with old and new values. Integrity rules cannot be switched off.
+
+## Releases
+
+A browser can hold the start page of an earlier release for some minutes, and an open tab for days. That page asks for its own program files by name. `scripts/release.sh` therefore keeps the files of the two releases before. When they were deleted at once, in 5.9.0, people with the old start page saw a blank page. If the program still does not start within four seconds, the start page says what to do.
