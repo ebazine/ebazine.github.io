@@ -1,0 +1,1 @@
+import{r}from"./sdk-4Qs1vQ9q.js";var t=function(t){return new Proxy({},{get(n,e){if(typeof e!=`symbol`)throw new r(`\`${t}.${e}\` is not available in this environment; it needs a Node.js-compatible runtime`)}})}(`path`);export{t as path};

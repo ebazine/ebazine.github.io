@@ -39,6 +39,7 @@ import { AiHelp } from './views/AiHelp';
 import { AiStart } from './views/AiStart';
 import { AiLedger } from './views/AiLedger';
 import { Paper, PaperPage } from './views/Paper';
+import { StoragePage } from './views/Storage';
 import { Library, Method, Trail } from './views/admin';
 
 export interface ViewProps {
@@ -91,12 +92,13 @@ function useIdleLock() {
 }
 const Bar = () => <header className="top"><a className="brand" href="#/"><LodName size={30} /><Version /></a><OwnPlate /><span className="grow" /><a href="#/look">Appearance</a></header>;
 
-const Reserve = () => <div className="notice info" role="status">The main storage of your browser is not answering. Lod uses its second copy, and your work is saved there. Assessments that have no second copy yet are not shown, but they are still on this device. To get them back, close all other tabs with Lod, close the browser completely and open it again.</div>;
+/** Small, because Lod works as usual. It goes away when the storage answers. */
+const Reserve = () => <p className="reserve small" role="status">Your work is saved in Lod’s second copy, because the browser’s main storage is not answering. <a href="#/storage">Check the storage</a></p>;
 const Waiting = () => <><h1>Your browser is slow to answer</h1>
   <p className="lead">Lod cannot reach the storage where your assessments are kept. It keeps trying, and opens as soon as it gets an answer.</p>
   <Panel title="What you can do"><ol><li>Close all other tabs and windows with Lod, and try again.</li><li>If that does not help, close the browser completely and open it again. On a phone, restart the phone.</li></ol>
     <p><b>Do not clear the data of this site.</b> Your assessments are stored there.</p>
-    <div className="row gap"><Btn kind="primary" onClick={() => location.reload()}>Try again</Btn><Btn onClick={openCopies}>Open without my assessments</Btn></div><p className="small soft gap">You can start new work without them, and it is saved. It is put together with your other assessments when the storage answers.</p></Panel></>;
+    <div className="row gap"><Btn kind="primary" onClick={() => location.reload()}>Try again</Btn><Btn onClick={() => { void openCopies(); nav('storage'); }}>Check the storage</Btn><Btn onClick={openCopies}>Open without my assessments</Btn></div><p className="small soft gap">You can start new work without them, and it is saved. It is put together with your other assessments when the storage answers.</p></Panel></>;
 
 export default function App() {
   const s = useStore();
@@ -108,6 +110,7 @@ export default function App() {
   useEffect(() => { if (wrong) flush().then(() => location.replace((AI_PAGE ? './' : 'ai.html') + location.hash)); }, [wrong]);
   useEffect(() => { scrollTo(0, 0); }, [route, id]);
   if (!s.ready || wrong) return s.slow ? <><Bar /><main className="page"><Waiting /></main></> : <><Bar /><main className="page"><Empty title="Opening…" /></main></>;
+  if (route === 'storage') return <><Bar /><main className="page"><a className="link back" href="#/">← All assessments</a><StoragePage /></main></>;
   if (route === 'library') return <><Bar /><main className="page wide"><Library /></main></>;
   if (route === 'look') return <><Bar /><main className="page"><Appearance /></main></>;
   if (route === 'paper') return <><Bar /><main className="page"><a className="link back" href="#/">← All assessments</a><PaperPage /></main></>;

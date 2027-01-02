@@ -407,3 +407,4 @@ input.wide { width: 100% } .found button { text-align: left }
 .brand { display: flex; align-items: flex-end; gap: 8px; text-decoration: none } .version { font-size: 0.78125rem; line-height: 1.2; color: var(--deep-ink); font-variant-numeric: tabular-nums; white-space: nowrap }
 @media (max-width: 600px) { .top .brand { flex-direction: column; align-items: flex-start; gap: 1px } .top .version { font-size: 0.6875rem } }
 select { max-width: 100% }
+.reserve { margin: 0 0 14px; color: var(--soft) }

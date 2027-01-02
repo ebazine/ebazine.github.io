@@ -37,12 +37,17 @@ function sound(raw: unknown): Case { const c = normalise(raw as Case); evaluate(
 const SLOW = 4000;
 type Stored = (Case | Sealed)[];
 const readAll = () => tx<Stored>('readonly', s => s.getAll() as IDBRequest<Stored>);
+const SILENT = 'lod-silent';
+const noAnswer = () => { try { return localStorage.getItem(SILENT) === '1'; } catch { return false; } };
+const setSilent = (v: boolean) => { try { if (v) localStorage.setItem(SILENT, '1'); else localStorage.removeItem(SILENT); } catch { /* then it waits again next time */ } };
 function firstAnswer(): Promise<Stored> {
   return new Promise((res, rej) => {
-    const end = () => { clearInterval(again); if (state.slow) set({ slow: false }); };
-    // A new connection helps when the old one is stuck. The first answer counts.
-    const again = setInterval(() => { if (!state.ready) { if (copies().length) void openCopies(); else set({ slow: true }); } dbp = null; conn = null; ask(); }, SLOW);
-    const ask = () => { readAll().then(x => { end(); res(x); }, e => { end(); rej(e); }); }; ask();
+    const end = () => { clearTimeout(again); if (state.slow) set({ slow: false }); };
+    // A new connection helps when the old one is stuck. The first answer counts. The waits get longer, so that the questions do not pile up.
+    let again = 0, wait = SLOW; const later = () => { again = window.setTimeout(() => { if (!state.ready) { if (copies().length) void openCopies(); else set({ slow: true }); } dbp = null; conn = null; ask(); wait = Math.min(wait * 2, 60_000); later(); }, wait); };
+    const ask = () => { readAll().then(x => { end(); res(x); }, e => { end(); rej(e); }); }; ask(); later();
+    // It did not answer last time either, so the copies are opened almost at once.
+    if (noAnswer()) setTimeout(openCopies, 600);
   });
 }
 async function sort(all: Stored) {
@@ -52,14 +57,14 @@ async function sort(all: Stored) {
   return { cases, broken, guarded };
 }
 /** Starts from the copies. What the database has is not touched, and comes back when it answers. */
-export async function openCopies() { if (state.ready) return; const got = await sort(copies() as Stored); if (!state.ready) set({ ready: true, slow: false, reserve: true, ...got }); }
+export async function openCopies() { if (state.ready) return; const got = await sort(copies() as Stored); if (!state.ready) { setSilent(true); set({ ready: true, slow: false, reserve: true, ...got }); } }
 export async function load() {
   try {
     const { all, write, remove } = reconcile(await firstAnswer(), isSealed), got = await sort(all);
     // There was no room for a copy of these, so they are only in this tab.
     const mine = state.reserve ? Object.values(state.cases).filter(c => !got.cases[c.id] && !got.guarded[c.id]) : [];
     for (const c of mine) got.cases[c.id] = c;
-    set({ ready: true, reserve: false, ...got, ...(state.reserve ? { storageError: '' } : {}) });
+    setSilent(false); set({ ready: true, reserve: false, ...got, ...(state.reserve ? { storageError: '' } : {}) });
     renew([...all, ...mine]);
     for (const c of write) tx('readwrite', s => s.put(c)).then(() => settled(c)).catch(() => undefined);
     for (const id of remove) tx('readwrite', s => s.delete(id)).then(() => dropCopy(id)).catch(() => undefined);
