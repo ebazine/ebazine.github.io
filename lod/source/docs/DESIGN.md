@@ -231,4 +231,4 @@ Verdict order: not started → reject (gate) → escalate → not recommended / 
 
 ## Releases
 
-A browser can hold the start page of an earlier release for some minutes, and an open tab for days. That page asks for its own program files by name. `scripts/release.sh` therefore keeps the files of the two releases before. When they were deleted at once, in 5.9.0, people with the old start page saw a blank page. If the program still does not start within four seconds, the start page says what to do.
+A browser can hold the start page of an earlier release for some minutes, and an open tab for days. That page asks for its own program files by name. `scripts/release.sh` therefore keeps the files of the four releases before. When they were deleted at once, in 5.9.0, people with the old start page saw a blank page. If the program still does not start within four seconds, the start page says what to do.

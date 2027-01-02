@@ -12,7 +12,7 @@ import type { Case } from './engine/types';
 import { anyOpen, clearUndo, deleteCase, download, exportCase, fileName, load, lockAll, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
 import { isDark, setMode, useLook } from './look';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Panel, Pill, Text } from './ui/kit';
-import { LodName, OwnPlate, Plumb } from './ui/Logo';
+import { LodName, OwnPlate, Plumb, Version } from './ui/Logo';
 import { Guard } from './ui/Guard';
 import { Find, type Spot } from './ui/Find';
 import { Rail, TopBar, type Entry } from './ui/Shell';
@@ -89,7 +89,7 @@ function useIdleLock() {
     return () => { kinds.forEach(k => removeEventListener(k, seen)); clearInterval(t); document.removeEventListener('visibilitychange', look); };
   }, []);
 }
-const Bar = () => <header className="top"><a className="brand" href="#/"><LodName size={30} /></a><OwnPlate /><span className="grow" /><a href="#/look">Appearance</a></header>;
+const Bar = () => <header className="top"><a className="brand" href="#/"><LodName size={30} /><Version /></a><OwnPlate /><span className="grow" /><a href="#/look">Appearance</a></header>;
 
 export default function App() {
   const s = useStore();
@@ -182,7 +182,7 @@ function Home() {
   useEffect(() => { document.title = 'Lod — partner control assessment'; }, []);
   const demo = () => { const d = demoCase(); putCase(d); nav('c', d.id, 'overview'); };
   return <>
-    <header className="top"><a className="brand" href="#/"><LodName size={30} /></a><OwnPlate /><span className="grow" />
+    <header className="top"><a className="brand" href="#/"><LodName size={30} /><Version /></a><OwnPlate /><span className="grow" />
       <a href="#/library">Control library</a><a href="guide.html">Guide</a><a href="#/look">Appearance</a></header>
     <main><div className={'hero' + (cases.length || shut.length ? ' compact' : '')}><div className="hero-in"><div><h1>Can this partner handle the money?</h1>
       <p>Lod takes you through the assessment in five steps, asks one question at a time and works out what the answers add up to.</p>

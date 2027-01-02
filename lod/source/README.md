@@ -102,7 +102,7 @@ npm install
 npm run dev      # local server
 npm test         # decision-engine tests (Vitest)
 npm run build    # type-check and build to dist/
-bash scripts/release.sh   # build into the folder above, and keep the files of the two releases before
+bash scripts/release.sh   # build into the folder above, and keep the files of the four releases before
 ```
 
 The build uses relative paths (`base: './'`), so `dist/` can be served from any folder. On the site it is copied to `/lod/`, and the Bestiary art is loaded from `../bestiary/art/`.

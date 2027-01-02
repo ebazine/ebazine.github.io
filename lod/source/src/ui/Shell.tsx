@@ -2,7 +2,7 @@
 import type { ViewProps } from '../App';
 import { nextStep, tools, type Step } from '../engine/steps';
 import { engType } from '../engine/defaults';
-import { Lens, LodName, OwnPlate, Plumb, Spark } from './Logo';
+import { Lens, LodName, OwnPlate, Plumb, Spark, Version } from './Logo';
 import { Menu } from './kit';
 
 export interface Entry { label: string; act: () => void; view?: string }
@@ -17,7 +17,7 @@ export function Rail({ c, ev, go, view, st, step, places, mine, lod, ai, find, s
   const to = nextStep(c, ev).view, all = tools(c), hang = c.status === 'final' ? st[st.length - 1] : st.find(s => s.sections.some(x => x.view === to)) ?? (all.some(t => t.view === to) ? st.find(s => s.id === 'checks') : undefined) ?? st.find(s => s.status !== 'done') ?? st[st.length - 1];
   const under = (s: Step) => { const own = s.id === 'controls' ? [] : s.sections.filter(x => x.label && x.view !== 'checks' || x.label === 'Other checks'); return s.id === 'checks' && !own.length ? all.filter(t => t.fits || t.view === view) : own; };
   return <aside className="rail" aria-label="Assessment">
-    <a className="brand" href="#/" title="All assessments"><LodName size={34} /></a>
+    <a className="brand" href="#/" title="All assessments"><LodName size={34} /><Version /></a>
     <OwnPlate />
     <a className="all" href="#/">← All assessments</a>
     <Name c={c} go={go} />
@@ -34,7 +34,7 @@ export function Rail({ c, ev, go, view, st, step, places, mine, lod, ai, find, s
 }
 
 export function TopBar({ c, go, view, st, step, places, mine, lod, ai, find }: P) {
-  return <><header className="top slim"><a className="brand" href="#/" title="All assessments"><LodName size={26} /></a><Name c={c} go={go} /><span className="grow" />{ai && <button className="aibtn" aria-current={view === 'ai' ? 'page' : undefined} onClick={ai}><Spark /><span>AI<em> help</em></span></button>}<Menu label="Menu"><div><button onClick={find}>Find</button><a href="#/">All assessments</a></div><Group name="Files" list={places} /><Group name="This assessment" list={mine} /><Group name="Lod" list={lod} /></Menu></header>
+  return <><header className="top slim"><a className="brand" href="#/" title="All assessments"><LodName size={26} /><Version /></a><Name c={c} go={go} /><span className="grow" />{ai && <button className="aibtn" aria-current={view === 'ai' ? 'page' : undefined} onClick={ai}><Spark /><span>AI<em> help</em></span></button>}<Menu label="Menu"><div><button onClick={find}>Find</button><a href="#/">All assessments</a></div><Group name="Files" list={places} /><Group name="This assessment" list={mine} /><Group name="Lod" list={lod} /></Menu></header>
     <nav className="steps" aria-label="Steps"><button className="ov" aria-current={view === 'overview' ? 'step' : undefined} onClick={() => go('overview')}><svg className="home" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 9l7-6 7 6v8h-5v-5H8v5H3z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>Overview</button>
       {st.map(s => <button key={s.id} className={s.status} aria-current={step?.id === s.id ? 'step' : undefined} onClick={() => go(s.sections[0].view)}><i aria-hidden="true">{s.status === 'done' ? '✓' : s.n}</i><span aria-hidden="true"><b>{s.label}</b><b className="tiny">{SHORT[s.label] ?? s.label}</b></span><em className="sr">{s.label}: {s.detail}</em></button>)}</nav>
     {step && step.id !== 'controls' && step.sections.length > 1 && <nav className="tabs sections" aria-label={step.label}>{step.sections.map(x => <button key={x.view} aria-current={view === x.view ? 'page' : undefined} onClick={() => go(x.view)}>{x.label}</button>)}</nav>}</>;
