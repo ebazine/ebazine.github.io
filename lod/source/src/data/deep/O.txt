@@ -97,6 +97,7 @@ red Minutes written by the director and never corrected; finance not on the agen
 - Does the board meet the auditor without management? >> Yearly
 - How does the board follow fraud, abuse and whistleblowing? >> Regular point on the agenda, without names
 - How does the board hear from staff and target groups directly? >> Visits or meetings without the director
+- What does the board do when a control has failed? >> Asks why, sets a date and follows up :: COSO principles 5 and 17
 ## manage | Management and structure | O.04 O.08 O.10
 why Structure on paper means little if every decision waits for one person.
 small A flat structure is fine if someone can step in for the director.
@@ -113,6 +114,7 @@ red Work stops when the director travels; posts report to two bosses; programme 
 - How does the management team work, and what is noted? >> Regular meetings, short notes, follow-up
 - Do finance and programme have equal weight in management? >> Finance sits at the table and can stop a payment
 - Is anyone both controlling and carrying out the same work? >> No, or compensated
+- Who owns a risk, who helps and questions, and who checks independently? >> Three roles; in a small organisation the board or an outsider can do the last :: IIA Three Lines Model
 ? What happened when the director or another key person was last away? ~~ What happens when the director or another key person is away or leaves?
 - What happened the last time the director was away for a month? >> Things went on, decisions were taken
 - Who would take over tomorrow? >> A named, able person

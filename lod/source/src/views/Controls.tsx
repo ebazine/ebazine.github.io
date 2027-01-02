@@ -7,6 +7,7 @@ import { applies, emptyRating, contextResult, isExtendedDepth, moduleOn, sampleF
 import { engType } from '../engine/defaults';
 import { held, inPractice, practiceText } from '../engine/spot';
 import { areasOf, deepFor, deepInScope, deepState, homeOf, LEVELS, type DeepArea } from '../engine/deep';
+import { placesOf } from '../engine/frameworks';
 import { BEAST, DOMAIN, DOMAINS } from '../engine/library';
 import type { ControlPart, Method, PartAnswer, Rating } from '../engine/types';
 import { isKey, live } from '../engine/board';
@@ -196,7 +197,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
         {seen && <><h3>Seen in the spot check</h3><p>{held(seen).replace(/^./, x => x.toUpperCase())}. <button className="link" onClick={() => go('testing', 'shows')}>See the items</button></p>{why.length === 0 && rateable && !r.observation.includes(practiceText(seen)) && <EditBtn small onClick={() => set({ observation: [r.observation.trim(), practiceText(seen)].filter(Boolean).join(' ') })}>Add to what you saw</EditBtn>}</>}
         {deepFor(ctrl.id, areasOf(c)).length > 0 && <><h3>Questions that help</h3><ul className="digs">{deepFor(ctrl.id, areasOf(c)).map(a => { const d = deepState(c, a); return <li key={a.id}><button className="link" onClick={() => go('deep', a.id)}>{a.title}</button> <span className="small soft">{d.level ? `level ${d.level}, ${LEVELS[d.level - 1].toLowerCase()}${d.weak ? `, ${d.weak} weak` : ''}` : d.answered ? `${d.answered} of ${d.total} answered` : `${d.total} questions`}</span></li>; })}</ul></>}
         {link && <p><a href={link[0]} target="_blank" rel="noreferrer">{link[1]} ↗</a></p>}
-        <More label="Where this rule comes from"><dl className="src"><dt>Authority</dt><dd>{ctrl.authority}</dd><dt>Source</dt><dd>{ctrl.source}</dd><dt>COSO 2013</dt><dd>{ctrl.coso || '–'}</dd><dt>Other frameworks</dt><dd>{ctrl.frameworks || '–'}</dd>{ctrl.country && <><dt>Country</dt><dd>{ctrl.country}</dd></>}<dt>Who leads</dt><dd>{ctrl.lead}</dd><dt>Typical donor response</dt><dd>{ctrl.response || '–'}</dd></dl></More>
+        <More label="Where this rule comes from"><dl className="src"><dt>Authority</dt><dd>{ctrl.authority}</dd><dt>Source</dt><dd>{ctrl.source}</dd>{placesOf(ctrl.id).map(({ f, items }) => [<dt key={f.id}>{f.short}</dt>, <dd key={f.id + 'd'}>{items.map(x => `${x.ref}. ${x.text}`).join('; ')}</dd>])}{ctrl.frameworks && <><dt>Other frameworks</dt><dd>{ctrl.frameworks}</dd></>}{ctrl.country && <><dt>Country</dt><dd>{ctrl.country}</dd></>}<dt>Who leads</dt><dd>{ctrl.lead}</dd><dt>Typical donor response</dt><dd>{ctrl.response || '–'}</dd></dl></More>
         {ctrl.beasts.length > 0 && <More label="Frauds that thrive here"><div className="beasts">{ctrl.beasts.map(id => { const b = BEAST[id]; return b && <a key={id} className="beast" style={{ ['--c' as string]: b.colour }} href="https://ebazine.github.io/bestiary/" target="_blank" rel="noreferrer">
           <BeastImg file={b.portrait} /><div><b>{b.name}</b><span className="m">{b.method}</span><div style={{ marginTop: 4 }}>First test: {b.firstTest}</div></div></a>; })}</div>
           {ctrl.beasts.some(id => BEAST[id]?.safeguarding) && <p className="small">Pass safeguarding concerns to the safeguarding channel. Do not investigate them yourself.</p>}</More>}

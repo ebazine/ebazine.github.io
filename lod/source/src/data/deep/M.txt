@@ -14,6 +14,7 @@ red Only outside risks such as weather; no mention of corruption; the same text 
 - How were they found? >> Talks with field staff and target groups too
 - How do you judge likelihood and effect? >> A simple common scale
 - Does it include corruption, abuse, safety and staff? >> All four
+- How much risk may you take with money, safety and your name, and who decided it? >> Limits set by the board, before risks are scored :: ISO 31000
 ? Who owns each risk? ~~ Who owns each risk, and how and when is the register revised?
 - Who owns each risk? >> A person, not "management"
 - When was the register last changed? >> Within three months
@@ -22,6 +23,7 @@ red Only outside risks such as weather; no mention of corruption; the same text 
 ? Which risk did you miss last year? ~~ Which risks do you accept, and which did you miss?
 - Which risk do you accept, and why? >> A conscious decision
 - What did you miss last year? >> An honest example
+- Which risks came with a change: a new leader, donor or system, or fast growth? >> Looked at before the change, not after :: COSO principle 9
 ## treat | Handling risk in practice | M.01 O.03
 why A measure nobody carries out does not lower any risk.
 small One person ticks off the measures each month.
@@ -38,6 +40,7 @@ red Measures that are ordinary work; all marked "ongoing"; measures without cost
 - What did it cost, and where is it in the budget? >> Included
 - How do you know that it helped? >> A sign that is measured
 - How are recipients' risks handled? >> Included
+- What risk is left after the action, and is that acceptable? >> Judged again, and decided by the owner :: ISO 31000
 ? What is the plan when a risk becomes real? ~~ What is the plan when a risk becomes real, and who may stop the work?
 - What is the plan if the largest risk happens? >> Written, known
 - Who may stop an activity when risk rises? >> Named
@@ -183,6 +186,7 @@ red Closed without proof; new date each month; owner has left
 - How many are overdue? >> Few, known
 - What does the board see? >> Overdue and serious ones
 - How are donors told? >> Regularly
+- How do you tell a small slip from a serious weakness? >> A set rule; serious ones go to the board at once :: COSO principle 17
 ? How do you know that a closed remark is really solved? ~~ How do you know that a closed remark is really solved, and who may close it?
 - Take a closed one. How do you know that it is solved? >> Proof, tested
 - Who may close it? >> Not the owner
@@ -206,6 +210,9 @@ red Reports only to the director; no critical remarks; post vacant for long
 - May they see everything? >> Yes, unhindered
 - Has a report been stopped or changed? >> No
 - What training does the person have? >> Fits the task
+- Where is the task written, and who approved it? >> A short mandate, approved by the board :: IIA Standards
+- Who appoints the person, and who can remove them? >> Not the director alone; the board agrees :: IIA Standards
+- Does the person check work they do, or recently did, themselves? >> No; someone else checks that part :: IIA Standards
 ? How is it decided what to examine? ~~ How is it decided what to examine, when and where?
 - How is it decided what to examine? >> By risk
 - What was examined last year? >> A list with reports
@@ -214,3 +221,5 @@ red Reports only to the director; no critical remarks; post vacant for long
 ? What did the last check find, and how was it received? ~~ What was found, and how was it received?
 - What was the most serious finding? >> Real, handled
 - What do those examined think? >> Useful, fair
+- What happens if management accepts a risk that the checker finds too high? >> It goes to the board :: IIA Standards
+- How do you know that the checks themselves are good? >> Looked at by someone outside now and then :: IIA Standards

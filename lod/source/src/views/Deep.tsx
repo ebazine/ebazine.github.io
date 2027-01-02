@@ -36,7 +36,7 @@ function Sheet({ c, ev, up, go, a }: ViewProps & { a: DeepArea }) {
         {s.answered < s.total && <AiLine c={c} topic={a.domain} />}
         <section className="part"><h2>Questions</h2>
           <ol className="deepq">{a.qs.map(q => { const r = answerOf(c, a, q); return <li key={q.key}><h3>{q.q}</h3>
-            <ul className="guide">{q.points.map(x => <li key={x.key}>{x.q} <span>{x.look}</span></li>)}</ul>
+            <ul className="guide">{q.points.map(x => <li key={x.key}>{x.q} <span>{x.look}</span>{x.from && <small> {x.from}</small>}</li>)}</ul>
             <Seg aria={q.q} value={r.v} onChange={v => answer(q, { v: v ?? '' })} options={VERDICTS} />
             <Area rows={2} aria={`Notes: ${q.q}`} placeholder="What they said and what you saw" value={r.note} onChange={v => answer(q, { note: v })} /></li>; })}</ol></section>
         <section className="part"><h2>Which level fits?</h2>

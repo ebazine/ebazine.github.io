@@ -26,6 +26,8 @@ Each of the 14 topics is split into sub-topics with three or four short question
 
 `Conclude → Analysis` shows how the ratings are spread, which types of area the review focused on, how deep each topic was reviewed, what the ratings rest on, and where these do not fit together. It is worked out from the answers and is included in the report. See `docs/DESIGN.md`.
 
+The same ratings are also sorted by COSO 2013, ISO 31000:2018, the COSO/ACFE Fraud Risk Management Guide and the IIA (`src/engine/frameworks.ts`). The links are this application's own judgement, and not a statement of conformity.
+
 ## Self-assessment by the partner
 
 Optional, and only for full appraisals and amendments. The partner answers up to 36 basic questions and some facts about itself in a form, as Word or fillable PDF, and Lod reads the returned file. The facts fill in the basics after you have checked them. The answers stand beside the controls, show where to start and where the partner's picture differs from yours. They never set a rating.

@@ -240,6 +240,7 @@ input.file { flex: 1 1 320px; padding: 7px }
 .deepq h3 { margin: 0 0 8px; font-size: 1.12em; line-height: 1.35 } .deepq h3::before { content: counter(q) '. ' } .deepq textarea { margin-top: 8px }
 .pill, .nowrap { white-space: nowrap } .subs .sub .row { flex-wrap: nowrap; flex: none }
 @media (max-width: 620px) { .deepq > li { padding: 14px } .deepq .seg { display: flex; flex-wrap: nowrap } .deepq .seg button { flex: 1 1 auto; padding-inline: 6px; font-size: 0.875rem } }
+.guide small { color: var(--soft); border: 1px solid var(--rule); border-radius: 999px; padding: 0 7px; font-size: .78125rem; white-space: nowrap }
 .guide { margin: 0 0 14px; padding-left: 20px; font-size: .93em } .guide li { margin-bottom: 4px } .guide li::marker { color: var(--soft) } .guide span { color: var(--soft) }
 .use { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 0 } .use > .link { text-align: left } .digs li { margin-bottom: 4px } .digs .link { text-align: left }
 .lines.boxed.subs .ctl { padding: 9px 14px 9px 34px; border-top: 1px solid var(--rule-2); font-size: .94em }

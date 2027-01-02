@@ -5,7 +5,7 @@ import { CONTROL, DOMAINS, newQuestions } from './library';
 import type { Case, Control, DeepAnswer } from './types';
 
 /** A point to cover while asking a question, and what a good answer sounds like. */
-export interface DeepPoint { key: string; q: string; look: string }
+export interface DeepPoint { key: string; q: string; look: string; /** The framework it comes from. */ from?: string }
 export interface DeepQuestion { key: string; q: string; points: DeepPoint[]; /** The key it had before it was shortened. */ was?: string }
 export interface DeepArea { id: string; domain: string; title: string; controls: string[]; home: string[]; why: string; small: string; who: string; see: string; levels: string[]; red: string; qs: DeepQuestion[] }
 export const LEVELS = ['Missing', 'Ad hoc', 'In place', 'Well managed', 'Leading'];
@@ -14,7 +14,7 @@ export const VERDICTS: { value: DeepAnswer['v'] & string; label: string }[] = [{
 /** An answer belongs to the words of its question. If a question is reworded, its old answer is dropped rather than put under another question. */
 function key(s: string): string { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return ((h ^ (h >>> 15)) >>> 0).toString(36); }
 
-/** "? new ~~ old" holds a shortened question and how it read before. */
+/** "? new ~~ old" holds a shortened question and how it read before. "- point >> good answer :: framework" names where a point comes from. */
 export function parseDeep(domain: string, text: string, first = false): DeepArea[] {
   const out: DeepArea[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -22,7 +22,7 @@ export function parseDeep(domain: string, text: string, first = false): DeepArea
     if (line.startsWith('## ')) { const [slug, title, controls] = line.slice(3).split('|').map(s => s.trim()); out.push({ id: `${domain}-${slug}`, domain, title, controls: controls.replaceAll('*', '').split(/\s+/), home: controls.split(/\s+/).filter(x => x.endsWith('*')).map(x => x.slice(0, -1)), why: '', small: '', who: '', see: '', levels: [], red: '', qs: [] }); continue; }
     const a = out.at(-1), m = /^(\S+) (.*)$/.exec(line); if (!a || !m) throw new Error(`Cannot read: ${line}`);
     if (m[1] === '?') { const [now, old] = m[2].split(' ~~ ').map(s => s.trim()), q = first && old ? old : now; a.qs.push({ key: `q${key(q)}`, q, points: [], ...(!first && old ? { was: `q${key(old)}` } : {}) }); }
-    else if (m[1] === '-' && a.qs.length) { const [q, look = ''] = m[2].split('>>').map(s => s.trim()); a.qs.at(-1)!.points.push({ key: key(q), q, look }); }
+    else if (m[1] === '-' && a.qs.length) { const [q, rest = ''] = m[2].split('>>').map(s => s.trim()), [look, from] = rest.split(' :: ').map(s => s.trim()); a.qs.at(-1)!.points.push({ key: key(q), q, look, ...(from ? { from } : {}) }); }
     else if (/^[1-5]$/.test(m[1])) a.levels[Number(m[1]) - 1] = m[2];
     else if (m[1] === 'why' || m[1] === 'small' || m[1] === 'who' || m[1] === 'see' || m[1] === 'red') a[m[1]] = m[2];
     else throw new Error(`Cannot read: ${line}`);

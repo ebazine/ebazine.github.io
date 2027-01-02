@@ -7,6 +7,7 @@ import { ACTION_TYPES, engType } from '../engine/defaults';
 import { testText, weakParts } from '../engine/assess';
 import { areasOf, deepState, LEVELS, weakPoints } from '../engine/deep';
 import { analyse } from '../engine/analysis';
+import { coverage, coverageText, FRAMEWORKS } from '../engine/frameworks';
 import { DOMAIN } from '../engine/library';
 import { forwardingTree } from '../engine/modules';
 import { partnerPlan, planOrder, priorityOf, reportDue, responseLabel, schedule } from '../engine/plan';
@@ -92,6 +93,8 @@ export function Report({ c, ev, go }: ViewProps) {
         {an.rated > 0 && <><h3>Scores</h3><ScoreTable a={an} /></>}
         <h3>Focus by type of area</h3><FocusBars a={an} />
         <h3>Depth by topic</h3><DepthTable a={an} />
+        {an.rated > 0 && <><h3>Seen through the standards</h3><p>The same ratings, sorted by the parts of recognised frameworks. The links are a judgement made for this review, and not a statement that the organisation meets a standard.</p>
+          <table><thead><tr><th>Framework</th><th>Part</th><th>Rated</th><th>Lowest</th><th>Result</th></tr></thead><tbody>{FRAMEWORKS.flatMap(f => coverage(f, ev, true).map((r, i) => <tr key={f.id + i}><td>{i ? '' : f.short}</td><td>{r.group}</td><td>{r.rated} of {r.total}</td><td>{r.lowest ?? '–'}</td><td>{coverageText(r)}</td></tr>))}</tbody></table></>}
         {an.looks.length > 0 && <><h3>Worth another look</h3><ul>{an.looks.map((l, i) => <li key={i}>{l.text}</li>)}</ul></>}</>}
       {dug.length > 0 && <><h2>Annex. Sub-topics examined</h2>
         <p>{dug.length} of {areasOf(c).length} sub-topics were examined with detailed questions. The levels run from 1, missing, to 5, leading. They support the control ratings and do not replace them.</p>

@@ -39,9 +39,11 @@ red Only the state is mentioned; "low risk" everywhere
 - Where do you meet officials, and what do they ask for? >> List
 - Who can influence who gets help? >> Several persons
 - How does pressure from relatives or politics affect staff? >> Talked about
+- Which posts have pressure, opportunity and an easy excuse at the same time? >> Talked through post by post :: ACFE fraud triangle
 ? Which control was last added because of a risk? ~~ What has been learnt from others, and which control was added?
 - What happened in similar organisations? >> Learned from
 - Which control was added because of the analysis? >> Example
+- For each way to steal: how likely, how costly, and would today's control stop it? >> Judged one by one, with an owner :: COSO/ACFE fraud guide
 ? How is the analysis revised, by whom and when? ~~ How are signs watched and the analysis revised, by whom and when?
 - How are recipients' risks included? >> Same method
 - Which signs do you look for? >> Known by managers
@@ -62,6 +64,7 @@ red No reports in years; the channel goes to the person in charge of money; the 
 - Can one report without giving a name? >> Yes, and get an answer
 - Try the channel now. What happens? >> It works
 - How do outsiders learn of the channel? >> Website, posters, agreements
+- How do staff learn to notice fraud and speak up? >> Training with real examples; tips find more fraud than any other method :: ACFE Report to the Nations 2026
 ? How many reports have come, and how were they answered? ~~ Who receives reports, how many have come, and when is an answer given?
 - Who reads the reports? >> Two persons, not involved
 - How many reports came in two years? >> Some; types known
@@ -94,6 +97,7 @@ red The suspected was asked first; "solved internally"; the donor was told after
 ? What did the last case change? ~~ Which cases have there been, and what did they change?
 - How many cases have there been, and how did they end? >> Register
 - What was improved after the last case? >> A control
+- Which control failed, and was it mended in other offices too? >> The cause is known, and the same gap looked for elsewhere :: COSO/ACFE fraud guide
 ## investigate | Investigations | C.04*
 why A poor investigation can free the guilty and harm the innocent.
 small Know whom to call before you need them.
@@ -157,6 +161,7 @@ red "We trust each other"; tests always announced; finds without action
 - Which tests did you make in the last quarter? >> List, results
 - Who counts and visits without warning? >> Different persons
 - Do tests cover recipients? >> Yes
+- Do you search all payments, or only a sample? >> Simple searches of the whole ledger: round sums, weekends, just under a limit :: ACFE
 ? How do you find false receipts and staff behind suppliers? ~~ How do you find false receipts, split purchases and staff behind suppliers?
 - Have you compared staff and supplier accounts? >> Yes
 - How do you look for split purchases? >> By date and sum

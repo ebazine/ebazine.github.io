@@ -93,6 +93,7 @@ red Unlicensed programs; same network for guests; USB sticks passed around
 - Which cloud services are used? >> Approved ones
 - Which messaging apps are used for what? >> Not sensitive data
 - What AI tools do staff use, and with what data? >> Rule; no personal data
+- Who checks what an AI tool has written or calculated before it is used? >> A named person, against the source :: COSO guidance on generative AI, 2026
 ? How is the office network protected?
 - How is the network protected? >> Password, guests apart
 ## backup | Backup and continuity | D.03

@@ -1,3 +1,4 @@
+import { placesOf } from '../engine/frameworks';
 import { GRANT_SIZE } from '../engine/org';
 import { useContext, useState } from 'react';
 import { SPOT_LIMIT } from '../engine/spot';
@@ -78,7 +79,7 @@ export function Trail({ c }: ViewProps) {
 
 export function Library() {
   const [dom, setDom] = useState(''), [tier, setTier] = useState(''), [auth, setAuth] = useState(''), [q, setQ] = useState('');
-  const list = CONTROLS.filter(c => (!dom || c.domain === dom) && (!tier || c.tier === tier) && (!auth || c.authority === auth) && (!q || `${c.id} ${c.title} ${c.question} ${c.source}`.toLowerCase().includes(q.toLowerCase())));
+  const list = CONTROLS.filter(c => (!dom || c.domain === dom) && (!tier || c.tier === tier) && (!auth || c.authority === auth) && (!q || `${c.id} ${c.title} ${c.question} ${c.source} ${c.frameworks} ${placesOf(c.id).flatMap(p => [p.f.name, ...p.items.map(x => `${x.ref} ${x.text}`)]).join(' ')}`.toLowerCase().includes(q.toLowerCase())));
   const authorities = [...new Set(CONTROLS.map(c => c.authority))];
   return <>
     <h1>Control library</h1>
@@ -92,7 +93,7 @@ export function Library() {
     </div>
     <Scroll framed label="Controls"><table><thead><tr><th>ID</th><th>Control</th><th>Tier</th><th>Authority and source</th><th>Stages</th><th>Applies</th></tr></thead><tbody>
       {list.map(c => <tr key={c.id}><td className="mono">{c.id}</td><td><b>{c.title}</b><div className="small soft">{c.question}</div>{c.parts && <div className="small soft">{c.parts.map(p => p.text + (p.must ? ' (must hold)' : '')).join('; ')}</div>}</td><td><TierTag tier={c.tier} />{c.depth === 'extended' && <div><span className="tag">Extended</span></div>}</td>
-        <td><Pill tone={c.authority === 'Good practice' ? 'neutral' : c.authority === 'Law' || c.authority === 'Agreement' ? 'info' : 'warn'}>{c.authority}</Pill><div className="small soft">{c.source}</div></td>
+        <td><Pill tone={c.authority === 'Good practice' ? 'neutral' : c.authority === 'Law' || c.authority === 'Agreement' ? 'info' : 'warn'}>{c.authority}</Pill><div className="small soft">{c.source}</div><div className="small soft">{[...placesOf(c.id).map(p => `${p.f.short}: ${p.items.map(x => x.ref).join(', ')}`), c.frameworks].filter(Boolean).join(' · ')}</div></td>
         <td className="mono small">{c.stages.replace(/[SRC]/g, '')}</td><td className="small">{c.appliesIf || 'Always'}</td></tr>)}
     </tbody></table></Scroll>
     <p className="small faint" style={{ marginTop: 10 }}>Stages: A full appraisal · M amendment · F follow-up of controls. ★ floor controls cannot be compensated; ◆ critical controls are defined by this framework as fiduciary essentials.</p>

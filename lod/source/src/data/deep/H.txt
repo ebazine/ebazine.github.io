@@ -224,6 +224,7 @@ red Only top marks; the director has never been appraised; contract ended for po
 - Who appraises the director? >> The board, in writing
 - Are behaviour and values assessed, not only results? >> Yes, with examples
 - Are managers trained in giving feedback? >> Yes, within the last years
+- Do managers answer for the controls in their own area? >> Yes, as part of the appraisal :: COSO principle 5
 ? What does an appraisal lead to?
 - What did the last appraisal lead to? >> A concrete change, training or decision
 - How is poor performance handled? >> Early talk, written plan, support, follow-up

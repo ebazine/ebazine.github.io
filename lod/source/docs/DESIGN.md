@@ -63,6 +63,7 @@ Version 5.7 made AI help and navigation easier to reach.
 `src/data/deep/<topic>.txt` holds the content as plain text, so that it can be edited without touching code: `##` starts a sub-topic (`slug | title | controls`), then `why`, `small` (what is fair to expect of a small organisation), `who`, `see`, `1` to `5` (levels), `red` (warning signs), and three or four `?` lines, each a short question. The `-` lines after a question are points to follow up, with what a good answer looks like after `>>`. `src/engine/deep.ts` reads it.
 
 - Keep it at three questions. Add detail as a point under a question, not as a new question.
+- A point taken from a framework ends with ` :: ` and its name, such as `- point >> good answer :: ISO 31000`. The name is shown after the point, but not on paper.
 - A control is listed under one sub-topic: within its own topic, where it is marked with a star (`H.01*`), or else first where it is named first.
 - `? new ~~ old` keeps how a question read in the first set (before version 3). Its answers are found under either key.
 - Answers are stored under a key made from the words of the question. Rewording a question drops its old answers rather than putting them under another question. Never change a slug, and add new sub-topics last in their file: printed pages carry the place in the list.
@@ -203,6 +204,15 @@ The engine (`src/engine`) has no UI code and is tested on its own.
 - `newCase.ts` — case creation, normalisation of older files, fingerprint.
 
 Verdict order: not started → reject (gate) → escalate → not recommended / unsatisfactory → incomplete → cannot conclude → conditional / satisfactory with actions → approve / satisfactory.
+
+## Frameworks
+
+`src/engine/frameworks.ts` links the controls to COSO 2013 (read from `coso` in the library), ISO 31000:2018 by clause, the five principles of the COSO/ACFE Fraud Risk Management Guide, and the IIA (Three Lines Model by role, Global Internal Audit Standards by principle). Every control has at least one COSO principle.
+
+- The texts are our own short words, not quotations. The links are a judgement, and never change a rating.
+- For each part, the lowest rating and the weak controls are shown. There is no average and no score for a framework: both would hide a gap and look like a certificate.
+- The report uses the parts, not every principle, so that the annex stays on about a page.
+- What the frameworks asked for and the questions did not have was added as points under existing questions. No main question and no control was added, so older assessments keep their results.
 
 ## Data and integrity
 

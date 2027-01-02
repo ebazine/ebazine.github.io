@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import type { ViewProps } from '../App';
 import { analyse, DEPTH, PROOF, type Analysis as Result, type Depth } from '../engine/analysis';
 import { CONCLUSION_LABEL } from '../engine/assess';
+import type { Evaluation } from '../engine/decide';
+import { coverage, coverageText, FRAMEWORKS } from '../engine/frameworks';
 import { Btn, Empty, More, Panel, pct, Pill, Scroll } from '../ui/kit';
 import { toneOf } from './Overview';
 
@@ -31,6 +33,15 @@ export function DepthTable({ a, go }: { a: Result; go?: ViewProps['go'] }) {
   </tbody></table></Scroll>;
 }
 
+/** The ratings seen through COSO, ISO 31000, the fraud guide and the IIA. */
+export function FrameworkTables({ ev, go }: { ev: Evaluation; go: ViewProps['go'] }) {
+  return <>{FRAMEWORKS.map(f => { const rows = coverage(f, ev), weak = rows.filter(r => r.weak.length).length, open = rows.filter(r => !r.total || !r.rated).length;
+    return <More key={f.id} label={`${f.short}: ${weak ? `${weak} of ${rows.length} with a weak control` : 'nothing weak'}${open ? `, ${open} not rated` : ''}`}><p className="soft">{f.name}. {f.about}</p>
+      <Scroll label={f.short}><table><thead><tr><th>Part</th><th>What it asks for</th><th className="n">Rated</th><th className="n">Lowest</th><th>Weak controls</th></tr></thead><tbody>
+        {rows.map((r, i) => <tr key={i}><td>{r.group}<div className="small soft">{r.ref}</div></td><td>{r.text}</td><td className="n">{r.total ? `${r.rated} of ${r.total}` : '–'}</td><td className="n">{r.lowest ?? '–'}</td><td>{r.weak.length ? r.weak.map((id, k) => <span key={id}>{k > 0 && ', '}<button className="link" onClick={() => go('controls', id)}>{id}</button></span>) : coverageText(r)}</td></tr>)}
+      </tbody></table></Scroll></More>; })}</>;
+}
+
 export function Analysis({ c, ev, go }: ViewProps) {
   const a = useMemo(() => analyse(c, ev), [c, ev]), [copied, setCopied] = useState(false);
   if (!a.controlsDone && !a.questionsDone) return <><h1>Analysis</h1><Empty title="Nothing to analyse yet"><p>The analysis appears when you have rated controls or answered questions.</p><Btn kind="primary" onClick={() => go('controls')}>Rate controls</Btn></Empty></>;
@@ -51,6 +62,9 @@ export function Analysis({ c, ev, go }: ViewProps) {
     <More label="What the depths mean"><dl className="src">{(Object.keys(DEPTH) as Depth[]).map(k => [<dt key={k}>{DEPTH[k].label}</dt>, <dd key={k + 'd'}>{DEPTH[k].text.replace(/^./, x => x.toUpperCase())}.</dd>])}</dl></More>
     <h2>What the ratings rest on</h2>
     <figure className="focus"><ul>{PROOF.map(p => <li key={p.id}><span>{p.label}</span><div className="track" aria-hidden="true"><i style={{ width: `${a.proof[p.id] / biggest * 100}%` }} /></div><b>{a.proof[p.id]}<small>{pct(a.controlsDone ? a.proof[p.id] / a.controlsDone : 0)}</small></b></li>)}</ul></figure>
+    <h2>Seen through the standards</h2>
+    <p className="soft">The same ratings, sorted by COSO, ISO 31000, the COSO/ACFE fraud guide and the IIA. A weak control is rated 1 or 2, or below the level needed here. The links are Lod's own judgement. This is not a statement that the organisation meets a standard.</p>
+    <FrameworkTables ev={ev} go={go} />
     <h2>Worth another look</h2>
     {a.looks.length ? <ul className="lines boxed">{a.looks.map((l, i) => <li key={i}><button onClick={() => go(l.view, l.sub)}><span>{l.text}</span><span className="soft nowrap">Go →</span></button></li>)}</ul> : <p>The scores, the depth of the review and the answers fit together.</p>}
     <p className="small soft gap">The analysis describes the review. It does not change a rating or the recommendation, and it is included in the report.</p>
