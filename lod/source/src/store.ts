@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { evaluate } from './engine/decide';
 import { normalise, now } from './engine/newCase';
 import type { Case } from './engine/types';
+import { copies, copy, dropCopy, markGone, putCopy, reconcile, renew, settled } from './copies';
 import { isSealed, keyFor, newKey, seal, unseal, type Key, type Sealed } from './lock';
 
 const DB = 'lod', STORE = 'cases';
@@ -23,8 +24,8 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
   return new Promise((res, rej) => { const t = d.transaction(STORE, mode); const q = fn(t.objectStore(STORE)); q.onsuccess = () => { if (mode === 'readonly') res(q.result); }; t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error ?? q.error); });
 }
 
-interface State { ready: boolean; /** The storage of the browser has not answered for a while. */ slow: boolean; cases: Record<string, Case>; storageError: string; /** Stored assessments that cannot be opened, as they are. */ broken: { id: string; raw: unknown }[]; /** Assessments with a password, by id. They are in "cases" only while they are open. */ guarded: Record<string, { label: string; updatedAt: string }>; undo: { label: string; prev: Case } | null }
-let state: State = { ready: false, slow: false, cases: {}, storageError: '', broken: [], guarded: {}, undo: null };
+interface State { ready: boolean; /** The storage of the browser has not answered for a while. */ slow: boolean; /** Lod works from the copies, because the storage does not answer. */ reserve: boolean; cases: Record<string, Case>; storageError: string; /** Stored assessments that cannot be opened, as they are. */ broken: { id: string; raw: unknown }[]; /** Assessments with a password, by id. They are in "cases" only while they are open. */ guarded: Record<string, { label: string; updatedAt: string }>; undo: { label: string; prev: Case } | null }
+let state: State = { ready: false, slow: false, reserve: false, cases: {}, storageError: '', broken: [], guarded: {}, undo: null };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
 const set = (s: Partial<State>) => { state = { ...state, ...s }; emit(); };
@@ -40,22 +41,29 @@ function firstAnswer(): Promise<Stored> {
   return new Promise((res, rej) => {
     const end = () => { clearInterval(again); if (state.slow) set({ slow: false }); };
     // A new connection helps when the old one is stuck. The first answer counts.
-    const again = setInterval(() => { if (!state.ready) set({ slow: true }); dbp = null; conn = null; ask(); }, SLOW);
+    const again = setInterval(() => { if (!state.ready) { if (copies().length) void openCopies(); else set({ slow: true }); } dbp = null; conn = null; ask(); }, SLOW);
     const ask = () => { readAll().then(x => { end(); res(x); }, e => { end(); rej(e); }); }; ask();
   });
 }
-/** Starts without the stored assessments. They stay where they are, and appear if the storage answers later. */
-export const openWithout = () => set({ ready: true, slow: false, storageError: NO_ANSWER });
-const NO_ANSWER = 'The storage of your browser is not answering, so your stored assessments are not shown and new work is not saved. They are still on this device. Close other tabs with Lod and reload this page. Save a copy to a file before you close it.';
-const stuck = () => state.storageError === NO_ANSWER;
+async function sort(all: Stored) {
+  const cases: Record<string, Case> = {}, broken: State['broken'] = [], guarded: State['guarded'] = {};
+  // One damaged assessment must not stand in the way of the others.
+  for (const raw of all) if (isSealed(raw)) { guarded[raw.id] = guardOf(raw); const k = keys.get(raw.id); if (k) try { cases[raw.id] = waiting.has(raw.id) ? state.cases[raw.id] : { ...sound(await unseal(raw, k)), id: raw.id }; } catch { keys.delete(raw.id); } } else try { cases[raw.id] = waiting.has(raw.id) && state.cases[raw.id] ? state.cases[raw.id] : { ...sound(raw), id: raw.id }; } catch { broken.push({ id: raw.id, raw }); }
+  return { cases, broken, guarded };
+}
+/** Starts from the copies. What the database has is not touched, and comes back when it answers. */
+export async function openCopies() { if (state.ready) return; const got = await sort(copies() as Stored); if (!state.ready) set({ ready: true, slow: false, reserve: true, ...got }); }
 export async function load() {
   try {
-    const all = await firstAnswer(), cases: Record<string, Case> = {}, broken: State['broken'] = [], guarded: State['guarded'] = {};
-    // One damaged assessment must not stand in the way of the others.
-    for (const raw of all) if (isSealed(raw)) { guarded[raw.id] = guardOf(raw); const k = keys.get(raw.id); if (k) try { cases[raw.id] = waiting.has(raw.id) ? state.cases[raw.id] : { ...sound(await unseal(raw, k)), id: raw.id }; } catch { keys.delete(raw.id); } } else try { cases[raw.id] = { ...sound(raw), id: raw.id }; } catch { broken.push({ id: raw.id, raw }); }
-    // What was made while the storage did not answer is kept, and saved now.
-    const mine = stuck() ? Object.values(state.cases).filter(c => !cases[c.id]) : [];
-    set({ ready: true, cases: { ...cases, ...Object.fromEntries(mine.map(c => [c.id, c])) }, broken, guarded, ...(stuck() ? { storageError: '' } : {}) }); mine.forEach(c => persist(c.id));
+    const { all, write, remove } = reconcile(await firstAnswer(), isSealed), got = await sort(all);
+    // There was no room for a copy of these, so they are only in this tab.
+    const mine = state.reserve ? Object.values(state.cases).filter(c => !got.cases[c.id] && !got.guarded[c.id]) : [];
+    for (const c of mine) got.cases[c.id] = c;
+    set({ ready: true, reserve: false, ...got, ...(state.reserve ? { storageError: '' } : {}) });
+    renew([...all, ...mine]);
+    for (const c of write) tx('readwrite', s => s.put(c)).then(() => settled(c)).catch(() => undefined);
+    for (const id of remove) tx('readwrite', s => s.delete(id)).then(() => dropCopy(id)).catch(() => undefined);
+    mine.forEach(c => persist(c.id));
   } catch (e) {
     set({ ready: true, storageError: 'This browser does not allow local storage here (private window?). Work is kept only until the tab closes — export the case to keep it.' });
   }
@@ -71,7 +79,9 @@ function sealLater(c: Case, then: (id: string) => void) {
   const job: Promise<void> = seal(c, k).then(s => { if (turn[c.id] === mine && keys.get(c.id) === k) { sealedNow.set(c.id, s); then(c.id); } }).catch(() => set({ storageError: 'Saving failed. Save a copy to a file to keep your work.' })).finally(() => { sealing.delete(job); });
   sealing.add(job);
 }
-const write = (id: string) => { const c = toStore(id); if (!c) return; waiting.delete(id); tx('readwrite', s => s.put(c)).then(() => tell(id)).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); };
+const NO_ROOM = 'Saving failed. Save a copy to a file to keep your work.';
+const write = (id: string) => { const c = toStore(id); if (!c) return; waiting.delete(id); const ok = putCopy(c, true); if (state.reserve) { if (!ok) set({ storageError: NO_ROOM }); return; }
+  tx('readwrite', s => s.put(c)).then(() => { settled(c); tell(id); }).catch(() => set({ storageError: 'Saving failed. Export the case to keep your work.' })); };
 // The same assessment may be open in two tabs. Each tab tells the others what it has saved, so that none works on old answers.
 const line = typeof document !== 'undefined' && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lod') : null;
 const tell = (id: string) => line?.postMessage(id);
@@ -96,12 +106,15 @@ function persist(id: string) {
   if (timers[id]) { waiting.add(id); return; }
   write(id); timers[id] = window.setTimeout(() => { delete timers[id]; if (waiting.has(id)) persist(id); }, 300);
 }
-/** Saves at once what is waiting to be saved, before the browser goes to another page. False when the storage does not answer. */
-export async function flush(): Promise<boolean> { if (stuck()) return false; let late = 0; const ok = await Promise.race([flushAll().then(() => true), new Promise<boolean>(r => { late = window.setTimeout(() => r(false), 2 * SLOW); })]); clearTimeout(late); return ok; }
-async function flushAll() { while (sealing.size) await Promise.all(sealing); await Promise.all([...waiting].map(id => { const c = toStore(id); waiting.delete(id); return c && tx('readwrite', s => s.put(c)); })).catch(() => undefined); }
+/** Saves at once what is waiting to be saved, before the browser goes to another page. False when that failed. */
+export async function flush(): Promise<boolean> { let late = 0; const ok = await Promise.race([flushAll(), new Promise<boolean>(r => { late = window.setTimeout(() => r(!Object.keys(state.cases).some(id => waiting.has(id))), SLOW); })]); clearTimeout(late); return ok; }
+async function flushAll(): Promise<boolean> {
+  while (sealing.size) await Promise.all(sealing);
+  return (await Promise.all([...waiting].map(async id => { const c = toStore(id); waiting.delete(id); if (!c) return true; const ok = putCopy(c, true); if (state.reserve) return ok; try { await tx('readwrite', s => s.put(c)); settled(c); return true; } catch { return ok; } }))).every(Boolean) && !(state.reserve && state.storageError);
+}
 // Closing or reloading the page must not lose the last change.
 // The browser drops writes that are not under way when the page goes, so nothing here waits for a promise.
-function flushNow() { if (!conn || !waiting.size) return; try { const t = conn.transaction(STORE, 'readwrite'); for (const id of waiting) { const c = toStore(id); if (c) t.objectStore(STORE).put(c); } t.commit?.(); waiting.clear(); } catch { /* the page is closing */ } }
+function flushNow() { for (const id of waiting) { const c = toStore(id); if (c) putCopy(c, true); } if (state.reserve) { waiting.clear(); return; } if (!conn || !waiting.size) return; try { const t = conn.transaction(STORE, 'readwrite'); for (const id of waiting) { const c = toStore(id); if (c) t.objectStore(STORE).put(c); } t.commit?.(); waiting.clear(); } catch { /* the page is closing */ } }
 if (typeof document !== 'undefined') { addEventListener('pagehide', () => { flushNow(); letGo(); }); document.addEventListener('freeze', () => { flushNow(); letGo(); }); addEventListener('pageshow', e => { if (e.persisted) load(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); }); }
 /** With "like", a new assessment gets the same password as the one it was made from. */
 export function putCase(c: Case, like?: string) {
@@ -109,7 +122,9 @@ export function putCase(c: Case, like?: string) {
   const mine = keys.get(c.id); set({ cases: { ...state.cases, [c.id]: c }, ...(mine && { guarded: { ...state.guarded, [c.id]: { label: mine.label, updatedAt: c.updatedAt } } }) });
   if (mine) { waiting.add(c.id); sealLater(c, persist); } else persist(c.id);
 }
-const stored = (id: string) => tx<Case | Sealed | undefined>('readonly', s => s.get(id) as IDBRequest<Case | Sealed | undefined>);
+const stored = async (id: string) => state.reserve ? copy(id) as Case | Sealed | undefined : tx<Case | Sealed | undefined>('readonly', s => s.get(id) as IDBRequest<Case | Sealed | undefined>);
+/** Stores one form of an assessment and waits for the answer. */
+async function keep(x: Case | Sealed) { if (state.reserve) { if (!putCopy(x, true)) throw new Error('no room'); return; } await tx('readwrite', o => o.put(x)); putCopy(x, false); }
 const without = <T,>(r: Record<string, T>, id: string) => { const { [id]: _, ...rest } = r; void _; return rest; };
 
 /** Encrypts an assessment from now on, or changes its password. It counts only when the encrypted form has been stored. */
@@ -118,7 +133,7 @@ export async function setPassword(id: string, password: string, label: string): 
   turn[id] = (turn[id] ?? 0) + 1; const s = await seal(c, k);
   // The key counts from here, so that a change made while this is being stored cannot be written unencrypted after it.
   const before = keys.get(id), last = sealedNow.get(id); keys.set(id, k); sealedNow.set(id, s);
-  try { await tx('readwrite', o => o.put(s)); } catch (e) { if (before && last) { keys.set(id, before); sealedNow.set(id, last); } else { keys.delete(id); sealedNow.delete(id); } throw e; }
+  try { await keep(s); } catch (e) { if (before && last) { keys.set(id, before); sealedNow.set(id, last); } else { keys.delete(id); sealedNow.delete(id); } throw e; }
   set({ guarded: { ...state.guarded, [id]: guardOf(s) }, undo: null }); tell(id);
   if (state.cases[id] !== c) putCase(state.cases[id]); // something was changed in the meantime
 }
@@ -126,7 +141,7 @@ export async function setPassword(id: string, password: string, label: string): 
 export async function checkPassword(id: string, password: string): Promise<boolean> { const s = await stored(id); if (!isSealed(s)) return false; try { await unseal(s, await keyFor(s, password)); return true; } catch { return false; } }
 export async function removePassword(id: string): Promise<void> {
   const c = state.cases[id]; if (!c || !keys.has(id)) throw new Error('not open'); await flush();
-  await tx('readwrite', o => o.put(c)); keys.delete(id); sealedNow.delete(id); set({ guarded: without(state.guarded, id) }); tell(id); if (state.cases[id] !== c) putCase(state.cases[id]);
+  await keep(c); keys.delete(id); sealedNow.delete(id); set({ guarded: without(state.guarded, id) }); tell(id); if (state.cases[id] !== c) putCase(state.cases[id]);
 }
 export async function unlock(id: string, password: string): Promise<void> {
   const s = await stored(id); if (!isSealed(s)) { await load(); return; }
@@ -154,7 +169,8 @@ export const clearUndo = () => set({ undo: null });
 export async function deleteCase(id: string) {
   const { [id]: _, ...rest } = state.cases; void _; waiting.delete(id); keys.delete(id); sealedNow.delete(id);
   set({ cases: rest, guarded: without(state.guarded, id), broken: state.broken.filter(b => b.id !== id) });
-  await tx('readwrite', s => s.delete(id)).then(() => tell(id)).catch(() => undefined);
+  if (state.reserve) { markGone(id); return; }
+  markGone(id); await tx('readwrite', s => s.delete(id)).then(() => { dropCopy(id); tell(id); }).catch(() => undefined);
 }
 
 // ── Export / import, optionally encrypted with a passphrase (AES-GCM, PBKDF2) ──

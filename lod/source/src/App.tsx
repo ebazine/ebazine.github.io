@@ -9,7 +9,7 @@ import { nextStep, steps, tools } from './engine/steps';
 import { areasOf } from './engine/deep';
 import { DOMAIN } from './engine/library';
 import type { Case } from './engine/types';
-import { openWithout, anyOpen, clearUndo, deleteCase, download, exportCase, fileName, load, lockAll, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
+import { openCopies, anyOpen, clearUndo, deleteCase, download, exportCase, fileName, load, lockAll, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
 import { isDark, setMode, useLook } from './look';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Panel, Pill, Text } from './ui/kit';
 import { LodName, OwnPlate, Plumb, Version } from './ui/Logo';
@@ -76,7 +76,7 @@ export const nav = (...parts: string[]) => { location.hash = '/' + parts.filter(
 /** AI help stands on a page of its own, ai.html. The browser lets only that page connect to the AI services, so the rest of Lod cannot send anything. */
 const AI_PAGE = /\/ai\.html$/.test(location.pathname);
 /** Opens its first page, one of its tasks, or a task with one topic ticked. */
-export async function openAi(id: string, task = '', topic = '') { if (!await flush()) { alert('The storage of your browser is not answering, so AI help cannot open this assessment. Save a copy to a file first. Then close other tabs with Lod and reload the page.'); return; } location.assign(`ai.html#/${['c', id, 'ai', task, topic].filter(Boolean).join('/')}`); }
+export async function openAi(id: string, task = '', topic = '') { if (!await flush()) { alert('This assessment could not be saved, so AI help cannot open it. Save a copy to a file first. Then close other tabs with Lod and reload the page.'); return; } location.assign(`ai.html#/${['c', id, 'ai', task, topic].filter(Boolean).join('/')}`); }
 
 function useTheme() { useLook(); const dark = isDark(); return [dark ? 'dark' : 'light', () => setMode(dark ? 'light' : 'dark')] as const; }
 
@@ -91,11 +91,12 @@ function useIdleLock() {
 }
 const Bar = () => <header className="top"><a className="brand" href="#/"><LodName size={30} /><Version /></a><OwnPlate /><span className="grow" /><a href="#/look">Appearance</a></header>;
 
+const Reserve = () => <div className="notice info" role="status">The main storage of your browser is not answering. Lod uses its second copy, and your work is saved there. Assessments that have no second copy yet are not shown, but they are still on this device. To get them back, close all other tabs with Lod, close the browser completely and open it again.</div>;
 const Waiting = () => <><h1>Your browser is slow to answer</h1>
   <p className="lead">Lod cannot reach the storage where your assessments are kept. It keeps trying, and opens as soon as it gets an answer.</p>
   <Panel title="What you can do"><ol><li>Close all other tabs and windows with Lod, and try again.</li><li>If that does not help, close the browser completely and open it again. On a phone, restart the phone.</li></ol>
     <p><b>Do not clear the data of this site.</b> Your assessments are stored there.</p>
-    <div className="row gap"><Btn kind="primary" onClick={() => location.reload()}>Try again</Btn><Btn onClick={openWithout}>Open without my assessments</Btn></div></Panel></>;
+    <div className="row gap"><Btn kind="primary" onClick={() => location.reload()}>Try again</Btn><Btn onClick={openCopies}>Open without my assessments</Btn></div><p className="small soft gap">You can start new work without them, and it is saved. It is put together with your other assessments when the storage answers.</p></Panel></>;
 
 export default function App() {
   const s = useStore();
@@ -119,7 +120,7 @@ export default function App() {
 function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: string; sub?: string; mode?: string; theme: string; toggle: () => void }) {
   const ev = useMemo(() => evaluate(c), [c]);
   const st = useMemo(() => steps(c, ev), [c, ev]);
-  const { storageError, guarded } = useStore(), secure = !!guarded[c.id];
+  const { storageError, guarded, reserve } = useStore(), secure = !!guarded[c.id];
   const up: ViewProps['up'] = (fn, log, undo) => updateCase(c.id, fn, log, undo);
   const go: ViewProps['go'] = (v, s, m) => nav('c', c.id, v, s ?? '', s && m ? m : '');
   const [exp, setExp] = useState(false), [pw, setPw] = useState(false), [find, setFind] = useState(false);
@@ -147,7 +148,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
     <PasswordDialog c={c} open={pw} onClose={() => setPw(false)} />
     <Find all={spots} open={find} setOpen={setFind} />
     <main className={'page' + (wide ? ' wide' : '')} id="main" ref={main} tabIndex={-1}>
-      {storageError && <div className="notice bad" role="alert">{storageError}</div>}
+      {storageError && <div className="notice bad" role="alert">{storageError}</div>}{reserve && !storageError && <Reserve />}
       {tool && <button className="link back" onClick={() => go('checks')}>← {step?.sections.some(x => x.view === 'testing') ? 'Other checks' : 'Extra checks'}</button>}
       {!step && !['overview', 'partner', 'fill', 'evidence', 'ai'].includes(view) && <button className="link back" onClick={() => history.back()}>← Back</button>}
       <Guard key={view} c={c}><V c={c} ev={ev} up={up} go={go} sub={sub} mode={mode} /></Guard>
@@ -195,7 +196,7 @@ function Home() {
       <div className="row"><Btn kind="accent" onClick={() => setNew(true)}>Start an assessment</Btn><Btn onClick={demo}>Look at an example</Btn><Btn onClick={() => setImp(true)}>Open a saved file</Btn></div></div>
       <div className="hang" aria-hidden="true"><Plumb size={190} /></div></div></div>
     <div className="page home">
-      {s.storageError && <div className="notice bad">{s.storageError}</div>}
+      {s.storageError && <div className="notice bad">{s.storageError}</div>}{s.reserve && !s.storageError && <Reserve />}
       {s.broken.map(b => <div key={b.id} className="notice bad"><b>One assessment is damaged and cannot be opened.</b> Your other assessments are not affected. <div className="row gap"><Btn small onClick={() => download(new Blob([JSON.stringify({ lod: 1, encrypted: false, case: b.raw }, null, 1)], { type: 'application/json' }), `damaged_${b.id}.lod.json`)}>Save what is left to a file</Btn><Btn small kind="danger" onClick={() => { if (confirm('Delete the damaged assessment from this computer? This cannot be undone.')) deleteCase(b.id); }}>Delete it</Btn></div></div>)}
       {cases.length + shut.length > 0 && <><h2>Your assessments</h2><div className="cases">{cases.map(c => { const ev = evaluate(c), v = VERDICT[ev.verdict], nx = nextStep(c, ev); const scope = ev.states.filter(x => x.inScope); const od = c.actions.filter(a => overdueDays(a) > 0).length;
         return <article key={c.id} className="case">
