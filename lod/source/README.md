@@ -20,7 +20,7 @@ The Overview always names the one thing to do next. On wide screens the steps ha
 
 ## Topics, sub-topics and questions
 
-Each of the 14 topics is split into sub-topics with three or four short questions. Each question has points to follow up and what a good answer looks like. A sub-topic also says whom to ask, what to see, the warning signs, and what to expect at five levels of maturity. The answers support the ratings and never change them, but a high rating against weak answers has to be explained. The texts are in `src/data/deep`, one file per topic. See `docs/DESIGN.md`.
+Each of the 15 topics is split into sub-topics with three or four short questions. Each question has points to follow up and what a good answer looks like. A sub-topic also says whom to ask, what to see, the warning signs, and what to expect at five levels of maturity. The answers support the ratings and never change them, but a high rating against weak answers has to be explained. The texts are in `src/data/deep`, one file per topic. See `docs/DESIGN.md`.
 
 ## Analysis
 
@@ -71,7 +71,7 @@ Audit reports and management letters (PDF, scan or photo, in English) can be upl
 ## What it does
 
 - **Basic requirements gate.** A failed requirement means rejection, whatever else is found.
-- **126 controls in 14 domains**, each tagged with its authority (law, agreement, donor rule, donor guidance, own methodology or good practice) and its source. 19 floor controls, 19 critical, 88 standard; 16 extended controls apply at high or very high context risk, or when the controller chooses.
+- **135 controls in 15 domains**, each tagged with its authority (law, agreement, donor rule, donor guidance, own methodology or good practice) and its source. 19 floor controls, 19 critical, 97 standard; 16 extended controls apply at high or very high context risk, or when the controller chooses.
 - **Ratings capped by evidence.** Design and operating effectiveness are rated separately; the effective rating is the lower of the two, capped by the evidence status.
 - **Weakest-link conclusions.** A floor or critical control at 1 makes a domain inadequate; averages are shown for information only.
 - **Readiness checks** that must all pass before any positive recommendation. Negative conclusions and escalation are possible at any stage.

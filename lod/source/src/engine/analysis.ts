@@ -10,7 +10,7 @@ import type { Case } from './types';
 export const AREA_TYPES: { id: string; label: string; topics: string[] }[] = [
   { id: 'money', label: 'Money and purchasing', topics: ['S', 'F', 'B', 'P'] },
   { id: 'governance', label: 'Governance and control', topics: ['O', 'M', 'A'] },
-  { id: 'people', label: 'People and safeguarding', topics: ['H', 'T'] },
+  { id: 'people', label: 'People and safeguarding', topics: ['H', 'W', 'T'] },
   { id: 'integrity', label: 'Integrity and sanctions', topics: ['C'] },
   { id: 'delivery', label: 'Delivery and assets', topics: ['V', 'L'] },
   { id: 'law', label: 'Data and legal duties', topics: ['D', 'R'] },
@@ -46,7 +46,7 @@ const noProof = (): Record<Proof, number> => ({ verified: 0, partly: 0, asserted
 
 export function analyse(c: Case, ev: Evaluation): Analysis {
   const topics = DOMAINS.flatMap((d): TopicAnalysis[] => {
-    const own = ev.states.filter(s => s.ctrl.domain === d.code && s.inScope), res = ev.domains.find(x => x.code === d.code)!;
+    const own = ev.states.filter(s => s.ctrl.domain === d.code && s.inScope), res = ev.domains.find(x => x.code === d.code); if (!res) return [];
     const subs = areasOf(c).filter(a => a.domain === d.code).map(a => ({ a, s: deepState(c, a) })).filter(x => deepInScope(ev, x.a) || x.s.answered > 0);
     if (!own.length && !subs.some(x => x.s.answered)) return [];
     const done = own.filter(s => s.status !== 'unaddressed'), rated = own.filter(s => s.status === 'rated'), proof = noProof();

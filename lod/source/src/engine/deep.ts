@@ -38,7 +38,7 @@ const retired = import.meta.glob<string>('../data/old/*.txt', { eager: true, que
 const MERGED: Record<string, string> = { 'H-need': 'H-post', 'H-tor': 'H-post', 'H-advert': 'H-post', 'H-shortlist': 'H-choose', 'H-interview': 'H-choose', 'H-select': 'H-choose' };
 let first: DeepArea[] | null = null;
 const firstSet = () => first ??= DOMAINS.flatMap(d => [...parseDeep(d.code, retired[`../data/old/${d.code}.txt`] ?? '', true), ...parseDeep(d.code, files[`../data/deep/${d.code}.txt`] ?? '', true)])
-  .filter(a => !Object.values(MERGED).includes(a.id)).map(a => ({ ...a, controls: a.controls.filter(x => !CONTROL[x]?.since), home: a.home.filter(x => !CONTROL[x]?.since) }));
+  .filter(a => !Object.values(MERGED).includes(a.id)).filter(a => a.controls.some(x => !CONTROL[x]?.since)).map(a => ({ ...a, controls: a.controls.filter(x => !CONTROL[x]?.since), home: a.home.filter(x => !CONTROL[x]?.since) }));
 /** The sub-topics an assessment uses. */
 export const areasOf = (c: Case): DeepArea[] => newQuestions(c) ? DEEP : firstSet();
 export const areaOf = (c: Case, id: string): DeepArea | undefined => newQuestions(c) ? DEEP_AREA[id] : firstSet().find(a => a.id === id);

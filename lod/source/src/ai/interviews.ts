@@ -22,9 +22,9 @@ export function talkTopics(c: Case, ev: Evaluation, all: boolean): Topic[] {
 
 /** Topics that a role usually knows about. */
 const KNOWS: [RegExp, string][] = [
-  [/\bhr\b|human resource|personnel|people (and|&) culture|recruit|payroll/i, 'HT'], [/procure|purchas|tender|buyer|supply/i, 'PLC'], [/financ|account|cashier|treasur|\bcfo\b|bookkeep|budget/i, 'FBPA'],
-  [/director|\bceo\b|board|chair|secretary.general|country representative/i, 'OSCA'], [/program|project|field|monitor|\bmel\b|\bm&e\b|evaluat/i, 'VMS'], [/logist|asset|warehouse|store|fleet|driver/i, 'LP'],
-  [/\bit\b|\bict\b|system admin|data protect/i, 'D'], [/audit/i, 'AF'], [/safeguard|gender|\bseah?\b|complaint/i, 'T'], [/complian|legal|integrity|risk/i, 'CRM'], [/new hire|recent hire|staff member|employee/i, 'HT']];
+  [/\bhr\b|human resource|personnel|people (and|&) culture|recruit|payroll/i, 'HWT'], [/procure|purchas|tender|buyer|supply/i, 'PLC'], [/financ|account|cashier|treasur|\bcfo\b|bookkeep|budget/i, 'FBPA'],
+  [/director|\bceo\b|board|chair|secretary.general|country representative/i, 'OSCAW'], [/program|project|field|monitor|\bmel\b|\bm&e\b|evaluat/i, 'VMS'], [/logist|asset|warehouse|store|fleet|driver/i, 'LP'],
+  [/\bit\b|\bict\b|system admin|data protect/i, 'D'], [/audit/i, 'AF'], [/safeguard|gender|\bseah?\b|complaint/i, 'T'], [/complian|legal|integrity|risk/i, 'CRM'], [/new hire|recent hire|staff member|employee|staff rep|union/i, 'HWT']];
 export const topicsFor = (roles: string[]): Set<string> => new Set(roles.flatMap(r => KNOWS.filter(([re]) => re.test(r)).flatMap(([, t]) => [...t])));
 
 /** Two people with the same role on the same day get a number, so that each stays a source of its own. */

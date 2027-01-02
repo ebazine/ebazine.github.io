@@ -35,6 +35,8 @@ export function contextResult(c: Case): ContextResult {
   return { complete, rated, unknown, index, computed, level: overridden ? (o.level as ContextLevel) : computed, overridden, overrideInvalid };
 }
 
+/** The area on working culture and leadership. */
+export const CULTURE = 'W';
 // ── Scope ─────────────────────────────────────────────────────────────
 export const isExtendedDepth = (c: Case) => {
   if (c.engagement.depthChoice === 'extended') return true;
@@ -51,6 +53,7 @@ export function moduleOn(c: Case, key: string): boolean {
     case 'procurement': return m.procurement;
     case 'mobile': return m.mobile;
     case 'delivery': return m.delivery;
+    case 'culture': return m.culture === 'yes' || m.culture === 'full' && c.engagement.type === 'full';
     default: return false;
   }
 }
@@ -179,13 +182,15 @@ export function domainResult(code: string, c: Case, states = allStates(c)): Doma
     computed: 'notInScope', conclusion: 'notInScope', overridden: false, reasons: [],
   };
   const m = c.method, why = r.reasons;
+  // Working culture is for the dialogue with the partner. Weak ratings there are told, but never fail the area.
+  const talk = code === CULTURE;
   const standardRated = rated.filter(x => !strict(x));
   const standardLow = standardRated.filter(x => x.short).length;
   const low = s.some(x => x.need === 2) ? 'below the level needed' : 'at 2 or below';
   let k: Conclusion;
   if (!r.inScope) k = 'notInScope';
   else if (!r.addressed) k = 'notStarted';
-  else if (r.strictFail1.length || (r.rated >= 3 && (r.lowShare as number) >= m.inadequateShare)) {
+  else if (r.strictFail1.length || (!talk && r.rated >= 3 && (r.lowShare as number) >= m.inadequateShare)) {
     k = 'inadequate';
     if (r.strictFail1.length) why.push(`Floor or critical control rated 1: ${r.strictFail1.join(', ')}`);
     else why.push(`${Math.round((r.lowShare as number) * 100)}% of rated controls ${low}`);
@@ -204,6 +209,7 @@ export function domainResult(code: string, c: Case, states = allStates(c)): Doma
     if (r.notProvided) why.push(`${r.notProvided} control(s) without evidence`);
     if (r.scope) why.push(`${r.scope} control(s) not tested (scope limitation)`);
     if (r.strictNT.length) why.push(`Operating effectiveness not yet testable: ${r.strictNT.join(', ')}`);
+    if (talk && why.length) why.push('For the dialogue; does not decide the recommendation');
     k = why.length ? 'conditions' : 'adequate';
   }
   r.computed = k; r.conclusion = k;
@@ -214,10 +220,13 @@ export function domainResult(code: string, c: Case, states = allStates(c)): Doma
   return r;
 }
 
-export const allDomains = (c: Case, states = allStates(c)) => DOMAINS.map(d => domainResult(d.code, c, states));
+/** An assessment made before the area on working culture does not know it. */
+export const allDomains = (c: Case, states = allStates(c)) => DOMAINS.filter(d => d.code !== CULTURE || c.engagement.modules.culture).map(d => domainResult(d.code, c, states));
 
+/** Once the area on working culture is done, it does not weigh in the overall conclusion, unless a person has overridden its own conclusion. */
+export const weighs = (d: DomainResult) => d.code !== CULTURE || d.overridden || !['conditions', 'cannotAssess'].includes(d.conclusion);
 export function overallConclusion(domains: DomainResult[]): Conclusion {
-  const live = domains.filter(d => d.conclusion !== 'notInScope');
+  const live = domains.filter(d => d.conclusion !== 'notInScope' && weighs(d));
   if (!live.length) return 'notStarted';
   for (const k of SEVERITY_ORDER) if (live.some(d => d.conclusion === k)) {
     if (k === 'notStarted') return live.every(d => d.conclusion === 'notStarted') ? 'notStarted' : 'incomplete';

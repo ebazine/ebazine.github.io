@@ -17,7 +17,7 @@ describe('analysis of the review', () => {
   it('counts the same as the engine', () => {
     const c = demoCase(), ev = evaluate(c), a = analyse(c, ev), scope = ev.states.filter(s => s.inScope), rated = scope.filter(s => s.status === 'rated');
     expect(a.controls).toBe(scope.length); expect(a.rated).toBe(rated.length); expect(a.topics.flatMap(t => t.counts).reduce((x, y) => x + y, 0)).toBe(rated.length);
-    expect(Object.values(a.proof).reduce((x, y) => x + y, 0)).toBe(a.controlsDone); expect(a.questionsDone).toBe(6);
+    expect(Object.values(a.proof).reduce((x, y) => x + y, 0)).toBe(a.controlsDone); expect(a.questionsDone).toBe(9);
     for (const k of ['share', 'even'] as const) expect(a.types.reduce((x, t) => x + t[k], 0)).toBeCloseTo(1);
     expect(a.text.join(' ')).not.toMatch(/NaN|undefined|null/);
   });

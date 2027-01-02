@@ -19,7 +19,7 @@ describe('the questions', () => {
   it('name no sheets that do not exist, and are short', () => {
     for (const { was, ...c } of CONTROLS) { expect(JSON.stringify(c), c.id).not.toMatch(/\bsheet\)|(AUDITS|TESTING|FORWARDING) sheet|BUDGET_SCREEN|CORRUPTION_MAP/); if (c.parts) { expect(new Set(c.parts.map(p => p.key)).size).toBe(c.parts.length); expect(c.parts.every(p => p.text)).toBe(true); } }
     const words = CONTROLS.map(c => c.question.split(/\s+/).length); expect(Math.max(...words)).toBeLessThanOrEqual(27);
-    expect(DEEP.flatMap(a => a.qs).length).toBeLessThan(399); expect(DEEP.flatMap(a => a.qs).every(q => !q.q.includes('~'))).toBe(true);
+    expect(DEEP.filter(a => a.domain !== 'W').flatMap(a => a.qs).length).toBeLessThan(399); expect(DEEP.flatMap(a => a.qs).every(q => !q.q.includes('~'))).toBe(true);
   });
 });
 
@@ -58,7 +58,7 @@ describe('an assessment made with the first questions', () => {
     const c = old(), said = Object.values(c.deep!).flatMap(d => [d.note, ...Object.values(d.a).map(x => x.note)]).filter(Boolean); expect(said.length).toBeGreaterThan(3);
     deepOf(c, 'F-reconcile').a[areasOf(c).find(a => a.id === 'F-reconcile')!.qs[1].key] = { v: 'weak', note: 'Kept under its question' };
     moveOn(c); expect(c.questions).toBe(2); for (const s of said) expect(JSON.stringify(c.deep)).toContain(JSON.stringify(s).slice(1, -1)); expect(Object.keys(c.deep!).every(k => DEEP.some(a => a.id === k))).toBe(true);
-    expect(evaluate(c).states).toHaveLength(126); const again = JSON.stringify(c); moveOn(c); expect(JSON.stringify(c)).toBe(again);
+    expect(evaluate(c).states).toHaveLength(135); const again = JSON.stringify(c); moveOn(c); expect(JSON.stringify(c)).toBe(again);
     const s = analyse(c, evaluate(c)); expect(s.questionsDone).toBe(1);
   });
   it('asks the new controls in every appraisal', () => { const c = newCase({ type: 'full' }); for (const id of ['O.12', 'O.13', 'F.24', 'F.25', 'D.07', 'B.10']) expect(applies(CONTROL[id], c), id).toBe(true); });

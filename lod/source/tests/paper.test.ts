@@ -29,8 +29,8 @@ describe('the pages', () => {
   });
   it('keep their place: forms already printed stay readable', () => {
     // If this fails, printed forms can no longer be read. Update the number only when that is intended.
-    // The page with the OECD DAC types came in version 3.1; “The basics” changed in 5.6, when three types were taken away; all other pages are as in 3.0.
-    expect(hash(pages.filter(p => p.ids[0] !== TYPES).map(p => signature(layout(p))).join())).toBe(SIGN);
+    // The page with the OECD DAC types came in version 3.1; “The basics” changed in 5.6, when three types were taken away; all other pages are as in 3.0. The pages on working culture came in 5.11.
+    expect(hash(pages.filter(p => p.ids[0] !== TYPES && !p.ids[0]?.startsWith('W.')).map(p => signature(layout(p))).join())).toBe(SIGN);
   });
   it('for one assessment hold only its own questions, and can leave out what is answered', () => {
     const c = newCase({ type: 'followup' }), scope = CONTROLS.filter(x => controlState(x, c).inScope).map(x => x.id);

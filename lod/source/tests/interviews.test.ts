@@ -18,7 +18,7 @@ const key = (c = fresh()) => talkTopics(c, evaluate(c), true).flatMap(t => t.ite
 
 describe('interview notes', () => {
   it('suggests topics from the role', () => {
-    expect([...topicsFor(['HR officer'])]).toEqual(['H', 'T']); expect(topicsFor(['Procurement officer'])).toContain('P'); expect(topicsFor(['Finance manager']).has('H')).toBe(false); expect(topicsFor(['']).size).toBe(0);
+    expect([...topicsFor(['HR officer'])]).toEqual(['H', 'W', 'T']); expect(topicsFor(['Procurement officer'])).toContain('P'); expect(topicsFor(['Finance manager']).has('H')).toBe(false); expect(topicsFor(['']).size).toBe(0);
   });
   it('gives each interview its own title and takes the names out', () => {
     const t = { role: 'HR officer', date: '2026-11-03', name: 'Anna Berg' }; expect(talkTitles([t, t])).toEqual([HR, `${HR} (2)`]);

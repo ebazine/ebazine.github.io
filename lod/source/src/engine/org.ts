@@ -37,7 +37,7 @@ export const PRACTICE: Record<Practice, { label: string; text: string }> = {
 const ORDER: Practice[] = ['essential', 'standard', 'advanced'];
 
 /** Controls whose form may follow the size of the organisation. All others protect money, people or the law directly, or are a condition of the agreement. */
-export const SCALES = new Set('O.02 O.06 O.10 O.12 M.01 M.02 M.03 M.04 M.06 M.07 F.01 F.07 F.22 F.24 P.01 P.03 P.05 P.07 P.09 L.02 L.03 H.06 H.08 H.09 H.10 A.05 B.04 B.06 B.09 C.02 C.06 C.10 T.04 T.07 T.08 D.03 D.07 V.01 V.05 V.06 V.07'.split(' '));
+export const SCALES = new Set('O.02 O.06 O.10 O.12 M.01 M.02 M.03 M.04 M.06 M.07 F.01 F.07 F.22 F.24 P.01 P.03 P.05 P.07 P.09 L.02 L.03 H.06 H.08 H.09 H.10 A.05 B.04 B.06 B.09 C.02 C.06 C.10 T.04 T.07 T.08 D.03 D.07 V.01 V.05 V.06 V.07 W.01 W.02 W.03 W.04 W.05 W.06 W.07 W.09'.split(' '));
 /** Nothing can stand in for these, or for what the law asks. */
 export const ABSOLUTE = new Set('S.04 A.04 B.07 C.05 C.07 T.01 T.02 T.06'.split(' '));
 export const canReplace = (x: Control) => x.authority !== 'Law' && !ABSOLUTE.has(x.id);

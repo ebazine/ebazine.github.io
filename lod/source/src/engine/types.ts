@@ -136,7 +136,7 @@ export interface Case {
   engagement: {
     type: EngType | ''; date: string; periodFrom: string; periodTo: string; controller: string; programmeOfficer: string; reviewer: string;
     overlay: 'Rwanda' | 'None'; simplifiedGround: string; depthChoice: 'auto' | 'extended';
-    modules: { forwarding: '' | 'yes' | 'no'; procurement: boolean; mobile: boolean; delivery: boolean; mfi: boolean };
+    modules: { forwarding: '' | 'yes' | 'no'; procurement: boolean; mobile: boolean; delivery: boolean; mfi: boolean; /** Working culture and leadership: 'full' means only in a full appraisal. Left out in assessments made before version 5.11, which do not have it. */ culture?: 'full' | 'yes' | 'no' };
   };
   partner: { name: string; acronym: string; type: string; legalForm: string; country: string; regNo: string; ownership: string; leaders: string; history: string; regulator: string };
   contribution: { title: string; number: string; strategy: string; supportForm: string; template: string; ceiling: number | null; currency: string; period: string; partnerIncome: number | null; donorAnnual: number | null };

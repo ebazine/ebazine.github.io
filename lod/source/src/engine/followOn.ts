@@ -7,7 +7,7 @@ import type { Case } from './types';
 
 export function followOn(c: Case, ev: Evaluation): Case {
   const n = structuredClone(c), fresh = newCase();
-  n.id = fresh.id; n.status = 'draft'; n.finalised = null; n.createdAt = n.updatedAt = now(); n.questions = 2;
+  n.id = fresh.id; n.status = 'draft'; n.finalised = null; n.createdAt = n.updatedAt = now(); n.questions = 2; n.engagement.modules.culture = 'full';
   for (const [k, r] of Object.entries(n.ratings)) {
     // A spot check in between rates no controls, so the rating before it still is the last one.
     const last = ev.states.find(x => x.ctrl.id === k)?.effective ?? r.previous ?? null;

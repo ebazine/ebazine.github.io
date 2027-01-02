@@ -152,7 +152,13 @@ Version 5.7 made AI help and navigation easier to reach.
 - `parts` are answered yes, partly, no or not relevant. A `must` part caps the rating at 2 (no) or 3 (partly).
 - Key controls have `paper` and `practice` instead of sharing `levels`, and `last`, a real case to ask for. `unit` says what a test counts.
 - `sampleFor` suggests how many to test. `speaksAgainst` lists what needs a written reason. Neither changes a rating.
-- There is room for 126 controls on the paper form, and all are used. One more needs a new code for the page.
+- The first 126 controls have a place each in the code of a paper page. Later ones (from `W.01`) travel as a page of basics whose first number is 2, with four bits for each control: there is room for 15, and 9 are used. Add new controls last in `library.json`, and never mix the two kinds on a page.
+
+## Working culture and leadership
+
+- Topic `W`, nine controls marked `since: 3` and switched on by `engagement.modules.culture`: `full` (new assessments: only in a full appraisal), `yes` or `no`. It is absent in assessments made before 5.11. Their fingerprint, scope and list of topics stay the same, and `allDomains` leaves the topic out for them.
+- It is good practice for the dialogue with the partner. `domainResult` never calls it inadequate, and `weighs` keeps it out of the overall conclusion and the reasons once it is finished. An override by a person does count.
+- A weak `W.08` (bullying and harassment) gives the red flag `culture:harm`, which needs a decision.
 
 ## Paper form
 

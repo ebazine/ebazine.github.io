@@ -1,5 +1,5 @@
 // Exceptions register, readiness checks, verdict, outputs and the decision summary.
-import { allDomains, allStates, CONCLUSION_LABEL, contextNeeded, contextResult, gateNeeded, overallConclusion, type Conclusion, type CtrlState, type DomainResult } from './assess';
+import { allDomains, allStates, CONCLUSION_LABEL, contextNeeded, contextResult, gateNeeded, overallConclusion, weighs, type Conclusion, type CtrlState, type DomainResult } from './assess';
 import { ACTION_TYPES, CLOSED, CONTEXT_FACTORS, ELIGIBILITY, engType, GATE, MUSTS, PAYROLL_TESTS } from './defaults';
 import { orgLabel, orgType, supportLabel, supportType } from './dac';
 import { CONTROL, DOMAIN, newQuestions } from './library';
@@ -30,6 +30,10 @@ export function exceptions(c: Case, states: CtrlState[] = allStates(c)): Excepti
     if (at('finance')?.filled === 0) out.push({ id: 'org:finance', view: 'org', source: 'Organisation', text: 'Nobody is in post in finance', weight: 'high', controls: ['O.08', 'F.16'], condition: org.vacant });
     for (const [id, name] of [['lead', 'management'], ['finance', 'finance']]) if (at(id)?.vacant && at(id)!.filled && !org.vacant.trim()) out.push({ id: `org:vacant:${id}`, view: 'org', source: 'Organisation', text: `A post in ${name} is vacant, and it is not recorded who does the work`, weight: 'medium', controls: ['O.08'] });
   }
+  // A weak answer on harassment does not decide the recommendation, but somebody has to take a stand on it.
+  const harm = states.find(s => s.ctrl.id === 'W.08' && s.status === 'rated'), h = c.ratings['W.08'];
+  if (harm && ([h.design, h.oe].some(x => typeof x === 'number' && x <= 2) || harm.partCap === 2)) out.push({ id: 'culture:harm', view: 'controls', sub: 'W.08', source: 'Working culture', text: 'Staff do not have a safe way to deal with bullying or harassment', weight: 'high', controls: ['W.08'], condition: h.observation.trim() });
+  if (harm && (harm.effective as number) <= 2 && Math.min(c.ratings['W.08'].design ?? 5, c.ratings['W.08'].oe === 'nt' ? 5 : c.ratings['W.08'].oe ?? 5) <= 2) out.push({ id: 'culture:harm', view: 'controls', sub: 'W.08', source: 'Working culture', text: 'Staff do not have a safe way to deal with bullying or harassment', weight: 'high', controls: ['W.08'], condition: c.ratings['W.08'].observation.trim() });
   const fw = forwardingTree(c);
   if (fw.mismatch) add('fwd:mismatch', 'forwarding', 'Forwarding', fw.mismatch, 'high');
   if (fw.unclassified) add('fwd:unclassified', 'forwarding', 'Forwarding', `${fw.unclassified} recipient(s) not yet classified`);
@@ -202,10 +206,10 @@ export function evaluate(c: Case): Evaluation {
   else if (overall === 'inadequate') { v = appraisal ? 'NOT_RECOMMENDED' : 'UNSATISFACTORY'; reasons.push(...domains.filter(d => d.conclusion === 'inadequate').map(d => `${DOMAIN[d.code].name}: ${d.reasons.join('; ') || 'overridden as inadequate'}`)); }
   else if (overall === 'notStarted') v = 'NOT_STARTED';
   else if (!ready) { v = 'INCOMPLETE'; reasons.push(...checks.filter(x => !x.ok).map(x => `${x.label}: ${x.detail}`)); }
-  else if (overall === 'cannotAssess') { v = appraisal ? 'CANNOT_CONCLUDE' : 'INCONCLUSIVE'; reasons.push(...domains.filter(d => d.conclusion === 'cannotAssess').map(d => `${DOMAIN[d.code].name}: ${d.reasons.join('; ')}`)); }
+  else if (overall === 'cannotAssess') { v = appraisal ? 'CANNOT_CONCLUDE' : 'INCONCLUSIVE'; reasons.push(...domains.filter(d => d.conclusion === 'cannotAssess' && weighs(d)).map(d => `${DOMAIN[d.code].name}: ${d.reasons.join('; ')}`)); }
   else if (overall === 'conditions' || (appraisal ? conditionsIssued : openActions)) {
     v = appraisal ? 'CONDITIONAL' : 'SATISFACTORY_ACTIONS';
-    reasons.push(...domains.filter(d => d.conclusion === 'conditions').map(d => `${DOMAIN[d.code].name}: ${d.reasons.join('; ') || 'overridden'}`));
+    reasons.push(...domains.filter(d => d.conclusion === 'conditions' && weighs(d)).map(d => `${DOMAIN[d.code].name}: ${d.reasons.join('; ') || 'overridden'}`));
     if (conditionsIssued || openActions) reasons.push('Open conditions or actions are recorded');
   } else v = appraisal ? 'APPROVE' : 'SATISFACTORY';
   const decided = c.findings.filter(f => f.severity === 'Critical' && findingOpen(c, f) && decisionRecorded(f));

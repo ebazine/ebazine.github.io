@@ -20,6 +20,9 @@ export const KINDS = ['cover', 'basics', 'docs', 'gate', 'context', 'controls', 
 /** Pages for sub-topics came later and have no number of their own: they travel as a controls page whose first control is 127. */
 export type Kind = (typeof KINDS)[number] | 'deep';
 const DEEP_MARK = 127;
+/** There is room for 126 controls in the code of a page. Those that came later travel as a page of basics whose first number is 2, four bits for each control. */
+const FIRST_ROOM = 126, LATER = 2;
+const later = (id: string) => CONTROLS.findIndex(c => c.id === id) - FIRST_ROOM + 1;
 export interface Desc { kind: Kind; ids: string[] }
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -246,7 +249,9 @@ function crc16(bits: number[]) { let c = 0xffff; for (const b of bits) { const x
 const push = (a: number[], v: number, n: number) => { for (let i = n - 1; i >= 0; i--) a.push((v >>> i) & 1); };
 const take = (a: number[], at: number, n: number) => a.slice(at, at + n).reduce((s, b) => s * 2 + b, 0);
 export function encode(d: Desc, tag: number): number[] {
-  const b: number[] = [], far = d.kind === 'deep'; push(b, KINDS.indexOf(d.kind === 'deep' ? 'controls' : d.kind), 3);
+  const b: number[] = [], far = d.kind === 'deep';
+  if (d.kind === 'controls' && later(d.ids[0]) > 0) { push(b, KINDS.indexOf('basics'), 3); push(b, LATER, 7); for (let i = 0; i < 3; i++) push(b, d.ids[i] ? later(d.ids[i]) : 0, 4); push(b, 0, 2); push(b, signature(layout(d)), 12); push(b, tag, 12); push(b, crc16(b), 16); return b; }
+  push(b, KINDS.indexOf(d.kind === 'deep' ? 'controls' : d.kind), 3);
   if (far) { push(b, DEEP_MARK, 7); push(b, DEEP.findIndex(a => a.id === d.ids[0]) * 8 + Number(d.ids[1]), 14); }
   else for (let i = 0; i < 3; i++) push(b, d.ids[i] === TYPES ? 1 : d.ids[i] ? CONTROLS.findIndex(c => c.id === d.ids[i]) + 1 : 0, 7);
   push(b, signature(layout(d)), 12); push(b, tag, 12); push(b, crc16(b), 16); return b;
@@ -255,6 +260,10 @@ export type Decoded = { desc: Desc; tag: number } | 'outdated' | null;
 export function decode(b: number[]): Decoded {
   if (b.length !== CODE.bits || crc16(b.slice(0, 48)) !== take(b, 48, 16)) return null;
   const kind = KINDS[take(b, 0, 3)], idx = [3, 10, 17].map(i => take(b, i, 7)).filter(Boolean);
+  if (kind === 'basics' && take(b, 3, 7) === LATER) {
+    const ids = [10, 14, 18].map(i => take(b, i, 4)).filter(Boolean).map(i => CONTROLS[FIRST_ROOM + i - 1]?.id), desc: Desc = { kind: 'controls', ids };
+    return ids.length && ids.every(Boolean) && signature(layout(desc)) === take(b, 24, 12) ? { desc, tag: take(b, 36, 12) } : 'outdated';
+  }
   const second = kind === 'basics' && idx.length === 1 && idx[0] === 1;
   if (!second && (kind === 'controls') !== idx.length > 0) return null;
   let far: Desc | undefined;
@@ -267,7 +276,7 @@ export function decode(b: number[]): Decoded {
 /** As many controls on a page as fit, at most three. */
 export function controlPages(ids: string[]): Desc[] {
   const out: Desc[] = []; let cur: string[] = [];
-  for (const id of ids) { const next = [...cur, id]; if (cur.length && (next.length > 3 || layout({ kind: 'controls', ids: next }).bottom - 8 > BOTTOM)) { out.push({ kind: 'controls', ids: cur }); cur = [id]; } else cur = next; }
+  for (const id of ids) { const next = [...cur, id]; if (cur.length && (next.length > 3 || later(cur[0]) > 0 !== later(id) > 0 || layout({ kind: 'controls', ids: next }).bottom - 8 > BOTTOM)) { out.push({ kind: 'controls', ids: cur }); cur = [id]; } else cur = next; }
   return cur.length ? [...out, { kind: 'controls', ids: cur }] : out;
 }
 

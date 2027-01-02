@@ -12,7 +12,7 @@ export function newCase(init: { type?: EngType | ''; partner?: string; controlle
     engagement: {
       type: init.type ?? '', date: today(), periodFrom: '', periodTo: '', controller: init.controller ?? '', programmeOfficer: '', reviewer: '',
       overlay: 'Rwanda', simplifiedGround: '', depthChoice: 'auto',
-      modules: { forwarding: '', procurement: false, mobile: false, delivery: false, mfi: false },
+      modules: { forwarding: '', procurement: false, mobile: false, delivery: false, mfi: false, culture: 'full' },
     },
     partner: { name: init.partner ?? '', acronym: '', type: '', legalForm: '', country: 'Rwanda', regNo: '', ownership: '', leaders: '', history: '', regulator: '' },
     contribution: { title: '', number: '', strategy: '', supportForm: '', template: '', ceiling: null, currency: 'EUR', period: '', partnerIncome: null, donorAnnual: null },
@@ -60,5 +60,6 @@ export function normalise(raw: Partial<Case>): Case {
   c.schema = 4;
   if (typeof c.id !== 'string' || !/^[\w-]+$/.test(c.id)) c.id = base.id; // the id is part of the address
   if (raw.questions === undefined) delete c.questions; // made with the first set of questions
+  if (raw.engagement?.modules?.culture === undefined) delete c.engagement.modules.culture; // made before the area on working culture
   return c;
 }

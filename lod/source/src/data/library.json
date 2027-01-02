@@ -69,6 +69,11 @@
    "code": "R",
    "name": "Country statutory compliance",
    "anchor": "Legal capacity and statutory compliance (country overlay)"
+  },
+  {
+   "code": "W",
+   "name": "Working culture & leadership",
+   "anchor": "How people are led, heard, rewarded and protected at work"
   }
  ],
  "controls": [
@@ -7007,6 +7012,429 @@
     "question": "Are EBM receipts obtained for purchases, VAT exemptions or refunds for donor-funded activities pursued, and non-recoverable VAT correctly budgeted?",
     "test": "Sample purchases for EBM receipts"
    }
+  },
+  {
+   "id": "W.01",
+   "domain": "W",
+   "title": "Leadership that people trust",
+   "question": "Do leaders lead fairly, and does anyone follow up how they lead?",
+   "evidence": "What is expected of managers, in writing; the director's last appraisal; feedback from staff on managers; staff turnover by team",
+   "levels": [
+    "Leaders rule by fear or favour, and nobody can question them",
+    "Good leadership depends on the person; nobody follows it up",
+    "Expectations on managers are written, and the board appraises the director each year",
+    "Staff give feedback on managers, and it leads to training or change",
+    "Leaders are open about mistakes and change what they do; staff at all levels confirm it"
+   ],
+   "test": "Ask three staff members at different levels, one at a time: what does your manager do well, and what should change? Compare with what the director says",
+   "redFlags": "Everyone looks at the director before answering; several managers left in a short time; nobody has ever appraised the director",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P1, P5",
+   "frameworks": "COSO principles 1 and 5",
+   "fraud": "",
+   "country": "",
+   "response": "Dialogue issue",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "International good practice",
+   "beasts": [
+    "hyena-pack"
+   ],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "The board appraises the director",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Staff can give feedback on their manager"
+    },
+    {
+     "key": "p3",
+     "text": "Managers are trained to lead"
+    }
+   ],
+   "since": 3
+  },
+  {
+   "id": "W.02",
+   "domain": "W",
+   "title": "Staff surveys and dialogue",
+   "question": "Are staff asked how it is to work here, and do they have a say?",
+   "evidence": "Last staff survey, results and action plan; minutes of meetings between staff and management; how staff representatives are chosen",
+   "levels": [
+    "Staff are not asked, and hear about decisions afterwards",
+    "Meetings are held, but leaders do the talking; no survey, or nobody saw the results",
+    "Staff are asked at least every second year and see the results; staff and management meet regularly",
+    "The results lead to actions with names and dates; staff are heard before large changes",
+    "Staff help to shape the solutions; results are followed over time and reach the board"
+   ],
+   "test": "Ask two staff members what changed after the last survey. With fewer than about ten staff, an open talk led by a board member is enough",
+   "redFlags": "Results never shared; staff fear that answers can be traced; no staff representative",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P1; IC P14",
+   "frameworks": "ILO C087 and C098 (freedom to organise and to bargain)",
+   "fraud": "",
+   "country": "",
+   "response": "Dialogue issue",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "ILO conventions; international good practice",
+   "beasts": [],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "Staff are asked about their work at least every second year",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Results are shared and lead to action"
+    },
+    {
+     "key": "p3",
+     "text": "Staff and management meet, and staff may join a union"
+    }
+   ],
+   "since": 3
+  },
+  {
+   "id": "W.03",
+   "domain": "W",
+   "title": "Performance and salary talks",
+   "question": "Does everyone have a yearly talk about their work, and one about pay?",
+   "evidence": "List of talks held last year; five notes from talks; criteria for pay increases; guide for managers",
+   "levels": [
+    "No talks; pay follows who asks or who is liked",
+    "Some have a talk, which leads to nothing; pay is not discussed",
+    "All have a yearly talk about goals and feedback, and get their pay explained by known criteria",
+    "Feedback is given during the year; pay has its own talk; pay for women and men is compared",
+    "Talks go both ways and lead to change; staff find appraisal and pay fair"
+   ],
+   "test": "Take five people from the payroll. See the note from their last talk, and ask two of them how their pay was set",
+   "redFlags": "Same top mark for all; large pay rises for a few; talks dated on the same day",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P4, P5",
+   "frameworks": "ILO C100 (equal pay)",
+   "fraud": "",
+   "country": "",
+   "response": "Dialogue issue",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "International good practice",
+   "beasts": [],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "Yearly talk about goals and feedback, also for managers",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Each person's pay is discussed and explained"
+    },
+    {
+     "key": "p3",
+     "text": "Written criteria for pay increases"
+    },
+    {
+     "key": "p4",
+     "text": "Pay for women and men is compared"
+    }
+   ],
+   "since": 3
+  },
+  {
+   "id": "W.04",
+   "domain": "W",
+   "title": "Promotion and careers",
+   "question": "Are promotions decided openly and on merit?",
+   "evidence": "The last three promotions with reasons and decisions; criteria; internal notices of vacancies; women and men by level",
+   "levels": [
+    "The director picks, and nobody knows why",
+    "Some criteria exist, but are not known or not followed",
+    "Written criteria, vacancies announced inside, and the reasons noted",
+    "At least two people decide, ties are declared, and those not chosen get feedback",
+    "Staff know the ways forward, and future leaders are prepared"
+   ],
+   "test": "Follow the last three promotions from the announcement to the payroll. Look for ties to those who decided",
+   "redFlags": "Relatives or friends move up fast; a new title and higher pay without a decision; few women above the lowest level",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P4",
+   "frameworks": "",
+   "fraud": "",
+   "country": "",
+   "response": "Dialogue issue",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "International good practice",
+   "beasts": [
+    "cowbird"
+   ],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "Written criteria that staff know",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Vacancies are announced to all staff"
+    },
+    {
+     "key": "p3",
+     "text": "More than one person decides, and ties are declared"
+    }
+   ],
+   "since": 3
+  },
+  {
+   "id": "W.05",
+   "domain": "W",
+   "title": "Health and fitness benefits",
+   "question": "Do all staff have health cover, and help to stay well?",
+   "evidence": "Insurance policy and list of those covered; last payments to the insurer; rule for benefits; budget lines for benefits",
+   "levels": [
+    "No health cover, also where the law asks for it",
+    "Some staff are covered and others are not, or payments are late",
+    "All have the health cover and sick pay that the law asks for, by a written rule",
+    "The cover is wider than the law asks for, and there is support to exercise or stay fit",
+    "Illness is prevented through health checks and early support, chosen together with staff"
+   ],
+   "test": "Compare the list of insured staff with the payroll, and see receipts for the last three months",
+   "redFlags": "Deductions that never reach the insurer; field staff not covered; generous benefits only for managers; benefits charged without a budget line",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P4",
+   "frameworks": "",
+   "fraud": "",
+   "country": "",
+   "response": "Dialogue issue; where the law is broken, a condition",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "National labour law for the minimum; otherwise good practice",
+   "beasts": [],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "Health cover and sick pay as the law says, for all staff",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Benefits are written down and fair to all"
+    },
+    {
+     "key": "p3",
+     "text": "Help to stay fit, such as time, money or activities"
+    }
+   ],
+   "since": 3
+  },
+  {
+   "id": "W.06",
+   "domain": "W",
+   "title": "Workload and work-life balance",
+   "question": "Can staff do their work in reasonable hours and take their leave?",
+   "evidence": "Overtime and working hours; leave not taken; travel days per person; rule for flexible work; sick leave by team",
+   "levels": [
+    "Evenings and weekends are expected, and nobody counts the hours",
+    "Balance is talked about, but leaders' own habits say something else",
+    "Hours, overtime and leave are recorded and kept within the law; managers talk about the workload",
+    "Work is planned around peaks, and flexible work follows the same rule for all",
+    "Tasks are moved or dropped when it is too much; leaders show the way"
+   ],
+   "test": "See overtime and leave balances for the five people with the most. Ask them why, and what was done",
+   "redFlags": "One person does the work of three; much leave not taken; many on sick leave in one team; overtime nobody approved",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P4",
+   "frameworks": "ILO C156 (workers with family responsibilities)",
+   "fraud": "",
+   "country": "",
+   "response": "Dialogue issue",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "International good practice",
+   "beasts": [],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "Hours and overtime are recorded and made up for",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Managers talk about the workload with each person"
+    },
+    {
+     "key": "p3",
+     "text": "Flexible work by the same rule for all"
+    }
+   ],
+   "since": 3
+  },
+  {
+   "id": "W.07",
+   "domain": "W",
+   "title": "Psychological safety",
+   "question": "Do people dare to ask, disagree and tell about mistakes?",
+   "evidence": "Notes from a review after a project; survey results on speaking up; examples of reported mistakes; support after stress or conflict",
+   "levels": [
+    "People keep quiet, and mistakes are hidden",
+    "Some seniors speak up; bad news reaches leaders late",
+    "Staff can ask, disagree and report mistakes without being punished",
+    "Teams talk about mistakes regularly and change how they work; junior staff speak too",
+    "It is measured, and teams with low results get help"
+   ],
+   "test": "Ask three people alone, one junior and one new: when did someone last disagree with a leader, and what happened then? Do not write down who said what",
+   "redFlags": "Nobody disagrees in any minutes; staff ask you not to tell what they said; someone who spoke up lost tasks or contract",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P1; IC P14",
+   "frameworks": "ISO 45003:2021 (psychological health and safety at work)",
+   "fraud": "",
+   "country": "",
+   "response": "Dialogue issue",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "ISO 45003:2021; international good practice",
+   "beasts": [
+    "hyena-pack"
+   ],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "Mistakes can be told without punishment",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Leaders ask for other views"
+    },
+    {
+     "key": "p3",
+     "text": "Someone to talk to after stress, conflict or a hard event"
+    }
+   ],
+   "since": 3
+  },
+  {
+   "id": "W.08",
+   "domain": "W",
+   "title": "Bullying, harassment and discrimination",
+   "question": "Is bullying and harassment at work prevented, and are cases handled safely?",
+   "evidence": "Policy; what staff were told and when; number of cases and time taken, without names; guide for those who look into cases",
+   "levels": [
+    "No rule; those who complain are left alone or moved",
+    "A policy exists, but staff do not know it, and managers handle cases as they see fit",
+    "Staff know the rule and whom to turn to; cases are looked into quickly, fairly and in confidence",
+    "More than one way to report, also about the director; those who report are protected and followed up",
+    "Risks are prevented together with staff; numbers and lessons reach the board without names"
+   ],
+   "test": "Ask three staff members whom they would turn to, and whether they would dare. See how the last closed case was handled, without names. Never ask anyone to tell about their own case",
+   "redFlags": "\"We have never had a case\"; the person who complained has left; the accused person looked into the case",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P1, P5; IC P14",
+   "frameworks": "ILO C190 (violence and harassment)",
+   "fraud": "",
+   "country": "",
+   "response": "Condition: a rule, and a safe way to report, within a set time",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "ILO Convention 190; international good practice",
+   "beasts": [
+    "hyena-pack",
+    "vengeful-raven"
+   ],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "A rule on bullying, sexual harassment and discrimination that staff know",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Safe ways to report, also about the director",
+     "must": true
+    },
+    {
+     "key": "p3",
+     "text": "Cases are looked into by someone without ties"
+    },
+    {
+     "key": "p4",
+     "text": "Support and protection for the person who reports"
+    }
+   ],
+   "since": 3
+  },
+  {
+   "id": "W.09",
+   "domain": "W",
+   "title": "Sharing and keeping knowledge",
+   "question": "Does knowledge stay when people leave, and is it shared?",
+   "evidence": "Shared folder; written routines for key tasks; last handover note; notes from reviews after projects",
+   "levels": [
+    "Knowledge is in people's heads and on private computers",
+    "A shared folder exists, but little is found in it; handover if there is time",
+    "Key tasks are written down, files are in one place, and those who leave hand over",
+    "Lessons change the next project, and two people can do each key task",
+    "Sharing is part of everyone's work, and partners and participants contribute"
+   ],
+   "test": "Ask for the handover note of the last person who left a key post. Ask a new staff member to find three routines",
+   "redFlags": "Only one person knows the accounting system; work files on private e-mail; the same mistake again and again",
+   "lead": "Both",
+   "stages": "ASMF",
+   "appliesIf": "culture",
+   "coso": "CE P4; IC P14",
+   "frameworks": "ISO 30401:2018 (knowledge management)",
+   "fraud": "",
+   "country": "",
+   "response": "Dialogue issue",
+   "tier": "standard",
+   "authority": "Good practice",
+   "source": "ISO 30401:2018; international good practice",
+   "beasts": [],
+   "depth": "core",
+   "parts": [
+    {
+     "key": "p1",
+     "text": "Handover when someone leaves or changes post",
+     "must": true
+    },
+    {
+     "key": "p2",
+     "text": "Key routines are written down and can be found"
+    },
+    {
+     "key": "p3",
+     "text": "Lessons are shared between teams"
+    }
+   ],
+   "since": 3
   }
  ]
 }

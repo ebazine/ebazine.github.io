@@ -3,7 +3,7 @@ import { today } from '../engine/newCase';
 import { useState } from 'react';
 import { OWN_LABEL, ownOf } from '../engine/own';
 import type { ViewProps } from '../App';
-import { applies, emptyRating, contextResult, isExtendedDepth, moduleOn, sampleFor, testText, weakParts, type CtrlState } from '../engine/assess';
+import { applies, CULTURE, emptyRating, contextResult, isExtendedDepth, moduleOn, sampleFor, testText, weakParts, type CtrlState } from '../engine/assess';
 import { engType } from '../engine/defaults';
 import { held, inPractice, practiceText } from '../engine/spot';
 import { areasOf, deepFor, deepInScope, deepState, homeOf, LEVELS, type DeepArea } from '../engine/deep';
@@ -16,7 +16,7 @@ import { canReplace, PRACTICE, practiceOf } from '../engine/org';
 import { Board, SubRow } from './Board';
 import { Area, Btn, Check, Choice, EditBtn, Field, More, nextId, Num, Pill, Rate, Seg, Select, Text, TierTag } from '../ui/kit';
 
-const MODULE_LABEL: Record<string, string> = { fwd: 'forwarding of funds', mfi: 'a licensed financial institution', overlay: 'the Rwanda country rules', procurement: 'substantial procurement', mobile: 'cash transfers or mobile money', delivery: 'distributions or works' };
+const MODULE_LABEL: Record<string, string> = { fwd: 'forwarding of funds', mfi: 'a licensed financial institution', overlay: 'the Rwanda country rules', procurement: 'substantial procurement', mobile: 'cash transfers or mobile money', delivery: 'distributions or works', culture: 'the questions on working culture switched on under The basics' };
 const LINKS: Record<string, [string, string]> = {
   C: ['https://ebazine.github.io/varde/', 'Screen names in Varde'],
   F: ['https://ebazine.github.io/crookbook/', 'Test the books in Crookbook (QuickBooks partners)'],
@@ -52,6 +52,7 @@ function Topic({ c, ev, go, code }: ViewProps & { code: string }) {
     <div className="crumb"><button className="link" onClick={() => go('controls')}>← All controls</button><span className="soft">{scope.length - todo.length} of {scope.length} controls rated</span></div>
     <h1>{DOMAIN[code].name}</h1>
     <p className="lead">Open a sub-topic in bold for its questions. Rate the controls listed under it.</p>
+    {code === CULTURE && <div className="notice info"><p>Talk to staff one at a time, not only to the leaders. Write what you learned, not who said it. The result is meant for the dialogue with the partner and does not decide the recommendation.</p></div>}
     {todo.length > 0 && <AiLine c={c} topic={code} />}
     {todo[0] && <p><Btn kind="primary" onClick={() => go('controls', todo[0].ctrl.id)}>Go straight to rating →</Btn></p>}
     <ul className="lines boxed subs">{fits.map(a => <li key={a.id}><SubRow a={a} c={c} go={go} />

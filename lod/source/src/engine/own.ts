@@ -46,6 +46,9 @@ export const OWN: OwnQuestion[] = [
   Q('M.05', 'Can the people you work for complain, and do they get an answer?', 'Complaints procedure'),
   Q('V.02', 'Do you compare the money spent with the work done at least every quarter?', 'Last progress report'),
   Q('R.03', 'Do you deduct payroll tax and withholding tax, and pay it on time?', 'Last tax receipts'),
+  Q('W.02', 'Do you ask your staff at least every second year how it is to work for you, and share the results with them?', 'Last staff survey or minutes'),
+  Q('W.05', 'Do all staff have the health cover and sick pay that the law asks for?', 'Insurance policy, last payment'),
+  Q('W.08', 'Do staff know whom to turn to about bullying or harassment, also if it is about the director?', 'Policy'),
 ];
 
 /** Only a full appraisal and an amendment use it. If the type is changed, the answers stay in the case but are not shown or used. */

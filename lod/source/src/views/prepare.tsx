@@ -2,7 +2,7 @@ import { today } from '../engine/newCase';
 import type { ViewProps } from '../App';
 import { AiOffer } from './AiStart';
 import { ProjectOffer } from './Project';
-import { contextNeeded, contextResult, gateNeeded } from '../engine/assess';
+import { contextNeeded, contextResult, gateNeeded, moduleOn } from '../engine/assess';
 import { CONTEXT_FACTORS, CONTEXT_LEVELS, engType, GATE, SIMPLIFIED_GROUNDS, typesFor } from '../engine/defaults';
 import { auditHint, misfit, ORG_TYPES, SUPPORT_TYPES, type DacType } from '../engine/dac';
 import { newQuestions } from '../engine/library';
@@ -60,6 +60,9 @@ export function Engagement({ c, up, go }: ViewProps) {
         <Check checked={m.delivery} onChange={mod('delivery')} label="Hand out goods or build things for people" />
         <Check checked={m.mfi} onChange={mod('mfi')} label="Work as a licensed microfinance or financial institution" /></div>
     </Panel>
+    {c.engagement.type && c.engagement.type !== 'spot' && newQuestions(c) && <Panel title="Look at working culture and leadership too?">
+      <div className="qrow"><span>Nine controls on leadership, staff surveys, performance and salary talks, promotion, health benefits, workload, psychological safety, harassment and knowledge. For the dialogue with the partner: they do not decide the recommendation.</span><Seg aria="Look at working culture and leadership" value={moduleOn(c, 'culture') ? 'yes' : 'no'} onChange={v => up(y => { y.engagement.modules.culture = v === 'yes' ? 'yes' : 'no'; }, `Working culture and leadership ${v === 'yes' ? 'added' : 'left out'}`)} options={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} /></div>
+    </Panel>}
     <More label="More details (optional)">
       <div className="grid2">
         <Field label="Period reviewed, from"><Text type="date" value={c.engagement.periodFrom} onChange={e('periodFrom')} /></Field><Field label="Period reviewed, to"><Text type="date" value={c.engagement.periodTo} onChange={e('periodTo')} /></Field>

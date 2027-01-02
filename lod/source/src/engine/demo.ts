@@ -19,7 +19,7 @@ export function demoCase(): Case {
   const c = newCase({ type: 'full', partner: 'Tamarind Development Initiative (invented)', controller: 'Demo Controller' });
   c.demo = true;
   Object.assign(c.engagement, { date: '2026-11-24', periodFrom: '2024-01-01', periodTo: '2025-12-31', programmeOfficer: 'Demo Programme Officer', reviewer: '' });
-  c.engagement.modules = { forwarding: 'yes', procurement: true, mobile: true, delivery: false, mfi: false };
+  c.engagement.modules = { forwarding: 'yes', procurement: true, mobile: true, delivery: false, mfi: false, culture: 'full' };
   Object.assign(c.partner, {
     acronym: 'TDI', type: '23000', legalForm: 'National non-governmental organisation', country: 'Rwanda', regNo: 'Invented 0000/2016',
     ownership: 'Member association; general assembly elects a board of seven; no controlling entity', leaders: 'Invented names only',
@@ -55,7 +55,7 @@ export function demoCase(): Case {
     ['Safeguarding policy and anonymised case summary', 'Safeguarding'], ['Interview notes: finance manager and two board members', 'Interview'],
   ].map(([title, type], i) => ({ id: `D${String(i + 1).padStart(2, '0')}`, title, type, date: '2026-10-15', source: 'Partner', received: '2026-11-03', classification: type === 'Safeguarding' || type === 'Integrity' ? 'Sensitive' : 'Normal', note: '' }));
 
-  const special: Record<string, number> = { 'P.02': 2, 'B.05': 2, 'F.10': 2, 'S.06': 2, 'F.19': 3, 'L.01': 2, 'H.07': 3, 'M.04': 2, 'C.06': 2, 'O.02': 3 };
+  const special: Record<string, number> = { 'P.02': 2, 'B.05': 2, 'F.10': 2, 'S.06': 2, 'F.19': 3, 'L.01': 2, 'H.07': 3, 'M.04': 2, 'C.06': 2, 'O.02': 3, 'W.02': 2, 'W.07': 3, 'W.08': 3 };
   for (const ctrl of CONTROLS) {
     if (!applies(ctrl, c)) continue;
     const h = hash(ctrl.id);
@@ -155,6 +155,7 @@ export function demoCase(): Case {
   const dig = (id: string, level: number, note: string, said: [v: 'good' | 'part' | 'weak', note?: string][]) => { (c.deep ??= {})[id] = { level, note, a: Object.fromEntries(DEEP_AREA[id].qs.slice(0, said.length).map((q, i) => [q.key, { v: said[i][0], note: said[i][1] ?? '' }])) }; };
   dig('H-post', 2, 'Solid terms for programme posts, weak for drivers. Outsiders seldom hear about vacancies in the field.', [['good', 'A written request signed by finance for the last three posts.'], ['part', 'The manager drafts, HR checks and the director approves. Missing for two short contracts, and the driver post was copied from 2019.'], ['weak', 'Website and a notice board in the capital. The last two posts were open for five days, and the salary is never shown.']]);
   dig('H-choose', 3, 'Panels score well, but ties are not always declared in writing.', [['good', 'Two people score on separate sheets.'], ['good', 'Same questions for all, and a practical test for finance.'], ['part', 'Ties are told to HR, not written down.']]);
+  dig('W-voice', 2, 'Staff meet every month, but are not asked in a way that protects them.', [['part', 'One survey in 2023. 14 of 26 answered.'], ['weak', 'The results were shown to the management only.'], ['good', 'Two staff representatives meet the director every quarter, with minutes.']]);
   for (const e of exceptions(c)) {
     const findingFor: Record<string, string> = { 'budget:sitting': 'F-01', 'fwd:steps': 'F-02', 'fwd:dd:fw3': 'F-02', 'fwd:scr:fw3': 'F-02', 'fwd:aud:fw3': 'F-02', 'aud:rec:o2': 'F-03', 'proc:p1': 'F-04' };
     c.exceptions[e.id] = findingFor[e.id] ? { disposition: 'finding', note: '', findingId: findingFor[e.id] } : { disposition: 'accepted', note: e.id === 's-3' ? 'Demo: the partner has paid back the 600.' : 'Demo: explained by the partner and reflected in the rating.', findingId: '' };
