@@ -30,6 +30,19 @@ export function demoCase(): Case {
     supportForm: 'C01', template: 'NGO project/programme', ceiling: 1_800_000, currency: 'USD', period: '2027–2029',
     partnerIncome: 1_450_000, donorAnnual: 600_000,
   });
+  const k = (side: 'us' | 'them', kind: string, text: string, when: string, date: string, place: string, quote: string, state: '' | 'met' | 'later' | 'notmet' = 'later') => ({ id: '', side, kind, text, when, date, amount: null, place: `Draft grant agreement, ${place}`, quote, state, note: '' });
+  c.project = {
+    about: 'The project trains women who trade across the border, helps them form savings groups and pays small grants to the groups.', goals: 'Traders should earn more, know their rights at the border and have access to fair credit.',
+    who: '4,200 women traders in three border districts.', roles: 'The partner runs the training and the follow-up. Two local organisations support the groups.',
+    duties: [
+      k('us', 'money', 'Pay the grant twice a year, after the earlier payment has been accounted for', 'within 30 days after an approved request', '2027-02-01', 'paragraph 3.2, page 2', 'The Donor shall pay within 30 days after it has approved a request for payment'),
+      k('us', 'dialogue', 'Answer a report from the partner', 'within 60 days', '', 'paragraph 5.4, page 4', 'The Donor shall reply in writing to each report within 60 days'),
+      k('them', 'report', 'Submit an annual financial report and a progress report', 'by 31 March each year', '2028-03-31', 'paragraph 5.1, page 3', 'The Partner shall submit an annual financial report and a progress report no later than 31 March each year'),
+      k('them', 'audit', 'Have the accounts of the project audited each year by an external auditor', 'by 30 June each year', '2028-06-30', 'paragraph 6.1, page 4', 'The accounts of the Project shall be audited annually by an external and independent auditor'),
+      k('them', 'integrity', 'Tell the donor at once about any suspicion of corruption or misuse', 'without delay', '', 'paragraph 9.2, page 6', 'The Partner shall without delay inform the Donor of any suspicion of corruption or other irregularity', ''),
+      k('them', 'forwarding', 'Put the same rules on the organisations that receive part of the money', 'before money is passed on', '', 'paragraph 10.1, page 6', 'The Partner shall ensure that the same conditions apply to every organisation to which funds are transferred', ''),
+    ].map((d, i) => ({ ...d, id: `K0${i + 1}` })),
+  };
   for (const g of GATE) c.gate[g.id] = { status: g.id === 'stateaid' ? 'na' : 'yes', note: g.id === 'stateaid' ? 'No economic activity supported; legal unit consulted on the template.' : '' };
   const ctx = { amount: 2, share: 3, forwarding: 4, track: 2, audit: 2, economy: 2, sanctions: 2, cash: 3, seah: 2, ada: 1, staff: 2, absorption: 3 } as Record<string, number>;
   for (const f of CONTEXT_FACTORS) c.context.scores[f.id] = { score: ctx[f.id], unknown: false, note: '' };

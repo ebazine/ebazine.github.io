@@ -1,6 +1,7 @@
 import { today } from '../engine/newCase';
 import type { ViewProps } from '../App';
 import { AiOffer } from './AiStart';
+import { ProjectOffer } from './Project';
 import { contextNeeded, contextResult, gateNeeded } from '../engine/assess';
 import { CONTEXT_FACTORS, CONTEXT_LEVELS, engType, GATE, SIMPLIFIED_GROUNDS, typesFor } from '../engine/defaults';
 import { auditHint, misfit, ORG_TYPES, SUPPORT_TYPES, type DacType } from '../engine/dac';
@@ -20,6 +21,7 @@ export function Engagement({ c, up, go }: ViewProps) {
   return <>
     <h1>The basics</h1>
     <p className="lead">Only what the assessment needs. Fields with a coloured edge still need an answer.</p>
+    {!c.project && !c.ai?.some(x => x.kind === 'project') && <ProjectOffer c={c} />}
     {ownUsed(c) && !c.own && c.status !== 'final' && <div className="notice info">The partner can tell you much of this. <button className="link" onClick={() => go('own')}>Send a self-assessment form</button></div>}
     <Panel title="The assessment">
       <div className="grid2">

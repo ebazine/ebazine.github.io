@@ -43,12 +43,14 @@ export function finder(docs: Doc[], titles = docs.map(d => d.title)) {
     const lines = d.parts.flatMap((p, part) => p.text.split('\n').map(text => ({ text, part }))), marks = clauses(lines.map(l => l.text)); let clause = '', since = 0, count = 0, scope = '', gap = true, n = 0;
     const where: string[][] = d.parts.map(() => []);
     lines.forEach((l, i) => {
-      const p = d.parts[l.part], s = p.page ? `page ${p.page}` : p.section ?? ''; if (s !== scope || i && lines[i - 1].part !== l.part) gap = true; if (s !== scope) { scope = s; count = 0; }
+      const p = d.parts[l.part]; if (p.row) { where[l.part].push(`row ${p.row + where[l.part].length}, sheet “${p.section}”`); return; }
+      const s = p.page ? `page ${p.page}` : p.section ?? ''; if (s !== scope || i && lines[i - 1].part !== l.part) gap = true; if (s !== scope) { scope = s; count = 0; }
       if (!l.text.trim()) gap = true; else if (gap || marks.has(i)) { count++; gap = false; }
       const m = marks.get(i); if (m) { clause = m; since = l.part; } n = Math.max(count, 1);
       // A number from many pages back probably does not cover this text any more.
       const known = clause && l.part - since < 8;
-      where[l.part].push(p.page ? known ? `paragraph ${clause}, page ${p.page}` : `paragraph ${n} on page ${p.page}` : `${known ? `paragraph ${clause}` : `paragraph ${n}${p.section ? ` under “${p.section}”` : ''}`} (the file has no page numbers)`);
+      const spot = /^\p{L}{3}/u.test(clause) ? clause : `paragraph ${clause}`; // "Article 5" says what it is by itself.
+      where[l.part].push(p.page ? known ? `${spot}, page ${p.page}` : `paragraph ${n} on page ${p.page}` : `${known ? spot : `paragraph ${n}${p.section ? ` under “${p.section}”` : ''}`} (the file has no page numbers)`);
     });
     return d.parts.map((p, i) => ({ doc, id: `${doc + 1}.${p.id}`, text: p.text, where: where[i], ...plain(p.text) }));
   });

@@ -59,7 +59,10 @@ export interface DeepRecord { level: number | null; previous?: number | null; no
 /** What the partner says about itself on one control. A claim, never a rating. */
 export interface OwnAnswer { v: '' | 'yes' | 'part' | 'no' | 'na'; text: string; doc: string }
 /** One time that proposals from AI help were added. */
-export interface AiUse { at: string; service: string; model: string; docs: string[]; answers: number; /** Suggested payments for the spot check, from a ledger, or answers from interview notes. */ kind?: 'ledger' | 'interviews' }
+export interface AiUse { at: string; service: string; model: string; docs: string[]; answers: number; /** Suggested payments for the spot check, from a ledger, or answers from interview notes. */ kind?: 'ledger' | 'interviews' | 'project' }
+/** Something that the donor ("us") or the partner ("them") has promised the other. */
+export interface Duty { id: string; side: 'us' | 'them'; kind: string; text: string; when: string; date: string; amount: number | null; /** Document, paragraph and page. */ place: string; quote: string; state: '' | 'met' | 'later' | 'notmet'; note: string }
+export interface Project { about: string; goals: string; who: string; roles: string; duties: Duty[] }
 export interface Doc { id: string; title: string; type: string; date: string; source: string; received: string; classification: string; note: string }
 
 export type GateStatus = '' | 'yes' | 'no' | 'pending' | 'na';
@@ -144,6 +147,8 @@ export interface Case {
   own?: { by: string; on: string; answers: Record<string, OwnAnswer>; stopped: string; improve: string };
   /** Posts, vacancies, capacity and the level of practice. Left out until used. */
   org?: Org;
+  /** The project and the commitments in the agreement. Left out until used. */
+  project?: Project;
   /** What AI help has drafted. Left out until used. */
   ai?: AiUse[];
   forwarding: Recipient[];

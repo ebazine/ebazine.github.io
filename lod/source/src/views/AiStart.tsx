@@ -12,6 +12,7 @@ import { Connect } from './AiHelp';
 export const aiDrafts = (c: Case) => c.status !== 'final' && !!c.engagement.type && c.engagement.type !== 'spot' && newQuestions(c);
 
 const TASK = [
+  { id: 'project', title: 'Read project documents', text: 'You add your agreement, project document, appraisal or budget. AI takes out the facts about the project, the payments, and what you and the partner have promised each other.', act: 'Choose project documents' },
   { id: 'manuals', title: 'Read manuals and policies', text: 'You add the partner’s manuals, policies or guidelines. AI drafts answers, and quotes the document, paragraph and page for each one.', act: 'Choose manuals' },
   { id: 'interviews', title: 'Read interview notes', text: 'You add your notes from talks with staff, such as the HR or procurement officer. AI drafts answers on their topics, and says who said what.', act: 'Choose notes' },
   { id: 'ledger', title: 'Look for patterns in the ledger', text: 'You add the partner’s list of payments. AI looks for signs of fraud, as a forensic accountant would, and says what to check on the spot.', act: 'Choose the ledger' },
@@ -19,7 +20,7 @@ const TASK = [
 
 /** The first page of AI help. */
 export function AiStart({ c, go }: ViewProps) {
-  const [ai, setAi] = useState(loadAi), list = aiDrafts(c) ? TASK : [...TASK].sort((a, b) => Number(b.id === 'ledger') - Number(a.id === 'ledger'));
+  const [ai, setAi] = useState(loadAi), list = aiDrafts(c) ? TASK : c.engagement.type === 'spot' ? TASK.filter(t => t.id === 'project' || t.id === 'ledger').reverse() : TASK;
   if (c.status === 'final') return <><h1>AI help</h1><Empty title="This assessment is final">AI help cannot change it.</Empty></>;
   return <div className="ai">
     <h1>AI help</h1>

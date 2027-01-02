@@ -2,7 +2,7 @@
 import type { ServiceId } from './services';
 import type { AiSettings } from './settings';
 
-export type AiTask = 'manuals' | 'interviews' | 'ledger';
+export type AiTask = 'project' | 'manuals' | 'interviews' | 'ledger';
 /** From the strongest and most expensive to the smallest. A service without such a model has null. */
 type Kind = { name: string; re: RegExp } | null;
 const claude = (k: string) => new RegExp(`^claude-${k}-(\\d+)(?:-(\\d{1,2}))?(?:-\\d{8})?$`), gpt = (k: string) => new RegExp(`^gpt-(\\d+)(?:\\.(\\d+))?-${k}$`), gemini = (k: string) => new RegExp(`^gemini-(\\d+)(?:\\.(\\d+))?-${k}$`);
@@ -14,6 +14,7 @@ const LADDER: Record<ServiceId, [Kind, Kind, Kind, Kind]> = {
 };
 /** Reading manuals means finding and quoting, in many requests, and Lod checks every quote. The ledger is one request, but it takes reasoning that Lod cannot check. */
 export const TASKS: Record<AiTask, { name: string; rung: number; why: string; up: string; down: string }> = {
+  project: { name: 'reading project documents', rung: 1, why: 'An agreement must be read exactly: who is bound, by what and with which exceptions. There are few requests, so a strong model costs little more.', up: 'For long agreements, or when several documents differ.', down: 'For a short project document or a first look. Read the drafts against the agreement.' },
   manuals: { name: 'reading manuals', rung: 2, why: 'Finding and quoting rules does not need the largest model, and Lod checks each quote. There are many requests, so the price matters.', up: 'For long or unclear manuals, or when the drafts miss things.', down: 'For a first look, or short and clear documents. Read the drafts more closely.' },
   interviews: { name: 'reading interview notes', rung: 1, why: 'People contradict each other and mix what they do with what they think should happen. Notes are short, so a strong model costs little more.', up: 'For long or contradictory notes, or when much is at stake.', down: 'For short and clear notes. Read the drafts more closely.' },
   ledger: { name: 'finding patterns in the ledger', rung: 1, why: 'Weighing payments against each other takes careful reasoning, and Lod cannot check that reasoning. It is one request, so a strong model costs little more in all.', up: 'For a large or difficult ledger, or when much is at stake.', down: 'For a short ledger or a first look. Expect it to miss more.' },

@@ -87,6 +87,8 @@ The same page can also read the list of payments for a spot check and point out 
 
 Optional. Claude, ChatGPT, Gemini or Mistral reads the partner's manuals and drafts answers, each with a quote and a page. Lod drops answers whose quote is not in the document, and the user accepts the rest one by one or by topic. For each task Lod suggests a model, with a stronger and a cheaper one beside it, and the user can choose any that the account offers. AI help never says that a rule is followed or that evidence is verified, and it takes no part in conclusions.
 
+It can read the donor's own project documents: the agreement, the project document, an earlier appraisal and the budget, also in Excel. It takes out a description of the project, the payments, the budget by type of cost, and what the donor and the partner have promised each other, each with a quote and its place. The user checks every entry. The commitments stand under **Project and agreement**, next to the controls they bear on and in the report. They never change a rating, and it is the user who says whether they are met. It is not legal advice.
+
 It can also read the user's notes from interviews with staff, such as the HR or procurement officer. The drafts cover the sub-topic questions and what people do in practice, say who said what, and point out when people contradict each other. Everything from an interview counts as told and not as proof, so the limit for answers without proof still holds. Names can be taken out before anything is sent.
 
 ## Privacy

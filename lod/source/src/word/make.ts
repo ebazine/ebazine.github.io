@@ -3,6 +3,7 @@ import { aiNote } from '../ai/ask';
 import { AlignmentType, Bookmark, BorderStyle, convertMillimetersToTwip as mm, Document, Footer, Header, HeadingLevel, ImageRun, InternalHyperlink, LevelFormat, LineRuleType, Packer, PageNumber, PageOrientation, Paragraph, ShadingType, Table, TableCell, TableLayoutType, TableRow, TabStopType, TextRun, VerticalAlign, WidthType, type ISectionOptions } from 'docx';
 import JSZip from 'jszip';
 import { analyse } from '../engine/analysis';
+import { ABOUT, byDate, stateText } from '../engine/project';
 import { coverage, coverageText, FRAMEWORKS } from '../engine/frameworks';
 import { CONCLUSION_LABEL, contextResult, testText, weakParts } from '../engine/assess';
 import { dacLine, dueOf, evaluate, followUpIntensity, outputs, spotSummary, today, VERDICT } from '../engine/decide';
@@ -141,7 +142,8 @@ export async function reportDocx(given?: Case, logo?: Logo | null, water = ''): 
   dress();
   const c = given ?? blank(), t = !given, ev = evaluate(c), ctx = contextResult(c), o = outputs(c, ev), an = analyse(c, ev), fw = forwardingTree(c), st = planStats(c), ccy = c.contribution.currency, e = c.engagement, spot = e.type === 'spot', ss = spotStats(c);
   const name = c.partner.name, type = engType(e.type)?.label, final = c.status === 'final', kind = (a: Action) => ACTION_TYPES.find(x => x.id === a.type)?.label ?? '';
-  const withOrg = !spot && (t || hasOrg(c)), names = ['Executive summary', 'Background and purpose', ...(withOrg ? ['The organisation and its capacity'] : []), 'Scope, method and limitations', spot ? 'What the spot check showed' : 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t || spot ? [] : ['Annex C. Control ratings', 'Annex D. The ratings seen through the standards'])];
+  const duties = !t && !!c.project?.duties.some(d => d.text.trim());
+  const withOrg = !spot && (t || hasOrg(c)), names = ['Executive summary', 'Background and purpose', ...(withOrg ? ['The organisation and its capacity'] : []), 'Scope, method and limitations', spot ? 'What the spot check showed' : 'Conclusions by area', 'Findings and recommendations', 'Action plan', 'Reporting to the donor and follow-up', 'Risks', 'Annex A. Definitions', 'Annex B. Documents relied on', ...(t || spot ? [] : ['Annex C. Control ratings', 'Annex D. The ratings seen through the standards']), ...(duties ? [`Annex ${spot ? 'C' : 'E'}. What each side has promised`] : [])];
   const label = (i: number) => names[i].startsWith('Annex') ? names[i] : `${i + 1}. ${names[i]}`;
   /** By the number it has without the chapter on the organisation. */
   const h1 = (k: number, breakBefore = false) => heading(withOrg && k >= 2 ? k + 1 : k, breakBefore);
@@ -170,6 +172,8 @@ export async function reportDocx(given?: Case, logo?: Logo | null, water = ''): 
     p([val(name, 'Name of the partner'), ' (', val(c.partner.legalForm, 'legal form'), ') is registered in ', val(c.partner.country, 'country'), '. Ownership and control: ', val(c.partner.ownership.replace(/\.$/, ''), 'who owns and controls it'), '.']),
     ...(t ? [p([b('Type of organisation (OECD DAC): '), val('', 'Name and code'), '. ', b('Type of support (OECD DAC): '), val('', 'Name and code'), '.'])] : dacLine(c) ? [p(dacLine(c).trim())] : []),
     ...(c.partner.history.trim() ? [p(c.partner.history)] : []),
+    ...(c.project ? ABOUT.filter(a => c.project![a.id].trim()).map(a => p([b(`${a.label}. `), c.project![a.id]])) : []),
+    ...(duties ? [p(`What the donor and the partner have promised each other is set out in Annex ${spot ? 'C' : 'E'}.`)] : []),
     p(spot ? 'The purpose of the spot check is to see whether the money was used as agreed and reported. It follows payments to the invoices, goods, people and activities behind them.' : 'The purpose of the review is to assess whether the partner can manage the funds as agreed: that its internal control is suitable, works in practice and gives reliable reports.'),
     ...(fw.count ? [p(`The partner forwards funds to ${plural(fw.count, 'recipient')} in up to ${plural(fw.maxStep, 'step')}: ${n(fw.firstPlanned)} ${ccy}${fw.firstShare !== null ? `, or ${pct(fw.firstShare)} of the amount` : ''}.`)] : []),
 
@@ -207,6 +211,8 @@ export async function reportDocx(given?: Case, logo?: Logo | null, water = ''): 
     ...(t || spot ? [] : [h1(10), table(c.org?.practice ? [800, 3988, 900, 1000, 1050, 900, 1000] : [900, 4738, 1000, 1000, 1000, 1000], ['No.', 'Control', 'Design', 'Practice', 'Evidence', 'Rating', ...(c.org?.practice ? ['Needed'] : [])], ev.states.filter(s => s.inScope).map(s => { const r = c.ratings[s.ctrl.id]; const more = r && (s.status === 'rated' || s.status === 'unaddressed') ? [testText(r, s.ctrl), ...weakParts(r, s.ctrl), s.status === 'rated' && r.alt?.ok && r.alt.text.trim() ? `Solved in another way: ${r.alt.text.trim()}` : '', s.against?.length && r.why?.trim() ? `Why the rating stands: ${r.why.trim()}` : ''].filter(Boolean) : []; return [s.ctrl.id, more.length ? [`${s.ctrl.title}\n`, { t: more.join('\n'), soft: true }] : s.ctrl.title, r?.design?.toString() ?? '–', r?.oe === 'nt' ? 'not tested' : r?.oe?.toString() ?? '–', s.evidenceUsed === 'notprovided' ? 'none' : s.evidenceUsed || '–', s.effective?.toString() ?? { unaddressed: 'open', notprovided: 'not provided', scope: 'not tested' }[s.status as string] ?? '–', ...(c.org?.practice ? [String(s.need)] : [])]; }), 17)]),
     ...(t || spot ? [] : [h1(11), p('The same ratings, sorted by the parts of recognised frameworks. A weak control is rated 1 or 2, or below the level needed here. The links between controls and frameworks are a judgement made for this review. This is not a statement that the organisation meets a standard.'),
       table([2300, 2700, 1000, 900, 2738], ['Framework', 'Part', 'Rated', 'Lowest', 'Result'], FRAMEWORKS.flatMap(f => coverage(f, ev, true).map((r, i) => [i ? '\u00a0' : b(f.short), r.group, `${r.rated} of ${r.total}`, r.lowest?.toString() ?? '–', coverageText(r)])), 17), gap(), ...FRAMEWORKS.map(f => li([b(f.short), `: ${f.name}. ${f.about}`]))]),
+    ...(duties ? [h1(spot ? 10 : 12), p('Short versions of the commitments in the agreement and its documents. The agreement itself applies.'), ...(['us', 'them'] as const).flatMap(x => { const l = byDate(c.project!.duties.filter(d => d.side === x && d.text.trim())); return l.length ? [h2(x === 'us' ? 'What the donor has promised the partner' : 'What the partner has promised the donor'),
+      table([3700, 2000, 2338, 1600], ['Commitment', 'When', 'Source', 'State'], l.map(d => [d.text, [d.when, d.date, d.amount !== null ? n(d.amount) : ''].filter(Boolean).join(', ') || '–', d.place || '–', [stateText(d), d.note.trim()].filter(Boolean).join('. ')]), 17), gap()] : []; })] : []),
   ];
   return pack(t ? 'Final report' : `${final ? 'Final' : 'Draft'} report: ${name || 'partner'}`, mark, logo, [{ wide: false, cover: true, children: front }, { wide: false, children: first }, { wide: true, children: plan }, { wide: false, children: last }], undefined, water);
 }

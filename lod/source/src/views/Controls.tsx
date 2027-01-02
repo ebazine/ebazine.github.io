@@ -7,6 +7,7 @@ import { applies, emptyRating, contextResult, isExtendedDepth, moduleOn, sampleF
 import { engType } from '../engine/defaults';
 import { held, inPractice, practiceText } from '../engine/spot';
 import { areasOf, deepFor, deepInScope, deepState, homeOf, LEVELS, type DeepArea } from '../engine/deep';
+import { dutiesFor, stateText } from '../engine/project';
 import { placesOf } from '../engine/frameworks';
 import { BEAST, DOMAIN, DOMAINS } from '../engine/library';
 import type { ControlPart, Method, PartAnswer, Rating } from '../engine/types';
@@ -194,6 +195,7 @@ function Detail({ s, c, ev, up, go, mode }: ViewProps & { s: CtrlState }) {
         <h3>Ask for</h3><ul>{ctrl.evidence.split(/;\s*/).filter(Boolean).map((x, i) => <li key={i}>{x.replace(/^./, y => y.toUpperCase())}</li>)}</ul>
         <h3>Test</h3><p>{ctrl.test}</p>
         {ctrl.redFlags && <><h3>Watch out for</h3><p>{ctrl.redFlags}</p></>}
+        {dutiesFor(c, ctrl.id).length > 0 && <><h3>What the agreement says</h3><ul>{dutiesFor(c, ctrl.id).map(d => <li key={d.id}>{d.text}{d.when && ` ${d.when}.`} <span className="small soft">{[d.place, d.state && stateText(d)].filter(Boolean).join('. ')}</span></li>)}</ul><p><button className="link" onClick={() => go('project')}>Project and agreement</button></p></>}
         {seen && <><h3>Seen in the spot check</h3><p>{held(seen).replace(/^./, x => x.toUpperCase())}. <button className="link" onClick={() => go('testing', 'shows')}>See the items</button></p>{why.length === 0 && rateable && !r.observation.includes(practiceText(seen)) && <EditBtn small onClick={() => set({ observation: [r.observation.trim(), practiceText(seen)].filter(Boolean).join(' ') })}>Add to what you saw</EditBtn>}</>}
         {deepFor(ctrl.id, areasOf(c)).length > 0 && <><h3>Questions that help</h3><ul className="digs">{deepFor(ctrl.id, areasOf(c)).map(a => { const d = deepState(c, a); return <li key={a.id}><button className="link" onClick={() => go('deep', a.id)}>{a.title}</button> <span className="small soft">{d.level ? `level ${d.level}, ${LEVELS[d.level - 1].toLowerCase()}${d.weak ? `, ${d.weak} weak` : ''}` : d.answered ? `${d.answered} of ${d.total} answered` : `${d.total} questions`}</span></li>; })}</ul></>}
         {link && <p><a href={link[0]} target="_blank" rel="noreferrer">{link[1]} ↗</a></p>}

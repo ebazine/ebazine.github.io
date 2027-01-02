@@ -10,12 +10,13 @@ import type { AiUse, Case, DeepAnswer, Rating } from '../engine/types';
 import { nextId } from '../ui/kit';
 import type { Doc } from './docs';
 import { finder, type Source } from './places';
+import type { ListName, Row } from './project';
 
-export interface Item { id: string; topic: string; kind: 'q' | 'c' | 'f'; title: string; prompt: string; area?: string; key?: string; control?: string; field?: string; now: string;
+export interface Item { id: string; topic: string; /** Question, control, fact. For project documents also description, cost to question and list. */ kind: 'q' | 'c' | 'f' | 'd' | 'e' | 'l'; /** Which list an entry belongs to. */ list?: ListName; title: string; prompt: string; area?: string; key?: string; control?: string; field?: string; now: string;
   /** What people do, from interviews, and not what the rules say. */ practice?: boolean; /** Answered with stronger proof, so an interview only adds a note. */ fixed?: boolean; levels?: string[] }
 export interface Topic { id: string; name: string; items: Item[] }
 
-const FACTS: [string, string, string][] = [
+export const FACTS: [string, string, string][] = [
   ['type', 'Type of organisation (OECD DAC)', `The type of organisation. Write only the code that fits in the note:\n${ORG_TYPES.map(o => `  ${o.code} = ${o.name}: ${o.about}`).join('\n')}`],
   ['name', 'Legal name', 'The full legal name of the organisation'], ['acronym', "Partner's short name", 'The short name or acronym the organisation uses'], ['legalForm', 'Legal form', 'The legal form, such as national NGO, foundation, company or public agency'],
   ['country', 'Country of registration', 'The country where the organisation is registered'], ['regNo', 'Registration number and date', 'The registration number, and the date of registration'],
@@ -83,11 +84,11 @@ export function batches(docs: Doc[], limit = LIMIT): Batch[] {
 }
 /** Short ids save text and leave the AI less to get wrong. */
 export function taskOf(t: Topic): { text: string; ids: Record<string, Item> } {
-  const ids: Record<string, Item> = {}, n = { q: 0, c: 0, f: 0 }, text = t.items.map(i => { const id = `${i.kind.toUpperCase()}${++n[i.kind]}`; ids[id] = i; return `${id}. ${i.prompt}`; }).join('\n\n');
+  const ids: Record<string, Item> = {}, n = { q: 0, c: 0, f: 0, d: 0, e: 0, l: 0 }, text = t.items.map(i => { const id = `${i.kind.toUpperCase()}${++n[i.kind]}`; ids[id] = i; return `${id}. ${i.prompt}`; }).join('\n\n');
   return { ids, text: `Topic: ${t.name}\n\n<items>\n${text}\n</items>\n\nAnswer the items that the documents above say something about.` };
 }
 
-export interface Proposal { item: Item; answer: string; note: string; sources: Source[]; /** Whether the people interviewed agree. Only when at least two are quoted. */ people?: 'same' | 'different'; /** Leave the present answer and add only the note. */ keep?: boolean }
+export interface Proposal { item: Item; answer: string; note: string; sources: Source[]; /** Whether the people interviewed agree. Only when at least two are quoted. */ people?: 'same' | 'different'; /** Leave the present answer and add only the note. */ keep?: boolean; /** Date, amount and kind, for entries from project documents. */ row?: Row; /** The amount is not in the quote. */ odd?: boolean }
 
 const WORD: Record<string, string> = { strong: 'good', partly: 'part', weak: 'weak' };
 /** Reads a reply. "lost" counts the answers without a quote that is really in the documents. */
@@ -144,6 +145,7 @@ function tell(p: Proposal, r: Rating, talks: Record<string, { role: string; date
 export function aiNote(c: Case): string {
 const uses = c.ai ?? [], names = (l: AiUse[]) => [...new Set(l.map(x => `${x.service}, model ${x.model}`))].join('; '), files = (l: AiUse[]) => [...new Set(l.flatMap(x => x.docs))], total = (l: AiUse[]) => l.reduce((s, x) => s + x.answers, 0);
   const drafts = uses.filter(x => !x.kind), talks = uses.filter(x => x.kind === 'interviews'), ledger = uses.filter(x => x.kind === 'ledger'), out: string[] = [];
+  const papers = uses.filter(x => x.kind === 'project'); if (papers.length) { const n = total(papers); out.push(`${n} ${n === 1 ? 'fact or commitment was' : 'facts and commitments were'} first taken out with artificial intelligence (${names(papers)}) from the project documents: ${files(papers).join('; ')}. The controller accepted each of them. The documents themselves apply, not the short versions here.`); }
   if (drafts.length) { const n = total(drafts), docs = files(drafts); out.push(`${n} ${n === 1 ? 'answer was' : 'answers were'} first drafted with artificial intelligence (${names(drafts)}) from ${docs.length === 1 ? 'this document' : 'these documents'}: ${docs.join('; ')}. The controller accepted each draft. The AI did not judge whether rules are followed in practice, and it took no part in the conclusions.`); }
   if (talks.length) { const n = total(talks), docs = files(talks); out.push(`${n} ${n === 1 ? 'answer was' : 'answers were'} first drafted with artificial intelligence (${names(talks)}) from the controller's notes of ${docs.length === 1 ? 'this interview' : 'these interviews'}: ${docs.join('; ')}. The controller accepted each draft. What people said is recorded as their account and not as proof, and the AI took no part in the conclusions.`); }
   if (ledger.length) { const n = total(ledger); out.push(`Artificial intelligence (${names(ledger)}) looked for unusual patterns in the list of payments (${files(ledger).join('; ')}). The controller chose ${n} of the payments it pointed to for the spot check. A pattern is a reason to look and not a finding, and the AI took no part in the results.`); }

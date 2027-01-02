@@ -28,6 +28,7 @@ import { Deep } from './views/Deep';
 import { Own } from './views/Own';
 import { Overview } from './views/Overview';
 import { Org } from './views/Org';
+import { ProjectPage } from './views/Project';
 import { Context, Engagement, Evidence, Gate } from './views/prepare';
 import { Audits, Budget, Checks, CorruptionMap, Delivery, Finance, Forwarding } from './views/assess';
 import { Conclusions, Disbursement, Exceptions, Findings, Outputs, Risks } from './views/conclude';
@@ -50,6 +51,7 @@ export interface ViewProps {
 const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Element }> = {
   overview: { label: 'Overview', C: Overview },
   engagement: { label: 'The basics', C: Engagement }, gate: { label: 'Basic requirements', C: Gate }, context: { label: 'Context risk', C: Context },
+  project: { label: 'Project and agreement', C: ProjectPage },
   org: { label: 'Organisation and capacity', C: Org },
   own: { label: 'Self-assessment', C: Own },
   controls: { label: 'Rate controls', C: Controls }, deep: { label: 'Rate controls', C: Deep },
@@ -58,7 +60,7 @@ const VIEWS: Record<string, { label: string; C: (p: ViewProps) => React.JSX.Elem
   exceptions: { label: 'Red flags', C: Exceptions }, findings: { label: 'Findings', C: Findings }, plan: { label: 'Action plan', C: ActionPlan }, risks: { label: 'Risks', C: Risks }, disbursement: { label: 'Disbursement', C: Disbursement },
   conclusions: { label: 'Result', C: Conclusions }, analysis: { label: 'Analysis', C: Analysis }, outputs: { label: 'Lists to copy', C: Outputs }, report: { label: 'Report', C: Report },
   partner: { label: 'With the partner', C: WithPartner }, fill: { label: 'Fill in from a file', C: FillIn },
-  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, slides: { label: 'Slides', C: Slides }, ai: { label: 'AI help', C: p => p.sub === 'ledger' ? <AiLedger {...p} /> : p.sub === 'manuals' || p.sub === 'interviews' ? <AiHelp key={`${p.sub}/${p.mode}`} {...p} /> : <AiStart {...p} /> },
+  evidence: { label: 'Documents', C: Evidence }, method: { label: 'Method settings', C: Method }, trail: { label: 'Audit trail', C: Trail }, paper: { label: 'Paper form', C: Paper }, slides: { label: 'Slides', C: Slides }, ai: { label: 'AI help', C: p => p.sub === 'ledger' ? <AiLedger {...p} /> : p.sub === 'manuals' || p.sub === 'interviews' || p.sub === 'project' ? <AiHelp key={`${p.sub}/${p.mode}`} {...p} /> : <AiStart {...p} /> },
 };
 const toneOfVerdict = (t: string) => t === 'good' || t === 'bad' || t === 'warn' ? t : 'neutral';
 
@@ -130,7 +132,7 @@ function CaseShell({ c, view, sub, mode, theme, toggle }: { c: Case; view: strin
   const lod: Entry[] = [{ label: 'Guide', act: () => location.assign('guide.html') }, { label: 'Control library', act: () => nav('library') }, { label: 'Appearance and logo', act: () => nav('look') }, { label: theme === 'dark' ? 'Light theme' : 'Dark theme', act: toggle }];
   const ai = c.status === 'final' ? undefined : () => { if (AI_PAGE) go('ai'); else openAi(c.id); };
   const spots = (): Spot[] => { const page = (l: { label: string; view: string }[], kind: string) => l.filter(x => x.label).map(x => ({ label: x.label, kind, act: () => go(x.view) })), seen = new Set<string>();
-    return [{ label: 'Overview', kind: 'Page', act: () => go('overview') }, ...st.flatMap(s => page(s.sections, s.label)), ...page(tools(c), 'Extra checks'), ...(ai ? [{ label: 'AI help', kind: 'Page', act: ai, words: 'artificial intelligence claude chatgpt gemini mistral model key draft manuals interview notes' }] : []),
+    return [{ label: 'Overview', kind: 'Page', act: () => go('overview') }, ...st.flatMap(s => page(s.sections, s.label)), ...page(tools(c), 'Extra checks'), ...(ai ? [{ label: 'AI help', kind: 'Page', act: ai, words: 'artificial intelligence claude chatgpt gemini mistral model key draft manuals interview notes agreement budget appraisal' }] : []),
       ...places.map(x => ({ label: x.label, kind: 'Page', act: x.act, words: 'upload import send evidence' })), ...mine.map(x => ({ label: x.label, kind: 'This assessment', act: x.act, words: 'export powerpoint encrypt lock' })), ...lod.map(x => ({ label: x.label, kind: 'Lod', act: x.act, words: 'help colour font settings' }))]
       .filter(x => !seen.has(x.label) && !!seen.add(x.label)).concat(areasOf(c).map(a => ({ label: a.title, kind: `Questions · ${DOMAIN[a.domain].name}`, act: () => go('deep', a.id), words: a.qs.map(x => x.q).join(' ') })), ev.states.filter(s => s.inScope).map(s => ({ label: s.ctrl.title, kind: `Control ${s.ctrl.id}`, act: () => go('controls', s.ctrl.id), words: s.ctrl.question }))); };
   const frame = { c, ev, go, view, st, step, places, mine, lod, ai, find: () => setFind(true), saved: storageError ? 'Not saved' : c.status === 'final' ? 'Final, read only' : secure ? 'Saved, encrypted' : 'Saved on this computer' };

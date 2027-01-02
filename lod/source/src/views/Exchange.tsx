@@ -1,7 +1,7 @@
 // Two places that gather what is otherwise spread over the steps: what goes to and from the partner, and the files that can fill in answers.
 // They only show how far things have come and lead on. The work itself is done on the page of each part.
 import type { ReactNode } from 'react';
-import type { ViewProps } from '../App';
+import { openAi, type ViewProps } from '../App';
 import { AiOffer } from './AiStart';
 import { outputs } from '../engine/decide';
 import { ownCount, ownUsed } from '../engine/own';
@@ -45,6 +45,7 @@ export function FillIn({ c, go }: ViewProps) {
     <AiOffer c={c} />
     <ul className="flow">
       {ownUsed(c) && <Item title="The partner’s self-assessment" state={here} tone="good" act={<Btn onClick={() => go('own')}>Upload</Btn>}>The form that came back, in Word or PDF. Fills in facts about the partner and shows its answers next to your ratings.</Item>}
+      <Item title="Project documents" state="Read by an AI service" tone="info" act={<Btn onClick={() => openAi(c.id, 'project')}>Upload</Btn>}>The agreement, project document, appraisal and budget, as PDF, Word or Excel. Fills in the description, the payments, the budget and what each side has promised.</Item>
       <Item title="Audit reports and management letters" state={here} tone="good" act={<Btn onClick={() => go('audits')}>Upload</Btn>}>PDF or a photo. Fills in the auditor, the opinion and the observations.</Item>
       {c.engagement.type !== 'spot' && newQuestions(c) && <Item title="A paper form filled in by hand" state={here} tone="good" act={<Btn onClick={() => go('paper')}>Print or upload</Btn>}>Print the questions, tick with a pen, and upload the scan.</Item>}
       <Item title="The partner’s ledger" state={here} tone="good" act={<Btn onClick={() => go('testing', 'pick')}>Upload</Btn>}>Excel or CSV. Lod looks for warning signs and picks the payments to check on the spot.</Item>

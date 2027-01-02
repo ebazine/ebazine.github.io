@@ -15,6 +15,8 @@ import { WordBtn } from './Plan';
 import { LogoBtn, ReportLogo } from './Brand';
 import { SpotProblems, SpotTable } from './SpotCheck';
 import { spotStats } from '../engine/spot';
+import { hasProject } from '../engine/project';
+import { ProjectReport } from './Project';
 import { DepthTable, FocusBars, ScoreTable } from './Analysis';
 import { OrgReport } from './Org';
 import { hasOrg } from '../engine/org';
@@ -54,6 +56,7 @@ export function Report({ c, ev, go }: ViewProps) {
       {followUpIntensity(c, ev.overall) && <p>Follow-up: {followUpIntensity(c, ev.overall)}</p>}
       <h2>{no()}. Decision-memo summary</h2>
       <p>{sm.en}</p>
+      {hasProject(c) && <><h2>{no()}. The project and the agreement</h2><ProjectReport c={c} /></>}
       {hasOrg(c) && <><h2>{no()}. The organisation and its capacity</h2><OrgReport c={c} /></>}
       {spot ? <><h2>{no()}. What the spot check showed</h2><Spot c={c} /></> : <><h2>{no()}. Domain conclusions</h2>
       <table><thead><tr><th>Domain</th><th>Controls</th><th>Average</th><th>Conclusion</th><th>Reasons</th></tr></thead><tbody>
