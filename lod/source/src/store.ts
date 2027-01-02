@@ -8,20 +8,23 @@ import { isSealed, keyFor, newKey, seal, unseal, type Key, type Sealed } from '.
 const DB = 'lod', STORE = 'cases';
 let dbp: Promise<IDBDatabase> | null = null, conn: IDBDatabase | null = null;
 function db(): Promise<IDBDatabase> {
-  if (!dbp) dbp = new Promise((res, rej) => {
+  if (!dbp) { const mine: Promise<IDBDatabase> = dbp = new Promise((res, rej) => {
+    const gone = () => { if (dbp === mine) { dbp = null; conn = null; } }; // the next use opens it again
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'id' }); };
-    r.onsuccess = () => { conn = r.result; res(r.result); }; r.onerror = () => rej(r.error);
-  });
-  return dbp;
+    r.onsuccess = () => { const d = r.result; if (dbp === mine) conn = d; d.onclose = gone; d.onversionchange = () => { d.close(); gone(); }; res(d); }; r.onerror = () => { gone(); rej(r.error); };
+  }); }
+  return dbp!;
 }
+/** Lets go of the storage, so that a page the browser has put to sleep does not keep other tabs waiting. What is under way is finished first. */
+function letGo() { conn?.close(); conn = null; dbp = null; }
 async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const d = await db();
   return new Promise((res, rej) => { const t = d.transaction(STORE, mode); const q = fn(t.objectStore(STORE)); q.onsuccess = () => { if (mode === 'readonly') res(q.result); }; t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error ?? q.error); });
 }
 
-interface State { ready: boolean; cases: Record<string, Case>; storageError: string; /** Stored assessments that cannot be opened, as they are. */ broken: { id: string; raw: unknown }[]; /** Assessments with a password, by id. They are in "cases" only while they are open. */ guarded: Record<string, { label: string; updatedAt: string }>; undo: { label: string; prev: Case } | null }
-let state: State = { ready: false, cases: {}, storageError: '', broken: [], guarded: {}, undo: null };
+interface State { ready: boolean; /** The storage of the browser has not answered for a while. */ slow: boolean; cases: Record<string, Case>; storageError: string; /** Stored assessments that cannot be opened, as they are. */ broken: { id: string; raw: unknown }[]; /** Assessments with a password, by id. They are in "cases" only while they are open. */ guarded: Record<string, { label: string; updatedAt: string }>; undo: { label: string; prev: Case } | null }
+let state: State = { ready: false, slow: false, cases: {}, storageError: '', broken: [], guarded: {}, undo: null };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach(f => f());
 const set = (s: Partial<State>) => { state = { ...state, ...s }; emit(); };
@@ -29,12 +32,30 @@ export const useStore = () => useSyncExternalStore(cb => { subs.add(cb); return 
 
 /** Brings a stored or saved assessment up to date, and makes sure that Lod can work with it. */
 function sound(raw: unknown): Case { const c = normalise(raw as Case); evaluate(c); return c; }
+/** The browser's storage can stop answering, most often because another tab holds it. Then Lod says so and keeps trying, instead of waiting without a word. */
+const SLOW = 4000;
+type Stored = (Case | Sealed)[];
+const readAll = () => tx<Stored>('readonly', s => s.getAll() as IDBRequest<Stored>);
+function firstAnswer(): Promise<Stored> {
+  return new Promise((res, rej) => {
+    const end = () => { clearInterval(again); if (state.slow) set({ slow: false }); };
+    // A new connection helps when the old one is stuck. The first answer counts.
+    const again = setInterval(() => { if (!state.ready) set({ slow: true }); dbp = null; conn = null; ask(); }, SLOW);
+    const ask = () => { readAll().then(x => { end(); res(x); }, e => { end(); rej(e); }); }; ask();
+  });
+}
+/** Starts without the stored assessments. They stay where they are, and appear if the storage answers later. */
+export const openWithout = () => set({ ready: true, slow: false, storageError: NO_ANSWER });
+const NO_ANSWER = 'The storage of your browser is not answering, so your stored assessments are not shown and new work is not saved. They are still on this device. Close other tabs with Lod and reload this page. Save a copy to a file before you close it.';
+const stuck = () => state.storageError === NO_ANSWER;
 export async function load() {
   try {
-    const all = await tx<(Case | Sealed)[]>('readonly', s => s.getAll() as IDBRequest<(Case | Sealed)[]>), cases: Record<string, Case> = {}, broken: State['broken'] = [], guarded: State['guarded'] = {};
+    const all = await firstAnswer(), cases: Record<string, Case> = {}, broken: State['broken'] = [], guarded: State['guarded'] = {};
     // One damaged assessment must not stand in the way of the others.
     for (const raw of all) if (isSealed(raw)) { guarded[raw.id] = guardOf(raw); const k = keys.get(raw.id); if (k) try { cases[raw.id] = waiting.has(raw.id) ? state.cases[raw.id] : { ...sound(await unseal(raw, k)), id: raw.id }; } catch { keys.delete(raw.id); } } else try { cases[raw.id] = { ...sound(raw), id: raw.id }; } catch { broken.push({ id: raw.id, raw }); }
-    set({ ready: true, cases, broken, guarded });
+    // What was made while the storage did not answer is kept, and saved now.
+    const mine = stuck() ? Object.values(state.cases).filter(c => !cases[c.id]) : [];
+    set({ ready: true, cases: { ...cases, ...Object.fromEntries(mine.map(c => [c.id, c])) }, broken, guarded, ...(stuck() ? { storageError: '' } : {}) }); mine.forEach(c => persist(c.id));
   } catch (e) {
     set({ ready: true, storageError: 'This browser does not allow local storage here (private window?). Work is kept only until the tab closes — export the case to keep it.' });
   }
@@ -75,12 +96,13 @@ function persist(id: string) {
   if (timers[id]) { waiting.add(id); return; }
   write(id); timers[id] = window.setTimeout(() => { delete timers[id]; if (waiting.has(id)) persist(id); }, 300);
 }
-/** Saves at once what is waiting to be saved, before the browser goes to another page. */
-export async function flush() { while (sealing.size) await Promise.all(sealing); await Promise.all([...waiting].map(id => { const c = toStore(id); waiting.delete(id); return c && tx('readwrite', s => s.put(c)); })).catch(() => undefined); }
+/** Saves at once what is waiting to be saved, before the browser goes to another page. False when the storage does not answer. */
+export async function flush(): Promise<boolean> { if (stuck()) return false; let late = 0; const ok = await Promise.race([flushAll().then(() => true), new Promise<boolean>(r => { late = window.setTimeout(() => r(false), 2 * SLOW); })]); clearTimeout(late); return ok; }
+async function flushAll() { while (sealing.size) await Promise.all(sealing); await Promise.all([...waiting].map(id => { const c = toStore(id); waiting.delete(id); return c && tx('readwrite', s => s.put(c)); })).catch(() => undefined); }
 // Closing or reloading the page must not lose the last change.
 // The browser drops writes that are not under way when the page goes, so nothing here waits for a promise.
 function flushNow() { if (!conn || !waiting.size) return; try { const t = conn.transaction(STORE, 'readwrite'); for (const id of waiting) { const c = toStore(id); if (c) t.objectStore(STORE).put(c); } t.commit?.(); waiting.clear(); } catch { /* the page is closing */ } }
-if (typeof document !== 'undefined') { addEventListener('pagehide', flushNow); addEventListener('pageshow', e => { if (e.persisted) load(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); }); }
+if (typeof document !== 'undefined') { addEventListener('pagehide', () => { flushNow(); letGo(); }); document.addEventListener('freeze', () => { flushNow(); letGo(); }); addEventListener('pageshow', e => { if (e.persisted) load(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); }); }
 /** With "like", a new assessment gets the same password as the one it was made from. */
 export function putCase(c: Case, like?: string) {
   const k = like ? keys.get(like) : undefined; if (k && !keys.has(c.id)) keys.set(c.id, k);

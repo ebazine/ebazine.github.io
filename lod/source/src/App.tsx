@@ -9,7 +9,7 @@ import { nextStep, steps, tools } from './engine/steps';
 import { areasOf } from './engine/deep';
 import { DOMAIN } from './engine/library';
 import type { Case } from './engine/types';
-import { anyOpen, clearUndo, deleteCase, download, exportCase, fileName, load, lockAll, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
+import { openWithout, anyOpen, clearUndo, deleteCase, download, exportCase, fileName, load, lockAll, putCase, readFile, undoLast, updateCase, useStore, flush } from './store';
 import { isDark, setMode, useLook } from './look';
 import { Btn, Choice, Empty, Field, Locked, Menu, Meter, Modal, Panel, Pill, Text } from './ui/kit';
 import { LodName, OwnPlate, Plumb, Version } from './ui/Logo';
@@ -76,7 +76,7 @@ export const nav = (...parts: string[]) => { location.hash = '/' + parts.filter(
 /** AI help stands on a page of its own, ai.html. The browser lets only that page connect to the AI services, so the rest of Lod cannot send anything. */
 const AI_PAGE = /\/ai\.html$/.test(location.pathname);
 /** Opens its first page, one of its tasks, or a task with one topic ticked. */
-export async function openAi(id: string, task = '', topic = '') { await flush(); location.assign(`ai.html#/${['c', id, 'ai', task, topic].filter(Boolean).join('/')}`); }
+export async function openAi(id: string, task = '', topic = '') { if (!await flush()) { alert('The storage of your browser is not answering, so AI help cannot open this assessment. Save a copy to a file first. Then close other tabs with Lod and reload the page.'); return; } location.assign(`ai.html#/${['c', id, 'ai', task, topic].filter(Boolean).join('/')}`); }
 
 function useTheme() { useLook(); const dark = isDark(); return [dark ? 'dark' : 'light', () => setMode(dark ? 'light' : 'dark')] as const; }
 
@@ -91,6 +91,12 @@ function useIdleLock() {
 }
 const Bar = () => <header className="top"><a className="brand" href="#/"><LodName size={30} /><Version /></a><OwnPlate /><span className="grow" /><a href="#/look">Appearance</a></header>;
 
+const Waiting = () => <><h1>Your browser is slow to answer</h1>
+  <p className="lead">Lod cannot reach the storage where your assessments are kept. It keeps trying, and opens as soon as it gets an answer.</p>
+  <Panel title="What you can do"><ol><li>Close all other tabs and windows with Lod, and try again.</li><li>If that does not help, close the browser completely and open it again. On a phone, restart the phone.</li></ol>
+    <p><b>Do not clear the data of this site.</b> Your assessments are stored there.</p>
+    <div className="row gap"><Btn kind="primary" onClick={() => location.reload()}>Try again</Btn><Btn onClick={openWithout}>Open without my assessments</Btn></div></Panel></>;
+
 export default function App() {
   const s = useStore();
   const [theme, toggle] = useTheme();
@@ -100,7 +106,7 @@ export default function App() {
   const wrong = s.ready && AI_PAGE !== (route === 'c' && !!(s.cases[id] || s.guarded[id]) && view === 'ai');
   useEffect(() => { if (wrong) flush().then(() => location.replace((AI_PAGE ? './' : 'ai.html') + location.hash)); }, [wrong]);
   useEffect(() => { scrollTo(0, 0); }, [route, id]);
-  if (!s.ready || wrong) return <Empty title="Opening…" />;
+  if (!s.ready || wrong) return s.slow ? <><Bar /><main className="page"><Waiting /></main></> : <><Bar /><main className="page"><Empty title="Opening…" /></main></>;
   if (route === 'library') return <><Bar /><main className="page wide"><Library /></main></>;
   if (route === 'look') return <><Bar /><main className="page"><Appearance /></main></>;
   if (route === 'paper') return <><Bar /><main className="page"><a className="link back" href="#/">← All assessments</a><PaperPage /></main></>;
